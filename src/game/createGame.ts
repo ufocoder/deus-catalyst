@@ -1,8 +1,9 @@
+import { movementStep } from '../scenarios/movement.ts';
 import { createSignal, createMemo, onCleanup, onMount } from 'solid-js';
 import { generateWorld, systemAt, systemNotes, startingConditions, atmosphere } from '../world.ts';
 import { splitPrompt } from '../presentation.ts';
 import { planetRoutes, steps } from '../scenarios/chemistry.ts';
-import { episode2Steps, cloudBiology } from '../scenarios/biology.ts';
+import { biologyRoutes } from '../scenarios/biology.ts';
 import type { Stat, Stats, Choice, Era, View } from './types.ts';
 import { chemistryStats, biologyStats, planetNames } from './indicators.ts';
 import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice, influenceFor } from './turn.ts';
@@ -19,6 +20,8 @@ export function createGame() {
   const [stats, setStats] = createSignal<Stats>(startingConditions(planet()));
   const air = createMemo(() => atmosphere(planet(), decisions()));
   const [rupture, setRupture] = createSignal<{ reason: string; cell: number[] }>();
+  const [survived, setSurvived] = createSignal(false);
+  const [goal, setGoal] = createSignal<1 | 2 | 3>();
   const [deathCause, setDeathCause] = createSignal<string | null>(null);
   const [screen, setScreen] = createSignal<
     'game' | 'legacy' | 'ending' | 'civilization' | 'flight' | 'stranded'
@@ -45,7 +48,7 @@ export function createGame() {
   onCleanup(clearEffects);
 
   const activeSteps = createMemo(() =>
-    episode() === 1 ? planetRoutes[origin().kind] : origin().kind === 'giant' ? cloudBiology : episode2Steps,
+    episode() === 1 ? planetRoutes[origin().kind] : biologyRoutes[origin().kind],
   );
   const candidates = createMemo(() => origin().candidates);
   const orbitNumber = () => planet().bodies.filter((o) => o.slot < planet().home).length + 1;
@@ -58,10 +61,14 @@ export function createGame() {
   function beginChemistry() {
     setHistory(['Выбор мира · ' + planetNames[origin().kind] + ' · Орбита ' + orbitNumber()]);
     setSelecting(false);
+    setGoal(1);
     window.scrollTo(0, 0);
   }
   const activeStats = createMemo(() => (episode() === 1 ? chemistryStats : biologyStats));
-  const current = createMemo(() => activeSteps()[stepIndex()] ?? activeSteps()[activeSteps().length - 1]);
+  const current = createMemo(() => {
+    const step = activeSteps()[stepIndex()] ?? activeSteps()[activeSteps().length - 1];
+    return episode() === 2 ? movementStep(step, origin(), biology()) : step;
+  });
   const path = () => (episode() === 1 ? decisions() : biology());
 
   const unlocked = createMemo(() => inheritedTraits(stats()));
@@ -93,7 +100,7 @@ export function createGame() {
       const w = origin();
       const habitat =
         w.kind === 'giant'
-          ? 'В облаках колонию удерживают на весу газовые камеры.'
+          ? 'По условиям этого мира колонию удерживают восходящие потоки.'
           : w.kind === 'icy'
             ? 'Подо льдом на краях колонии светятся тонкие выросты.'
             : w.gravity >= 10
@@ -127,6 +134,7 @@ export function createGame() {
         e.metaKey ||
         e.shiftKey ||
         e.isComposing ||
+        goal() ||
         selecting() ||
         rupture() ||
         panel() ||
@@ -176,9 +184,10 @@ export function createGame() {
     setStats(result.stats);
     setHistory((items) => [...items, result.entry]);
     if (reason) {
+      setSurvived(result.survived);
       if (cell && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setRupture({ reason, cell });
-      } else if (episode() === 2 && !reduced()) {
+      } else if (episode() === 2 && !result.survived && !reduced()) {
         setScene('extinction');
         sceneTimer = window.setTimeout(() => {
           setDeathCause(reason);
@@ -258,6 +267,8 @@ export function createGame() {
     window.scrollTo(0, 0);
     setStats(startingConditions(planet()));
     setDeathCause(null);
+    setSurvived(false);
+    setGoal(undefined);
     setScreen('game');
     setHistory([]);
     setRun(run() + 1);
@@ -273,6 +284,7 @@ export function createGame() {
     const inherited = nextStats();
     setStats({ ...stats(), ...inherited });
     setEpisode(2);
+    setGoal(2);
     setStepIndex(0);
     recordSystemEvents();
     setScreen('game');
@@ -282,6 +294,7 @@ export function createGame() {
     clearEffects();
     setHistory((items) => [...items, 'Третий эпизод · За пределы планеты']);
     setScreen('civilization');
+    setGoal(3);
     window.scrollTo(0, 0);
   }
   function finishCivilization(success: boolean, reason: string) {
@@ -326,6 +339,9 @@ export function createGame() {
     stats,
     air,
     rupture,
+    goal,
+    setGoal,
+    survived,
     deathCause,
     screen,
     history,

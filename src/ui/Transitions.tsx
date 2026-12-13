@@ -1,3 +1,4 @@
+import Aftermath from './Aftermath';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 import Planet from '../Planet';
@@ -45,14 +46,16 @@ export default function Transitions(props: { game: Game }) {
                 />
               }
             >
-              <Planet
-                world={planet()}
-                decisions={decisions()}
-                stats={stats()}
-                era={kind() === 'extinction' ? 'extinction' : 'origins'}
-                live
-                forming={kind() === 'ocean'}
-              />
+              <Show when={kind() !== 'extinction'} fallback={<Aftermath game={props.game} />}>
+                <Planet
+                  world={planet()}
+                  decisions={decisions()}
+                  stats={stats()}
+                  era="origins"
+                  live
+                  forming={kind() === 'ocean'}
+                />
+              </Show>
             </Show>
             <Show when={kind() === 'organic'}>
               <div class="molecule-caption">Образование органических молекул</div>

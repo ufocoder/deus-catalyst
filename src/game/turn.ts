@@ -1,7 +1,7 @@
 import type { Stats, Stat, Effect, Step, Choice } from './types.ts';
 import { chemistryStats, biologyStats } from './indicators.ts';
 import { atmosphere, orbitalEvent, type System } from '../world.ts';
-import { chemistryFailure, biologyFailure } from '../survival.ts';
+import { chemistryFailure, biologyFailure, branchEnd } from '../survival.ts';
 import { bodyForm } from '../morphology.ts';
 import { elapsedTime } from '../presentation.ts';
 
@@ -106,7 +106,7 @@ function applyEnvironment(
     if (world.kind === 'rocky' && index === 4 && decisions[4] === 1 && decisions[2] !== 1)
       next.stability = clamp(next.stability - world.flares * (pressure < 1 ? 6 : 2));
     if (index === 5 && decisions[5] === 0) next.energy = clamp(next.energy + (world.volcanism - 1) * 6);
-  } else if (step.era === 'radiation' && option === 0) {
+  } else if (world.kind !== 'icy' && step.era === 'radiation' && option === 0) {
     next.vitality = clamp(next.vitality - world.flares * (air.pressure < 1 ? 8 : 3));
   }
 }
@@ -138,19 +138,29 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
   const impact = orbitalChanges.length ? ' ' + event?.hint + ' ' + orbitalChanges.join(', ') + '.' : '';
   const dead = activeStats.find(({ id }) => next[id] <= 0);
 
-  const reason = dead
+  const failure = dead
     ? choice.effect[dead.id] === -100
       ? choice.note
       : `Шкала «${dead.label}» упала до нуля.`
     : episode === 1
       ? chemistryFailure(decisions, next, world)
-      : biologyFailure(population, next, step.stage, step.phase, step.era);
+      : biologyFailure(population, next, step.stage, step.phase, step.era, world.kind);
 
+  const ending = episode === 2 && !failure ? branchEnd(population, next, step.stage, step.phase) : undefined;
+  const reason = failure ?? ending;
   const elapsed = elapsedTime(index, episode === 1 ? undefined : (step.stage ?? 0), step.phase);
   const shape =
     episode === 2 && step.stage === 1 && step.phase === 3 && !reason
       ? ' Форма тела — ' + bodyForm(world, population) + '.'
       : '';
   const entry = `${step.title} · ${choice.label} — ${reason ?? choice.note}${impact}${shape}`;
-  return { stats: next, chemistry: decisions, biology: population, reason, elapsed, entry };
+  return {
+    survived: !!ending,
+    stats: next,
+    chemistry: decisions,
+    biology: population,
+    reason,
+    elapsed,
+    entry,
+  };
 }

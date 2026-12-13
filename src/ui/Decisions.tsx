@@ -3,7 +3,7 @@ import type { Game } from '../game/createGame';
 import { Show, For } from 'solid-js';
 import { descriptions } from '../game/indicators';
 import { symbols } from '../presentation';
-import { bodyForm } from '../morphology';
+import { bodyForm, movementOptions } from '../morphology';
 
 export default function Decisions(props: { game: Game }) {
   const {
@@ -97,6 +97,16 @@ export default function Decisions(props: { game: Game }) {
                   {choice.label}
                   <Show when={episode() === 2 && current().stage === 1 && current().phase === 3}>
                     <small class="form-name">{bodyForm(origin(), biology(), i())}</small>
+                  </Show>
+                  <Show
+                    when={
+                      episode() === 2 &&
+                      current().stage === 6 &&
+                      current().phase === 1 &&
+                      movementOptions(origin(), biology())[i()]
+                    }
+                  >
+                    {(name) => <small class="form-name">{name()}</small>}
                   </Show>
                 </span>
               </button>

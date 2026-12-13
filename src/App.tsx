@@ -1,3 +1,4 @@
+import EpisodeGoal from './ui/EpisodeGoal';
 import { Show, Switch, Match } from 'solid-js';
 import { createGame } from './game/createGame';
 import Civilization from './Civilization';
@@ -22,6 +23,9 @@ export default function App() {
           <Switch>
             <Match when={game.selecting()}>
               <PlanetSelection game={game} />
+            </Match>
+            <Match when={game.goal()} keyed>
+              {(n) => <EpisodeGoal game={game} number={n} />}
             </Match>
             <Match when={game.deathCause()}>
               <EvolutionFailure game={game} />

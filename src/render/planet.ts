@@ -49,7 +49,7 @@ export function draw(
 ) {
   const { floor, abs, sqrt, sin } = Math;
   const early = era === 'origins';
-  const molten = early ? d.length < 3 : era === 'eruption' || era === 'extinction';
+  const molten = early && d.length < 3;
   const heatTarget = early
     ? 0.035 * (world.volcanism - 1) + ([0.12, 0.025, 0.32][d[0]] ?? 0.23) + (s.energy - 48) / 500
     : 0.18;
@@ -137,6 +137,7 @@ export function draw(
     ctx.fillRect(0, 0, w, h);
   }
   const cover =
+    (era === 'eruption' ? -0.32 : 0) +
     (early && d.length === 2 ? 0.6 * (1 - progress) : 0) +
     (air.pressure >= 8 ? 0.79 : air.pressure >= 1 ? 0.92 : 1.04) -
     (air.gas === 1 ? 0.06 : 0);

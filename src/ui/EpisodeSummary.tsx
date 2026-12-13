@@ -1,3 +1,4 @@
+import { specialization } from '../morphology';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 import { Show, For } from 'solid-js';
@@ -26,9 +27,12 @@ export default function EpisodeSummary(props: { game: Game }) {
           <>
             {' '}
             <header class="cell-intro">
-              <div class="eyebrow">Второй эпизод завершён</div>
+              <div class="eyebrow">
+                Второй эпизод завершён
+                <Show when={specialization(origin(), biology())}>{(name) => <span> · {name()}</span>}</Show>
+              </div>
               <h1>
-                Появление <span>разума</span>
+                Общий <span>язык</span>
               </h1>
               <p>
                 Ваш вид научился хранить знания и передавать их потомкам. Теперь на его сигналы ответили два
@@ -74,7 +78,7 @@ export default function EpisodeSummary(props: { game: Game }) {
                 </p>
               </div>
               <button class="primary-action" onClick={beginCivilization}>
-                Начать третий эпизод <span>→</span>
+                К третьему эпизоду <span>→</span>
               </button>
             </div>
           </>
@@ -130,7 +134,7 @@ export default function EpisodeSummary(props: { game: Game }) {
             </div>
           </Show>
           <button class="primary-action" onClick={beginEpisodeTwo}>
-            Начать второй эпизод <span>→</span>
+            Ко второму эпизоду <span>→</span>
           </button>
         </div>
       </Show>
