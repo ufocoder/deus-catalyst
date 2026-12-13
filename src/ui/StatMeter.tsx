@@ -5,6 +5,7 @@ type Props = {
   color: string;
   value: number;
   icon?: string;
+  goal?: number;
   critical: boolean;
   open: boolean;
   onToggle: () => void;
@@ -35,6 +36,9 @@ export default function StatMeter(props: Props) {
       </span>
       <span class="meter">
         <span style={{ width: props.value + '%' }} />
+        <Show when={props.goal}>
+          <i class="launch-target" aria-hidden="true" style={{ left: props.goal + '%' }} />
+        </Show>
       </span>
     </button>
   );

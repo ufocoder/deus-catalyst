@@ -1,4 +1,5 @@
 import { movementStep } from '../scenarios/movement.ts';
+import type { LostCity } from '../render/incident';
 import { createSignal, createMemo, onCleanup, onMount } from 'solid-js';
 import { generateWorld, systemAt, systemNotes, startingConditions, atmosphere } from '../world.ts';
 import { splitPrompt } from '../presentation.ts';
@@ -9,6 +10,7 @@ import { chemistryStats, biologyStats, planetNames } from './indicators.ts';
 import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice, influenceFor } from './turn.ts';
 
 export function createGame() {
+  const [lostCity, setLostCity] = createSignal<LostCity>();
   const [biology, setBiology] = createSignal<number[]>([]);
   const [decisions, setDecisions] = createSignal<number[]>([]);
   const [episode, setEpisode] = createSignal<1 | 2>(1);
@@ -291,13 +293,15 @@ export function createGame() {
   }
 
   function beginCivilization() {
+    setLostCity(undefined);
     clearEffects();
     setHistory((items) => [...items, 'Третий эпизод · За пределы планеты']);
     setScreen('civilization');
     setGoal(3);
     window.scrollTo(0, 0);
   }
-  function finishCivilization(success: boolean, reason: string) {
+  function finishCivilization(success: boolean, reason: string, lost?: LostCity) {
+    setLostCity(lost);
     setHistory((items) => [...items, reason]);
     setScreen(success ? 'flight' : 'stranded');
     window.scrollTo(0, 0);
@@ -372,6 +376,7 @@ export function createGame() {
     nextStats,
     beginEpisodeTwo,
     beginCivilization,
+    lostCity,
     finishCivilization,
     subject,
     musicTheme,

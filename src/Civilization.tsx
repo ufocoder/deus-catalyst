@@ -1,9 +1,11 @@
+import type { LostCity } from './render/incident';
+import { crisis } from './crises';
 import StatMeter from './ui/StatMeter';
 import { createMemo, createSignal, For, Show, onMount, onCleanup } from 'solid-js';
 import { advance, campaign, domains, founding, goals, readiness, repair, repairs, setbacks } from './society';
 import type { System } from './world';
 import Planet from './Planet';
-import { forms, bodyForm } from './morphology';
+import { forms, bodyForm, specialization } from './morphology';
 
 const explanations = [
   'Певцам важны открытые пути миграции и право голоса в совете.',
@@ -22,7 +24,7 @@ type Props = {
   stats: Record<'intellect' | 'ecosystem' | 'energy' | 'concentration' | 'complexity' | 'stability', number>;
   paused: boolean;
   log: (text: string) => void;
-  end: (success: boolean, reason: string) => void;
+  end: (success: boolean, reason: string, lost?: LostCity) => void;
 };
 export default function Civilization(p: Props) {
   const story = campaign(p.world);
@@ -36,7 +38,7 @@ export default function Civilization(p: Props) {
   const [hint, setHint] = createSignal<number>();
   let timer = 0;
   const path = () => society().path;
-  const step = () => story[path().length];
+  const step = createMemo(() => crisis(p.world, society()) ?? story[path().length]);
   const missing = createMemo(() => readiness(society().levels));
   const family = forms.findIndex((group) => group.some((form) => form === bodyForm(p.world, p.biology)));
   const neighbours = [1, 2].map((n) => {
@@ -46,7 +48,14 @@ export default function Civilization(p: Props) {
     route[17] = 2;
     return route;
   });
-  const labels = ['Ваш вид', 'Певцы', 'Ткачи'];
+  const icons = [
+    'M1 6h2v4H1zM4 3h2v10H4zM7 1h2v14H7zM10 4h2v8h-2zM13 6h2v4h-2z',
+    'M8 0l8 8-8 8-8-8zm0 3L3 8l5 5 5-5zm0 3 2 2-2 2-2-2z',
+    'M1 6h4v9H1zM6 1h4v14H6zM11 8h4v7h-4z',
+    'M1 3h2v10H1zM4 5h2v6H4zM7 7h2v2H7zM10 5h2v6h-2zM13 3h2v10h-2z',
+    'M8 0h6L9 6h5L3 16l3-7H2z',
+  ];
+  const labels = [specialization(p.world, p.biology) ?? 'Ваш вид', 'Певцы', 'Ткачи'];
   const actions = createMemo(() => {
     if (step()) return step().options.map((o) => o[0]);
     if (!missing().length) return ['Покинуть планету'];
@@ -63,16 +72,24 @@ export default function Civilization(p: Props) {
       const [label, , note] = decision.options[i];
       p.log(decision.title + ' · ' + label + ' — ' + note);
       if (next.failure) {
-        p.end(false, next.failure);
+        p.end(false, next.failure, {
+          society: next,
+          incident: decision.event ?? (next.levels[4] === 0 ? 'blackout' : 'coalition'),
+        });
         return;
       }
       setSociety(next);
       if (next.path.length === 3 || next.path.length === 11) setView('Города');
       if (next.path.length === 10) setView('Союз');
+      const event = step()?.event;
+      if (event) setView(event === 'coalition' || event === 'council' ? 'Союз' : 'Города');
     } else if (!missing().length) {
       setLaunch(true);
     } else if (!reserves()) {
-      p.end(false, setbacks[missing()[0]]);
+      p.end(false, setbacks[missing()[0]], {
+        society: before,
+        incident: missing()[0] < 2 ? 'coalition' : missing()[0] === 4 ? 'blackout' : 'grounded',
+      });
       return;
     } else {
       const k = missing()[i];
@@ -97,15 +114,24 @@ export default function Civilization(p: Props) {
       clearTimeout(timer);
     });
   });
-  const city = () => <Skyline world={p.world} city={society().levels[2]} path={path()} />;
+  const city = () => (
+    <Skyline
+      biology={p.biology}
+      incident={step()?.event ?? (path().length === 9 ? 'blackout' : undefined)}
+      world={p.world}
+      levels={society().levels}
+      path={path()}
+    />
+  );
   return (
     <Show
       when={!launch()}
       fallback={
         <div class="departure">
           <Skyline
+            biology={p.biology}
             world={p.world}
-            city={society().levels[2]}
+            levels={society().levels}
             path={path()}
             launch={() => p.end(true, 'Корабль трёх видов покинул планету.')}
           />
@@ -115,6 +141,9 @@ export default function Civilization(p: Props) {
       <section class="play-screen civilization">
         <div class="game-panels">
           <section class="story-panel" aria-live="polite">
+            <Show when={step()?.event}>
+              <div class="crisis-title">{step()?.title}</div>
+            </Show>
             <h1 id="decision-prompt">
               {step()?.question ??
                 (missing().length ? 'Что ещё нужно для полёта?' : 'Готовы покинуть планету?')}
@@ -155,9 +184,12 @@ export default function Civilization(p: Props) {
                 </For>
               </div>
             </div>
-            <div class="viewport" classList={{ system: view() === 'Звезда' }}>
+            <div
+              class="viewport"
+              classList={{ emergency: !!step()?.event && view() === 'Города', system: view() === 'Звезда' }}
+            >
               <Show when={view() === 'Союз'}>
-                <div class="delegates">
+                <div class="delegates" classList={{ divided: !!step()?.event }}>
                   <For each={[p.biology, ...neighbours]}>
                     {(route, i) => (
                       <figure>
@@ -189,9 +221,6 @@ export default function Civilization(p: Props) {
                 />
               </Show>
             </div>
-            <div class="age">
-              Третий эпизод <b>За пределы планеты</b>
-            </div>
           </section>
           <aside class="control-panel">
             <div class="stats-row">
@@ -199,6 +228,8 @@ export default function Civilization(p: Props) {
                 {(domain, i) => (
                   <StatMeter
                     label={domain}
+                    icon={icons[i()]}
+                    goal={goals[i()]}
                     color={['cyan', 'orange', 'ice', 'blue', 'cyan'][i()]}
                     value={society().levels[i()]}
                     critical={society().levels[i()] < 15}

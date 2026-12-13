@@ -3,9 +3,15 @@ import type { System } from './world';
 export const domains = ['Доверие певцов', 'Доверие ткачей', 'Города', 'Связь', 'Энергия'];
 export const goals = [55, 55, 60, 65, 65];
 type Levels = [number, number, number, number, number];
-export type Society = { levels: Levels; path: number[]; failure?: string };
+export type Crisis = 'disaster' | 'storm' | 'coalition' | 'council' | 'war';
+export type Society = {
+  events: Partial<Record<Crisis, number>>;
+  levels: Levels;
+  path: number[];
+  failure?: string;
+};
 type Option = [string, Levels, string];
-type Decision = { title: string; story: string; question: string; options: Option[] };
+export type Decision = { event?: Crisis; title: string; story: string; question: string; options: Option[] };
 
 export function founding(intellect: number, ecosystem: number, social: boolean): Society {
   return {
@@ -17,6 +23,7 @@ export function founding(intellect: number, ecosystem: number, social: boolean):
       30,
     ],
     path: [],
+    events: {},
   };
 }
 
@@ -134,7 +141,11 @@ export function campaign(w: System): Decision[] {
           'Города получили электричество от турбин.',
         ],
         [
-          'Собирать свет звезды над облаками',
+          ice
+            ? 'Вывести коллекторы на поверхность льда'
+            : clouds
+              ? 'Собирать свет над облаками'
+              : 'Построить солнечные станции',
           [0, 4, -3, 4, 14 + w.sunlight * 9],
           'Мощность станций зависит от света звезды.',
         ],
@@ -246,11 +257,12 @@ export function advance(s: Society, decision: Decision, index: number): Society 
   const effects = decision.options[index][1];
   const levels = s.levels.map((v, i) => Math.min(100, Math.max(0, v + effects[i]))) as Levels;
   // Concentrating storage and communications makes a single outage more costly.
-  if (s.path.length === 9) {
+  if (!decision.event && s.path.length === 9) {
     if (s.path[7] === 1) levels[4] = Math.max(0, levels[4] - 12);
     if (s.path[4] === 2) levels[3] = Math.max(0, levels[3] - 10);
   }
-  const path = [...s.path, index];
+  const path = decision.event ? s.path : [...s.path, index];
+  const events = decision.event ? { ...s.events, [decision.event]: index } : s.events;
   const failure =
     levels[0] === 0
       ? 'Певцы вышли из союза. Без них совет распался.'
@@ -259,7 +271,17 @@ export function advance(s: Society, decision: Decision, index: number): Society 
         : levels[4] === 0
           ? 'Энергия закончилась. Города не смогли поддерживать общую сеть.'
           : undefined;
-  return { levels, path, failure };
+  return {
+    levels,
+    path,
+    events,
+    failure:
+      events.war === 2
+        ? 'Война разрушила союз. Уцелевшие города отказались от общего полёта.'
+        : levels[2] === 0
+          ? 'Последние города опустели. Верфь некому обслуживать.'
+          : failure,
+  };
 }
 
 export function readiness(levels: Levels) {

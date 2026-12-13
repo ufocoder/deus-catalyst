@@ -1746,7 +1746,7 @@ a:focus-visible {
   width: 100%;
   max-height: 100%;
   object-fit: contain;
-  mask-image: linear-gradient(transparent, black 10% 85%, transparent);
+  mask-image: linear-gradient(transparent, black 12% 87%, transparent);
 }
 .departure {
   position: fixed;
@@ -1775,6 +1775,54 @@ a:focus-visible {
   }
 }
 
+.civilization .stats-row {
+  gap: 8px 22px;
+}
+.civilization .stat {
+  position: relative;
+  justify-content: flex-start;
+  padding-top: 4px;
+}
+.civilization .meter {
+  position: relative;
+  overflow: visible;
+  mask: none;
+  height: 5px;
+}
+.civilization .launch-target {
+  position: absolute;
+  bottom: -3px;
+  height: 11px;
+  width: 2px;
+  background: #d8f6ff;
+  z-index: 1;
+  box-shadow: 0 0 0 1px #030609;
+}
+.civilization .age {
+  letter-spacing: 0.08em;
+}
+.delegates {
+  background: radial-gradient(ellipse, #0c2137, transparent 70%);
+}
+.delegates figcaption {
+  letter-spacing: 0.06em;
+}
+.crisis-title {
+  color: var(--orange);
+  font: 500 14px system-ui;
+  margin-bottom: 12px;
+  letter-spacing: 0.08em;
+}
+.emergency .skyline {
+  filter: sepia(0.38) hue-rotate(-24deg) brightness(0.77);
+}
+.emergency::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 38% 65%, #fc552642, transparent 58%);
+}
 .mission {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1812,6 +1860,12 @@ a:focus-visible {
   width: min(100%, 850px);
   height: 44svh;
   object-fit: contain;
+}
+.divided {
+  background: radial-gradient(ellipse, #511d2e, transparent 70%);
+}
+.divided figcaption {
+  color: var(--orange);
 }
 @media (max-width: 820px) {
   .mission {
