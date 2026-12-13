@@ -235,7 +235,6 @@ export default function Civilization(p: Props) {
                   <button class="choice" onClick={() => act(i())} aria-keyshortcuts={String(i() + 1)}>
                     <span class="choice-index">{i() + 1}</span>
                     <span>{action}</span>
-                    <span class="direction">→</span>
                   </button>
                 )}
               </For>

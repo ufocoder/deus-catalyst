@@ -99,9 +99,6 @@ export default function Decisions(props: { game: Game }) {
                     <small class="form-name">{bodyForm(origin(), biology(), i())}</small>
                   </Show>
                 </span>
-                <span class="direction" aria-hidden="true">
-                  →
-                </span>
               </button>
             )}
           </For>
@@ -112,11 +109,8 @@ export default function Decisions(props: { game: Game }) {
               path()
                 .slice(-2)
                 .filter((i) => i === -1).length === 2
-                ? 'Подождать — времени почти нет'
-                : 'Предоставить природе выбор'}
-            </span>
-            <span class="direction" aria-hidden="true">
-              ◷
+                ? 'Не вмешиваться — времени почти нет'
+                : 'Не вмешиваться'}
             </span>
           </button>
         </div>

@@ -1214,22 +1214,12 @@ a:focus-visible {
   gap: 16px;
 }
 .choice-index {
-  min-width: 20px;
-}
-.direction {
-  margin-left: auto;
-  color: #8096ad;
-  font:
-    19px system-ui,
-    sans-serif;
+  min-width: 14px;
 }
 .choice:is(:hover, :focus-visible) {
   background: linear-gradient(90deg, #0d2130, transparent);
   color: var(--cyan);
   border-color: #386078;
-}
-.choice:is(:hover, :focus-visible) .direction {
-  color: var(--cyan);
 }
 @media (min-width: 821px) {
   .play-screen .world-panel {
@@ -1297,12 +1287,6 @@ a:focus-visible {
   }
   .viewport.microscope .specimen {
     animation: microscope 0.85s ease-out both;
-  }
-  .direction {
-    transition: transform 0.2s;
-  }
-  .choice:hover .direction {
-    transform: translate(2px, -2px);
   }
 }
 @keyframes stat-change {
@@ -1479,20 +1463,13 @@ a:focus-visible {
 .viewport:not(.system) > .planet canvas {
   mask-image: linear-gradient(90deg, transparent, #000 7% 93%, transparent);
 }
-.choice-index {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  font: 14px monospace;
-  border: 1px solid #344352;
-  border-bottom-width: 2px;
-  border-radius: 4px;
-}
-.choice:is(:hover, :focus-visible) .choice-index {
-  color: var(--cyan);
-  border-color: currentColor;
+@media (max-width: 820px) {
+  .choice-index {
+    display: none;
+  }
+  .choice {
+    padding-inline: 0;
+  }
 }
 .stats-row .stat {
   min-height: 44px;
@@ -1607,10 +1584,6 @@ a:focus-visible {
   min-height: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .choice:hover .direction,
-  .choice:focus-visible .direction {
-    transform: translateX(5px);
-  }
   .stat.critical .meter span {
     animation: warning 1.6s ease-in-out infinite alternate;
   }
