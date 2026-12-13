@@ -7,6 +7,8 @@ export const forms = [
     'Ленточное тело',
     'Крыловидное тело',
     'Веретенообразное тело',
+    'Восьмирукий',
+    'Перепончатый восьмирукий',
   ],
   ['Звезда', 'Медуза', 'Ветвистый полип', 'Розетка', 'Лучистый диск'],
   ['Амёба', 'Колония пузырьков', 'Спираль', 'Веер', 'Сеть отростков'],
@@ -15,13 +17,49 @@ export const forms = [
 export type Form = (typeof forms)[number][number] | 'Зачаток тела';
 
 // The first three decisions set the growth pattern. Each habitat favours
-// different shapes, while all five variants remain reachable on each planet.
+// different shapes, while all variants remain reachable on each planet.
 export function bodyForm(home: World, choices: readonly number[], symmetry = choices[3]): Form {
   if (symmetry === undefined) return 'Зачаток тела';
   const [colony, roles, shell] = choices;
   const habitat =
     home.kind === 'giant' ? 1 : home.kind === 'icy' ? 2 : home.water === 0 ? 3 : home.gravity >= 10 ? 4 : 0;
   const family = symmetry < 0 ? (habitat + Math.max(0, roles)) % 3 : symmetry;
+  if (family === 0 && roles === 1 && shell === 1 && colony >= 0)
+    return colony === 1 ? 'Восьмирукий' : 'Перепончатый восьмирукий';
   const growth = (colony === 1 ? 2 : 0) + (roles === 1 ? 1 : roles === 2 ? 3 : 0) + (shell === 1 ? 2 : 0);
   return forms[family][(growth + habitat) % 5];
+}
+
+// These are later specializations of the bilateral body plan.
+export const specializations = [
+  'Планер',
+  'Махокрыл',
+  'Шестиног',
+  'Панцирник',
+  'Четырёхкрыл',
+  'Ластокрыл',
+] as const;
+export type Specialization = (typeof specializations)[number];
+const nicheIndex = 27;
+
+export function canSpecialize(home: World, path: readonly number[]) {
+  const base = bodyForm(home, path);
+  return forms[0].slice(0, 5).some((name) => name === base);
+}
+
+export function movementOptions(home: World, path: readonly number[]): readonly Specialization[] {
+  if (!canSpecialize(home, path)) return [];
+  const icy = home.kind === 'icy';
+  switch (path[nicheIndex]) {
+    case 1:
+      return icy ? ['Ластокрыл', 'Шестиног', 'Панцирник'] : ['Планер', 'Махокрыл', 'Четырёхкрыл'];
+    case 2:
+      return ['Шестиног', icy ? 'Ластокрыл' : 'Четырёхкрыл', 'Панцирник'];
+    default:
+      return [];
+  }
+}
+
+export function specialization(home: World, path: readonly number[]): Specialization | undefined {
+  return movementOptions(home, path)[path[nicheIndex + 1]];
 }
