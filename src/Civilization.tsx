@@ -1,3 +1,4 @@
+import StatMeter from './ui/StatMeter';
 import { createMemo, createSignal, For, Show, onMount, onCleanup } from 'solid-js';
 import { advance, campaign, domains, founding, goals, readiness, repair, repairs, setbacks } from './society';
 import type { System } from './world';
@@ -137,7 +138,7 @@ export default function Civilization(p: Props) {
             <Show when={!step() && missing().length}>
               <p class="world-risk">
                 {missing()
-                  .map((i) => domains[i] + ' — нужно ' + goals[i])
+                  .map((i) => domains[i] + ' — не хватает ' + (goals[i] - society().levels[i]))
                   .join(' · ')}
               </p>
             </Show>
@@ -196,42 +197,33 @@ export default function Civilization(p: Props) {
             <div class="stats-row">
               <For each={domains}>
                 {(domain, i) => (
-                  <button
-                    class={'stat stat--' + ['cyan', 'orange', 'ice', 'blue', 'cyan'][i()]}
-                    classList={{ critical: society().levels[i()] < 15 }}
-                    aria-expanded={hint() === i()}
-                    aria-controls="stat-description"
-                    onPointerEnter={(e) => {
-                      if (e.pointerType === 'mouse') setHint(i());
-                    }}
-                    onPointerLeave={() => setHint(undefined)}
-                    onBlur={() => setHint(undefined)}
-                    onClick={() => setHint(i())}
-                    onFocus={() => setHint(i())}
-                  >
-                    <div class="stat-top">
-                      <span>{domain}</span>
-                      <strong>
-                        <Show when={changes()[i()]} keyed>
-                          {(n) => (
-                            <small classList={{ negative: n < 0 }}>
-                              {n > 0 ? '+' : ''}
-                              {n}
-                            </small>
-                          )}
-                        </Show>
-                        {society().levels[i()]}
-                      </strong>
-                    </div>
-                    <span class="meter">
-                      <span style={{ width: society().levels[i()] + '%' }} />
-                    </span>
-                  </button>
+                  <StatMeter
+                    label={domain}
+                    color={['cyan', 'orange', 'ice', 'blue', 'cyan'][i()]}
+                    value={society().levels[i()]}
+                    critical={society().levels[i()] < 15}
+                    open={hint() === i()}
+                    onToggle={() => setHint(hint() === i() ? undefined : i())}
+                    onClose={() => setHint(undefined)}
+                  />
                 )}
               </For>
               <div id="stat-description" aria-live="polite">
                 <Show when={hint() !== undefined}>
                   <span>
+                    <strong>
+                      {domains[hint()!]} · {society().levels[hint()!]} из 100
+                    </strong>
+                    <Show when={changes()[hint()!]} keyed>
+                      {(delta) => (
+                        <span>
+                          {' '}
+                          ({delta > 0 ? '+' : ''}
+                          {delta})
+                        </span>
+                      )}
+                    </Show>
+                    <br />
                     {explanations[hint()!]} <b>Для полёта нужно не меньше {goals[hint()!]} из 100.</b>
                   </span>
                 </Show>

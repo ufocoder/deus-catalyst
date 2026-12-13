@@ -1,3 +1,4 @@
+import StatMeter from './StatMeter';
 import type { Game } from '../game/createGame';
 import { Show, For } from 'solid-js';
 import { descriptions } from '../game/indicators';
@@ -27,56 +28,36 @@ export default function Decisions(props: { game: Game }) {
       <div class="stats-row" aria-label="Состояние планеты и вида">
         <For each={activeStats()}>
           {(stat) => (
-            <button
-              class={`stat stat--${stat.color}`}
-              classList={{ critical: stats()[stat.id] <= 20 }}
-              aria-expanded={hint() === stat.id}
-              aria-controls="stat-description"
-              onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') setHint(stat.id);
-              }}
-              onPointerLeave={(e) => {
-                if (e.pointerType === 'mouse') setHint(undefined);
-              }}
-              onFocus={(e) => {
-                if (e.currentTarget.matches(':focus-visible')) setHint(stat.id);
-              }}
-              onBlur={() => setHint(undefined)}
-              onClick={() => setHint(stat.id)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setHint(undefined);
-              }}
-            >
-              <span class="stat-top">
-                <svg viewBox="0 0 16 16" aria-hidden="true">
-                  <path d={symbols[stat.id]} fill="currentColor" fill-rule="evenodd" />
-                </svg>
-                <span>{stat.label}</span>
-                <strong>
-                  <Show when={!scene() && change(stat.id)} keyed>
-                    {(n) => (
-                      <small classList={{ negative: n < 0 }}>
-                        {n > 0 ? '+' : '−'}
-                        {Math.abs(n)}
-                      </small>
-                    )}
-                  </Show>
-                  {stats()[stat.id]}
-                </strong>
-              </span>
-              <span class="meter">
-                <span style={{ width: `${stats()[stat.id]}%` }} />
-              </span>
-            </button>
+            <StatMeter
+              label={stat.short}
+              icon={symbols[stat.id]}
+              value={stats()[stat.id]}
+              color={stat.color}
+              critical={stats()[stat.id] <= 20}
+              open={hint() === stat.id}
+              onToggle={() => setHint(hint() === stat.id ? undefined : stat.id)}
+              onClose={() => setHint(undefined)}
+            />
           )}
         </For>
         <div id="stat-description" aria-live="polite">
           <Show when={hint()}>
             {(id) => (
               <>
-                {descriptions[id()]}{' '}
+                <strong>
+                  {activeStats().find((stat) => stat.id === id())?.label} · {stats()[id()]} из 100
+                </strong>
+                <Show when={!scene() && change(id())} keyed>
+                  {(delta) => (
+                    <span>
+                      {' '}
+                      ({delta > 0 ? '+' : ''}
+                      {delta})
+                    </span>
+                  )}
+                </Show>
+                <div>{descriptions[id()]}</div>
                 <b>
-                  {stats()[id()]} из 100.{' '}
                   {stats()[id()] <= 20
                     ? 'Критический уровень. '
                     : stats()[id()] < 40
@@ -91,6 +72,18 @@ export default function Decisions(props: { game: Game }) {
           </Show>
         </div>
       </div>
+      <Show
+        when={activeStats()
+          .filter((stat) => stats()[stat.id] <= 20)
+          .map((stat) => stat.short.toLowerCase())
+          .join(', ')}
+      >
+        {(labels) => (
+          <p class="world-risk" role="status">
+            Критический уровень — {labels()}. При падении до нуля история закончится.
+          </p>
+        )}
+      </Show>
       <section class="decision-area" aria-labelledby="decision-prompt">
         <Show when={intro()}>
           <p class="intro">Ты можешь направить судьбу этого мира или довериться природе.</p>

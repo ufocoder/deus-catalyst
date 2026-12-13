@@ -28,10 +28,10 @@ export const traitEffects: Record<string, string> = {
 };
 
 export const chemistryStats: { id: Stat; label: string; short: string; color: string }[] = [
-  { id: 'energy', label: 'Энергия для реакций', short: 'NRG', color: 'cyan' },
-  { id: 'concentration', label: 'Концентрация органики', short: 'CON', color: 'blue' },
-  { id: 'complexity', label: 'Сложность молекул', short: 'CPX', color: 'orange' },
-  { id: 'stability', label: 'Устойчивость молекул', short: 'STB', color: 'ice' },
+  { id: 'energy', label: 'Энергия для реакций', short: 'Энергия', color: 'cyan' },
+  { id: 'concentration', label: 'Концентрация органики', short: 'Органика', color: 'blue' },
+  { id: 'complexity', label: 'Сложность молекул', short: 'Сложность', color: 'orange' },
+  { id: 'stability', label: 'Устойчивость молекул', short: 'Устойчивость', color: 'ice' },
 ];
 export const biologyMeaning = {
   vitality: 'Как вид переносит голод и болезни',
@@ -45,10 +45,10 @@ export const biologyStats: {
   short: string;
   color: string;
 }[] = [
-  { id: 'vitality', label: 'Живучесть вида', short: 'VIT', color: 'cyan' },
-  { id: 'mutability', label: 'Скорость адаптации', short: 'MUT', color: 'blue' },
-  { id: 'intellect', label: 'Способность учиться', short: 'INT', color: 'orange' },
-  { id: 'ecosystem', label: 'Устойчивость экосистемы', short: 'ECO', color: 'ice' },
+  { id: 'vitality', label: 'Живучесть вида', short: 'Живучесть', color: 'cyan' },
+  { id: 'mutability', label: 'Скорость адаптации', short: 'Адаптация', color: 'blue' },
+  { id: 'intellect', label: 'Способность учиться', short: 'Обучение', color: 'orange' },
+  { id: 'ecosystem', label: 'Устойчивость экосистемы', short: 'Экосистема', color: 'ice' },
 ];
 
 export const planetNames = { rocky: 'Каменистая планета', icy: 'Ледяная планета', giant: 'Газовый гигант' };

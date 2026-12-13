@@ -1494,6 +1494,25 @@ a:focus-visible {
   color: var(--cyan);
   border-color: currentColor;
 }
+.stats-row .stat {
+  min-height: 44px;
+  justify-content: center;
+}
+.stats-row .stat-top {
+  justify-content: flex-start;
+}
+.stats-row .stat-top > span:last-child:not(:only-child) {
+  overflow-wrap: normal;
+}
+.stats-row .stat.critical .stat-top > span:last-child {
+  margin-left: auto;
+  font-weight: bold;
+}
+#stat-description strong {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: var(--cyan);
+}
 .choice--wait {
   margin-top: 12px;
   border: 0;
@@ -1701,7 +1720,7 @@ a:focus-visible {
   display: grid;
   place-items: center;
 }
-.civilization .stats-row .stat:last-child {
+.civilization .stats-row .stat:last-of-type {
   grid-column: 1/-1;
 }
 .civilization .view-switch {
