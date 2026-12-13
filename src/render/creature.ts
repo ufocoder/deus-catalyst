@@ -1,0 +1,277 @@
+import { type SpecimenState, pixelBrush, ice, fire, deep, tau } from './specimen';
+import { bodyForm, forms } from '../morphology';
+export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: number) {
+  const { sin, cos, round, PI } = Math;
+  const { box, dot, oval } = pixelBrush(c);
+  // Grow one body plan over time, including the choices before the first symmetry.
+  const w = p.home,
+    b = p.biology;
+  const gas = w.kind === 'giant',
+    frozen = w.kind === 'icy';
+  const heavy = !gas && w.gravity >= 10,
+    dry = w.kind === 'rocky' && w.water === 0;
+  const [shadow, skin, light, accent] = gas
+    ? ['#622c56', '#bd5269', '#ffab79', '#ffebac']
+    : frozen
+      ? ['#293078', '#5858bc', '#84cfff', '#9cfff1']
+      : dry
+        ? ['#593343', '#b45842', '#ffaa60', '#ffdb84']
+        : ['#104767', '#197d91', '#56cdbf', '#b5ffdc'];
+  const form = bodyForm(w, b);
+  const radial = forms[1].some((name) => name === form),
+    bilateral = forms[0].some((name) => name === form);
+  const tissue = p.stage === 1,
+    adult = p.stage >= 4;
+  const nerve = p.stage >= 3 && b[11] >= 0,
+    senses = nerve && b[12] >= 0;
+  const hard = b[2] === 0,
+    mineral = p.chemistry[15] === 1;
+  const rim = mineral ? '#ffbf6a' : accent;
+  const rays = 5 + (Math.floor(w.terrainSeed) % 3);
+  const group = adult && (p.stage === 4 || p.stage === 9 || b[17] === 0);
+  const maturity = tissue ? 0 : p.stage === 2 ? 0.35 : p.stage === 3 ? 0.65 : 1;
+  function animal(cx: number, cy: number, scale: number, mirror = false) {
+    c.save();
+    c.translate(round(cx), round(cy));
+    const size = scale * (group ? 0.85 : 0.96);
+    c.scale(mirror ? -size : size, size);
+    const width = heavy ? 1.06 : 1,
+      height = heavy ? 0.79 : gas ? 1.09 : dry ? 0.9 : 1;
+    const rx = (bilateral ? 46 + 7 * maturity : radial ? 43 : 39) * width;
+    const ry = (bilateral ? 29 - 6 * maturity : radial ? 43 : 36) * height;
+    // The outline, cell layers, cilia and sensory organs share local coordinates.
+    function point(a: number, r = 1) {
+      const u = cos(a),
+        v = sin(a),
+        wave = sin(3 * a + t);
+      const x = u * r,
+        y = v * r;
+      let k = 1;
+      switch (form) {
+        case 'Листовидное тело':
+          return { x: 54 * x * width, y: height * (32 * y * (1 - 0.65 * Math.abs(x)) + 4 * sin(3 * x + t)) };
+        case 'Сегментированное тело':
+          return { x: 54 * x * width, y: height * (y * (21 + 4 * cos(20 * x)) + 7 * sin(4 * x + t)) };
+        case 'Ленточное тело':
+          return { x: 56 * x * width, y: height * (13 * y + 16 * sin(5 * x + t * 2)) };
+        case 'Крыловидное тело':
+          return {
+            x: width * (34 * x - 15 * y * y),
+            y: height * y * (22 + 37 * Math.abs(x) * 2 + 3 * sin(t)),
+          };
+        case 'Веретенообразное тело':
+          return { x: rx * x, y: ry * y * (1 + 0.58 * x) + 3 * sin(5 * x + t) };
+        case 'Звезда':
+          k = 0.8 + (0.28 + 0.1 * maturity) * cos(rays * a);
+          break;
+        case 'Медуза':
+          return {
+            x: 46 * x * width * (1 + 0.06 * sin(t * 3)),
+            y: height * (y < 0 ? 37 * y : 10 * y + 2 * cos(16 * x)) - 10,
+          };
+        case 'Ветвистый полип':
+          k = 0.51 + 0.12 * cos(rays * a);
+          break;
+        case 'Розетка':
+          k = 0.72 + 0.4 * Math.abs(cos((rays * a) / 2)) ** 0.45;
+          break;
+        case 'Лучистый диск':
+          k = 0.83 + 0.04 * cos(a * 18 + t);
+          break;
+        case 'Амёба':
+          k = 0.94 + 0.15 * wave + 0.15 * cos(5 * a - t * 1.4) + 0.04 * sin(8 * a + t);
+          break;
+        case 'Колония пузырьков':
+          k = 0.66 + 0.09 * sin(5 * a + t);
+          break;
+        case 'Спираль': {
+          const angle = a + 2.7 * r + 0.14 * sin(t);
+          const radius = r * (37 + 10 * cos(a) + 6 * sin(3 * a + t));
+          return { x: width * radius * cos(angle), y: height * radius * sin(angle) };
+        }
+        case 'Веер':
+          return { x: width * 43 * x * (1 - 0.83 * y), y: height * (38 * y + 5 * cos(16 * x + t) * r) };
+        case 'Сеть отростков':
+          k = 0.56 + 0.12 * wave;
+          break;
+        case 'Зачаток тела':
+          k = 1 + 0.055 * sin(a * 6 + t) + 0.045 * cos(3 * a - t);
+      }
+      return { x: rx * x * k, y: ry * y * k };
+    }
+    function layer(r: number, color: string, dy = 0) {
+      c.beginPath();
+      for (let i = 0; i < 180; i++) {
+        const pt = point((i * tau) / 180, r);
+        c.lineTo(round(pt.x), round(pt.y) + dy);
+      }
+      c.closePath();
+      c.fillStyle = color;
+      c.fill();
+    }
+    // Distinct growth patterns visible even before the nervous system evolves.
+    if (form === 'Медуза') {
+      for (let j = -4; j <= 4; j++) {
+        const length = 53 - 6 * Math.abs(j) + 6 * sin(j * 4 + t);
+        for (let i = 0; i < length; i++) {
+          const x = j * 8 + sin(i * 0.15 + j + t * 2) * i * 0.12;
+          dot(x, i - 6, j % 2 === 0 ? 2 : 1, i % 12 === 0 ? accent : skin);
+        }
+      }
+    }
+    if (form === 'Ветвистый полип' || form === 'Сеть отростков' || form === 'Лучистый диск') {
+      const disk = form === 'Лучистый диск',
+        n = disk ? 24 : radial ? rays : 9;
+      function branch(x: number, y: number, a: number, len: number, depth: number, phase: number) {
+        for (let i = 0; i < len; i++) {
+          const bend = a + 0.21 * sin(phase + i * 0.18 + t);
+          x += cos(bend) * width;
+          y += sin(bend) * height;
+          dot(x, y, depth + 1, depth ? skin : light);
+          if (depth) box(x - 1, y - 1, 2, 2, light);
+        }
+        if (depth) {
+          for (const sign of [-1, 1]) branch(x, y, a + sign * 0.53, len * 0.57, depth - 1, phase + sign);
+        } else dot(x, y, frozen ? 3 : 2, accent);
+      }
+      for (let i = 0; i < n; i++) {
+        const a = (tau * i) / n,
+          base = point(a, 0.78);
+        branch(
+          base.x,
+          base.y,
+          a,
+          disk ? 13 + 6 * cos(i * PI) : radial ? 22 : 14 + 7 * sin(i * 7 + t),
+          disk ? 0 : radial ? 2 : 1,
+          i,
+        );
+      }
+    }
+    if (form === 'Колония пузырьков') {
+      for (let j = 0; j < 9; j++) {
+        const a = (tau * j) / 9 + 0.08 * sin(t + j);
+        const x = cos(a) * 32 * width,
+          y = sin(a) * 30 * height;
+        const r = 13 + 5 * sin(j * 7 + t * 0.7);
+        dot(x, y, r + 2, hard ? rim : skin);
+        dot(x, y, r, shadow);
+        dot(x - 2, y - 2, r * 0.65, skin);
+        dot(x - 4, y - 4, r * 0.26, accent);
+      }
+    }
+    // Cilia become longer feeding filaments or sensory appendages.
+    const count = radial ? rays * 6 : 40;
+    for (let i = 0; i < count; i++) {
+      const a = (i * tau) / count;
+      const base = point(a, 0.96);
+      const long = radial ? i % 6 === 0 : i % 5 === 0;
+      const length =
+        (frozen && long ? 10 : 4) +
+        (b[0] === 1 ? 4 : 0) +
+        maturity * (long ? 12 : 3) +
+        (gas && sin(a) > 0.6 ? 17 * maturity : 0);
+      for (let j = 0; j < length; j++) {
+        const bend = sin(t * 3 + i + j * 0.15) * j * 0.24;
+        const x = base.x + cos(a) * j - bend * sin(a),
+          y = base.y + sin(a) * j + bend * cos(a);
+        box(x, y, long ? 2 : 1, 2, j < length * 0.6 ? skin : light);
+        if (frozen && long && j + 1 >= length) dot(x, y, 2, accent);
+      }
+    }
+    // Paired swimming lobes, short supports or trailing luminous ribbons.
+    if (!gas && maturity > 0 && (bilateral || form === 'Амёба' || form === 'Звезда')) {
+      const pairs = radial ? rays : 6;
+      for (let i = 0; i < pairs; i++) {
+        const a = radial ? (tau * i) / pairs : PI * (0.32 + 0.18 * (i % 3) + (i >= 3 ? 1 : 0));
+        const base = point(a, 0.88);
+        const length = maturity * (frozen ? 28 : dry ? 16 : 21);
+        const sweep = sin(t * 2 + i) * 0.32;
+        for (let j = 0; j < length; j++) {
+          const u = j / length;
+          const bend = radial ? sweep * u : cos(a) * 0.35 + sin(a) * (0.44 + sweep * u);
+          const x = base.x + cos(a + bend) * j,
+            y = base.y + sin(a + bend) * j;
+          const width = 1 + maturity * (dry ? 3 : frozen ? 2 + sin(PI * u) * 2 : 7 * sin(PI * u));
+          dot(x, y, width, u > 0.85 ? accent : skin);
+          dot(x - 1, y - 1, width * 0.55, frozen ? accent : light);
+        }
+      }
+    }
+    if (gas) {
+      for (let i = -1; i <= 1; i++) {
+        const x = i * rx * 0.49,
+          y = -ry * (0.87 + 0.13 * cos(i * 2)) + sin(t + i) * 2;
+        const r = 10 + 8 * maturity;
+        oval(x, y, r, r + 3, shadow);
+        oval(x, y - 1, r - 2, r, skin);
+        oval(x - 2, y - 5, r - 5, r - 6, light);
+        dot(x - 4, y - r + 2, 2, accent);
+      }
+    }
+    layer(1.05, shadow, 2);
+    layer(1, hard ? rim : light);
+    layer(hard ? 0.9 : 0.95, skin);
+    layer(0.83, shadow, 2);
+    // The early organism is a mosaic of cells, with no face or limbs.
+    const rings = tissue ? 2 : 3;
+    for (let row = 1; row <= rings; row++) {
+      const n = row * 6;
+      for (let i = 0; i < n; i++) {
+        const a = (tau * (i + 0.5 * (row % 2))) / n;
+        const { x, y } = point(a, (0.75 * row) / rings);
+        const r = (tissue ? 6 : adult ? 2.5 : 4) * (bilateral ? 0.77 : 1);
+        const lit = sin(a) < -0.1;
+        oval(x, y, r * (bilateral ? 1.65 : 1), r, lit ? light : skin);
+        dot(x - 1, y - 1, tissue ? 2 : 1, b[5] === 0 ? '#99ec87' : b[1] === 0 && i % 3 === 0 ? fire : accent);
+      }
+    }
+    if (form === 'Спираль') {
+      for (let j = 0; j < 170; j++) {
+        const a = j * 0.078 + t * 0.25,
+          r = 4 + j * 0.139;
+        dot(cos(a) * r, sin(a) * r, 2, rim);
+      }
+    }
+    if (nerve) {
+      const branches = radial ? rays : 8;
+      for (let j = 0; j < branches; j++) {
+        const a = (j * tau) / branches;
+        for (let i = 0; i < 25; i++) {
+          const { x, y } = point(a + 0.06 * sin(i * 0.5), i / 32);
+          box(x, y, 2, 2, (i + round(t * 8)) % 10 < 2 ? ice : '#ff8670');
+        }
+      }
+    }
+    oval(0, 0, 10, 8, skin);
+    oval(0, -1, 7, 5, nerve ? fire : light);
+    if (b[5] === 1) oval(0, -1, 4, 3, deep);
+    if (senses) {
+      const organs = radial ? rays : 2;
+      for (let j = 0; j < organs; j++) {
+        const a = radial ? (j * tau) / rays : j === 0 ? -0.44 : 0.44;
+        const { x, y } = point(a, 0.72);
+        if (b[12] === 0) {
+          dot(x, y, adult ? 6 : 3, accent);
+          dot(x, y, adult ? 4 : 2, deep);
+          if (adult) dot(x + 1, y - 1, 1, '#ffffff');
+        } else {
+          for (let k = 0; k < 14; k++) dot(x + cos(a) * k, y + sin(a) * k + sin(t + k * 0.3) * 2, 1, light);
+          dot(x + cos(a) * 14, y + sin(a) * 14 + sin(t + 4.2) * 2, 2, b[12] === 1 ? fire : ice);
+        }
+      }
+    }
+    if (adult) {
+      const nodes = 3 + Math.floor(p.intellect / 15);
+      for (let i = 0; i < nodes; i++) {
+        const a = (i * tau) / nodes;
+        dot(cos(a) * 12, sin(a) * 9, 2, i === Math.floor(t * 4) % nodes ? ice : fire);
+      }
+    }
+    c.restore();
+  }
+  animal(90, (group ? 74 : 90) + sin(t * 1.5) * (gas ? 6 : 2), b[24] === 0 ? 0.85 : 1);
+  if (group) {
+    animal(48, 143, 0.36, true);
+    animal(130, 145, 0.31);
+  }
+}

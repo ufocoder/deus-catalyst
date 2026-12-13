@@ -1,0 +1,423 @@
+import { atmosphere as getAir, type System } from '../world';
+import type { Era, Chemistry } from '../game/types';
+// Fixed coordinates keep coastlines in place as the world evolves.
+function hash(x: number, y: number) {
+  const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+function noise(x: number, y: number) {
+  const i = Math.floor(x),
+    j = Math.floor(y);
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t * t * (3 - 2 * t);
+  return mix(mix(hash(i, j), hash(i + 1, j), x - i), mix(hash(i, j + 1), hash(i + 1, j + 1), x - i), y - j);
+}
+
+const colors = {
+  abyss: ['#258acf', '#1a65ad', '#204991', '#1e3268', '#191f43'],
+  shelf: ['#b8ffff', '#5ae4ef', '#21b6ca', '#277caa', '#275076'],
+  peaks: ['#fbdfb8', '#c19979', '#826a67', '#58485b', '#30293f'],
+  ember: ['#ff9137', '#f6531b', '#cc3318', '#90172b', '#57132b'],
+  basalt: ['#bd5540', '#913044', '#631930', '#39172b', '#201b30'],
+  stone: ['#b79894', '#826577', '#564555', '#373043', '#211d32'],
+  sea: ['#76efff', '#25addc', '#2677d4', '#2a4d9d', '#292747'],
+  land: ['#a1dc85', '#41b069', '#228258', '#185554', '#20313e'],
+  sand: ['#ffe0a0', '#dfa566', '#b76d45', '#824542', '#48283c'],
+  ice: ['#fffaff', '#e1e6ff', '#b5c8ff', '#788bb7', '#435578'],
+  mist: ['#ebffff', '#b3f4ff', '#74bfdd', '#487fa0', '#324367'],
+  lava: ['#ffdd72', '#ff9835', '#ff531c', '#db3120', '#8c1831'],
+};
+
+function displayRadius(world: System) {
+  return world.kind === 'giant' ? 34 : Math.round(23 + (world.radius - 4000) / 350);
+}
+
+export function draw(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  d: readonly number[],
+  s: Chemistry,
+  era: Era,
+  world: System,
+  star = false,
+  positions: number[][] = [],
+  angle = 0,
+  progress = 1,
+  update = false,
+  large = false,
+) {
+  const { floor, abs, sqrt, sin } = Math;
+  const early = era === 'origins';
+  const molten = early ? d.length < 3 : era === 'eruption' || era === 'extinction';
+  const heatTarget = early
+    ? 0.035 * (world.volcanism - 1) + ([0.12, 0.025, 0.32][d[0]] ?? 0.23) + (s.energy - 48) / 500
+    : 0.18;
+  const heat = early && d.length === 1 ? 0.23 + (heatTarget - 0.23) * progress : heatTarget;
+  const waterTarget =
+    (world.water - 1) * 0.085 +
+    ([0.48, 0.65, 0.38][d[2]] ?? 0.51) +
+    ([0.01, 0.05, -0.03][d[5]] ?? 0) +
+    ([-0.06, -0.12, 0.1][d[6]] ?? 0) +
+    ([-0.08, 0, -0.34][d[7]] ?? 0);
+  const water = early && d.length === 3 ? waterTarget * progress : waterTarget;
+  const scale = Math.min(w, h) >= 160 ? 2 : 1;
+  const cx = floor(w / 2),
+    cy = floor(h * 0.5),
+    radius = Math.round(Math.min(34, displayRadius(world) * (large ? 1.17 : 1)) * scale);
+  function pixel(x: number, y: number, color: string, size = 1) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, size, size);
+  }
+  // Flat bands of nebula, sparse pinpoints and four-point stars.
+  const mx = floor(cx / scale),
+    my = floor(cy / scale);
+  if (!update) {
+    ctx.save();
+    ctx.scale(scale, scale);
+    for (let y = 0; y < h / scale; y++)
+      for (let x = 0; x < w / scale; x++) {
+        const dust =
+          noise(x / 30 + 4, y / 30) +
+          0.24 * noise(x / 8, y / 8) -
+          (abs(y - my + (x - mx) * 0.48) * scale) / h;
+        pixel(x, y, dust > 0.78 ? '#463845' : dust > 0.57 ? '#2d2736' : dust > 0.31 ? '#1a1927' : '#0d0e19');
+        if (hash(x + 73, y) > 0.995) pixel(x, y, '#908198');
+      }
+    ctx.restore();
+  }
+  if (!star) {
+    ctx.save();
+    ctx.scale(scale, scale);
+    for (const [x, y] of [
+      [mx - 31, my - 26],
+      [mx + 30, my + 25],
+      [mx + 24, my - 29],
+    ]) {
+      const glow = sin(angle * 45 + x) > 0.25;
+      pixel(x - 1, y, glow ? '#e39e86' : '#945e58');
+      pixel(x + 1, y, '#e39e86');
+      pixel(x, y - 1, '#e39e86');
+      pixel(x, y + 1, '#e39e86');
+      pixel(x, y, glow ? '#fff2cb' : '#cf9b89');
+    }
+
+    ctx.restore();
+  }
+  if (star) return drawSystem(ctx, cx, floor(h / 2), world, d, s, era, positions);
+
+  // Sample the same height field for slopes, shores and volcanic fissures.
+  function height(u: number, v: number) {
+    const warp = noise(u * 3 + 9, v * 3) * 0.65;
+    const a = 2.2 * u + warp + world.terrainSeed,
+      b = 2.5 * v + warp + 5;
+    return (
+      0.6 * noise(a, b) +
+      0.25 * noise(a * 2.3, b * 2.3) +
+      0.11 * noise(a * 6, b * 6) +
+      0.04 * noise(a * 14, b * 14)
+    );
+  }
+  const air = getAir(world, d);
+  const atmosphere = d.length >= 2 && air.pressure >= 0.25;
+  if (!update && large) {
+    const halo = ctx.createRadialGradient(cx, cy, radius - 1, cx, cy, radius + 14);
+    halo.addColorStop(
+      0,
+      era === 'radiation'
+        ? '#cf79ff88'
+        : molten && world.kind === 'rocky'
+          ? '#ff602b75'
+          : atmosphere
+            ? '#59cdff77'
+            : '#bddcff30',
+    );
+    halo.addColorStop(1, 'transparent');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, w, h);
+  }
+  const cover =
+    (early && d.length === 2 ? 0.6 * (1 - progress) : 0) +
+    (air.pressure >= 8 ? 0.79 : air.pressure >= 1 ? 0.92 : 1.04) -
+    (air.gas === 1 ? 0.06 : 0);
+  const cosine = Math.cos(angle),
+    sine = sin(angle);
+  for (let j = -radius; j <= radius; j++)
+    for (let i = -radius; i <= radius; i++) {
+      const x = i / radius,
+        y = j / radius;
+      if (x * x + y * y > 1) continue;
+      const z = sqrt(Math.max(0, 1 - x * x - y * y));
+      // Rotate the sampling coordinates on the sphere, keeping the light source fixed.
+      const longitude = x * cosine + z * sine,
+        depth = z * cosine - x * sine;
+      const u = longitude / (0.86 + 0.14 * depth) + 0.32 * (1 - depth),
+        v = y / (0.86 + 0.14 * depth) + 0.16 * (1 - depth);
+      const terrain = height(u, v);
+      const slope = terrain - height(u - 0.016, v - 0.016);
+      const light = (world.sunlight - 1) * 0.1 + 0.63 * z - 0.48 * x - 0.55 * y;
+      const dither = ((i + j) & 1) * 0.34;
+      const tone = (relief: number) => Math.min(4, Math.max(0, floor(3.2 - light * 3.1 + dither - relief)));
+      let shade = tone(slope * 14);
+      let palette = early ? colors.sand : colors.land;
+      if (world.kind === 'giant') {
+        const vortex = Math.hypot((u - 0.35) * 0.6, v - 0.25);
+        const band = sin(29 * v + 3 * terrain + u * 0.9 + sin(vortex * 23) * Math.max(0, 1 - vortex * 5) * 4);
+        palette =
+          vortex < 0.1 ? colors.basalt : band > 0.4 ? colors.peaks : band < -0.65 ? colors.mist : colors.sand;
+        shade = tone(band * 0.6 + terrain - 0.5);
+      } else if (early && world.kind === 'icy' && d.length < 3) {
+        palette = terrain > 0.55 ? colors.ice : colors.mist;
+        if (abs(terrain - 0.49) < ([0.035, 0.005, 0.085][d[0]] ?? 0.022)) palette = colors.abyss;
+      } else if (molten) {
+        const crack = abs(terrain - 0.49);
+        const vein = abs(noise(u * 5 + terrain * 3, v * 5) - 0.5);
+        const fault = Math.min(crack, vein * 3 + 0.025);
+        palette = heat < 0.08 ? colors.stone : colors.basalt;
+        if (fault < heat * 0.64) palette = colors.ember;
+        if (fault < heat * 0.38) {
+          palette = colors.lava;
+          shade = Math.min(4, floor((fault / heat) * 7) + floor(tone(0) / 2));
+        } else if (crack > 0.15) {
+          // Raised rims and shaded floors of impact craters.
+          for (const [px, py, r] of [
+            [-0.36, -0.38, 0.13],
+            [0.28, 0.29, 0.17],
+            [0.53, -0.42, 0.09],
+            [-0.51, 0.34, 0.075],
+          ]) {
+            const dist = ((u - px) ** 2 + (v - py) ** 2) / (r * r);
+            if (dist < 1.3) shade = tone(((dist > 0.72 ? -1 : 1) * (u - px + (v - py))) / r);
+          }
+        }
+      } else {
+        const elevation = terrain - water;
+        if (elevation < 0) {
+          palette = elevation < -0.17 ? colors.abyss : elevation < -0.035 ? colors.sea : colors.shelf;
+          shade = tone(0);
+        } else if (elevation < 0.022) palette = colors.sand;
+        else if (early && d[8] === 1) palette = colors.stone;
+        else if (terrain > 0.73) palette = colors.peaks;
+        if (
+          abs(y) + terrain * 0.24 > (era === 'ice' ? 0.46 : world.kind === 'icy' ? 0.68 : 1.02) ||
+          (terrain > 0.84 && elevation > 0.2)
+        )
+          palette = colors.ice;
+        if (era === 'city' && elevation >= 0 && shade >= 3 && hash(i, j) > 0.89) {
+          pixel(cx + i, cy + j, '#ffb74c');
+          continue;
+        }
+      }
+      const wind = u + 0.12 * sin(angle * 2);
+      const curl = noise(wind * 3 + 9, v * 3) + 0.32 * sin(wind * 6 + v * 3);
+      const clouds =
+        noise(wind * 2 + 8, v * 6 + wind * 2 + curl) +
+        0.22 * noise(wind * 8, v * 15) +
+        0.09 * noise(wind * 17, v * 30);
+
+      if (atmosphere && clouds > cover && (world.kind !== 'giant' || clouds > 1.17)) {
+        palette = air.gas === 2 && early ? colors.stone : colors.mist;
+        shade = tone((clouds - cover) * 5);
+      }
+      let color = palette[shade];
+      if (d[4] === 0 && early && clouds > 0.98 && abs(sin(j * 0.45) * 3 - i - 9 * scale) < 0.9)
+        color = '#f4faff';
+      if (z < 0.26 && light > 0) {
+        if (era === 'radiation' || d[4] === 1) color = '#d899ff';
+        else if (atmosphere) color = molten ? '#ff965b' : '#9aeaff';
+      }
+      const impact = early
+        ? (d.length === 1 && d[0] === 2) || (d.length === 4 && [0, 1].includes(d[3]))
+        : era === 'comet';
+      if (impact && progress < 0.7) {
+        const distance = Math.hypot(x + 0.42, y + 0.42);
+        const pulse = 1 - progress / 0.7;
+        if (distance < 0.55 * pulse) color = distance < 0.28 * pulse ? '#fffbd9' : '#ffb45c';
+        else if (abs(distance - progress * 1.35) < 0.03 * pulse) color = '#fa8856';
+      }
+      pixel(cx + i, cy + j, color);
+    }
+  ctx.save();
+  ctx.scale(scale, scale);
+  if (era === 'comet' || (early && d.length === 4 && (d[3] === 0 || d[3] === 1))) {
+    const count = era === 'comet' || d[3] === 0 ? 1 : 3;
+    for (let i = 0; i < count; i++) {
+      const x = mx - 34 + i * 6,
+        y = my - 17 - i * 6;
+      if (count === 1) for (let k = 0; k < 12; k++) pixel(x + k, y - k, '#ff8040', 2);
+      pixel(x, y, '#712b36', 5);
+      pixel(x + 1, y - 1, '#b65532', 3);
+      pixel(x + 1, y, '#ffba71', 1);
+    }
+  }
+  ctx.restore();
+}
+
+// A pixel corona, granulation, cool spots and loops above the limb.
+function drawStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  scale: number,
+  world: System,
+  storm: boolean,
+) {
+  const { sqrt, sin, cos, atan2, PI, floor } = Math;
+  const seed = world.starSeed + world.age * 0.09;
+  const activity = storm ? 4 : world.flares;
+  const radius = Math.round((22 + world.stellarLight * 3 + world.age * 0.04) * scale);
+  const palette = [
+    ['#a52334', '#e64422', '#ff6425', '#ff9236', '#ffcc67', '#fff2bc'],
+    ['#cb3427', '#fc6524', '#ff9d30', '#ffbd42', '#ffe07a', '#fffbd6'],
+    ['#e7582d', '#ff963c', '#ffc461', '#ffe498', '#fff4c4', '#ffffff'],
+  ][world.stellarLight];
+  const extent = Math.ceil(radius * 1.45);
+  for (let j = -extent; j <= extent; j++)
+    for (let i = -extent; i <= extent; i++) {
+      const x = i / radius,
+        y = j / radius,
+        r = sqrt(x * x + y * y);
+      if (r > 1) {
+        const a = atan2(y, x);
+        const ray = noise(12 * cos(a) + seed, 12 * sin(a)) + 0.45 * noise(48 * cos(a), 48 * sin(a));
+        const glow = (r - 1) / (0.12 + 0.025 * activity + 0.16 * ray);
+        if (glow > 1) continue;
+        ctx.globalAlpha = glow < 0.07 ? 1 : glow < 0.26 ? 0.52 : glow < 0.6 ? 0.24 : 0.1;
+        ctx.fillStyle = glow < 0.07 ? palette[4] : '#ff4722';
+      } else {
+        ctx.globalAlpha = 1;
+        const z = sqrt(1 - r * r);
+        const u = (x * 8) / (0.6 + 0.4 * z) + seed,
+          v = (y * 8) / (0.6 + 0.4 * z);
+        const field = noise(u, v);
+        const grain = noise(u * 4 + field * 3, v * 4) + 0.3 * hash(i, j);
+        const n = floor(field * 2.7 + grain * 2.2 + z * 1.6 - 0.9);
+        ctx.fillStyle = field < 0.088 && z > 0.4 ? '#862d2e' : palette[Math.max(0, Math.min(5, n))];
+      }
+      ctx.fillRect(cx + i, cy + j, 1, 1);
+    }
+  ctx.globalAlpha = 1;
+  for (let k = 0; k < 2 + activity * 2; k++) {
+    const angle = seed + k * 2.4;
+    const height = 0.1 + 0.16 * hash(k, seed) + 0.035 * activity;
+    for (let i = 0; i <= 100; i++) {
+      const t = i / 100,
+        a = angle + 0.13 * cos(t * PI);
+      const r = radius * (0.96 + height * sin(t * PI) + 0.015 * sin(t * PI * 6));
+      const x = cx + Math.round(r * cos(a)),
+        y = cy + Math.round(r * sin(a));
+      ctx.fillStyle = palette[0];
+      ctx.fillRect(x - 1, y - 1, 3, 3);
+      ctx.fillStyle = palette[4];
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+}
+
+export const orbits = [52, 80, 104, 127, 149, 166];
+function drawSystem(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  world: System,
+  decisions: readonly number[],
+  stats: Chemistry,
+  era: Era,
+  bodies: number[][],
+) {
+  const { floor, round, sin, cos, sqrt } = Math;
+  const seed = world.starSeed;
+  bodies.length = 0;
+  function position(slot: number, phase: number, time: number) {
+    const distance = orbits[slot];
+    const a = phase + (time * 0.043 + world.age * 0.56) * (80 / distance) ** 1.5;
+    bodies[slot] = [cx + round(distance * cos(a)), cy + round(distance * sin(a))];
+  }
+  const dot = (x: number, y: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, 1, 1);
+  };
+  ctx.fillStyle = 'rgba(4,8,21,.58)';
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  orbits.forEach((distance, i) => {
+    if (i !== world.home && !world.bodies.some((o) => o.slot === i)) return;
+    for (let n = 0; n < 1000; n++) {
+      const a = (n * Math.PI) / 500;
+      dot(
+        cx + round(distance * cos(a)),
+        cy + round(distance * sin(a)),
+        i === world.home ? '#68c7de' : '#414353',
+      );
+    }
+  });
+  drawStar(ctx, cx, cy, 1.3, world, era === 'radiation');
+  function neighbor(index: number, radius: number, palette: string[]) {
+    const [px, py] = bodies[index];
+    const ring = (front: boolean) => {
+      for (let n = 0; n < 240; n++) {
+        const a = (n * Math.PI) / 120;
+        if (sin(a) > 0 !== front) continue;
+        for (let band = 0; band < 4; band++) {
+          const x = (radius + 8 - band) * cos(a),
+            y = sin(a) * 6;
+          dot(px + round(x), py + round(y - 0.35 * x), ['#876557', '#efc69a', '#af8770', '#594654'][band]);
+        }
+      }
+    };
+    if (index === 3) ring(false);
+    for (let j = -radius; j <= radius; j++)
+      for (let i = -radius; i <= radius; i++) {
+        const x = i / radius,
+          y = j / radius;
+        if (x * x + y * y > 1) continue;
+        const z = sqrt(1 - x * x - y * y);
+        const light = (x * (cx - px) + y * (cy - py)) / orbits[index] + 0.46 * z;
+        const texture =
+          index === 3
+            ? sin(17 * y + 2 * x + world.age * 0.4 + noise(x * 3 + seed, y * 4) * 2)
+            : noise(x * 4 + seed + index * 7 + world.age * 0.08, y * 4) * 2 - 1;
+        const tone = floor(2.6 - light * 1.9 + texture * 0.92);
+        dot(px + i, py + j, palette[Math.min(4, Math.max(0, tone))]);
+      }
+    if (index === 3) ring(true);
+  }
+  const background = document.createElement('canvas');
+  background.width = ctx.canvas.width;
+  background.height = ctx.canvas.height;
+  background.getContext('2d')!.drawImage(ctx.canvas, 0, 0);
+  const preview = document.createElement('canvas');
+  preview.width = preview.height = 80;
+  const buffer = preview.getContext('2d')!;
+  draw(buffer, 80, 80, decisions, stats, era, world);
+  const radius = displayRadius(world);
+  function frame(time: number) {
+    ctx.drawImage(background, 0, 0);
+    for (const body of world.bodies) {
+      position(body.slot, body.phase, time);
+      const growth = body.slot === 0 && world.orbits.some((o) => o.slot === 2 && o.end <= world.age) ? 2 : 0;
+      const size = body.power + growth + (world.age - body.birth < 3 ? -1 : 0);
+      if (body.kind === 'giant') neighbor(body.slot, 11 + size, colors.sand);
+      else if (body.kind === 'rocky')
+        neighbor(body.slot, 5 + size, world.age < 5 ? colors.ember : colors.basalt);
+      else neighbor(body.slot, 6 + size, world.stellarLight === 2 ? colors.mist : colors.ice);
+    }
+    position(world.home, world.orbits.find((o) => o.slot === world.home)!.phase, time);
+    const [px, py] = bodies[world.home];
+    if (world.kind === 'giant') neighbor(3, 14, colors.sand);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(px, py, 10, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(preview, 40 - radius, 40 - radius, 2 * radius, 2 * radius, px - 10, py - 10, 20, 20);
+    ctx.restore();
+    for (const a of [-1, 1])
+      for (const b of [-1, 1])
+        for (let n = 0; n < 6; n++) {
+          dot(px + a * 14, py + b * (14 - n), '#84e9ff');
+          dot(px + a * (14 - n), py + b * 14, '#84e9ff');
+        }
+  }
+  frame(performance.now() / 1000);
+  return frame;
+}

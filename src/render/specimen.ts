@@ -1,0 +1,37 @@
+import type { World } from '../world';
+export type SpecimenState = {
+  home: World;
+  kind: 'cell' | 'creature';
+  title: string;
+  chemistry: readonly number[];
+  biology: readonly number[];
+  stage: number;
+  phase: number;
+  intellect: number;
+  moment?: string;
+  onRuptureEnd?: () => void;
+};
+
+export const ice = '#99efff',
+  fire = '#ff814b',
+  deep = '#041329';
+export const tau = 2 * Math.PI;
+
+export function pixelBrush(c: CanvasRenderingContext2D) {
+  const { round } = Math;
+  function box(x: number, y: number, w: number, h: number, color: string) {
+    c.fillStyle = color;
+    c.fillRect(round(x), round(y), round(w), round(h));
+  }
+  function oval(x: number, y: number, r: number, h: number, color: string) {
+    for (let i = -Math.floor(h); i <= h; i++) {
+      const span = round(r * Math.sqrt(1 - (i * i) / (h * h)));
+      box(x - span, y + i, 2 * span + 1, 1, color);
+    }
+  }
+  function dot(x: number, y: number, r: number, color: string) {
+    oval(x, y, r, r, color);
+  }
+
+  return { box, dot, oval };
+}

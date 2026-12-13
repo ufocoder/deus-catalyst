@@ -1,0 +1,156 @@
+import type { Stats, Stat, Effect, Step, Choice } from './types.ts';
+import { chemistryStats, biologyStats } from './indicators.ts';
+import { atmosphere, orbitalEvent, type System } from '../world.ts';
+import { chemistryFailure, biologyFailure } from '../survival.ts';
+import { bodyForm } from '../morphology.ts';
+import { elapsedTime } from '../presentation.ts';
+
+function clamp(value: number) {
+  return Math.max(0, Math.min(100, value));
+}
+function seeded(seed: number) {
+  let value = seed || 1;
+  return () => {
+    value = (value * 16807) % 2147483647;
+    return (value - 1) / 2147483646;
+  };
+}
+
+export function inheritedTraits(s: Stats) {
+  const traits: string[] = [];
+  if (s.energy >= 88) traits.push('ТЕРМОФИЛ');
+  if (s.energy <= 40) traits.push('КРИОФИЛ');
+  if (s.concentration >= 88) traits.push('ЛИПИДНЫЙ МАГНАТ');
+  if (s.complexity >= 82 && s.stability <= 45) traits.push('ГИПЕРМУТАТОР');
+  if (s.stability >= 88) traits.push('УСТОЙЧИВОСТЬ К ИЗЛУЧЕНИЮ');
+  return traits;
+}
+export function initialPopulation(stats: Stats) {
+  return {
+    vitality: stats.energy >= 80 ? 60 : stats.energy < 20 ? 30 : clamp(Math.round(30 + stats.energy * 0.375)),
+    ecosystem:
+      stats.concentration >= 80
+        ? 60
+        : stats.concentration < 20
+          ? 40
+          : clamp(Math.round(40 + stats.concentration * 0.25)),
+    intellect: stats.complexity >= 80 ? 30 : stats.complexity < 20 ? 10 : 20,
+    mutability:
+      stats.stability >= 80 ? 30 : stats.stability < 20 ? 70 : clamp(Math.round(70 - stats.stability * 0.5)),
+  };
+}
+
+export function influenceFor(world: System, episode: 1 | 2, index: number, step: Step) {
+  return orbitalEvent(
+    world,
+    episode === 1 ? index : -1,
+    step.stage === 8 && step.phase === 0 ? 'climate' : step.era,
+  );
+}
+
+export function waitingChoice(run: number, index: number, stats: Stats, episode: 1 | 2): Choice {
+  const keyStats = episode === 1 ? chemistryStats : biologyStats;
+  const random = seeded(run * 7919 + index * 83 + stats[keyStats[0].id] * 3);
+  const deltas: Effect = {};
+  keyStats.forEach(({ id }) => {
+    deltas[id] = Math.round(random() * 10 - 6);
+  });
+  return {
+    label: 'Ожидать',
+    effect: deltas,
+    note: 'Среда меняется сама. Неопределённость оставляет след в эволюции.',
+  };
+}
+
+type Turn = {
+  episode: 1 | 2;
+  world: System;
+  step: Step;
+  stats: Stats;
+  chemistry: number[];
+  biology: number[];
+};
+
+function applyInheritedTraits(next: Stats, step: Step, world: System) {
+  const traits = inheritedTraits(next);
+  const climate = step.stage === 8 && step.phase === 0;
+  if (traits.includes('ТЕРМОФИЛ') && climate) next.mutability = clamp(next.mutability + 10);
+  if (traits.includes('КРИОФИЛ') && (climate || (step.era === 'eruption' && world.kind !== 'giant')))
+    next.intellect = clamp(next.intellect + 8);
+  if (traits.includes('ЛИПИДНЫЙ МАГНАТ') && step.stage === 8 && step.phase === 3)
+    next.vitality = clamp(next.vitality + 20);
+  if (traits.includes('УСТОЙЧИВОСТЬ К ИЗЛУЧЕНИЮ') && step.era === 'radiation')
+    next.vitality = clamp(next.vitality + 15);
+  if (traits.includes('ГИПЕРМУТАТОР')) {
+    next.mutability = clamp(next.mutability + 5);
+    next.intellect = clamp(next.intellect - 1);
+  }
+}
+
+function applyEnvironment(
+  next: Stats,
+  episode: 1 | 2,
+  world: System,
+  step: Step,
+  decisions: number[],
+  index: number,
+  option: number,
+) {
+  const air = atmosphere(world, decisions);
+  if (episode === 1) {
+    const { gas, pressure } = air;
+    if (index === 1 && world.kind === 'rocky') {
+      const heat = (gas === 0 ? 0 : 4) + (pressure >= 8 ? 5 : pressure < 1 ? -5 : 0);
+      next.energy = clamp(next.energy + heat);
+    }
+    if (world.kind === 'rocky' && index === 4 && decisions[4] === 1 && decisions[2] !== 1)
+      next.stability = clamp(next.stability - world.flares * (pressure < 1 ? 6 : 2));
+    if (index === 5 && decisions[5] === 0) next.energy = clamp(next.energy + (world.volcanism - 1) * 6);
+  } else if (step.era === 'radiation' && option === 0) {
+    next.vitality = clamp(next.vitality - world.flares * (air.pressure < 1 ? 8 : 3));
+  }
+}
+// Input paths contain only completed decisions. Waiting is recorded as -1.
+// Evaluate the environment after applying the choice, before time advances.
+export function resolveTurn({ episode, world, step, stats, chemistry, biology }: Turn, choice: Choice) {
+  const index = episode === 1 ? chemistry.length : biology.length;
+  const option = step.choices.indexOf(choice);
+  const decisions = episode === 1 ? [...chemistry, option] : chemistry;
+  const population = episode === 2 ? [...biology, option] : biology;
+  const activeStats = episode === 1 ? chemistryStats : biologyStats;
+
+  const next = { ...stats };
+  for (const [key, delta] of Object.entries(choice.effect) as [Stat, number][])
+    next[key] = clamp(next[key] + delta);
+  if (episode === 2) applyInheritedTraits(next, step, world);
+  applyEnvironment(next, episode, world, step, decisions, index, option);
+  const orbitalChanges: string[] = [];
+  const event = influenceFor(world, episode, index, step);
+  if (event) {
+    const effects: Effect = event.apply(option);
+    for (const { id, label } of activeStats) {
+      const before = next[id];
+      next[id] = clamp(before + (effects[id] ?? 0));
+      const change = next[id] - before;
+      if (change) orbitalChanges.push(label + ' ' + (change > 0 ? '+' : '') + change);
+    }
+  }
+  const impact = orbitalChanges.length ? ' ' + event?.hint + ' ' + orbitalChanges.join(', ') + '.' : '';
+  const dead = activeStats.find(({ id }) => next[id] <= 0);
+
+  const reason = dead
+    ? choice.effect[dead.id] === -100
+      ? choice.note
+      : `Шкала «${dead.label}» упала до нуля.`
+    : episode === 1
+      ? chemistryFailure(decisions, next, world)
+      : biologyFailure(population, next, step.stage, step.phase, step.era);
+
+  const elapsed = elapsedTime(index, episode === 1 ? undefined : (step.stage ?? 0), step.phase);
+  const shape =
+    episode === 2 && step.stage === 1 && step.phase === 3 && !reason
+      ? ' Форма тела — ' + bodyForm(world, population) + '.'
+      : '';
+  const entry = `${step.title} · ${choice.label} — ${reason ?? choice.note}${impact}${shape}`;
+  return { stats: next, chemistry: decisions, biology: population, reason, elapsed, entry };
+}

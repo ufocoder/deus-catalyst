@@ -1,0 +1,276 @@
+export const themes = {
+  void: {
+    title: 'Первозданная пустота',
+    bpm: 35,
+    chords: [
+      [33, 45, 52, 59],
+      [33, 48, 55, 62],
+      [29, 48, 52, 60],
+      [28, 47, 54, 59],
+      [33, 52, 57, 64],
+      [36, 48, 55, 62],
+      [31, 50, 57, 62],
+      [28, 47, 52, 59],
+    ],
+  },
+  stars: {
+    title: 'Рождение звёзд',
+    bpm: 45,
+    chords: [
+      [36, 52, 55, 62],
+      [31, 50, 57, 59],
+      [33, 48, 55, 64],
+      [29, 48, 57, 64],
+      [36, 52, 59, 67],
+      [38, 53, 57, 64],
+      [29, 48, 55, 60],
+      [31, 50, 57, 62],
+    ],
+  },
+  cell: {
+    title: 'Капля жизни',
+    bpm: 50,
+    chords: [
+      [38, 50, 57, 64],
+      [31, 50, 59, 64],
+      [36, 52, 55, 62],
+      [33, 52, 55, 60],
+      [38, 53, 60, 65],
+      [40, 55, 59, 62],
+      [36, 52, 59, 64],
+      [31, 50, 57, 62],
+    ],
+  },
+  mind: {
+    title: 'Древний разум',
+    bpm: 40,
+    chords: [
+      [38, 53, 57, 60],
+      [34, 50, 57, 65],
+      [36, 52, 55, 62],
+      [33, 52, 57, 60],
+      [31, 50, 58, 65],
+      [34, 53, 57, 62],
+      [36, 52, 55, 64],
+      [38, 50, 57, 64],
+    ],
+  },
+  loss: {
+    title: 'Космическое одиночество',
+    bpm: 42,
+    chords: [
+      [33, 48, 52, 59],
+      [29, 48, 57, 64],
+      [36, 52, 55, 60],
+      [28, 47, 55, 62],
+      [38, 53, 57, 64],
+      [33, 52, 55, 60],
+      [29, 48, 55, 64],
+      [28, 47, 52, 59],
+    ],
+  },
+};
+export type Theme = keyof typeof themes;
+
+// Each cue owns its voices. Echoes continue across the handover.
+function cue(ctx: AudioContext, master: GainNode, echo: DelayNode, theme: Theme) {
+  const { bpm, chords } = themes[theme];
+  const beat = 60 / bpm;
+  const bus = ctx.createGain();
+  bus.gain.value = 0;
+  bus.connect(master);
+  const wet = ctx.createGain();
+  wet.gain.value = theme === 'loss' ? 0.48 : theme === 'cell' ? 0.32 : 0.18;
+  bus.connect(wet).connect(echo);
+  const voices = new Set<OscillatorNode>();
+
+  function voice(
+    note: number,
+    start: number,
+    duration: number,
+    attack: number,
+    volume: number,
+    pan = 0,
+    cents = 0,
+    sustain = false,
+    type: OscillatorType = 'sine',
+  ) {
+    const source = ctx.createOscillator();
+    source.type = type;
+    source.frequency.value = 440 * 2 ** ((note - 69) / 12);
+    source.detune.value = cents;
+    const gain = ctx.createGain();
+    const stereo = ctx.createStereoPanner();
+    stereo.pan.value = pan;
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(volume, start + attack);
+    if (sustain) gain.gain.linearRampToValueAtTime(volume * 0.76, start + duration * 0.61);
+    gain.gain.exponentialRampToValueAtTime(0.00001, start + duration);
+    source.connect(gain).connect(stereo).connect(bus);
+    voices.add(source);
+    source.onended = () => voices.delete(source);
+    source.start(start);
+    source.stop(start + duration + 0.01);
+  }
+
+  function piano(note: number, at: number, volume: number, pan: number) {
+    voice(note, at, 7, 0.032, volume, pan);
+    voice(note + 12, at, 3.2, 0.02, volume * 0.28, pan, 3);
+    voice(note + 19, at, 1.6, 0.015, volume * 0.1, pan, 6);
+  }
+
+  let step = 0;
+  let next = ctx.currentTime;
+  bus.gain.setTargetAtTime(1, next, 0.58);
+  function schedule() {
+    next = Math.max(next, ctx.currentTime);
+    while (next < ctx.currentTime + 0.2) {
+      const phrase = Math.floor(step / 8) % chords.length;
+      const chord = chords[phrase];
+      const i = step % 8;
+      if (i === 0) {
+        const length = beat * 12;
+        voice(chord[0], next, length, 1.6, theme === 'void' ? 0.14 : 0.095, 0, 0, true);
+        chord.slice(1).forEach((note, n) => {
+          const at = next + 0.24 * n;
+          const level = theme === 'loss' ? 0.018 : 0.032;
+          voice(note, at, length, 2.4, level, -0.42, -4, true);
+          voice(
+            note,
+            at,
+            length,
+            2.7,
+            level,
+            0.42,
+            4,
+            true,
+            theme === 'stars' || theme === 'loss' ? 'triangle' : 'sine',
+          );
+          if (theme === 'mind') {
+            // Detuned vowel-like harmonics over sustained organ stops.
+            voice(note + 12, at, length, 3.4, 0.024, 0.28, -6, true);
+            voice(note + 19, at, length, 3.7, 0.012, -0.28, 5, true);
+          }
+        });
+      }
+      switch (theme) {
+        case 'void':
+          if (i === 0) voice(chord[0] + 12, next, beat * 12, 2.2, 0.052, -0.2, 2, true);
+          if (i === 3 || i === 7) voice(chord[i === 3 ? 3 : 2] + 12, next, 8, 2, 0.032, i === 3 ? -0.6 : 0.6);
+          break;
+        case 'stars':
+          if (i === 0 || i === 3 || i === 5)
+            piano(
+              chord[i === 0 ? 2 : i === 3 ? 3 : 1] + 12,
+              next,
+              i === 0 ? 0.086 : 0.061,
+              i === 3 ? 0.35 : -0.26,
+            );
+          break;
+        case 'cell': {
+          const pattern = phrase % 2 ? [3, 2, 1, 0, 2, 3, 0, 1] : [1, 2, 3, 0, 2, 0, 3, 0];
+          if (pattern[i]) {
+            const note = chord[pattern[i]] + 12;
+            const pan = 0.48 * Math.sin(step * 1.7);
+            voice(note, next, 4, 0.065, 0.076, pan);
+            voice(note + 12, next, 1.8, 0.03, 0.021, pan, 14);
+            voice(note + 19, next, 0.9, 0.025, 0.008, pan, -8);
+          }
+          break;
+        }
+        case 'mind':
+          if (i === 0 || i === 4) voice(chord[0] + 12, next, beat * 6, 1.1, 0.063, 0, 0, true, 'triangle');
+          break;
+        case 'loss':
+          if (i === 0) piano(chord[3] + 12, next, 0.112, -0.2);
+          if (i === 2 && phrase % 2 === 0) piano(chord[2] + 12, next, 0.074, 0.25);
+          if (i === 5) piano(chord[1] + 12, next, 0.062, -0.1);
+      }
+      next += beat;
+      step++;
+    }
+  }
+  return {
+    theme,
+    schedule,
+    fade() {
+      const now = ctx.currentTime;
+      bus.gain.setTargetAtTime(0, now, 0.8);
+      for (const voice of voices) voice.stop(now + 5);
+      return () => {
+        bus.disconnect();
+        wet.disconnect();
+      };
+    },
+  };
+}
+
+export function score(theme: () => Theme) {
+  const ctx = new AudioContext();
+  const master = ctx.createGain();
+  master.gain.value = 0;
+  master.connect(ctx.destination);
+  const echo = ctx.createDelay(2);
+  echo.delayTime.value = 0.92;
+  const feedback = ctx.createGain();
+  feedback.gain.value = 0.32;
+  const filter = ctx.createBiquadFilter();
+  filter.frequency.value = 1800;
+  echo.connect(filter).connect(feedback).connect(echo);
+  filter.connect(master);
+
+  let current: ReturnType<typeof cue> | undefined;
+  let timer: number | undefined;
+  let suspendTimer: number | undefined;
+  let revision = 0;
+  const tails = new Map<number, () => void>();
+  function schedule() {
+    const target = theme();
+    if (current?.theme !== target) {
+      if (current) {
+        const release = current.fade();
+        const id = window.setTimeout(() => {
+          release();
+          tails.delete(id);
+        }, 5100);
+        tails.set(id, release);
+      }
+      current = cue(ctx, master, echo, target);
+    }
+    current.schedule();
+  }
+  let level = 0.46;
+  return {
+    volume(value: number) {
+      level = 0.7 * value;
+      if (timer !== undefined) master.gain.setTargetAtTime(level, ctx.currentTime, 0.05);
+    },
+    async play() {
+      const request = ++revision;
+      clearTimeout(suspendTimer);
+      await ctx.resume();
+      if (revision !== request || timer !== undefined) return;
+      master.gain.setTargetAtTime(level, ctx.currentTime, 0.25);
+      schedule();
+      timer = window.setInterval(schedule, 90);
+    },
+    pause() {
+      revision++;
+      clearInterval(timer);
+      clearTimeout(suspendTimer);
+      timer = undefined;
+      master.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      suspendTimer = window.setTimeout(() => void ctx.suspend(), 300);
+    },
+    dispose() {
+      revision++;
+      clearInterval(timer);
+      clearTimeout(suspendTimer);
+      tails.forEach((release, id) => {
+        clearTimeout(id);
+        release();
+      });
+      void ctx.close();
+    },
+  };
+}

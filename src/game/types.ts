@@ -1,0 +1,35 @@
+export type Era =
+  | 'origins'
+  | 'biosphere'
+  | 'comet'
+  | 'radiation'
+  | 'eruption'
+  | 'ice'
+  | 'city'
+  | 'extinction';
+export type Stat =
+  | 'energy'
+  | 'concentration'
+  | 'complexity'
+  | 'stability'
+  | 'vitality'
+  | 'mutability'
+  | 'intellect'
+  | 'ecosystem';
+export type Effect = Partial<Record<Stat, number>>;
+export type Choice = { label: string; effect: Effect; note: string };
+export type Scene = 'space' | 'magma' | 'ocean' | 'clay' | 'polymer' | 'cell' | 'lineage';
+export type View = 'planet' | 'cell' | 'creature';
+export type Step = {
+  era?: Era;
+  stage?: number;
+  phase?: number;
+  view?: View;
+  title: string;
+  text: string;
+  scene: Scene;
+  choices: Choice[];
+};
+export type Stats = Record<Stat, number>;
+export type Chemistry = Pick<Stats, 'energy' | 'concentration' | 'complexity' | 'stability'>;
+export type Population = Pick<Stats, 'intellect' | 'mutability' | 'ecosystem' | 'vitality'>;
