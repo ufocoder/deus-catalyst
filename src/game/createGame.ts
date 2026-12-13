@@ -29,7 +29,6 @@ export function createGame() {
   function togglePanel(name: 'volume' | 'settings') {
     setPanel((current) => (current === name ? undefined : name));
   }
-  const [fullscreen, setFullscreen] = createSignal(false);
   const [scene, setScene] = createSignal<
     'ocean' | 'organic' | 'shell' | 'division' | 'colony' | 'extinction'
   >();
@@ -44,14 +43,6 @@ export function createGame() {
     setScene(undefined);
   }
   onCleanup(clearEffects);
-  async function toggleFullscreen() {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
-    } catch {
-      setPanel('settings');
-    }
-  }
 
   const activeSteps = createMemo(() =>
     episode() === 1 ? planetRoutes[origin().kind] : origin().kind === 'giant' ? cloudBiology : episode2Steps,
@@ -149,10 +140,6 @@ export function createGame() {
       if (e.key === '4') wait();
       else choose(current().choices[Number(e.key) - 1]);
     }
-    const sync = () => setFullscreen(!!document.fullscreenElement);
-    sync();
-    document.addEventListener('fullscreenchange', sync);
-    onCleanup(() => document.removeEventListener('fullscreenchange', sync));
     window.addEventListener('keydown', shortcut);
     onCleanup(() => window.removeEventListener('keydown', shortcut));
   });
@@ -345,8 +332,6 @@ export function createGame() {
     panel,
     setPanel,
     togglePanel,
-    fullscreen,
-    toggleFullscreen,
     scene,
     candidates,
     orbitNumber,

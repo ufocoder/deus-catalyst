@@ -1387,7 +1387,6 @@ a:focus-visible {
   height: 18px;
 }
 .tool:hover,
-.tool[aria-pressed='true'],
 .tool[aria-expanded='true'] {
   color: var(--cyan);
 }
