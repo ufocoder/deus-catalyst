@@ -133,6 +133,7 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
     if (!icy || chemistryStep === 0) return;
     return {
       title: 'Ледяной поток',
+      summary: 'Облака теряют устойчивость',
       hint: 'Ледяные тела с внешних орбит несут воду и возмущают облачный слой.',
       apply: (choice: number) =>
         era === 'comet'
@@ -147,6 +148,7 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
   if (chemistryStep === 0)
     return {
       title: giant < 0 ? 'Гравитационный щит' : 'Поток обломков',
+      summary: giant < 0 ? 'Меньше столкновений' : 'Выше риск столкновений',
       hint:
         'Газовый гигант ' +
         notes.giant.toLowerCase() +
@@ -156,6 +158,7 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
   if (chemistryStep === 2)
     return {
       title: 'Колебания орбиты',
+      summary: 'Нагрев меняется',
       hint:
         w.kind !== 'rocky'
           ? 'Из-за соседних планет нагрев меняется. На глубине перепады слабее.'
@@ -167,6 +170,7 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
   if (chemistryStep === 3)
     return {
       title: icy ? 'Ледяная бомбардировка' : 'Гравитация гиганта',
+      summary: icy ? 'Удары приносят воду' : giant < 0 ? 'Меньше обломков' : 'Больше обломков',
       hint: icy
         ? 'С дальних орбит к нам летят ледяные тела. Они приносят воду, но сильные удары разрушают молекулы.'
         : 'Газовый гигант ' + notes.giant.toLowerCase() + '. Других ледяных планет поблизости нет.',
@@ -180,6 +184,7 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
   if (chemistryStep === 7)
     return {
       title: 'Перепады нагрева',
+      summary: w.kind === 'rocky' ? 'Отмели могут пересохнуть' : 'Вода может замёрзнуть',
       hint:
         w.kind !== 'rocky'
           ? 'Перепады нагрева мешают сохранить жидкую воду.'
@@ -189,6 +194,7 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
   if (era === 'comet')
     return {
       title: 'Кометный шлейф',
+      summary: icy ? 'За кометой летят льдины' : giant < 0 ? 'Меньше обломков' : 'Больше обломков',
       hint:
         (icy ? 'За кометой тянется поток льда. ' : '') +
         'Газовый гигант ' +
@@ -199,6 +205,7 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
   if (chemistryStep === -1 && era === 'climate')
     return {
       title: 'Смена климата',
+      summary: 'Оседлые виды под угрозой',
       hint: 'Каменистый сосед усиливает перепады нагрева. Оседлым популяциям труднее пережить смену климата.',
       apply: (choice: number) => (choice === 2 ? { vitality: -5 * rocky } : {}),
     };

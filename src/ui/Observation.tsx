@@ -99,27 +99,30 @@ export default function Observation(props: { game: Game }) {
       </div>
       <Show when={spaceNews()} keyed>
         {(news) => (
-          <aside class="space-news" aria-live="polite">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M1 10h2V8h4v2h2v4H7v2H3v-2H1zM4 6l6-6h3L7 6zM9 7l7-7v4l-5 5zM11 11l5-5v3l-5 5z"
-              />
-            </svg>
-            <div>
-              <b>
-                {influence()?.title ??
-                  (news.includes('ярче')
-                    ? 'Рост яркости звезды'
-                    : news.includes('слились')
-                      ? 'Столкновение планет'
-                      : news.includes('покинула')
-                        ? 'Потеря соседа'
-                        : 'Новая планета')}
-              </b>
-              <p>{news}</p>
-            </div>
-          </aside>
+          <details class="space-news">
+            <summary>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M1 10h2V8h4v2h2v4H7v2H3v-2H1zM4 6l6-6h3L7 6zM9 7l7-7v4l-5 5zM11 11l5-5v3l-5 5z"
+                />
+              </svg>
+              <span>
+                <b>
+                  {influence()?.title ??
+                    (news.includes('ярче')
+                      ? 'Рост яркости звезды'
+                      : news.includes('слились')
+                        ? 'Столкновение планет'
+                        : news.includes('покинула')
+                          ? 'Потеря соседа'
+                          : 'Новая планета')}
+                </b>
+                <Show when={influence()?.summary}>{(summary) => <> · {summary()}</>}</Show>
+              </span>
+            </summary>
+            <p>{news}</p>
+          </details>
         )}
       </Show>
       <Show when={view() === 'star'}>

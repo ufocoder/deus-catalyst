@@ -1072,13 +1072,32 @@ a:focus-visible {
   letter-spacing: inherit;
 }
 .space-news {
-  display: flex;
-  gap: 12px;
+  color: #b0becd;
   margin: 18px auto 0;
   width: min(100%, 410px);
   font:
     14px/1.45 system-ui,
     sans-serif;
+}
+.space-news summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  cursor: pointer;
+  list-style: none;
+}
+.space-news summary::-webkit-details-marker {
+  display: none;
+}
+.space-news summary::after {
+  content: '+';
+  margin-left: auto;
+  color: var(--cyan);
+  font-size: 18px;
+}
+.space-news[open] summary::after {
+  content: '−';
 }
 .space-news svg {
   width: 18px;
@@ -1091,7 +1110,7 @@ a:focus-visible {
   color: var(--cyan);
 }
 .space-news p {
-  margin: 4px 0 0;
+  margin: 4px 0 0 28px;
   color: #b0becd;
 }
 .system-key {
