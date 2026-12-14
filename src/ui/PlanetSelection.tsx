@@ -131,7 +131,7 @@ export default function PlanetSelection({ game }: { game: Game }) {
               Выбрать планету
             </button>
             <button class="primary-action secondary" onClick={() => navigate('system')}>
-              Вернуть к звёздной системе
+              Вернуться к звёздной системе
             </button>
           </div>
         </div>

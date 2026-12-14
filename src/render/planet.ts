@@ -24,7 +24,7 @@ function displayRadius(world: System) {
 
 export function planetRadius(world: System, width: number, height: number, large: boolean) {
   const scale = Math.min(width, height) >= 160 ? 2 : 1;
-  const limit = world.rings ? 21 : world.moons.length ? 27 : 34;
+  const limit = world.rings ? 21 : world.moons.length ? 30 - 2.5 * world.moons.length : 34;
   return Math.round(Math.min(limit, displayRadius(world) * (large ? 1.17 : 1)) * scale);
 }
 

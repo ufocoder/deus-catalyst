@@ -30,22 +30,22 @@ export function drawMoons(ctx: CanvasRenderingContext2D, world: System, radius: 
   const { width, height } = ctx.canvas;
   const scale = Math.min(width, height) / 160;
   const cx = Math.floor(width / 2), cy = Math.floor(height / 2);
-  const satellites = world.moons.map(moon => {
+  // Compress orbital distances into the available frame, preserving their order.
+  const outer = 72 * scale;
+  const inner = radius + 10 * scale;
+  const gap = world.moons.length > 1 ? (outer - inner) / (world.moons.length - 1) : 0;
+  for (const [index, moon] of world.moons.entries()) {
     const a = moon.phase + seconds * 0.26 / moon.distance ** 1.5;
-    const orbit = (55 + 6 * moon.distance) * scale;
-    const x = orbit * Math.cos(a);
-    const depth = Math.sin(a);
-    const y = orbit * 0.56 * depth + moon.tilt * x;
-    return { moon, x: Math.round(x), y: Math.round(y), depth };
-  });
-  satellites.sort((a, b) => a.depth - b.depth);
-  for (const { moon, x, y, depth } of satellites) {
-    const r = Math.max(2, Math.round((3 + 3 * moon.mass) * scale));
-    const palette = moon.ice ? frost : stone;
+    const orbit = world.moons.length === 1 ? (inner + outer) / 2 : inner + gap * index;
+    const x = Math.round(orbit * Math.cos(a));
+    const y = Math.round(orbit * Math.sin(a));
+    const size = 3.5 * Math.cbrt(moon.mass);
+    const r = Math.max(2, Math.floor(Math.min(size * scale, gap ? gap / 2 - scale : 4 * scale)));
+    const palette = moon.ice && world.sunlight === 0 ? frost : stone;
     for (let j = -r; j <= r; j++) {
       for (let i = -r; i <= r; i++) {
         const d = (i * i + j * j) / (r * r);
-        if (d > 1 || (depth < 0 && (x + i) ** 2 + (y + j) ** 2 <= radius ** 2)) continue;
+        if (d > 1) continue;
         const light = (i + j) / r - Math.sqrt(1 - d);
         const rock = hash(Math.floor(i / 2) + moon.phase, Math.floor(j / 2));
         const tone = Math.floor(2.6 + light * 1.5 + rock * 1.3);

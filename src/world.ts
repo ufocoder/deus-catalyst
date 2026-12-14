@@ -29,7 +29,7 @@ export function generateWorld(random: () => number = Math.random) {
   if (count === 8) orbits.push(orbit('icy', 5));
   else orbits.push(orbit('icy', 5, 5 + level(), 32 + Math.floor(random() * 38)));
   orbits.sort((a, b) => a.slot - b.slot);
-  const candidates = orbits
+  const planets = orbits
     .filter((o) => !o.birth)
     .map((o) => {
       const radius = o.kind === 'giant' ? 45000 + level() * 10000 : 4000 + 100 * Math.floor(random() * 41);
@@ -48,9 +48,13 @@ export function generateWorld(random: () => number = Math.random) {
         gas: o.kind === 'giant' ? 3 : level(),
         terrainSeed: random() * 1000,
       };
-    })
-    .map(body => ({ ...body, ...satellites(body.terrainSeed, body.kind === 'giant') }));
+    });
   const profile = generateStar(random);
+  const candidates = planets.map(body => {
+    const distance = orbitalDistances[body.slot];
+    const flux = luminosities[profile.stellarLight] / distance ** 2;
+    return { ...body, ...satellites(body, distance, flux) };
+  });
   return {
     ...profile,
     organicBonus: 0,
