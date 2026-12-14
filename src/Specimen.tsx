@@ -5,7 +5,7 @@ import { createEffect, onCleanup } from 'solid-js';
 export default function Specimen(props: SpecimenState) {
   let canvas!: HTMLCanvasElement;
   createEffect(() => {
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d', { willReadFrequently: props.kind === 'creature' })!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const state = { ...props };
     if (state.onRuptureEnd) {

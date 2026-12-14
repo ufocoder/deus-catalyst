@@ -14,7 +14,11 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
   const senses = p.biology[12] >= 0;
   const h = (gas ? 34 : ice ? 24 : 29) * (0.65 + growth * 0.35) + sin(t * 2) * 1.2;
   const r = (gas ? 24 : ice ? 31 : 28) + cos(t * 2);
+  const target = p.reach && c.getTransform().inverse().transformPoint(p.reach);
   function arm(index: number, u: number) {
+    if (target && index === 7) {
+      return { x: 21 + u * (target.x - 21), y: 7 + u * (target.y - 7) + Math.sin(Math.PI * u) * 16 };
+    }
     const side = index < 4 ? -1 : 1;
     const lane = side === 1 ? index - 4 : 3 - index;
     const a = t * 1.35 + lane * 1.7 + side * 0.6;

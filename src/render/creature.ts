@@ -1,7 +1,7 @@
 import { drawSpecialist } from './winged';
 import { drawOctopod } from './octopod';
 import { type SpecimenState, pixelBrush, ice, fire, deep, tau } from './specimen';
-import { bodyForm, forms, specialization } from '../morphology';
+import { bodyForm, forms, specialization, creatureHabitat } from '../morphology';
 export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: number) {
   const { sin, cos, round, PI } = Math;
   const { box, dot, oval } = pixelBrush(c);
@@ -31,7 +31,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     mineral = p.chemistry[15] === 1;
   const rim = mineral ? '#ffbf6a' : accent;
   const rays = 5 + (Math.floor(w.terrainSeed) % 3);
-  const group = adult && ((p.stage === 4 && b[17] !== 2) || p.stage === 9 || b[17] === 0);
+  const group = !p.solitary && adult && ((p.stage === 4 && b[17] !== 2) || p.stage === 9 || b[17] === 0);
   const maturity = tissue ? 0 : p.stage === 2 ? 0.35 : p.stage === 3 ? 0.65 : 1;
   function animal(cx: number, cy: number, scale: number, mirror = false) {
     c.save();
@@ -282,7 +282,10 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     }
     c.restore();
   }
-  animal(90, (group ? 74 : 90) + sin(t * 1.5) * (gas ? 6 : 2), b[24] === 0 ? 0.85 : 1);
+  const env = creatureHabitat(w, b);
+  const supported = env === 'land' || specialist === 'Шестиног' || specialist === 'Панцирник';
+  const drift = supported ? 0 : sin(t * 1.5) * (env === 'air' ? 6 : 2);
+  animal(90, (group ? 74 : 90) + drift, b[24] === 0 ? 0.85 : 1);
   if (group) {
     animal(48, 143, 0.36, true);
     animal(130, 145, 0.31);

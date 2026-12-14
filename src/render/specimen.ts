@@ -8,6 +8,8 @@ export type SpecimenState = {
   stage: number;
   phase: number;
   intellect: number;
+  solitary?: boolean;
+  reach?: { x: number; y: number }; // Target in canvas coordinates.
   moment?: string;
   onRuptureEnd?: () => void;
 };

@@ -63,3 +63,22 @@ export function movementOptions(home: World, path: readonly number[]): readonly 
 export function specialization(home: World, path: readonly number[]): Specialization | undefined {
   return movementOptions(home, path)[path[nicheIndex + 1]];
 }
+
+export type Habitat = 'water' | 'land' | 'air';
+export function creatureHabitat(home: World, choices: readonly number[]): Habitat {
+  if (home.kind === 'giant') return 'air';
+  if (home.kind === 'icy') return 'water';
+  const form = bodyForm(home, choices),
+    movement = specialization(home, choices);
+  if (movement === 'Шестиног' || movement === 'Панцирник') return 'land';
+  if (movement === 'Ластокрыл') return 'water';
+  if (movement) return 'air';
+  if (form === 'Медуза' || form === 'Восьмирукий' || form === 'Перепончатый восьмирукий') return 'water';
+  if (canSpecialize(home, choices)) {
+    if (choices[27] === 1) return 'air';
+    if (choices[27] === 2) return 'land';
+    if (choices[27] === 0) return 'water';
+  }
+  if (form === 'Крыловидное тело' && choices.length > 27) return 'air';
+  return home.water === 2 ? 'water' : 'land';
+}
