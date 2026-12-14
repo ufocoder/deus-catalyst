@@ -1,7 +1,7 @@
 export const themes = {
   void: {
     title: 'Первозданная пустота',
-    bpm: 35,
+    bpm: 42,
     chords: [
       [33, 45, 52, 59],
       [33, 48, 55, 62],
@@ -15,7 +15,7 @@ export const themes = {
   },
   stars: {
     title: 'Рождение звёзд',
-    bpm: 45,
+    bpm: 54,
     chords: [
       [36, 52, 55, 62],
       [31, 50, 57, 59],
@@ -29,7 +29,7 @@ export const themes = {
   },
   cell: {
     title: 'Капля жизни',
-    bpm: 50,
+    bpm: 60,
     chords: [
       [38, 50, 57, 64],
       [31, 50, 59, 64],
@@ -43,7 +43,7 @@ export const themes = {
   },
   mind: {
     title: 'Древний разум',
-    bpm: 40,
+    bpm: 49,
     chords: [
       [38, 53, 57, 60],
       [34, 50, 57, 65],
@@ -57,7 +57,7 @@ export const themes = {
   },
   loss: {
     title: 'Космическое одиночество',
-    bpm: 42,
+    bpm: 46,
     chords: [
       [33, 48, 52, 59],
       [29, 48, 57, 64],
@@ -119,6 +119,12 @@ function cue(ctx: AudioContext, master: GainNode, echo: DelayNode, theme: Theme)
     voice(note + 19, at, 1.6, 0.015, volume * 0.1, pan, 6);
   }
 
+  // Short, quiet notes between sustained chords. Leave space for the main melody.
+  function pluck(note: number, at: number, level: number, pan: number) {
+    voice(note, at, beat * 1.45, 0.035, level, pan);
+    voice(note + 12, at, beat * 0.6, 0.018, level * 0.22, pan, 3);
+  }
+
   let step = 0;
   let next = ctx.currentTime;
   bus.gain.setTargetAtTime(1, next, 0.58);
@@ -155,10 +161,14 @@ function cue(ctx: AudioContext, master: GainNode, echo: DelayNode, theme: Theme)
       }
       switch (theme) {
         case 'void':
+          if (i === 1 || i === 4 || i === 6)
+            pluck(chord[i === 1 ? 1 : i === 4 ? 2 : 3], next, 0.036, i === 4 ? 0.25 : -0.25);
           if (i === 0) voice(chord[0] + 12, next, beat * 12, 2.2, 0.052, -0.2, 2, true);
           if (i === 3 || i === 7) voice(chord[i === 3 ? 3 : 2] + 12, next, 8, 2, 0.032, i === 3 ? -0.6 : 0.6);
           break;
         case 'stars':
+          if (i === 1 || i === 4 || (i === 6 && phrase % 2 === 0))
+            pluck(chord[i === 4 ? 1 : 2], next + beat / 2, 0.034, i === 4 ? -0.2 : 0.2);
           if (i === 0 || i === 3 || i === 5)
             piano(
               chord[i === 0 ? 2 : i === 3 ? 3 : 1] + 12,
@@ -168,6 +178,8 @@ function cue(ctx: AudioContext, master: GainNode, echo: DelayNode, theme: Theme)
             );
           break;
         case 'cell': {
+          if (i === 0 || i === 4) pluck(chord[0] + 12, next, 0.044, 0);
+          if (i === 5 && phrase % 2 === 0) pluck(chord[1] + 12, next + beat / 2, 0.028, 0.24);
           const pattern = phrase % 2 ? [3, 2, 1, 0, 2, 3, 0, 1] : [1, 2, 3, 0, 2, 0, 3, 0];
           if (pattern[i]) {
             const note = chord[pattern[i]] + 12;
@@ -178,9 +190,13 @@ function cue(ctx: AudioContext, master: GainNode, echo: DelayNode, theme: Theme)
           }
           break;
         }
-        case 'mind':
+        case 'mind': {
+          const motif = phrase % 2 ? [2, 1, 3, 2] : [1, 2, 3, 2];
+          if (i % 2 === 1) pluck(chord[motif[(i - 1) / 2]] + 12, next, 0.043, i < 4 ? -0.24 : 0.24);
+          if (i === 2 || i === 6) pluck(chord[1], next + beat / 2, 0.039, 0);
           if (i === 0 || i === 4) voice(chord[0] + 12, next, beat * 6, 1.1, 0.063, 0, 0, true, 'triangle');
           break;
+        }
         case 'loss':
           if (i === 0) piano(chord[3] + 12, next, 0.112, -0.2);
           if (i === 2 && phrase % 2 === 0) piano(chord[2] + 12, next, 0.074, 0.25);
