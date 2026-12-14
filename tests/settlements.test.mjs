@@ -27,3 +27,16 @@ for (const medium of ['water', 'land', 'ice', 'air']) {
     assert.equal(places.size, 16);
   });
 }
+
+test('Окраска звезды меняется при выходе на сушу, родовые отметины сохраняются', async () => {
+  const { appearance } = await import('../src/render/appearance.ts');
+  const home = { ...world, kind: 'rocky', water: 1, gravity: 8, terrainSeed: 15 };
+  const state = { home, biology: [0, 0, 0, 1], chemistry: [], stage: 5 };
+  const sea = appearance(state);
+  const land = appearance({ ...state, stage: 6 });
+  assert.equal(sea.env, 'water');
+  assert.equal(land.env, 'land');
+  assert.notDeepEqual(sea.colors, land.colors);
+  assert.equal(sea.pigment, land.pigment);
+  assert.deepEqual(land, appearance({ ...state, stage: 10 }));
+});

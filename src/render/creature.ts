@@ -1,7 +1,9 @@
 import { drawSpecialist } from './winged';
 import { drawOctopod } from './octopod';
-import { type SpecimenState, pixelBrush, ice, fire, deep, tau } from './specimen';
-import { bodyForm, forms, specialization, creatureHabitat } from '../morphology';
+import { type SpecimenState, pixelBrush, deep, tau } from './specimen';
+import { bodyForm, forms, specialization } from '../morphology';
+import { appearance } from './appearance';
+
 export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: number) {
   const { sin, cos, round, PI } = Math;
   const { box, dot, oval } = pixelBrush(c);
@@ -10,15 +12,10 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     b = p.biology;
   const gas = w.kind === 'giant',
     frozen = w.kind === 'icy';
-  const heavy = !gas && w.gravity >= 10,
-    dry = w.kind === 'rocky' && w.water === 0;
-  const [shadow, skin, light, accent] = gas
-    ? ['#622c56', '#bd5269', '#ffab79', '#ffebac']
-    : frozen
-      ? ['#293078', '#5858bc', '#84cfff', '#9cfff1']
-      : dry
-        ? ['#593343', '#b45842', '#ffaa60', '#ffdb84']
-        : ['#104767', '#197d91', '#56cdbf', '#b5ffdc'];
+  const look = appearance(p);
+  const { env, colors: [shadow, base, skin, light, accent], pigment } = look;
+  const land = env === 'land';
+  const heavy = !gas && w.gravity >= 10;
   const form = bodyForm(w, b);
   const specialist = specialization(w, b);
   const radial = forms[1].some((name) => name === form),
@@ -39,17 +36,43 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     const size = scale * (group ? 0.85 : 0.96);
     c.scale(mirror ? -size : size, size);
     if (specialist) {
-      drawSpecialist(c, p, t, specialist);
+      drawSpecialist(c, t, specialist, look);
       c.restore();
       return;
     }
     if (form === 'Восьмирукий' || form === 'Перепончатый восьмирукий') {
-      drawOctopod(c, p, t, form === 'Перепончатый восьмирукий');
+      drawOctopod(c, p, t, form === 'Перепончатый восьмирукий', look);
       c.restore();
       return;
     }
+    if (land) {
+      // Splayed legs share a ground line. Only the knees flex while at rest.
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 3; j++) {
+          const knee = 23 + j * 13 + sin(t * 1.8 + j) * 1.5;
+          const top = 20 - j * 14;
+          const foot = 16 + j * 20;
+          const floor = 47 - j * 3;
+          for (let i = 0; i <= 40; i++) {
+            const f = i / 40;
+            const x = side * (knee + (foot - knee) * f);
+            const y = top + (floor - top) * f;
+            dot(x, y, 4 - f * 2, shadow);
+            dot(x - 1, y - 1, 3 - f * 2, i % 10 < 2 ? light : skin);
+            dot(side * (9 + (knee - 9) * f), top * f, 5, base);
+            dot(side * (9 + (knee - 9) * f), top * f - 2, 2, light);
+          }
+          oval(side * knee, top, 6, 5, shadow);
+          oval(side * knee - 1, top - 1, 5, 3, skin);
+          box(side * knee - 3, top - 3, 5, 1, accent);
+          oval(side * foot, floor, 6, 3, shadow);
+          oval(side * (foot + 2), floor - 1, 5, 2, light);
+        }
+      }
+      c.scale(1, .64);
+    }
     const width = heavy ? 1.06 : 1,
-      height = heavy ? 0.79 : gas ? 1.09 : dry ? 0.9 : 1;
+      height = heavy ? 0.79 : gas ? 1.09 : 1;
     const rx = (bilateral ? 46 + 7 * maturity : radial ? 43 : 39) * width;
     const ry = (bilateral ? 29 - 6 * maturity : radial ? 43 : 36) * height;
     // The outline, cell layers, cilia and sensory organs share local coordinates.
@@ -173,7 +196,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       }
     }
     // Cilia become longer feeding filaments or sensory appendages.
-    const count = radial ? rays * 6 : 40;
+    const count = land ? 0 : radial ? rays * 6 : 40;
     for (let i = 0; i < count; i++) {
       const a = (i * tau) / count;
       const base = point(a, 0.96);
@@ -192,19 +215,19 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       }
     }
     // Paired swimming lobes, short supports or trailing luminous ribbons.
-    if (!gas && maturity > 0 && (bilateral || form === 'Амёба' || form === 'Звезда')) {
+    if (!land && !gas && maturity > 0 && (bilateral || form === 'Амёба' || form === 'Звезда')) {
       const pairs = radial ? rays : 6;
       for (let i = 0; i < pairs; i++) {
         const a = radial ? (tau * i) / pairs : PI * (0.32 + 0.18 * (i % 3) + (i >= 3 ? 1 : 0));
         const base = point(a, 0.88);
-        const length = maturity * (frozen ? 28 : dry ? 16 : 21);
+        const length = maturity * (frozen ? 28 : 21);
         const sweep = sin(t * 2 + i) * 0.32;
         for (let j = 0; j < length; j++) {
           const u = j / length;
           const bend = radial ? sweep * u : cos(a) * 0.35 + sin(a) * (0.44 + sweep * u);
           const x = base.x + cos(a + bend) * j,
             y = base.y + sin(a + bend) * j;
-          const width = 1 + maturity * (dry ? 3 : frozen ? 2 + sin(PI * u) * 2 : 7 * sin(PI * u));
+          const width = 1 + maturity * (frozen ? 2 + sin(PI * u) * 2 : 7 * sin(PI * u));
           dot(x, y, width, u > 0.85 ? accent : skin);
           dot(x - 1, y - 1, width * 0.55, frozen ? accent : light);
         }
@@ -235,7 +258,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         const r = (tissue ? 6 : adult ? 2.5 : 4) * (bilateral ? 0.77 : 1);
         const lit = sin(a) < -0.1;
         oval(x, y, r * (bilateral ? 1.65 : 1), r, lit ? light : skin);
-        dot(x - 1, y - 1, tissue ? 2 : 1, b[5] === 0 ? '#99ec87' : b[1] === 0 && i % 3 === 0 ? fire : accent);
+        dot(x - 1, y - 1, tissue ? 2 : 1, (i + row) % (b[5] === 0 ? 2 : 3) === 0 ? pigment : accent);
       }
     }
     if (form === 'Спираль') {
@@ -245,18 +268,33 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         dot(cos(a) * r, sin(a) * r, 2, rim);
       }
     }
-    if (nerve) {
+    if (land) {
+      const plates = radial ? rays : 6;
+      for (let i = 0; i < plates; i++) {
+        const a = i * tau / plates;
+        for (let j = 3; j > 0; j--) {
+          const { x, y } = point(a, .19 + j * .18);
+          const r = 9 - j;
+          oval(x, y, r, r, shadow);
+          oval(x, y - 1, r - 1, r - 1, base);
+          oval(x - 1, y - 3, r - 2, 3, skin);
+          box(x - 3, y - 5, 5, 2, j === 3 ? accent : light);
+          if ((i + j + b[1]) % 3 === 0) dot(x, y, 2, pigment);
+        }
+      }
+    }
+    if (nerve && !land) {
       const branches = radial ? rays : 8;
       for (let j = 0; j < branches; j++) {
         const a = (j * tau) / branches;
         for (let i = 0; i < 25; i++) {
           const { x, y } = point(a + 0.06 * sin(i * 0.5), i / 32);
-          box(x, y, 2, 2, (i + round(t * 8)) % 10 < 2 ? ice : '#ff8670');
+          box(x, y, 2, 2, (i + round(t * 8)) % 10 < 2 ? accent : pigment);
         }
       }
     }
     oval(0, 0, 10, 8, skin);
-    oval(0, -1, 7, 5, nerve ? fire : light);
+    oval(0, -1, 7, 5, nerve ? pigment : light);
     if (b[5] === 1) oval(0, -1, 4, 3, deep);
     if (senses) {
       const organs = radial ? rays : 2;
@@ -269,7 +307,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
           if (adult) dot(x + 1, y - 1, 1, '#ffffff');
         } else {
           for (let k = 0; k < 14; k++) dot(x + cos(a) * k, y + sin(a) * k + sin(t + k * 0.3) * 2, 1, light);
-          dot(x + cos(a) * 14, y + sin(a) * 14 + sin(t + 4.2) * 2, 2, b[12] === 1 ? fire : ice);
+          dot(x + cos(a) * 14, y + sin(a) * 14 + sin(t + 4.2) * 2, 2, b[12] === 1 ? pigment : accent);
         }
       }
     }
@@ -277,17 +315,16 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       const nodes = 3 + Math.floor(p.intellect / 15);
       for (let i = 0; i < nodes; i++) {
         const a = (i * tau) / nodes;
-        dot(cos(a) * 12, sin(a) * 9, 2, i === Math.floor(t * 4) % nodes ? ice : fire);
+        dot(cos(a) * 12, sin(a) * 9, 2, i === Math.floor(t * 4) % nodes ? accent : pigment);
       }
     }
     c.restore();
   }
-  const env = creatureHabitat(w, b);
-  const supported = env === 'land' || specialist === 'Шестиног' || specialist === 'Панцирник';
-  const drift = supported ? 0 : sin(t * 1.5) * (env === 'air' ? 6 : 2);
+  const drift = land ? 0 : sin(t * 1.5) * (env === 'air' ? 6 : 2);
   animal(90, (group ? 74 : 90) + drift, b[24] === 0 ? 0.85 : 1);
   if (group) {
     animal(48, 143, 0.36, true);
     animal(130, 145, 0.31);
   }
+  return env;
 }

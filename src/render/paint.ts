@@ -1,6 +1,5 @@
 import { drawBiome } from '../render/biomes';
 import { settlementPlan } from '../game/settlements';
-import { creatureHabitat, specialization } from '../morphology';
 import { silhouette, backdrop, foothold } from './habitat';
 import { pixelBrush, type SpecimenState } from './specimen';
 import { drawMolecule } from './molecule';
@@ -22,10 +21,8 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
 
   if (p.moment === 'organic') return drawMolecule(c, p, t);
   if (p.kind === 'cell') return drawCell(c, p, t);
-  drawCreature(c, p, t);
+  const env = drawCreature(c, p, t);
   if (isolated) return;
-  const env = p.stage < 6 && p.home.kind === 'rocky' ? 'water' : creatureHabitat(p.home, p.biology),
-    movement = specialization(p.home, p.biology);
   let layer = backgrounds.get(c);
   if (!layer) {
     const canvas = document.createElement('canvas');
@@ -35,7 +32,7 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
   }
   backdrop(layer, env, p.home.kind === 'icy', t);
   drawBiome(layer, settlementPlan(p.home, p.biology, env));
-  if (env === 'land' || movement === 'Шестиног' || movement === 'Панцирник') {
+  if (env === 'land') {
     const { bottom } = silhouette(c);
     foothold(layer, env, 90, bottom + 1, 60);
   }

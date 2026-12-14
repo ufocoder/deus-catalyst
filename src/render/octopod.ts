@@ -1,15 +1,12 @@
+import type { Appearance } from './appearance';
 import { pixelBrush, deep, type SpecimenState } from './specimen';
 
-export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: number, webbed: boolean) {
+export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: number, webbed: boolean, look: Appearance) {
   const { dot, oval, box } = pixelBrush(c);
   const { sin, cos } = Math;
   const gas = p.home.kind === 'giant',
     ice = p.home.kind === 'icy';
-  const [shade, base, skin, glint, spot] = gas
-    ? ['#462248', '#92345b', '#ed7162', '#ffbd82', '#fff0ad']
-    : ice
-      ? ['#26205d', '#574cb0', '#9089ee', '#9aeaff', '#d6ffff']
-      : ['#302050', '#803764', '#dd5663', '#ff9e68', '#ffe6ab'];
+  const [shade, base, skin, glint, spot] = look.colors;
   const growth = p.stage === 1 ? 0.12 : p.stage === 2 ? 0.5 : p.stage === 3 ? 0.82 : 1;
   const senses = p.biology[12] >= 0;
   const h = (gas ? 34 : ice ? 24 : 29) * (0.65 + growth * 0.35) + sin(t * 2) * 1.2;
@@ -66,7 +63,7 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
   for (let i = 0; i < 32; i++) {
     const x = sin(i * 11) * r * 0.77,
       y = -h * (0.88 + 0.67 * cos(i * 27) * Math.sqrt(1 - (x * x) / r / r));
-    dot(x, y, i % 3 ? 1 : 2, i % 4 ? skin : spot);
+    dot(x, y, i % 3 ? 1 : 2, i % 4 ? skin : look.pigment);
   }
   oval(0, 3, 24, 12, skin);
   for (const side of [-1, 1]) {

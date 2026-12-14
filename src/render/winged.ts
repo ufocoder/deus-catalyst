@@ -1,11 +1,12 @@
+import type { Appearance } from './appearance';
 import type { Specialization } from '../morphology';
-import { pixelBrush, type SpecimenState } from './specimen';
+import { pixelBrush } from './specimen';
 
 export function drawSpecialist(
   c: CanvasRenderingContext2D,
-  p: SpecimenState,
   t: number,
   form: Specialization,
+  look: Appearance,
 ) {
   const { sin, PI } = Math;
   const { box, oval, dot } = pixelBrush(c);
@@ -14,13 +15,7 @@ export function drawSpecialist(
   const insect = dragon || beetle || form === 'Шестиног';
   const swimmer = form === 'Ластокрыл',
     soaring = form === 'Планер';
-  const [shade, base, light, tip] =
-    p.home.kind === 'icy'
-      ? ['#343472', '#6969c9', '#91edfc', '#e5ffff']
-      : p.home.kind === 'giant'
-        ? ['#622340', '#d15462', '#ffae6c', '#fff0a4']
-        : ['#133659', '#187b8d', '#60e6cf', '#dcfff4'];
-  const accent = p.chemistry[15] === 1 ? '#ffd367' : '#ff884f';
+  const { colors: [shade, , base, light, tip], pigment: accent } = look;
   const ink = '#060f24';
   function line(x: number, y: number, u: number, v: number, r: number, color: string) {
     const n = Math.ceil(Math.hypot(u - x, v - y));
