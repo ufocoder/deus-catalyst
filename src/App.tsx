@@ -1,5 +1,6 @@
 import EpisodeGoal from './ui/EpisodeGoal';
-import { Show, Switch, Match } from 'solid-js';
+import Prologue from './ui/Prologue';
+import { createSignal, Show, Switch, Match } from 'solid-js';
 import { createGame } from './game/createGame';
 import Civilization from './Civilization';
 import TopBar from './ui/TopBar';
@@ -12,6 +13,15 @@ import EvolutionFailure from './ui/EvolutionFailure';
 import VoyageResult from './ui/VoyageResult';
 
 export default function App() {
+  const [started, setStarted] = createSignal(false);
+  return (
+    <Show when={started()} fallback={<Prologue onStart={() => setStarted(true)} />}>
+      <GameScreen />
+    </Show>
+  );
+}
+
+function GameScreen() {
   const game = createGame();
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
   return (
