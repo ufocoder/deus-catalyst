@@ -1,9 +1,12 @@
+import { awaken, curriculum, learn, mindPath } from '../src/game/mind.ts';
+import { selectionClimateHint } from '../src/game/orbitalClimate.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld, systemAt, startingConditions } from '../src/world.ts';
 import { resolveTurn, initialPopulation, waitingChoice } from '../src/game/turn.ts';
 import { steps, planetRoutes } from '../src/scenarios/chemistry.ts';
-import { episode2Steps, cloudBiology } from '../src/scenarios/biology.ts';
+import { novaSteps } from '../src/game/supernova.ts';
+import { biologyRoutes, episode2Steps, cloudBiology } from '../src/scenarios/biology.ts';
 import { campaign, advance, founding, readiness, repair } from '../src/society.ts';
 import { bodyForm, forms } from '../src/morphology.ts';
 
@@ -18,7 +21,22 @@ test('Варианты сценария сохраняют порядок и к�
     for (const step of route) assert.equal(step.choices.length, 3, step.title);
 });
 
-test('На каждой планете доступны все 15 форм тела', () => {
+test('Ответы не дублируют друг друга и действие ожидания', () => {
+  const routes = [...Object.values(planetRoutes), ...Object.values(biologyRoutes), novaSteps];
+  for (const step of routes.flat()) {
+    const labels = [...step.choices.map(choice => choice.label), 'Не вмешиваться'];
+    const unique = new Set(labels.map(label => label.trim().toLowerCase()));
+    assert.equal(unique.size, labels.length, step.title);
+  }
+  for (const home of origin.candidates) {
+    for (const step of campaign(systemAt({ ...origin, ...home }, 0))) {
+      const labels = step.options.map(([label]) => label.trim().toLowerCase());
+      assert.equal(new Set(labels).size, labels.length, step.title);
+    }
+  }
+});
+
+test('На каждой планете доступны все 17 форм тела', () => {
   for (const candidate of origin.candidates) {
     const seen = new Set();
     for (const colony of [0, 1])
@@ -65,14 +83,20 @@ test('От остывания планеты до готовности к пол
     episode2Steps,
     '21212133122232232113322212111123312222213231321121121',
   );
-  let society = founding(species.stats.intellect, species.stats.ecosystem, species.biology[17] === 0);
-  for (const decision of campaign(systemAt(origin, steps.length + episode2Steps.length - 1))) {
+  let mind = awaken(species.stats, mindPath(origin, species.biology));
+  for (const [i, lesson] of curriculum(mind.path, origin.kind).entries()) {
+    const turn = learn(mind, lesson, Number('2221121211'[i]) - 1, i === 9);
+    assert.equal(turn.failure, undefined);
+    mind = turn.next;
+  }
+  let society = founding(species.stats.intellect, species.stats.ecosystem, species.biology[17] === 0, mind);
+  for (const decision of campaign(systemAt(origin, steps.length + episode2Steps.length - 1), mind)) {
     society = advance(society, decision, 0);
     assert.equal(society.failure, undefined);
   }
   assert.deepEqual(readiness(society.levels), [4]);
   assert.deepEqual(readiness(repair(society, 4).levels), []);
-  assert.equal(society.levels[4], 56);
+  assert.equal(society.levels[4], 56 + Math.round((mind.scores[0] - 50) / 5));
 });
 
 test('Потеря доверия певцов разрушает союз', () => {
@@ -80,4 +104,148 @@ test('Потеря доверия певцов разрушает союз', () 
   for (const decision of campaign(world).slice(0, 3)) society = advance(society, decision, 2);
   assert.equal(society.levels[0], 0);
   assert.match(society.failure, /Певцы/);
+});
+
+import { crisis } from '../src/crises.ts';
+function simulate(kind, answers) {
+  const home = { ...world, kind };
+  let state = founding(100, 62, true);
+  const story = campaign(home);
+  for (let i = 0; i < 24; i++) {
+    const decision = crisis(home, state) ?? story[state.path.length];
+    if (!decision || state.failure) return state;
+    state = advance(state, decision, answers[decision.event] ?? 0);
+  }
+  assert.fail('Кризис повторяется');
+}
+test('Мирный путь оставляет возможность полёта на каждом типе планеты', () => {
+  for (const kind of ['giant', 'rocky', 'icy']) {
+    let state = simulate(kind, {});
+    assert.equal(state.failure, undefined);
+    assert.deepEqual(state.events, { storm: 0, disaster: 0, council: 0 });
+    for (let i = 0; i < 2 && readiness(state.levels).length; i++)
+      state = repair(state, readiness(state.levels)[0]);
+    assert.deepEqual(readiness(state.levels), []);
+  }
+});
+test('Коалиция может договориться, а продолжение войны срывает полёт', () => {
+  const peace = simulate('rocky', { disaster: 2, coalition: 0 });
+  assert.equal(peace.events.coalition, 0);
+  assert.equal(peace.events.war, undefined);
+  for (const route of [{ disaster: 2, coalition: 2 }, { council: 2 }]) {
+    assert.match(simulate('rocky', { ...route, war: 2 }).failure, /Война/);
+  }
+});
+
+import { specialization, specializations } from '../src/morphology.ts';
+import { movementStep } from '../src/scenarios/movement.ts';
+
+test('Новые формы зависят от среды, симметрии и способа движения', () => {
+  const seen = new Set();
+  for (const kind of ['rocky', 'icy', 'giant']) {
+    const home = { ...origin, kind };
+    const route = biologyRoutes[kind];
+    const path = Array(27).fill(0);
+    assert.equal(movementStep(route[27], home, path).title, 'Новые среды');
+    for (const niche of [1, 2]) {
+      const next = [...path, niche];
+      const step = movementStep(route[28], home, next);
+      assert.equal(step.choices.length, 3);
+      for (const i of [0, 1, 2]) {
+        const form = specialization(home, [...next, i]);
+        seen.add(form);
+        if (kind === 'icy') assert.ok(!['Планер', 'Махокрыл', 'Четырёхкрыл'].includes(form));
+        assert.equal(specialization(home, [...next, i, 2, 1]), form);
+      }
+    }
+    assert.equal(specialization(home, [...path, 0, 1]), undefined);
+    assert.equal(specialization(home, [...path, 1, -1]), undefined);
+    for (const start of [
+      [1, 1, 1, 0],
+      [0, 0, 0, 1],
+      [0, 0, 0, 2],
+    ]) {
+      const other = [...start, ...path.slice(4)];
+      assert.equal(movementStep(route[27], home, other), route[27]);
+      assert.equal(specialization(home, [...other, 2, 1]), undefined);
+    }
+  }
+  assert.deepEqual(seen, new Set(specializations));
+});
+
+test('От трёх до восьми планет доступны для выбора и остаются в границах системы', () => {
+  for (let count = 3; count <= 8; count++) {
+    const system = generateWorld(() => (count - 3 + 0.5) / 6);
+    assert.equal(system.candidates.length, count);
+    assert.equal(new Set(system.candidates.map((o) => o.slot)).size, count);
+    assert.equal(new Set(system.candidates.map((o) => o.kind)).size, 3);
+    for (const candidate of system.candidates) {
+      const home = { ...system, ...candidate };
+      for (let age = 0; age < 80; age++) {
+        const { bodies } = systemAt(home, age);
+        const total = bodies.length + 1;
+        if (age === 0) assert.equal(total, count);
+        assert.ok(total >= 3 && total <= 8);
+      }
+    }
+  }
+});
+
+import { chemistryFailure } from '../src/survival.ts';
+test('Одинаковые озёра испаряются вблизи звезды и замерзают вдали', () => {
+  const at = (slot) => systemAt({ ...origin, slot, kind: 'rocky', gas: 0, stellarLight: 1, water: 1 }, 2);
+  const lakes = [0, 0, 2];
+  assert.match(chemistryFailure(lakes, initial.stats, at(0)), /испарилась/);
+  assert.equal(chemistryFailure(lakes, initial.stats, at(1)), undefined);
+  assert.match(chemistryFailure(lakes, initial.stats, at(6)), /промёрзли/);
+  for (const slot of [0, 1, 6]) assert.equal(chemistryFailure([0, 0, 1], initial.stats, at(slot)), undefined);
+});
+
+test('У ледяного мира тепло недр компенсирует слабый нагрев звезды', () => {
+  const ice = systemAt({ ...origin, slot: 7, kind: 'icy', volcanism: 0 }, 2);
+  assert.match(chemistryFailure([1, 0, 0], initial.stats, ice), /замёрзла/);
+  assert.equal(chemistryFailure([1, 1, 0], initial.stats, ice), undefined);
+});
+
+test('Тепло столкновений объясняется только у каменистой планеты за ледяной', () => {
+  for (const seed of [0.5, 0.95]) {
+    const system = generateWorld(() => seed);
+    for (const body of system.candidates) {
+      const hint = selectionClimateHint(systemAt({ ...system, ...body }, 0));
+      assert.equal(hint.includes('тепло столкновений'), body.slot === 6);
+      if (body.slot === 6) assert.match(hint, /промёрзнуть/);
+    }
+  }
+});
+
+import { generateStar, stars, stellarProfile, turnDuration, stellarEnding } from '../src/game/stars.ts';
+
+test('Генератор даёт все шесть классов с положительным запасом времени', () => {
+  const types = [0, 0.2, 0.5, 0.7, 0.9, 0.99].map(value => {
+    const profile = generateStar(() => value);
+    assert.ok(profile.lifetime > profile.initialAge);
+    return profile.star.type;
+  });
+  assert.deepEqual(types, ['M', 'K', 'G', 'A', 'B', 'O']);
+});
+
+test('Возраст звезды и нагрев зависят от прошедшего времени, а не от числа решений', () => {
+  const home = { ...origin, ...stellarProfile(stars[3], 0, 1) };
+  const early = systemAt(home, 1, 1000);
+  const late = systemAt(home, 1, 1120);
+  assert.equal(early.remaining, 400);
+  assert.equal(late.remaining, 280);
+  assert.equal(late.late, true);
+  assert.ok(late.flux > early.flux);
+  assert.equal(systemAt(home, 50, 1000).remaining, early.remaining);
+  assert.equal(systemAt(home, 1, 1500).remaining, 0);
+});
+
+test('Адаптация экономит время, ожидание его расходует', () => {
+  assert.equal(turnDuration(stars[3], 100, false, 65), 80);
+  assert.equal(turnDuration(stars[3], 100, false, 64), 100);
+  assert.equal(turnDuration(stars[3], 100, true, 65), 130);
+  assert.match(stellarEnding(stars[5], 1), /сверхновой/);
+  assert.match(stellarEnding(stars[3], 3), /поселение/);
+  assert.match(stellarEnding(stars[3], 4), /космодрома/);
 });

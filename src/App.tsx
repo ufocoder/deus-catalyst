@@ -14,7 +14,9 @@ import EvolutionFailure from './ui/EvolutionFailure';
 import VoyageResult from './ui/VoyageResult';
 
 export default function App() {
-  const [started, setStarted] = createSignal(false);
+  const preview = import.meta.env.DEV ? new URLSearchParams(location.search).get('episode') : null;
+  const episode = preview === '4' ? 4 : preview === '3' ? 3 : preview === '2' ? 2 : undefined;
+  const [started, setStarted] = createSignal(!!episode);
   const [searching, setSearching] = createSignal(false);
   let findSystem: (() => void) | undefined;
   function search(next: () => void) {
@@ -32,14 +34,14 @@ export default function App() {
     <>
       <Prologue started={started()} searching={searching()} onArrival={arrive} />
       <Show when={started()}>
-        <GameScreen searching={searching()} search={search} />
+        <GameScreen episode={episode} searching={searching()} search={search} />
       </Show>
     </>
   );
 }
 
-function GameScreen(props: { searching: boolean; search: (next: () => void) => void }) {
-  const game = createGame();
+function GameScreen(props: { episode?: 2 | 3 | 4; searching: boolean; search: (next: () => void) => void }) {
+  const game = createGame(props.episode);
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
   return (
     <main class="game-shell" inert={props.searching} classList={{ departing: props.searching }}>

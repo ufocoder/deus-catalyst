@@ -1,4 +1,4 @@
-import { awaken, mindPath, relations, type Mind, type MindEnding } from './mind.ts';
+import { awaken, curriculum, learn, mindPath, relations, type Mind, type MindEnding } from './mind.ts';
 import type { AftermathScene } from './aftermath.ts';
 import { playableSystem } from './lifeChance.ts';
 import { novaSteps, novaTurn, novaOutcome } from './supernova.ts';
@@ -6,7 +6,7 @@ import { stellarEnding, remainingTime } from './stars.ts';
 import { movementStep } from '../scenarios/movement.ts';
 import type { LostCity } from '../render/incident';
 import { batch, createSignal, createMemo, onCleanup, onMount } from 'solid-js';
-import { systemAt, startingConditions, atmosphere } from '../world.ts';
+import { generateWorld, systemAt, startingConditions, atmosphere } from '../world.ts';
 import { splitPrompt } from '../presentation.ts';
 import { planetRoutes, steps } from '../scenarios/chemistry.ts';
 import { biologyRoutes } from '../scenarios/biology.ts';
@@ -14,7 +14,7 @@ import type { Stat, Stats, Choice, Era, View } from './types.ts';
 import { chemistryStats, biologyStats, planetNames } from './indicators.ts';
 import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice, influenceFor } from './turn.ts';
 
-export function createGame() {
+export function createGame(previewEpisode?: 2 | 3 | 4) {
   const [mindEnding, setMindEnding] = createSignal<MindEnding>();
   const [heritage, setHeritage] = createSignal<Mind>();
   const [lostCity, setLostCity] = createSignal<LostCity>();
@@ -371,6 +371,7 @@ export function createGame() {
     setScreen('game');
     setHistory([]);
     setRun(run() + 1);
+    if (previewEpisode) startPreview();
   }
 
   const nextStats = createMemo(() => initialPopulation(stats()));
@@ -388,6 +389,58 @@ export function createGame() {
     recordSystemEvents();
     checkpoint = snapshot(2);
     setScreen('game');
+  }
+
+  // Replay the successful chemistry route from the game test without animations.
+  function startPreview() {
+    setHint(undefined);
+    setOrigin(playableSystem(0, () => generateWorld(() => 0.5)));
+    setAge(origin().initialAge);
+    setShownAge(age());
+    setStats(startingConditions(planet()));
+    beginChemistry();
+    replay('1121111111111112131111111');
+    beginEpisodeTwo();
+    if (previewEpisode === 3 || previewEpisode === 4) {
+      replay('22212133122232232113322212111123312222213231321121121');
+      setShownAge(age());
+      beginMind();
+      if (previewEpisode === 4) {
+        let m = initialMind();
+        const lessons = curriculum(m.path, origin().kind);
+        for (const [i, lesson] of lessons.entries()) {
+          const result = learn(m, lesson, [1,1,1,0,0,1,0,1,0,0][i], i === lessons.length - 1);
+          if (result.failure || !advanceTime(result.duration, 3, result.label)) throw new Error('Mind preview failed');
+          m = result.next;
+        }
+        beginCivilization(m);
+      }
+    }
+  }
+
+  function replay(keys: string) {
+    for (const index of activeSteps().keys()) {
+      setStepIndex(index);
+      const step = current();
+      if (index > 0) recordSystemEvents();
+      const result = resolveTurn(
+        {
+          episode: episode(),
+          world: planet(),
+          step,
+          stats: stats(),
+          chemistry: decisions(),
+          biology: biology(),
+        },
+        step.choices[Number(keys[index]) - 1],
+      );
+      if (result.reason) throw new Error(result.reason);
+      setDecisions(result.chemistry);
+      setBiology(result.biology);
+      setStats(result.stats);
+      setAge((value) => value + result.elapsed);
+      setHistory((items) => [...items, result.entry]);
+    }
   }
 
   function initialMind() {
@@ -449,6 +502,7 @@ export function createGame() {
     episode() === 1 ? 'origins' : (current().era ?? (current().stage === 8 ? 'ice' : 'biosphere')),
   );
   const spaceNews = createMemo(() => [...planet().events, influence()?.hint].filter(Boolean).join(' '));
+  if (previewEpisode) startPreview();
   return {
     activeSteps,
     forecasts,
