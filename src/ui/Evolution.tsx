@@ -1,3 +1,4 @@
+import { orbitalClimate } from '../game/orbitalClimate';
 import type { Game } from '../game/createGame';
 import { Show } from 'solid-js';
 import Observation from './Observation';
@@ -8,20 +9,20 @@ export default function Evolution(props: { game: Game }) {
   return (
     <section class="play-screen">
       <div class="game-panels">
+        <Observation game={props.game} />
         <section class="story-panel" aria-live="polite">
-          <h1 id="decision-prompt">{prompt().question}</h1>
           <Show when={prompt().story}>
             <p class="stage-copy">{prompt().story}</p>
           </Show>
           <Show
-            when={planet().kind === 'rocky' && episode() === 1 && stepIndex() === 1 && planet().gravity < 6}
+            when={planet().kind === 'rocky' && !props.game.isNova() && episode() === 1 && stepIndex() === 1 && planet().gravity < 6}
           >
             <p class="world-risk">При слабом притяжении планете трудно удержать газы после ударов.</p>
           </Show>
           <Show
             when={
               planet().kind === 'rocky' &&
-              episode() === 1 &&
+              !props.game.isNova() && episode() === 1 &&
               stepIndex() === 1 &&
               planet().volcanism === 2 &&
               planet().sunlight === 2
@@ -34,7 +35,7 @@ export default function Evolution(props: { game: Game }) {
           <Show
             when={
               planet().kind === 'rocky' &&
-              episode() === 1 &&
+              !props.game.isNova() && episode() === 1 &&
               stepIndex() === 4 &&
               planet().flares === 2 &&
               air().pressure < 1
@@ -46,17 +47,13 @@ export default function Evolution(props: { game: Game }) {
           </Show>
           <Show
             when={
-              planet().kind === 'rocky' &&
-              episode() === 1 &&
-              stepIndex() === 2 &&
-              planet().water === 0 &&
-              planet().sunlight === 2
+              !props.game.isNova() && episode() === 1 && stepIndex() === 2 && orbitalClimate(planet(), props.game.decisions()).risk
             }
           >
-            <p class="world-risk">Воды мало. Под ярким светом отдельные озёра быстро высохнут.</p>
+            <p class="world-risk">{orbitalClimate(planet(), props.game.decisions()).hint}</p>
           </Show>
+          <h1 id="decision-prompt">{prompt().question}</h1>
         </section>
-        <Observation game={props.game} />
         <Decisions game={props.game} />{' '}
       </div>
     </section>

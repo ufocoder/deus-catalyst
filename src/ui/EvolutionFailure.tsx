@@ -1,3 +1,4 @@
+import Journal from './Journal';
 import type { Game } from '../game/createGame';
 import Aftermath from './Aftermath';
 import Specimen from '../Specimen';
@@ -9,7 +10,7 @@ export default function EvolutionFailure(props: { game: Game }) {
   return (
     <section class="failure-screen">
       <h1>
-        {episode() === 1
+        {!props.game.planet().remaining ? 'Последний свет' : episode() === 1
           ? 'Жизнь так и не зародилась'
           : survived()
             ? 'Эта ветвь не развилась дальше'
@@ -29,9 +30,15 @@ export default function EvolutionFailure(props: { game: Game }) {
           intellect={stats().intellect}
         />
       </Show>
-      <button class="primary-action" onClick={restart}>
-        Начать заново
+      <button class="primary-action" onClick={props.game.retryEpisode}>
+        Повторить эпизод
       </button>
+      <div class="result-links">
+        <Journal game={props.game} />
+        <button class="reroll" onClick={restart}>
+          Начать новую историю
+        </button>
+      </div>
     </section>
   );
 }

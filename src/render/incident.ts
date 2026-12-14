@@ -1,7 +1,7 @@
 import type { World } from '../world';
 import type { Crisis, Society } from '../society';
 import { pixelBrush } from './specimen';
-export type Incident = Crisis | 'blackout' | 'grounded';
+export type Incident = Crisis | 'blackout' | 'grounded' | 'signal';
 export type LostCity = { society: Society; incident: Incident };
 export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incident, t: number) {
   const { box, dot } = pixelBrush(c);
@@ -40,6 +40,29 @@ export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incid
     for (const x of [55, 243])
       for (let i = 0; i < 114; i++)
         box(x + 12 * sin(i * 0.084) + 4 * sin(i * 0.29) - i * 0.18, 34 + i, 2, 1, '#d7eaff');
+  } else if (event === 'signal') {
+    for (const x of [86,234]) {
+      box(x - 2,103,5,94,'#080e20');
+      dot(x,103,4,'#ff8368');
+      for (let r = 14; r < 66; r += 13)
+        for (let i = -48; i < 48; i++) {
+          const a = i / 55;
+          box(x + (x < 160 ? 1 : -1) * r * cos(a),103 + r * sin(a),2,2,'#90dcff');
+        }
+    }
+    for (let i = 0; i < 30; i++) {
+      box(146 + i,89 + i,3,3,'#ff7152');
+      box(146 + i,119 - i,3,3,'#ff7152');
+    }
+  } else if (event === 'grounded') {
+    for (const x of [92,203]) {
+      box(x,80,7,122,'#0b1120');
+      for (let i = 0; i < 12; i++) box(x,82 + i * 10,7,2,'#e6904b');
+    }
+    box(73,75,157,6,'#0b1120');
+    box(136,81,1,37,'#e6904b');
+    box(128,117,15,4,'#e6904b');
+    for (let x = 58; x < 264; x += 12) box(x,191,8,6,'#ffad49');
   } else {
     const split = event === 'coalition' || event === 'council';
     for (let x = 0; x < 320; x += 17) box(x, 186, 6, 2, '#fc5d47');

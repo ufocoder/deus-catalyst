@@ -1,7 +1,10 @@
+import { depletionScene, loss } from './aftermath.ts';
+import { coldStress, stellarStress } from './orbitalClimate.ts';
+import { turnDuration } from './stars.ts';
 import type { Stats, Stat, Effect, Step, Choice } from './types.ts';
 import { chemistryStats, biologyStats } from './indicators.ts';
 import { atmosphere, orbitalEvent, type System } from '../world.ts';
-import { chemistryFailure, biologyFailure, branchEnd } from '../survival.ts';
+import { chemistryOutcome, biologyFailure, branchEnd } from '../survival.ts';
 import { bodyForm } from '../morphology.ts';
 import { elapsedTime } from '../presentation.ts';
 
@@ -103,11 +106,20 @@ function applyEnvironment(
       const heat = (gas === 0 ? 0 : 4) + (pressure >= 8 ? 5 : pressure < 1 ? -5 : 0);
       next.energy = clamp(next.energy + heat);
     }
-    if (world.kind === 'rocky' && index === 4 && decisions[4] === 1 && decisions[2] !== 1)
-      next.stability = clamp(next.stability - world.flares * (pressure < 1 ? 6 : 2));
+    if (index === 4 || index === 7 || index === 10) {
+      const loss = stellarStress(world, decisions);
+      next.stability = clamp(next.stability - loss.stability);
+      next.energy = clamp(next.energy - loss.energy);
+      if (loss.stability || loss.energy) {
+        const changes = [];
+        if (loss.stability) changes.push('Излучение звезды снижает устойчивость молекул на ' + loss.stability);
+        if (loss.energy) changes.push('Слабый нагрев снижает энергию реакций на ' + loss.energy);
+        return ' ' + changes.join('. ') + '.';
+      }
+    }
     if (index === 5 && decisions[5] === 0) next.energy = clamp(next.energy + (world.volcanism - 1) * 6);
   } else if (world.kind !== 'icy' && step.era === 'radiation' && option === 0) {
-    next.vitality = clamp(next.vitality - world.flares * (air.pressure < 1 ? 8 : 3));
+    next.vitality = clamp(next.vitality - (world.flares + world.star.uv) * (air.pressure < 1 ? 8 : 3));
   }
 }
 // Input paths contain only completed decisions. Waiting is recorded as -1.
@@ -123,7 +135,7 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
   for (const [key, delta] of Object.entries(choice.effect) as [Stat, number][])
     next[key] = clamp(next[key] + delta);
   if (episode === 2) applyInheritedTraits(next, step, world);
-  applyEnvironment(next, episode, world, step, decisions, index, option);
+  const stress = applyEnvironment(next, episode, world, step, decisions, index, option) ?? '';
   const orbitalChanges: string[] = [];
   const event = influenceFor(world, episode, index, step);
   if (event) {
@@ -139,23 +151,30 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
   const dead = activeStats.find(({ id }) => next[id] <= 0);
 
   const failure = dead
-    ? choice.effect[dead.id] === -100
+    ? loss(depletionScene(dead.id, step, !!stress), choice.effect[dead.id] === -100
       ? choice.note
-      : `Шкала «${dead.label}» упала до нуля.`
+      : stress && dead.id === 'stability'
+        ? 'Излучение звезды разрушило последние устойчивые молекулы.'
+        : stress && dead.id === 'energy'
+          ? 'В холодной среде иссякла энергия для реакций.'
+          : `Шкала «${dead.label}» упала до нуля.`)
     : episode === 1
-      ? chemistryFailure(decisions, next, world)
+      ? chemistryOutcome(decisions, next, world)
       : biologyFailure(population, next, step.stage, step.phase, step.era, world.kind);
 
   const ending = episode === 2 && !failure ? branchEnd(population, next, step.stage, step.phase) : undefined;
-  const reason = failure ?? ending;
-  const elapsed = elapsedTime(index, episode === 1 ? undefined : (step.stage ?? 0), step.phase);
+  const reason = failure?.reason ?? ending;
+  const duration = elapsedTime(index, episode === 1 ? undefined : (step.stage ?? 0), step.phase);
+  const cooling = episode === 1 && index >= 4 ? coldStress(world) : 0;
+  const elapsed = turnDuration(world.star, duration, option < 0, episode === 1 ? stats.complexity : stats.mutability) * (1 + cooling * 0.5);
   const shape =
     episode === 2 && step.stage === 1 && step.phase === 3 && !reason
       ? ' Форма тела — ' + bodyForm(world, population) + '.'
       : '';
-  const entry = `${step.title} · ${choice.label} — ${reason ?? choice.note}${impact}${shape}`;
+  const entry = `${step.title} · ${choice.label} — ${reason ?? choice.note}${stress}${impact}${shape}`;
   return {
     survived: !!ending,
+    art: failure?.art,
     stats: next,
     chemistry: decisions,
     biology: population,

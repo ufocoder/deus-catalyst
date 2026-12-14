@@ -6,6 +6,7 @@ type Props = {
   value: number;
   icon?: string;
   goal?: number;
+  delta?: number;
   critical: boolean;
   open: boolean;
   onToggle: () => void;
@@ -30,6 +31,9 @@ export default function StatMeter(props: Props) {
           </svg>
         </Show>
         <span>{props.label}</span>
+        <Show when={props.delta} keyed>
+          {value => <small classList={{ negative: value < 0 }}>{value > 0 ? '+' : '−'}{Math.abs(value)}</small>}
+        </Show>
         <Show when={props.critical}>
           <span aria-hidden="true">!</span>
         </Show>

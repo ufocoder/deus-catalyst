@@ -1,3 +1,4 @@
+import NovaResult from './ui/NovaResult';
 import EpisodeGoal from './ui/EpisodeGoal';
 import Prologue from './ui/Prologue';
 import { createSignal, Show, Switch, Match } from 'solid-js';
@@ -5,7 +6,6 @@ import { createGame } from './game/createGame';
 import Civilization from './Civilization';
 import TopBar from './ui/TopBar';
 import Transitions from './ui/Transitions';
-import Journal from './ui/Journal';
 import PlanetSelection from './ui/PlanetSelection';
 import Evolution from './ui/Evolution';
 import EpisodeSummary from './ui/EpisodeSummary';
@@ -37,6 +37,9 @@ function GameScreen() {
             <Match when={game.goal()} keyed>
               {(n) => <EpisodeGoal game={game} number={n} />}
             </Match>
+            <Match when={game.screen() === 'nova'}>
+              <NovaResult game={game} />
+            </Match>
             <Match when={game.deathCause()}>
               <EvolutionFailure game={game} />
             </Match>
@@ -54,6 +57,7 @@ function GameScreen() {
                 stats={game.stats()}
                 paused={!!game.panel()}
                 log={game.log}
+                spendTime={game.spendCivilizationTime}
                 end={game.finishCivilization}
               />
             </Match>
@@ -61,9 +65,6 @@ function GameScreen() {
               <VoyageResult game={game} />
             </Match>
           </Switch>
-          <Show when={!game.selecting() && (game.deathCause() || finished())}>
-            <Journal game={game} />
-          </Show>
         </div>
       </Show>
     </main>

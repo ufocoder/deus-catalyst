@@ -1,12 +1,15 @@
+import { drawMoons } from './render/satellites';
 import type { System } from './world';
 import type { Era, Chemistry } from './game/types';
-import { draw, orbits } from './render/planet';
-import { createEffect, createSignal, onCleanup, onMount } from 'solid-js';
+import { draw, systemDiameter, planetRadius } from './render/planet';
+import { planetNames } from './game/indicators';
+import { For, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
 type PlanetProps = {
   live?: boolean;
   forming?: boolean;
+  selectable?: System['candidates'];
   onOrbit?: (slot: number) => void;
-  star?: boolean;
+  star?: boolean | 'overview';
   world: System;
   decisions: readonly number[];
   stats: Chemistry;
@@ -26,18 +29,36 @@ export function surfaceName(d: readonly number[]) {
 
 export default function Planet(props: PlanetProps) {
   const positions: number[][] = [];
-  function selectOrbit(event: MouseEvent) {
-    if (!props.onOrbit) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) * canvas.width) / rect.width;
-    const y = ((event.clientY - rect.top) * canvas.height) / rect.height;
-    const distance = Math.hypot(x - canvas.width / 2, y - Math.floor(canvas.height / 2));
-    const selected =
-      props.world.candidates.find((o) => {
-        const pos = positions[o.slot];
-        return pos && Math.hypot(x - pos[0], y - pos[1]) < 15;
-      }) ?? props.world.candidates.find((o) => Math.abs(distance - orbits[o.slot]) < 10);
-    if (selected) props.onOrbit(selected.slot);
+  const targets = new Map<number, HTMLButtonElement>();
+  // The renderer updates positions in canvas pixels, including during orbital motion.
+  function placeTargets() {
+    for (const [slot, button] of targets) {
+      const point = positions[slot];
+      if (!point) continue;
+      button.style.left = (100 * point[0] / canvas.width) + '%';
+      button.style.top = (100 * point[1] / canvas.height) + '%';
+    }
+  }
+
+  function selectOrbit(event: MouseEvent, slot: number) {
+    // When touch areas overlap, pick the closest centre. Keyboard activation
+    // always uses the focused button.
+    if (event.detail > 0) {
+      const rect = canvas.getBoundingClientRect();
+      let nearest = Infinity;
+      for (const body of props.world.candidates) {
+        const point = positions[body.slot];
+        if (!point) continue;
+        const dx = event.clientX - rect.left - point[0] * rect.width / canvas.width;
+        const dy = event.clientY - rect.top - point[1] * rect.height / canvas.height;
+        const distance = Math.hypot(dx, dy);
+        if (distance < nearest) {
+          nearest = distance;
+          slot = body.slot;
+        }
+      }
+    }
+    if (targets.has(slot)) props.onOrbit?.(slot);
   }
   let canvas!: HTMLCanvasElement;
   let previousAge = -1;
@@ -55,7 +76,7 @@ export default function Planet(props: PlanetProps) {
     onCleanup(() => observer.disconnect());
   });
   createEffect(() => {
-    const resolution = props.star ? 2.25 : 1;
+    const resolution = props.star ? systemDiameter(props.world) / Math.min(...size()) : 1;
     const [w, h] = size().map((n) => Math.round(n * resolution));
     canvas.width = w;
     canvas.height = h;
@@ -69,10 +90,23 @@ export default function Planet(props: PlanetProps) {
     previousAge = world.age;
     previousEra = era;
     const live = moving && props.live && !props.star;
+    // Cache the planet layer so moving moons never leave trails.
+    const layer = !props.star && world.moons.length ? document.createElement('canvas') : undefined;
+    if (layer) {
+      layer.width = w;
+      layer.height = h;
+    }
+    const surface = layer?.getContext('2d') ?? ctx;
+    const radius = planetRadius(world, w, h, !!props.live);
+    const composite = (time: number) => {
+      if (!layer) return;
+      ctx.drawImage(layer, 0, 0);
+      drawMoons(ctx, world, radius, time);
+    };
     const transition = () => Math.min(1, (performance.now() - changedAt) / 1500);
     const render = (time: number, update = false) =>
       draw(
-        ctx,
+        surface,
         w,
         h,
         d,
@@ -85,14 +119,21 @@ export default function Planet(props: PlanetProps) {
         live ? transition() : 1,
         update,
         !!props.live,
+        props.selectable,
       );
-    const animate = render(performance.now() / 1000);
-    if (moving && (animate || live)) {
+    const now = performance.now() / 1000;
+    const animate = render(now);
+    composite(moving ? now : 0);
+    placeTargets();
+    if (moving && (animate || live || layer)) {
       const timer = window.setInterval(() => {
         if (document.hidden) return;
         const t = performance.now() / 1000;
-        if (animate) animate(t);
-        else render(t, true);
+        if (animate) {
+          animate(t);
+          placeTargets();
+        } else if (live) render(t, true);
+        composite(t);
       }, 100);
       onCleanup(() => window.clearInterval(timer));
     }
@@ -101,16 +142,34 @@ export default function Planet(props: PlanetProps) {
     <div class="landscape planet">
       <canvas
         ref={canvas}
-        onClick={selectOrbit}
         role="img"
         aria-label={
-          props.star
-            ? `Звезда и планеты на орбитах. Соседей — ${props.world.bodies.length}`
-            : props.era
-              ? 'Поверхность планеты'
-              : surfaceName(props.decisions)
+          props.star === 'overview'
+            ? 'Звезда и планеты на орбитах'
+            : props.star
+              ? `Звезда и планеты на орбитах. Соседей — ${props.world.bodies.length}`
+              : props.era
+                ? 'Поверхность планеты'
+                : surfaceName(props.decisions)
         }
       />
+      <For each={props.selectable}>
+        {body => {
+          onCleanup(() => targets.delete(body.slot));
+          return (
+            <button
+              type="button"
+              class="orbit-target"
+              aria-label={planetNames[body.kind] + ', орбита ' + (props.world.candidates.indexOf(body) + 1)}
+              ref={button => {
+                targets.set(body.slot, button);
+                placeTargets();
+              }}
+              onClick={event => selectOrbit(event, body.slot)}
+            />
+          );
+        }}
+      </For>
     </div>
   );
 }

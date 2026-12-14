@@ -1,7 +1,11 @@
+import type { AftermathScene } from './aftermath.ts';
+import { playableSystem } from './lifeChance.ts';
+import { novaSteps, novaTurn, novaOutcome } from './supernova.ts';
+import { stellarEnding, remainingTime } from './stars.ts';
 import { movementStep } from '../scenarios/movement.ts';
 import type { LostCity } from '../render/incident';
-import { createSignal, createMemo, onCleanup, onMount } from 'solid-js';
-import { generateWorld, systemAt, systemNotes, startingConditions, atmosphere } from '../world.ts';
+import { batch, createSignal, createMemo, onCleanup, onMount } from 'solid-js';
+import { systemAt, startingConditions, atmosphere } from '../world.ts';
 import { splitPrompt } from '../presentation.ts';
 import { planetRoutes, steps } from '../scenarios/chemistry.ts';
 import { biologyRoutes } from '../scenarios/biology.ts';
@@ -16,17 +20,21 @@ export function createGame() {
   const [episode, setEpisode] = createSignal<1 | 2>(1);
   const [hint, setHint] = createSignal<Stat>();
   const [stepIndex, setStepIndex] = createSignal(0);
-  const [selecting, setSelecting] = createSignal(true);
-  const [origin, setOrigin] = createSignal(generateWorld());
-  const planet = createMemo(() => systemAt(origin(), (episode() === 2 ? steps.length : 0) + stepIndex()));
+  const [selection, setSelection] = createSignal<'system' | 'planet' | null>('system');
+  const selecting = () => selection() !== null;
+  const [origin, setOrigin] = createSignal(playableSystem());
+  const [age, setAge] = createSignal<number>(origin().initialAge);
+  const [shownAge, setShownAge] = createSignal(age());
+  const planet = createMemo(() => systemAt(origin(), (episode() === 2 ? steps.length : 0) + stepIndex(), age()));
   const [stats, setStats] = createSignal<Stats>(startingConditions(planet()));
   const air = createMemo(() => atmosphere(planet(), decisions()));
   const [rupture, setRupture] = createSignal<{ reason: string; cell: number[] }>();
   const [survived, setSurvived] = createSignal(false);
   const [goal, setGoal] = createSignal<1 | 2 | 3>();
+  const [failureArt, setFailureArt] = createSignal<AftermathScene>();
   const [deathCause, setDeathCause] = createSignal<string | null>(null);
   const [screen, setScreen] = createSignal<
-    'game' | 'legacy' | 'ending' | 'civilization' | 'flight' | 'stranded'
+    'game' | 'nova' | 'legacy' | 'ending' | 'civilization' | 'flight' | 'stranded'
   >('game');
   const [history, setHistory] = createSignal<string[]>([]);
   const [run, setRun] = createSignal(1);
@@ -49,10 +57,11 @@ export function createGame() {
   }
   onCleanup(clearEffects);
 
+  const isNova = () => origin().star.type === 'O';
   const activeSteps = createMemo(() =>
-    episode() === 1 ? planetRoutes[origin().kind] : biologyRoutes[origin().kind],
+    isNova() ? novaSteps : episode() === 1 ? planetRoutes[origin().kind] : biologyRoutes[origin().kind],
   );
-  const candidates = createMemo(() => origin().candidates);
+  const candidates = createMemo(() => origin().forecast.selectable);
   const orbitNumber = () => planet().bodies.filter((o) => o.slot < planet().home).length + 1;
   function selectOrbit(slot: number) {
     const selected = candidates().find((o) => o.slot === slot);
@@ -61,8 +70,10 @@ export function createGame() {
     setStats(startingConditions(planet()));
   }
   function beginChemistry() {
-    setHistory(['Выбор мира · ' + planetNames[origin().kind] + ' · Орбита ' + orbitNumber()]);
-    setSelecting(false);
+    setHistory([origin().star.name + ' звезда · Запас времени — ' + remainingTime(planet().remaining), 'Выбор мира · ' + planetNames[origin().kind] + ' · Орбита ' + orbitNumber()]);
+    if (origin().organicBonus) setHistory(items => [...items, 'Наследие сверхновой · Органика +' + origin().organicBonus]);
+    setSelection(null);
+    checkpoint = snapshot(1);
     setGoal(1);
     window.scrollTo(0, 0);
   }
@@ -74,12 +85,7 @@ export function createGame() {
   const path = () => (episode() === 1 ? decisions() : biology());
 
   const unlocked = createMemo(() => inheritedTraits(stats()));
-  const influence = createMemo(() => influenceFor(planet(), episode(), stepIndex(), current()));
-  const countKind = (kind: 'rocky' | 'icy') => planet().bodies.filter((o) => o.kind === kind).length;
-  const neighbors = createMemo(() => systemNotes(planet()));
-  const initialAge = 12;
-  const [age, setAge] = createSignal(initialAge);
-  const [shownAge, setShownAge] = createSignal(initialAge);
+  const influence = createMemo(() => isNova() ? undefined : influenceFor(planet(), episode(), stepIndex(), current()));
   function showChanges() {
     const start = performance.now(),
       from = shownAge(),
@@ -117,12 +123,7 @@ export function createGame() {
     }
     return splitPrompt(step.text);
   });
-  const [intro, setIntro] = createSignal(true);
-  const introKey = 'demiurge.firstDecisionSeen';
   onMount(() => {
-    try {
-      setIntro(localStorage.getItem(introKey) !== 'true');
-    } catch {}
     function shortcut(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setHint(undefined);
@@ -154,19 +155,50 @@ export function createGame() {
     onCleanup(() => window.removeEventListener('keydown', shortcut));
   });
 
+  function advanceTime(duration: number, chapter: 1 | 2 | 3, label: string) {
+    const world = planet();
+    const next = Math.min(world.lifetime, Math.round((age() + duration) * 1e6) / 1e6);
+    setAge(next);
+    if (next >= world.lifetime) {
+      const ending = stellarEnding(world.star, chapter);
+      setHistory(items => [...items, label + ' · ' + ending]);
+      setDeathCause(ending);
+      window.scrollTo(0, 0);
+      return false;
+    }
+    if (!world.late && planet().late)
+      setHistory(items => [...items, 'Звезда стала ярче. Нагрев планеты усилился.']);
+    return true;
+  }
+
+  function chooseNova(choice: Choice) {
+    const option = current().choices.indexOf(choice);
+    const result = novaTurn(planet(), stats(), choice, option < 0);
+    const entry = choice.label + ' · ' + (result.timely ? choice.note : 'Вспышка опередила действие.');
+    setPrevious(stats());
+    setStats(result.stats);
+    setHistory(items => [...items, entry]);
+    if (result.timely) setDecisions(items => [...items, option]);
+    if (!result.timely || stepIndex() + 1 === novaSteps.length) {
+      setAge(origin().lifetime);
+      setHistory(items => [...items, 'Сверхновая · ' + novaOutcome(result.stats).message]);
+      setScreen('nova');
+      window.scrollTo(0, 0);
+      return;
+    }
+    setAge(age() + result.duration);
+    setStepIndex(stepIndex() + 1);
+    showChanges();
+  }
+
   function choose(choice: Choice) {
-    if (rupture() || scene() || deathCause()) return;
+    if (screen() !== 'game' || rupture() || scene() || deathCause()) return;
     clearEffects();
     const indexBefore = stepIndex();
     const cell = episode() === 1 && subject() === 'cell' ? decisions() : undefined;
-    if (intro()) {
-      setIntro(false);
-      try {
-        localStorage.setItem(introKey, 'true');
-      } catch {}
-    }
     setHint(undefined);
 
+    if (isNova()) return chooseNova(choice);
     const result = resolveTurn(
       {
         world: planet(),
@@ -178,14 +210,15 @@ export function createGame() {
       },
       choice,
     );
+    if (!advanceTime(result.elapsed, episode(), choice.label)) return;
     const { reason } = result;
     setDecisions(result.chemistry);
     setBiology(result.biology);
-    setAge((value) => value + result.elapsed);
     setPrevious(stats());
     setStats(result.stats);
     setHistory((items) => [...items, result.entry]);
     if (reason) {
+      setFailureArt(result.art);
       setSurvived(result.survived);
       if (cell && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setRupture({ reason, cell });
@@ -252,22 +285,69 @@ export function createGame() {
     window.scrollTo(0, 0);
   }
 
+  // Turns replace their arrays and stats, so the entry snapshot stays immutable.
+  function snapshot(number: 1 | 2 | 3) {
+    return {
+      number,
+      stats: stats(),
+      age: age(),
+      history: history(),
+      decisions: decisions(),
+      biology: biology(),
+      index: stepIndex(),
+    };
+  }
+  let checkpoint: ReturnType<typeof snapshot> | undefined;
+  function retryEpisode() {
+    const start = checkpoint;
+    if (!start || (!deathCause() && screen() !== 'stranded' && screen() !== 'nova')) return;
+    batch(() => {
+      clearEffects();
+      setRupture(undefined);
+      setPanel(undefined);
+      setHint(undefined);
+      setPrevious(undefined);
+      setLostCity(undefined);
+      setObservation('auto');
+      setStats(start.stats);
+      setAge(start.age);
+      setShownAge(start.age);
+      setStepIndex(start.index);
+      setHistory(start.history);
+      setDecisions(start.decisions);
+      setBiology(start.biology);
+      setFailureArt(undefined);
+      setDeathCause(null);
+      setSurvived(false);
+      setScreen(start.number === 3 ? 'civilization' : 'game');
+      setGoal(start.number);
+    });
+    window.scrollTo(0, 0);
+  }
+
   function restart() {
+    startSystem(0);
+  }
+
+  function startSystem(organicBonus: number, keepScroll = false) {
+    checkpoint = undefined;
     setRupture(undefined);
     clearEffects();
     setPanel(undefined);
-    setShownAge(initialAge);
-    setAge(initialAge);
+    const next = playableSystem(organicBonus);
+    setShownAge(next.initialAge);
+    setAge(next.initialAge);
     setPrevious(undefined);
     setObservation('auto');
     setStepIndex(0);
     setDecisions([]);
     setBiology([]);
     setEpisode(1);
-    setSelecting(true);
-    setOrigin(generateWorld());
-    window.scrollTo(0, 0);
+    setSelection('system');
+    setOrigin(next);
+    if (!keepScroll) window.scrollTo(0, 0);
     setStats(startingConditions(planet()));
+    setFailureArt(undefined);
     setDeathCause(null);
     setSurvived(false);
     setGoal(undefined);
@@ -289,6 +369,7 @@ export function createGame() {
     setGoal(2);
     setStepIndex(0);
     recordSystemEvents();
+    checkpoint = snapshot(2);
     setScreen('game');
   }
 
@@ -297,6 +378,7 @@ export function createGame() {
     clearEffects();
     setHistory((items) => [...items, 'Третий эпизод · За пределы планеты']);
     setScreen('civilization');
+    checkpoint = snapshot(3);
     setGoal(3);
     window.scrollTo(0, 0);
   }
@@ -338,6 +420,8 @@ export function createGame() {
     setHint,
     stepIndex,
     selecting,
+    selection,
+    setSelection,
     origin,
     planet,
     stats,
@@ -345,6 +429,7 @@ export function createGame() {
     rupture,
     goal,
     setGoal,
+    failureArt,
     survived,
     deathCause,
     screen,
@@ -361,23 +446,25 @@ export function createGame() {
     current,
     path,
     unlocked,
-    countKind,
-    neighbors,
     influence,
     age,
     shownAge,
     change,
     prompt,
-    intro,
     choose,
     wait,
     finishRupture,
+    isNova,
     restart,
+    findSystem: () => startSystem(origin().organicBonus, true),
+    followDust: () => startSystem(novaOutcome(stats()).bonus),
+    retryEpisode,
     nextStats,
     beginEpisodeTwo,
     beginCivilization,
     lostCity,
     finishCivilization,
+    spendCivilizationTime: (label: string) => advanceTime(0.01, 3, label),
     subject,
     musicTheme,
     setObservation,

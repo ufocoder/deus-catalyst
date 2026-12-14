@@ -1,17 +1,7 @@
-import { atmosphere as getAir, type System } from '../world';
+import { drawRings } from './satellites';
+import { orbitalDistances, atmosphere as getAir, type System } from '../world';
 import type { Era, Chemistry } from '../game/types';
-// Fixed coordinates keep coastlines in place as the world evolves.
-function hash(x: number, y: number) {
-  const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-  return v - Math.floor(v);
-}
-
-function noise(x: number, y: number) {
-  const i = Math.floor(x),
-    j = Math.floor(y);
-  const mix = (a: number, b: number, t: number) => a + (b - a) * t * t * (3 - 2 * t);
-  return mix(mix(hash(i, j), hash(i + 1, j), x - i), mix(hash(i, j + 1), hash(i + 1, j + 1), x - i), y - j);
-}
+import { hash, noise } from './noise';
 
 const colors = {
   abyss: ['#258acf', '#1a65ad', '#204991', '#1e3268', '#191f43'],
@@ -32,6 +22,12 @@ function displayRadius(world: System) {
   return world.kind === 'giant' ? 34 : Math.round(23 + (world.radius - 4000) / 350);
 }
 
+export function planetRadius(world: System, width: number, height: number, large: boolean) {
+  const scale = Math.min(width, height) >= 160 ? 2 : 1;
+  const limit = world.rings ? 21 : world.moons.length ? 27 : 34;
+  return Math.round(Math.min(limit, displayRadius(world) * (large ? 1.17 : 1)) * scale);
+}
+
 export function draw(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -40,12 +36,13 @@ export function draw(
   s: Chemistry,
   era: Era,
   world: System,
-  star = false,
+  star: boolean | 'overview' = false,
   positions: number[][] = [],
   angle = 0,
   progress = 1,
   update = false,
   large = false,
+  selectable?: System['candidates'],
 ) {
   const { floor, abs, sqrt, sin } = Math;
   const early = era === 'origins';
@@ -64,7 +61,7 @@ export function draw(
   const scale = Math.min(w, h) >= 160 ? 2 : 1;
   const cx = floor(w / 2),
     cy = floor(h * 0.5),
-    radius = Math.round(Math.min(34, displayRadius(world) * (large ? 1.17 : 1)) * scale);
+    radius = planetRadius(world, w, h, large);
   function pixel(x: number, y: number, color: string, size = 1) {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, size, size);
@@ -104,7 +101,7 @@ export function draw(
 
     ctx.restore();
   }
-  if (star) return drawSystem(ctx, cx, floor(h / 2), world, d, s, era, positions);
+  if (star) return drawSystem(ctx, cx, floor(h / 2), world, d, s, era, positions, star === 'overview', selectable);
 
   // Sample the same height field for slopes, shores and volcanic fissures.
   function height(u: number, v: number) {
@@ -136,6 +133,7 @@ export function draw(
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, w, h);
   }
+  if (world.rings && !update) drawRings(ctx, cx, cy, radius, false);
   const cover =
     (era === 'eruption' ? -0.32 : 0) +
     (early && d.length === 2 ? 0.6 * (1 - progress) : 0) +
@@ -162,7 +160,7 @@ export function draw(
       let shade = tone(slope * 14);
       let palette = early ? colors.sand : colors.land;
       if (world.kind === 'giant') {
-        const vortex = Math.hypot((u - 0.35) * 0.6, v - 0.25);
+        const vortex = world.rings ? 1 : Math.hypot((u - 0.35) * 0.6, v - 0.25);
         const band = sin(29 * v + 3 * terrain + u * 0.9 + sin(vortex * 23) * Math.max(0, 1 - vortex * 5) * 4);
         palette =
           vortex < 0.1 ? colors.basalt : band > 0.4 ? colors.peaks : band < -0.65 ? colors.mist : colors.sand;
@@ -238,6 +236,7 @@ export function draw(
       }
       pixel(cx + i, cy + j, color);
     }
+  if (world.rings) drawRings(ctx, cx, cy, radius, true);
   ctx.save();
   ctx.scale(scale, scale);
   if (era === 'comet' || (early && d.length === 4 && (d[3] === 0 || d[3] === 1))) {
@@ -267,11 +266,14 @@ function drawStar(
   const seed = world.starSeed + world.age * 0.09;
   const activity = storm ? 4 : world.flares;
   const radius = Math.round((22 + world.stellarLight * 3 + world.age * 0.04) * scale);
-  const palette = [
-    ['#a52334', '#e64422', '#ff6425', '#ff9236', '#ffcc67', '#fff2bc'],
-    ['#cb3427', '#fc6524', '#ff9d30', '#ffbd42', '#ffe07a', '#fffbd6'],
-    ['#e7582d', '#ff963c', '#ffc461', '#ffe498', '#fff4c4', '#ffffff'],
-  ][world.stellarLight];
+  const palette = {
+    M: ['#811631', '#bc1d31', '#f7392a', '#ff6541', '#ff9870', '#ffcd90'],
+    K: ['#a52334', '#e64422', '#ff6425', '#ff9236', '#ffcc67', '#fff2bc'],
+    G: ['#cb6424', '#ed9523', '#ffbe24', '#ffe164', '#fff4af', '#fffde5'],
+    A: ['#63799e', '#93accc', '#c4dcff', '#e6f4ff', '#f5fbff', '#ffffff'],
+    B: ['#273ea4', '#416dda', '#639bff', '#8cc8ff', '#b5ebff', '#e7fcff'],
+    O: ['#202198', '#2838d9', '#245cf9', '#338dff', '#63d2ff', '#b7f7ff'],
+  }[world.star.type];
   const extent = Math.ceil(radius * 1.45);
   for (let j = -extent; j <= extent; j++)
     for (let i = -extent; i <= extent; i++) {
@@ -284,7 +286,7 @@ function drawStar(
         const glow = (r - 1) / (0.12 + 0.025 * activity + 0.16 * ray);
         if (glow > 1) continue;
         ctx.globalAlpha = glow < 0.07 ? 1 : glow < 0.26 ? 0.52 : glow < 0.6 ? 0.24 : 0.1;
-        ctx.fillStyle = glow < 0.07 ? palette[4] : '#ff4722';
+        ctx.fillStyle = glow < 0.07 ? palette[4] : palette[1];
       } else {
         ctx.globalAlpha = 1;
         const z = sqrt(1 - r * r);
@@ -293,7 +295,7 @@ function drawStar(
         const field = noise(u, v);
         const grain = noise(u * 4 + field * 3, v * 4) + 0.3 * hash(i, j);
         const n = floor(field * 2.7 + grain * 2.2 + z * 1.6 - 0.9);
-        ctx.fillStyle = field < 0.088 && z > 0.4 ? '#862d2e' : palette[Math.max(0, Math.min(5, n))];
+        ctx.fillStyle = field < 0.088 && z > 0.4 ? palette[0] : palette[Math.max(0, Math.min(5, n))];
       }
       ctx.fillRect(cx + i, cy + j, 1, 1);
     }
@@ -315,7 +317,13 @@ function drawStar(
   }
 }
 
-export const orbits = [52, 80, 104, 127, 149, 166];
+export const orbits = orbitalDistances.map((distance) => Math.round(distance * 76));
+
+export function systemDiameter(world: System) {
+  const outer = Math.max(world.home, ...world.bodies.map((body) => body.slot));
+  // Leave room for the outer planet, its selection marker and the edge fade.
+  return (orbits[outer] + 24) * 2;
+}
 function drawSystem(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -325,6 +333,8 @@ function drawSystem(
   stats: Chemistry,
   era: Era,
   bodies: number[][],
+  overview: boolean,
+  selectable?: System['candidates'],
 ) {
   const { floor, round, sin, cos, sqrt } = Math;
   const seed = world.starSeed;
@@ -347,25 +357,17 @@ function drawSystem(
       dot(
         cx + round(distance * cos(a)),
         cy + round(distance * sin(a)),
-        i === world.home ? '#68c7de' : '#414353',
+        overview ? '#485773' : i === world.home ? '#68c7de' : '#414353',
       );
     }
   });
   drawStar(ctx, cx, cy, 1.3, world, era === 'radiation');
   function neighbor(index: number, radius: number, palette: string[]) {
     const [px, py] = bodies[index];
-    const ring = (front: boolean) => {
-      for (let n = 0; n < 240; n++) {
-        const a = (n * Math.PI) / 120;
-        if (sin(a) > 0 !== front) continue;
-        for (let band = 0; band < 4; band++) {
-          const x = (radius + 8 - band) * cos(a),
-            y = sin(a) * 6;
-          dot(px + round(x), py + round(y - 0.35 * x), ['#876557', '#efc69a', '#af8770', '#594654'][band]);
-        }
-      }
-    };
-    if (index === 3) ring(false);
+    const planet = world.candidates.find(body => body.slot === index);
+    const giant = planet?.kind === 'giant';
+    const rings = planet?.rings;
+    if (rings) drawRings(ctx, px, py, radius, false);
     for (let j = -radius; j <= radius; j++)
       for (let i = -radius; i <= radius; i++) {
         const x = i / radius,
@@ -374,44 +376,52 @@ function drawSystem(
         const z = sqrt(1 - x * x - y * y);
         const light = (x * (cx - px) + y * (cy - py)) / orbits[index] + 0.46 * z;
         const texture =
-          index === 3
+          giant
             ? sin(17 * y + 2 * x + world.age * 0.4 + noise(x * 3 + seed, y * 4) * 2)
             : noise(x * 4 + seed + index * 7 + world.age * 0.08, y * 4) * 2 - 1;
         const tone = floor(2.6 - light * 1.9 + texture * 0.92);
-        dot(px + i, py + j, palette[Math.min(4, Math.max(0, tone))]);
+        const spot = giant && !rings && Math.hypot((x - 0.35) * 0.6, y - 0.25) < 0.14;
+        dot(px + i, py + j, spot ? colors.basalt[3] : palette[Math.min(4, Math.max(0, tone))]);
       }
-    if (index === 3) ring(true);
+    if (rings) drawRings(ctx, px, py, radius, true);
   }
   const background = document.createElement('canvas');
   background.width = ctx.canvas.width;
   background.height = ctx.canvas.height;
   background.getContext('2d')!.drawImage(ctx.canvas, 0, 0);
+  const active = overview && selectable ? new Set(selectable.map(body => body.slot)) : null;
+  const visible = overview ? world.orbits.filter((o) => o.birth === 0) : world.bodies;
   const preview = document.createElement('canvas');
   preview.width = preview.height = 80;
   const buffer = preview.getContext('2d')!;
-  draw(buffer, 80, 80, decisions, stats, era, world);
+  if (!overview && world.kind !== 'giant') draw(buffer, 80, 80, decisions, stats, era, world);
   const radius = displayRadius(world);
   function frame(time: number) {
     ctx.drawImage(background, 0, 0);
-    for (const body of world.bodies) {
+    for (const body of visible) {
       position(body.slot, body.phase, time);
       const growth = body.slot === 0 && world.orbits.some((o) => o.slot === 2 && o.end <= world.age) ? 2 : 0;
       const size = body.power + growth + (world.age - body.birth < 3 ? -1 : 0);
+      if (active && !active.has(body.slot)) ctx.globalAlpha = 0.38;
       if (body.kind === 'giant') neighbor(body.slot, 11 + size, colors.sand);
       else if (body.kind === 'rocky')
         neighbor(body.slot, 5 + size, world.age < 5 ? colors.ember : colors.basalt);
       else neighbor(body.slot, 6 + size, world.stellarLight === 2 ? colors.mist : colors.ice);
+      ctx.globalAlpha = 1;
     }
+    if (overview) return;
     position(world.home, world.orbits.find((o) => o.slot === world.home)!.phase, time);
     const [px, py] = bodies[world.home];
-    if (world.kind === 'giant') neighbor(3, 14, colors.sand);
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(px, py, 10, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(preview, 40 - radius, 40 - radius, 2 * radius, 2 * radius, px - 10, py - 10, 20, 20);
-    ctx.restore();
+    if (world.kind === 'giant') neighbor(world.home, 14, colors.sand);
+    else {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(px, py, 10, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(preview, 40 - radius, 40 - radius, 2 * radius, 2 * radius, px - 10, py - 10, 20, 20);
+      ctx.restore();
+    }
     for (const a of [-1, 1])
       for (const b of [-1, 1])
         for (let n = 0; n < 6; n++) {

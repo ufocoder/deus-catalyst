@@ -1,3 +1,6 @@
+import { SceneView, SceneDetails } from './ui/SceneView';
+import { orbitalClimate } from './game/orbitalClimate';
+import { moonSummary } from './game/satellites';
 import type { LostCity } from './render/incident';
 import { crisis } from './crises';
 import StatMeter from './ui/StatMeter';
@@ -23,6 +26,7 @@ type Props = {
   chemistry: number[];
   stats: Record<'intellect' | 'ecosystem' | 'energy' | 'concentration' | 'complexity' | 'stability', number>;
   paused: boolean;
+  spendTime: (label: string) => boolean;
   log: (text: string) => void;
   end: (success: boolean, reason: string, lost?: LostCity) => void;
 };
@@ -65,6 +69,7 @@ export default function Civilization(p: Props) {
   function act(i: number) {
     if (launch() || p.paused || !actions()[i]) return;
     setHint(undefined);
+    if (!p.spendTime(actions()[i])) return;
     const before = society();
     const decision = step();
     if (decision) {
@@ -74,7 +79,9 @@ export default function Civilization(p: Props) {
       if (next.failure) {
         p.end(false, next.failure, {
           society: next,
-          incident: decision.event ?? (next.levels[4] === 0 ? 'blackout' : 'coalition'),
+          incident: next.events.war === 2 ? 'war'
+            : next.levels[2] === 0 ? decision.event ?? 'grounded'
+              : next.levels[0] === 0 || next.levels[1] === 0 ? 'coalition' : 'blackout',
         });
         return;
       }
@@ -88,7 +95,7 @@ export default function Civilization(p: Props) {
     } else if (!reserves()) {
       p.end(false, setbacks[missing()[0]], {
         society: before,
-        incident: missing()[0] < 2 ? 'coalition' : missing()[0] === 4 ? 'blackout' : 'grounded',
+        incident: missing()[0] < 2 ? 'coalition' : missing()[0] === 4 ? 'blackout' : missing()[0] === 3 ? 'signal' : 'grounded',
       });
       return;
     } else {
@@ -140,38 +147,6 @@ export default function Civilization(p: Props) {
     >
       <section class="play-screen civilization">
         <div class="game-panels">
-          <section class="story-panel" aria-live="polite">
-            <Show when={step()?.event}>
-              <div class="crisis-title">{step()?.title}</div>
-            </Show>
-            <h1 id="decision-prompt">
-              {step()?.question ??
-                (missing().length ? 'Что ещё нужно для полёта?' : 'Готовы покинуть планету?')}
-            </h1>
-            <p class="stage-copy">
-              {step()?.story ??
-                (!missing().length
-                  ? 'Три делегации подтвердили согласие. Города обеспечены энергией, связь проверена. Экипаж ждёт вашего решения.'
-                  : reserves()
-                    ? (reserves() === 2
-                        ? 'Есть время на два срочных проекта.'
-                        : 'Осталось время на один проект.') + ' Каждый прибавит 15 к выбранному показателю.'
-                    : 'Окно запуска закрылось. Совет отменил полёт.')}
-            </p>
-            <Show when={path().length === 9 && (path()[7] === 1 || path()[4] === 2)}>
-              <p class="world-risk">
-                {path()[7] === 1 ? 'Единственное хранилище теряет часть заряда. ' : ''}
-                {path()[4] === 2 ? 'Без центрального порта связь между городами прерывается.' : ''}
-              </p>
-            </Show>
-            <Show when={!step() && missing().length}>
-              <p class="world-risk">
-                {missing()
-                  .map((i) => domains[i] + ' — не хватает ' + (goals[i] - society().levels[i]))
-                  .join(' · ')}
-              </p>
-            </Show>
-          </section>
           <section class="world-panel">
             <div class="world-head">
               <div class="view-switch" role="group" aria-label="Объект наблюдения">
@@ -184,10 +159,7 @@ export default function Civilization(p: Props) {
                 </For>
               </div>
             </div>
-            <div
-              class="viewport"
-              classList={{ emergency: !!step()?.event && view() === 'Города', system: view() === 'Звезда' }}
-            >
+            <SceneView emergency={!!step()?.event && view() === 'Города'} system={view() === 'Звезда'}>
               <Show when={view() === 'Союз'}>
                 <div class="delegates" classList={{ divided: !!step()?.event }}>
                   <For each={[p.biology, ...neighbours]}>
@@ -220,13 +192,64 @@ export default function Civilization(p: Props) {
                   era={path().length >= 4 ? 'city' : 'biosphere'}
                 />
               </Show>
-            </div>
+            </SceneView>
+            <SceneDetails world={p.world} system={view() === 'Звезда'}
+              label={view() === 'Планета' ? 'Климат и спутники' : view() === 'Союз' ? 'Участники союза' : 'Развитие городов'}>
+              <p aria-hidden={view() !== 'Планета'}>{orbitalClimate(p.world, p.chemistry).hint} {moonSummary(p.world)}</p>
+              <p aria-hidden={view() !== 'Союз'}>{explanations[0]} {explanations[1]}</p>
+              <p aria-hidden={view() !== 'Города'}>
+                Для полёта нужно набрать минимум {goals[2]} по шкале городов, {goals[3]} по шкале связи и {goals[4]} по шкале энергии.
+              </p>
+            </SceneDetails>
+          </section>
+          <section class="story-panel" aria-live="polite">
+            <Show when={step()?.event}>
+              <div class="crisis-title">{step()?.title}</div>
+            </Show>
+            <p class="stage-copy">
+              {step()?.story ??
+                (!missing().length
+                  ? 'Три делегации подтвердили согласие. Города обеспечены энергией, связь проверена. Экипаж ждёт вашего решения.'
+                  : reserves()
+                    ? (reserves() === 2
+                        ? 'Есть время на два срочных проекта.'
+                        : 'Осталось время на один проект.') + ' Каждый прибавит 15 к выбранному показателю.'
+                    : 'Окно запуска закрылось. Совет отменил полёт.')}
+            </p>
+            <Show when={path().length === 9 && (path()[7] === 1 || path()[4] === 2)}>
+              <p class="world-risk">
+                {path()[7] === 1 ? 'Единственное хранилище теряет часть заряда. ' : ''}
+                {path()[4] === 2 ? 'Без центрального порта связь между городами прерывается.' : ''}
+              </p>
+            </Show>
+            <Show when={!step() && missing().length}>
+              <p class="world-risk">
+                {missing()
+                  .map((i) => domains[i] + ' — не хватает ' + (goals[i] - society().levels[i]))
+                  .join(' · ')}
+              </p>
+            </Show>
+            <h1 id="decision-prompt">
+              {step()?.question ??
+                (missing().length ? 'Что ещё нужно для полёта?' : 'Готовы покинуть планету?')}
+            </h1>
           </section>
           <aside class="control-panel">
+            <section class="decision-area choices">
+              <For each={actions()}>
+                {(action, i) => (
+                  <button class="choice" onClick={() => act(i())} aria-keyshortcuts={String(i() + 1)}>
+                    <span class="choice-index">{i() + 1}</span>
+                    <span>{action}</span>
+                  </button>
+                )}
+              </For>
+            </section>
             <div class="stats-row">
               <For each={domains}>
                 {(domain, i) => (
                   <StatMeter
+                    delta={changes()[i()]}
                     label={domain}
                     icon={icons[i()]}
                     goal={goals[i()]}
@@ -260,16 +283,6 @@ export default function Civilization(p: Props) {
                 </Show>
               </div>
             </div>
-            <section class="decision-area choices">
-              <For each={actions()}>
-                {(action, i) => (
-                  <button class="choice" onClick={() => act(i())} aria-keyshortcuts={String(i() + 1)}>
-                    <span class="choice-index">{i() + 1}</span>
-                    <span>{action}</span>
-                  </button>
-                )}
-              </For>
-            </section>
           </aside>
         </div>
       </section>

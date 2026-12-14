@@ -1,5 +1,11 @@
+import { satellites, tidalEvent } from './game/satellites.ts';
+import { generateStar } from './game/stars.ts';
 type NeighborKind = 'rocky' | 'giant' | 'icy';
 type Orbit = { kind: NeighborKind; slot: number; birth: number; end: number; power: number; phase: number };
+
+// Relative orbital radii, with the second orbit as the reference distance.
+export const orbitalDistances = [0.68, 1, 1.3, 1.74, 2.17, 2.47, 2.78, 3.08] as const;
+const luminosities = [0.68, 1, 1.56];
 
 export type World = ReturnType<typeof generateWorld>;
 
@@ -13,11 +19,15 @@ export function generateWorld(random: () => number = Math.random) {
     power: 1 + level(),
     phase: random() * Math.PI * 2,
   });
-  const orbits = [orbit('rocky', 0), orbit('rocky', 1), orbit('giant', 3)];
-  // The entire timeline is fixed before the player sees the first question.
-  orbits.push(orbit('icy', 4));
-  orbits.push(orbit('rocky', 2, random() < 0.5 ? 0 : 2 + level(), 9 + level() * 3));
-  orbits.push(orbit('icy', 5, 5 + level(), 32 + Math.floor(random() * 38)));
+  const count = 3 + Math.floor(random() * 6);
+  // Keep each habitat available. Only late arrivals can leave the system entirely.
+  const orbits = [orbit('rocky', 0), orbit('giant', 3), orbit('icy', 4)];
+  if (count >= 4) orbits.push(orbit('rocky', 1));
+  orbits.push(orbit('rocky', 2, count >= 5 ? 0 : 2 + level(), 9 + level() * 3));
+  if (count >= 6) orbits.push(orbit('rocky', 6));
+  if (count >= 7) orbits.push(orbit('icy', 7));
+  if (count === 8) orbits.push(orbit('icy', 5));
+  else orbits.push(orbit('icy', 5, 5 + level(), 32 + Math.floor(random() * 38)));
   orbits.sort((a, b) => a.slot - b.slot);
   const candidates = orbits
     .filter((o) => !o.birth)
@@ -38,31 +48,34 @@ export function generateWorld(random: () => number = Math.random) {
         gas: o.kind === 'giant' ? 3 : level(),
         terrainSeed: random() * 1000,
       };
-    });
+    })
+    .map(body => ({ ...body, ...satellites(body.terrainSeed, body.kind === 'giant') }));
+  const profile = generateStar(random);
   return {
-    ...candidates[1],
+    ...profile,
+    organicBonus: 0,
+    ...candidates[count === 3 ? 0 : 1],
     candidates,
     orbits,
     starSeed: random() * 1000,
     scattering: random() < 0.5 ? -1 : 1,
     cycle: 6 + level() * 2,
     brightening: 12 + Math.floor(random() * 28),
-    stellarLight: level(),
-    flares: level(),
   };
 }
 
-export function systemAt(origin: World, age: number) {
+export function systemAt(origin: World, age: number, years = origin.initialAge) {
   const phase = (age * 2 * Math.PI) / origin.cycle;
   const flares = Math.max(0, Math.min(2, origin.flares + Math.round(Math.sin(phase))));
   const stellarLight = Math.min(2, origin.stellarLight + Number(age >= origin.brightening));
   // The merged body remains on the innermost orbit.
   const merged = origin.orbits.some((o) => o.slot === 2 && age >= o.end);
   const home = merged && origin.slot === 2 ? 0 : origin.slot;
-  const sunlight = Math.max(
-    0,
-    Math.min(2, stellarLight + (home === 0 ? 1 : home >= 3 ? -2 : home === 2 ? -1 : 0)),
-  );
+  const distance = orbitalDistances[home];
+  const remaining = Math.max(0, origin.lifetime - years);
+  const late = remaining <= origin.lifetime * 0.2;
+  const flux = luminosities[stellarLight] * (late ? 1.35 : 1) / distance ** 2;
+  const sunlight = flux < 0.7 ? 0 : flux > 1.4 ? 2 : 1;
   const neighbors = { rocky: 0, giant: 0, icy: 0 };
   const bodies = origin.orbits
     .filter((o) => o.slot !== home && age >= o.birth && age < o.end)
@@ -91,23 +104,28 @@ export function systemAt(origin: World, age: number) {
       );
   }
   if (age === origin.brightening && stellarLight > origin.stellarLight) events.push('Звезда стала ярче.');
-  return { ...origin, home, stellarLight, age, flares, sunlight, neighbors, bodies, events };
+  return { ...origin, remaining, late, home, baseFlares: origin.flares, stellarLight, age, flares, distance, flux, sunlight, neighbors, bodies, events };
 }
 
 export type System = ReturnType<typeof systemAt>;
 
 // A simplified atmosphere for the current playthrough, derived from player decisions.
-export function atmosphere(w: World, choices: readonly number[]) {
-  const pressure = w.pressure * ([1.5, 2, 0.25][choices[1]] ?? 1);
+export function atmosphere(w: System, choices: readonly number[]) {
+  // Persistent gas loss after the atmosphere forms, independent of the current flare cycle.
+  const activity = w.star.type === 'M' ? 3 : w.star.type === 'K' ? 0 : w.baseFlares;
+  const erosion = w.kind === 'rocky' && choices.length >= 3
+    ? Math.min(0.85, activity / (w.gravity * orbitalDistances[w.slot] ** 2))
+    : 0;
+  const pressure = w.pressure * ([1.5, 2, 0.25][choices[1]] ?? 1) * (1 - erosion);
   const gas = w.kind === 'giant' ? 3 : choices[1] === 1 ? 2 : w.gas;
   return { pressure, gas };
 }
 
 export function startingConditions(world: System) {
   return {
-    energy: 48 + (world.sunlight - 1) * 6 + (world.volcanism - 1) * 5,
-    concentration: 48 + (1 - world.water) * 8,
-    stability: 55 + Math.round((world.gravity - 9) * 0.8) - (world.flares - 1) * 5,
+    energy: 48 + Math.round(8 * (Math.sqrt(world.flux) - 1)) + (world.volcanism - 1) * 5,
+    concentration: 48 + world.organicBonus + (1 - world.water) * 8,
+    stability: 55 + Math.round((world.gravity - 9) * 0.8) - (world.flares - 1) * 5 - (world.kind === 'icy' ? 0 : world.star.uv * 4),
     complexity: 38,
     vitality: 0,
     mutability: 0,
@@ -128,10 +146,12 @@ export function systemNotes(w: System) {
 
 export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
   const { rocky, giant, icy } = w.neighbors;
+  if (chemistryStep === 5) return tidalEvent(w);
   const notes = systemNotes(w);
   if (w.kind === 'giant' && (chemistryStep === 0 || chemistryStep === 3 || era === 'comet')) {
     if (!icy || chemistryStep === 0) return;
     return {
+      danger: true,
       title: 'Ледяной поток',
       summary: 'Облака теряют устойчивость',
       hint: 'Ледяные тела с внешних орбит несут воду и возмущают облачный слой.',
@@ -147,6 +167,7 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
   }
   if (chemistryStep === 0)
     return {
+      danger: giant > 0,
       title: giant < 0 ? 'Гравитационный щит' : 'Поток обломков',
       summary: giant < 0 ? 'Меньше столкновений' : 'Выше риск столкновений',
       hint:
@@ -155,8 +176,9 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
         (giant < 0 ? '. Крупные столкновения менее вероятны.' : '. Риск крупных столкновений повышен.'),
       apply: (choice: number) => (choice === 2 ? { stability: -4 * giant, energy: 2 * giant } : {}),
     };
-  if (chemistryStep === 2)
+  if (chemistryStep === 2 && rocky)
     return {
+      danger: rocky >= 3,
       title: 'Колебания орбиты',
       summary: 'Нагрев меняется',
       hint:
@@ -169,6 +191,7 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
     };
   if (chemistryStep === 3)
     return {
+      danger: icy >= 3 || giant > 0,
       title: icy ? 'Ледяная бомбардировка' : 'Гравитация гиганта',
       summary: icy ? 'Удары приносят воду' : giant < 0 ? 'Меньше обломков' : 'Больше обломков',
       hint: icy
@@ -181,8 +204,9 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
             ? { stability: -2 * giant }
             : {},
     };
-  if (chemistryStep === 7)
+  if (chemistryStep === 7 && rocky)
     return {
+      danger: true,
       title: 'Перепады нагрева',
       summary: w.kind === 'rocky' ? 'Отмели могут пересохнуть' : 'Вода может замёрзнуть',
       hint:
@@ -193,6 +217,7 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
     };
   if (era === 'comet')
     return {
+      danger: true,
       title: 'Кометный шлейф',
       summary: icy ? 'За кометой летят льдины' : giant < 0 ? 'Меньше обломков' : 'Больше обломков',
       hint:
@@ -202,8 +227,9 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
         '. Отклонить всю группу безопаснее.',
       apply: (choice: number) => (choice === 1 ? { vitality: -3 * (icy + giant), ecosystem: -2 * icy } : {}),
     };
-  if (chemistryStep === -1 && era === 'climate')
+  if (chemistryStep === -1 && era === 'climate' && rocky)
     return {
+      danger: true,
       title: 'Смена климата',
       summary: 'Оседлые виды под угрозой',
       hint: 'Каменистый сосед усиливает перепады нагрева. Оседлым популяциям труднее пережить смену климата.',

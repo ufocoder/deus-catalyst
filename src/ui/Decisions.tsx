@@ -18,75 +18,15 @@ export default function Decisions(props: { game: Game }) {
     current,
     path,
     change,
-    intro,
     choose,
     wait,
   } = props.game;
 
   return (
     <aside class="control-panel">
-      <div class="stats-row" aria-label="Состояние планеты и вида">
-        <For each={activeStats()}>
-          {(stat) => (
-            <StatMeter
-              label={stat.short}
-              icon={symbols[stat.id]}
-              value={stats()[stat.id]}
-              color={stat.color}
-              critical={stats()[stat.id] <= 20}
-              open={hint() === stat.id}
-              onToggle={() => setHint(hint() === stat.id ? undefined : stat.id)}
-              onClose={() => setHint(undefined)}
-            />
-          )}
-        </For>
-        <div id="stat-description" aria-live="polite">
-          <Show when={hint()}>
-            {(id) => (
-              <>
-                <strong>
-                  {activeStats().find((stat) => stat.id === id())?.label} · {stats()[id()]} из 100
-                </strong>
-                <Show when={!scene() && change(id())} keyed>
-                  {(delta) => (
-                    <span>
-                      {' '}
-                      ({delta > 0 ? '+' : ''}
-                      {delta})
-                    </span>
-                  )}
-                </Show>
-                <div>{descriptions[id()]}</div>
-                <b>
-                  {stats()[id()] <= 20
-                    ? 'Критический уровень. '
-                    : stats()[id()] < 40
-                      ? 'Низкий уровень. '
-                      : stats()[id()] < 70
-                        ? 'Средний уровень. '
-                        : 'Высокий уровень. '}
-                  При нуле история закончится.
-                </b>
-              </>
-            )}
-          </Show>
-        </div>
-      </div>
-      <Show
-        when={activeStats()
-          .filter((stat) => stats()[stat.id] <= 20)
-          .map((stat) => stat.short.toLowerCase())
-          .join(', ')}
-      >
-        {(labels) => (
-          <p class="world-risk" role="status">
-            Критический уровень — {labels()}. При падении до нуля история закончится.
-          </p>
-        )}
-      </Show>
       <section class="decision-area" aria-labelledby="decision-prompt">
-        <Show when={intro()}>
-          <p class="intro">Ты можешь направить судьбу этого мира или довериться природе.</p>
+        <Show when={props.game.isNova()}>
+          <p class="intro">К взрыву нужны сложность 60, устойчивость 40 и органика 35 или выше.</p>
         </Show>
         <div class="choices">
           <For each={current().choices}>
@@ -125,6 +65,66 @@ export default function Decisions(props: { game: Game }) {
           </button>
         </div>
       </section>
+      <div class="stats-row" aria-label="Состояние планеты и вида">
+        <For each={activeStats()}>
+          {(stat) => (
+            <StatMeter
+              label={stat.short}
+              icon={symbols[stat.id]}
+              delta={scene() ? 0 : change(stat.id)}
+              value={stats()[stat.id]}
+              color={stat.color}
+              critical={stats()[stat.id] <= 20}
+              open={hint() === stat.id}
+              onToggle={() => setHint(hint() === stat.id ? undefined : stat.id)}
+              onClose={() => setHint(undefined)}
+            />
+          )}
+        </For>
+        <div id="stat-description" aria-live="polite">
+          <Show when={hint()}>
+            {(id) => (
+              <>
+                <strong>
+                  {activeStats().find((stat) => stat.id === id())?.label} · {stats()[id()]} из 100
+                </strong>
+                <Show when={!scene() && change(id())} keyed>
+                  {(delta) => (
+                    <span>
+                      {' '}
+                      ({delta > 0 ? '+' : ''}
+                      {delta})
+                    </span>
+                  )}
+                </Show>
+                <div>{descriptions[id()]}</div>
+                <b>
+                  {stats()[id()] <= 20
+                    ? 'Критический уровень. '
+                    : stats()[id()] < 40
+                      ? 'Низкий уровень. '
+                      : stats()[id()] < 70
+                        ? 'Средний уровень. '
+                        : 'Высокий уровень. '}
+                  {!props.game.isNova() && 'При нуле история закончится.'}
+                </b>
+              </>
+            )}
+          </Show>
+        </div>
+      </div>
+      <Show
+        when={!props.game.isNova() && activeStats()
+          .filter((stat) => stats()[stat.id] <= 20)
+          .map((stat) => stat.short.toLowerCase())
+          .join(', ')}
+      >
+        {(labels) => (
+          <p class="world-risk" role="status">
+            Критический уровень — {labels()}. При падении до нуля история закончится.
+          </p>
+        )}
+      </Show>
     </aside>
   );
 }

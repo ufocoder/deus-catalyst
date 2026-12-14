@@ -1,8 +1,11 @@
+import { SceneView, SceneDetails } from './SceneView';
+import { orbitalClimate } from '../game/orbitalClimate';
+import { moonSummary } from '../game/satellites';
+import { bodyForm, specialization } from '../morphology';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 import Planet from '../Planet';
 import { Show } from 'solid-js';
-import { formatAge } from '../presentation';
 
 export default function Observation(props: { game: Game }) {
   const {
@@ -12,10 +15,7 @@ export default function Observation(props: { game: Game }) {
     origin,
     planet,
     stats,
-    orbitNumber,
     current,
-    countKind,
-    neighbors,
     influence,
     shownAge,
     subject,
@@ -52,7 +52,7 @@ export default function Observation(props: { game: Game }) {
           </Show>
         </div>
       </div>
-      <div class="viewport" classList={{ microscope: view() === 'cell', system: view() === 'star' }}>
+      <SceneView microscope={view() === 'cell'} system={view() === 'star'}>
         <Show
           when={view() === 'planet' || view() === 'star'}
           fallback={
@@ -72,15 +72,6 @@ export default function Observation(props: { game: Game }) {
                 stage={episode() === 1 ? 0 : (current().stage ?? 0)}
                 phase={current().phase ?? 0}
               />
-              <Show when={view() === 'cell'}>
-                <button
-                  class="orbit-preview"
-                  aria-label="Развернуть планету"
-                  onClick={() => setObservation('planet')}
-                >
-                  {world()}
-                </button>
-              </Show>
             </>
           }
         >
@@ -93,62 +84,21 @@ export default function Observation(props: { game: Game }) {
             star={view() === 'star'}
           />
         </Show>
-      </div>
-      <div class="age">
-        Возраст планеты <b>{formatAge(shownAge())}</b>
-      </div>
-      <Show when={spaceNews()} keyed>
-        {(news) => (
-          <details class="space-news">
-            <summary>
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path
-                  fill="currentColor"
-                  d="M1 10h2V8h4v2h2v4H7v2H3v-2H1zM4 6l6-6h3L7 6zM9 7l7-7v4l-5 5zM11 11l5-5v3l-5 5z"
-                />
-              </svg>
-              <span>
-                <b>
-                  {influence()?.title ??
-                    (news.includes('ярче')
-                      ? 'Рост яркости звезды'
-                      : news.includes('слились')
-                        ? 'Столкновение планет'
-                        : news.includes('покинула')
-                          ? 'Потеря соседа'
-                          : 'Новая планета')}
-                </b>
-                <Show when={influence()?.summary}>{(summary) => <> · {summary()}</>}</Show>
-              </span>
-            </summary>
-            <p>{news}</p>
-          </details>
-        )}
-      </Show>
-      <Show when={view() === 'star'}>
-        <div class="system-key">
-          <p>
-            <b>Наша планета</b>
-            <span>Орбита {orbitNumber()}</span>
-          </p>
-          <p class="rocky">
-            <b>{countKind('rocky') === 1 ? 'Каменистая' : 'Каменистые × ' + countKind('rocky')}</b>
-            <span>{neighbors().rocky}</span>
-          </p>
-          <Show when={planet().kind !== 'giant'}>
-            <p class="giant">
-              <b>Газовый гигант</b>
-              <span>{neighbors().giant}</span>
-            </p>
-          </Show>
-          <Show when={countKind('icy')}>
-            <p class="icy">
-              <b>{countKind('icy') === 1 ? 'Ледяная' : 'Ледяные × 2'}</b>
-              <span>{neighbors().icy}</span>
-            </p>
-          </Show>
-        </div>
-      </Show>
+      </SceneView>
+      <SceneDetails world={planet()} age={shownAge()} system={view() === 'star'}
+        news={spaceNews()} headline={influence()?.summary ?? planet().events[0]}
+        danger={influence()?.danger || planet().events.length > 0}
+        label={view() === 'planet' ? 'Климат и спутники' : view() === 'cell' ? 'Строение клетки' : 'Особенности вида'}>
+        <p aria-hidden={view() !== 'planet'}>{orbitalClimate(planet(), decisions()).hint} {moonSummary(planet())}</p>
+        <Show when={subject() === 'cell'}>
+          <p aria-hidden={view() !== 'cell'}>{decisions().length < 16 ? 'Оболочка ещё формируется.' : decisions()[15] === 1
+            ? 'Клетку защищает кристаллическая оболочка.' : 'Оболочка отделяет содержимое клетки от внешней среды.'}
+            {episode() === 2 ? ' Клетки могут объединяться в колонии.' : ' Сложность молекул — ' + stats().complexity + ' из 100.'}</p>
+        </Show>
+        <Show when={subject() === 'creature'}>
+          <p aria-hidden={view() !== 'creature'}>{specialization(origin(), biology()) ?? bodyForm(origin(), biology())} · {current().title}</p>
+        </Show>
+      </SceneDetails>
     </section>
   );
 }
