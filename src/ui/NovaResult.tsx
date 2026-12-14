@@ -1,4 +1,4 @@
-import Journal from './Journal';
+import ResultActions from './ResultActions';
 import { Show } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { novaOutcome } from '../game/supernova';
@@ -14,11 +14,7 @@ export default function NovaResult({ game }: { game: Game }) {
       <Show when={bonus}>
         <p class="life-chance">На каждой планете следующей системы · Органика +{bonus}</p>
       </Show>
-      <button class="primary-action" onClick={game.followDust}>К новой системе →</button>
-      <div class="result-links">
-        <Journal game={game} />
-        <button class="reroll" onClick={game.retryEpisode}>Повторить миссию</button>
-      </div>
+      <ResultActions game={game} />
     </section>
   );
 }

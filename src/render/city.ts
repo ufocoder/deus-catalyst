@@ -1,3 +1,4 @@
+import { scenery } from './scenery';
 import { goals } from '../society';
 import { drawDistricts } from './architecture';
 import { drawIncident, type Incident } from './incident';
@@ -11,6 +12,7 @@ export function cityscape(
   levels: readonly number[],
   biology: readonly number[],
   incident?: Incident,
+  final = false,
 ) {
   const [singers, weavers, city, , energy] = levels;
   const { sin, cos, floor, PI } = Math;
@@ -40,7 +42,7 @@ export function cityscape(
     c.fillStyle = g;
     c.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
-  function horizon() {
+  function sunset() {
     const sky = c.createLinearGradient(0, 0, 0, 185);
     const colors = ice
       ? ['#020816', '#06365a', '#178597', '#8ae1df']
@@ -72,7 +74,18 @@ export function cityscape(
           j < -13 ? '#fff5b4' : j < 5 ? gold : j < 23 ? sun : '#ff8148',
         );
       }
+    }
+  }
+  function horizon() {
+    if (final && incident) {
+      const art = scenery(c, seed);
+      const tint = ice ? 'glacier' : incident === 'war' || incident === 'grounded' ? 'ember' : gas ? 'violet' : 'sea';
+      art.sky(tint, 320, 260, true);
+      art.globe(213, 82, 53, tint, incident === 'war');
     } else {
+      sunset();
+    }
+    if (ice) {
       for (let x = 0; x < 320; x++) {
         const h = 21 + 14 * sin(x * 0.047) + 9 * cos(x * 0.11) + rand(x) * 6;
         box(x, 0, 1, h, '#030e27');

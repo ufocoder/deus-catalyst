@@ -6,7 +6,11 @@ export type LostCity = { society: Society; incident: Incident };
 export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incident, t: number) {
   const { box, dot } = pixelBrush(c);
   const { sin, cos } = Math;
-  box(0, 0, 320, 260, event === 'blackout' ? '#03051ded' : '#13092085');
+  const shadow = c.createLinearGradient(0, 45, 0, 175);
+  shadow.addColorStop(0, '#13092024');
+  shadow.addColorStop(1, event === 'blackout' ? '#03051ded' : '#13092085');
+  c.fillStyle = shadow;
+  c.fillRect(0, 0, 320, 260);
   if (event === 'war') {
     for (const x of [37, 98, 165, 251, 280]) {
       for (let i = 12; i >= 0; i--)

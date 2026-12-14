@@ -1,11 +1,11 @@
-import Journal from './Journal';
+import ResultActions from './ResultActions';
 import Skyline from '../Skyline';
 import type { Game } from '../game/createGame';
 import Planet from '../Planet';
 import { Show } from 'solid-js';
 
 export default function VoyageResult(props: { game: Game }) {
-  const { decisions, planet, stats, screen, history, restart, retryEpisode } = props.game;
+  const { decisions, planet, stats, screen, history } = props.game;
 
   return (
     <section class="failure-screen voyage">
@@ -26,6 +26,7 @@ export default function VoyageResult(props: { game: Game }) {
       >
         {(lost) => (
           <Skyline
+            final
             biology={props.game.biology()}
             world={planet()}
             incident={lost.incident}
@@ -34,20 +35,7 @@ export default function VoyageResult(props: { game: Game }) {
           />
         )}
       </Show>
-      <Show when={screen() === 'stranded'}>
-        <button class="primary-action" onClick={retryEpisode}>
-          Повторить эпизод
-        </button>
-      </Show>
-      <Show when={screen() === 'flight'}>
-        <button class="primary-action" onClick={restart}>Начать новую историю</button>
-      </Show>
-      <div class="result-links">
-        <Journal game={props.game} />
-        <Show when={screen() === 'stranded'}>
-          <button class="reroll" onClick={restart}>Начать новую историю</button>
-        </Show>
-      </div>
+      <ResultActions game={props.game} />
     </section>
   );
 }

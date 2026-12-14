@@ -7,6 +7,7 @@ export default function Skyline(props: {
   levels: readonly number[];
   biology: number[];
   incident?: Incident;
+  final?: boolean;
   world: System;
   path: number[];
   launch?: () => void;
@@ -19,7 +20,7 @@ export default function Skyline(props: {
       launch = props.launch;
     const c = canvas.getContext('2d')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const paint = cityscape(c, w, path, levels, props.biology, props.incident);
+    const paint = cityscape(c, w, path, levels, props.biology, props.incident, props.final);
     const { floor, sin } = Math;
     const warm = '#ff985d',
       pale = '#a5eaff';
@@ -61,7 +62,7 @@ export default function Skyline(props: {
         }
       c.save();
       c.translate(40, 50);
-      if (path.length >= 12) {
+      if (path.length >= 12 && props.incident !== 'grounded') {
         const y = 121 - floor(65 * ascent + 145 * ascent ** 5);
         if (launch)
           for (let i = 0; i < 30; i++) {

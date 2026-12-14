@@ -1,4 +1,5 @@
 import type { AftermathScene } from '../game/aftermath';
+import { scenery } from './scenery';
 import { pixelBrush, tau } from './specimen';
 
 const { sin, cos, abs, round, max } = Math;
@@ -14,21 +15,7 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
     const n = max(1, Math.ceil(max(abs(x - u), abs(y - v))));
     for (let i = 0; i <= n; i++) box(x + (u - x) * i / n, y + (v - y) * i / n, w, w, color);
   }
-  function sky(top: string, middle: string, bottom: string) {
-    const gradient = c.createLinearGradient(0, 0, 0, 180);
-    gradient.addColorStop(0, top);
-    gradient.addColorStop(0.58, middle);
-    gradient.addColorStop(1, bottom);
-    c.fillStyle = gradient;
-    c.fillRect(0, 0, 400, 180);
-  }
-  function glow(x: number, y: number, radius: number, color: string) {
-    const halo = c.createRadialGradient(x, y, 0, x, y, radius);
-    halo.addColorStop(0, color);
-    halo.addColorStop(1, color.slice(0, 7) + '00');
-    c.fillStyle = halo;
-    c.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
-  }
+  const { sky, globe, halo: glow, field, shade, mist, mountain } = scenery(c, seed);
   function dust(color: string, count = 180) {
     for (let i = 0; i < count; i++) {
       const x = rand(i) * 400, y = rand(i + 711) * 180;
@@ -40,10 +27,19 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
     }
   }
   function atom(x: number, y: number, r: number, color: string) {
-    dot(x, y, r + 1, '#091026');
-    dot(x, y, r, color);
-    oval(x + 1, y + r * 0.45, r * 0.78, r * 0.48, '#27164170');
-    box(x - r * 0.5, y - r * 0.5, max(1, r / 2), max(1, r / 3), white);
+    const ramp = ['#100e28', '#292043', '#583351', color, white];
+    if (r > 4) glow(x, y, r * 2.3, color + '64');
+    for (let j = -r; j <= r; j++) {
+      const half = Math.floor(Math.sqrt(r * r - j * j));
+      for (let i = -half; i <= half; i++) {
+        const z = Math.sqrt(r * r - i * i - j * j) / r;
+        const light = (i + j) / r;
+        const level = 1.6 + z * 1.25 - light * 1.28;
+        box(x + i, y + j, 1, 1, shade(i, j, ramp, level));
+      }
+    }
+    box(x - .46*r, y - .52*r, max(1, .47*r), max(1, .25*r), white);
+    box(x + .24*r, y + .72*r, max(1, .36*r), 1, color);
   }
   function chain(x: number, y: number, count: number, angle: number, r: number, color: string) {
     for (let i = 0; i < count; i++) {
@@ -62,7 +58,23 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
     dot(x, y, size / 9, white);
   }
   function membrane(x: number, y: number, r: number, color: string, gap = 0) {
-    glow(x, y, r * 1.5, color + '42');
+    glow(x, y, r * 1.5, color + '47');
+    const ramp = ['#110f29','#241b3d','#382b55','#654061',color,white];
+    for (let j = -r; j <= r; j++) {
+      for (let i = -r; i <= r; i++) {
+        const a = Math.atan2(j, i);
+        const d = Math.hypot(i, j) / (r * (1 + sin(a * 7) * .034 + cos(a * 3) * .055));
+        if (d >= .97 || (abs(a) < gap && d > .62 + .18 * sin(j))) continue;
+        const n = field((i + x) / 15 + d, (j + y) / 12 + sin(i / 9));
+        const light = 1.2 + d ** 4 * 2.2 - (i + j) / r * .8 + (n - .5) * 2.8;
+        box(x + i, y + j, 1, 1, shade(i, j, ramp, light));
+      }
+    }
+    for (let i = 0; i < r * .45; i++) {
+      const a = i * 2.4, d = r * (.4 + rand(i + x) * .4);
+      if (abs(Math.atan2(sin(a), cos(a))) > gap)
+        box(x + d * cos(a), y + d * sin(a), i % 4 ? 1 : 2, 1, color);
+    }
     for (let i = 0; i < 360; i++) {
       const a = tau * i / 360;
       if (Math.min(a, tau - a) < gap) continue;
@@ -73,27 +85,20 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
       if (i % 6 === 0) dot(x + u * (d - 5), y + v * (d - 5), 1, color);
     }
   }
-  function clouds(y: number, color: string, rim: string) {
-    for (let i = 0; i < 27; i++) {
-      const h = y + 9 * sin(i * 0.65 + y) + 10 * rand(i);
-      const r = 9 + rand(i + y) * 15;
-      oval(i * 16, h, r * 1.9, r, rim);
-      oval(i * 16, h + 3, r * 1.9, r, color);
-    }
-  }
   function ridge(y: number, color: string, rim?: string) {
-    for (let x = 0; x < 400; x++) {
-      const h = y + sin(x * 0.057 + y) * 9 + cos(x * 0.143) * 4 + rand(x + y) * 4;
-      box(x, h, 1, 90, color);
-      if (rim) box(x, h, 1, 1 + rand(x) * 4, rim);
-    }
+    const pale = art === 'ice' || art === 'deep' || art === 'famine' || art === 'nova';
+    const ramp = pale ? ['#18274c', '#365389', '#5a97bd', '#a8f4ff']
+                      : ['#38162f', '#7d2942', '#d75739', '#ffbc62'];
+    const offset = y < 120 ? 1 : 0;
+    mountain(y, [color, ramp[offset], ramp[offset + 1], rim ?? ramp[offset + 2]], y < 120 ? 79 : 53);
   }
 
-  sky('#030611', '#112847', '#040819');
-  dust('#80ccff70');
+  const warm = art === 'heat' || art === 'rupture' || art === 'infection' || art === 'escape';
+  sky(warm ? 'ember' : 'sea');
+  glow(200, 90, 150, warm ? '#ce413955' : '#1e64985a');
   switch (art) {
     case 'heat':
-      sky('#100922', '#691d34', '#e14d25');
+      mist(154, 'ember', 32);
       glow(200, 89, 128, '#ff631ada');
       dust('#ffd587ae', 330);
       for (let i = 0; i < 32; i++) {
@@ -207,8 +212,8 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
       for (let i = 0; i < 7; i++) membrane(96 + i * 34,90 + sin(i) * 34,9,i < 3 ? gold : ice,0.5);
       break;
     case 'storm':
-      sky('#100c29','#5e4382','#12203c');
-      clouds(45,'#251d44','#856dcd');
+      sky('violet', 400, 180, true);
+      mist(43, 'violet', 36);
       for (let i = 0; i < 125; i++) {
         const y = 32 + i, r = (130 - i) * 0.8;
         const x = 200 + 20 * sin(i * 0.04);
@@ -217,14 +222,14 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
       }
       for (const x of [104,277])
         for (let y = 37; y < 138; y++) box(x + sin(y * 0.1) * 8 + 4 * sin(y * 0.38),y,2,1,white);
-      clouds(159,'#211734','#8b6db6');
+      mist(157, 'violet', 33);
       break;
     case 'vapor':
     case 'frost': {
       const frozen = art === 'frost';
-      sky('#090c22', frozen ? '#346d9b' : '#823454', frozen ? '#16244d' : '#ff8840');
+      sky(frozen ? 'glacier' : 'ember', 400, 180, true);
       glow(200, 145, 135, frozen ? '#76eeff55' : '#ffb234ad');
-      clouds(31, '#172040', frozen ? '#678bc0' : '#af6480');
+      mist(28, frozen ? 'glacier' : 'violet', 34);
       for (let i = 0; i < 13; i++) {
         const x = 68 + i * 22, y = 52 + i * 39 % 73;
         const r = i === 6 ? 16 : 4 + i % 4;
@@ -242,7 +247,7 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
           for (let k = 0; k < 15; k++) dot(x + 9 * sin(k), y + r + k * 2, 1, gold);
         }
       }
-      clouds(160, frozen ? '#152348' : '#9a3040', frozen ? ice : gold);
+      mist(155, frozen ? 'glacier' : 'ember', 37);
       break;
     }
     case 'escape':
@@ -252,22 +257,30 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
         const y = 110 - (x - 150) * 0.27 + sin(i) * (37 + (x - 150) * 0.1);
         line(x, y, x + rand(i + 8) * 56, y - 12, i % 5 ? '#5bcaff67' : '#ffe7b493');
       }
-      dot(145, 100, 54, ice);
-      dot(146, 101, 51, '#a74644');
-      for (let i = -48; i <= 48; i++) {
-        const r = Math.sqrt(48 ** 2 - i ** 2);
-        box(147 - r, 100 + i, 2 * r, 1, i % 7 ? '#502342' : '#713147');
+      globe(149, 93, 65, 'ember');
+      // Torn limb: filaments of escaping gas catch the light above the surface.
+      for (let i = 0; i < 58; i++) {
+        const a = (rand(i + 88) - .5) * 2.7;
+        const x = 149 + 65 * cos(a), y = 93 + 65 * sin(a);
+        for (let j = 0; j < 19 + rand(i) * 88; j++) {
+          const v = y + 6 * sin(j * .08 + a) - 6 * sin(a) - j * .23;
+          box(x + j, v, 1, 1, j < 5 ? white : j < 19 ? ice : '#59aff099');
+        }
       }
-      dot(154, 104, 45, '#130f29');
+      for (let i = 0; i < 11; i++) {
+        const x = 38 + i * 9, y = 24 + rand(49 + i) * 55;
+        line(x - 26,y - 18,x,y,'#ffb47183');
+        atom(x,y,2 + i % 3,coral);
+      }
       break;
     case 'drought':
     case 'greenhouse':
-      sky('#270e28','#f77838','#4d1930');
+      sky('ember', 400, 180, true);
       glow(206, 79, 120, '#ffb62b');
-      dot(206, 79, 31, '#fff0aa');
+      globe(206, 79, 46, 'ember', true);
       if (art === 'greenhouse') {
-        clouds(46, '#63213d', '#a64648');
-        clouds(94, '#ba4140', '#ffbc57');
+        mist(39, 'ember', 30);
+        mist(98, 'ember', 21);
         ridge(122,'#812438',gold);
         for (let i = 0; i < 44; i++) oval(50 + i * 7, 115 + i % 10, 4, 17 + rand(i) * 26, '#ffd58723');
         ridge(146,'#330e29',coral);
@@ -288,7 +301,8 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
     case 'deep':
     case 'famine': {
       const deep = art === 'deep';
-      sky('#4cabc1', deep ? '#05142b' : '#23475b', '#06091c');
+      mist(10, 'sea', 27);
+      glow(185, 0, deep ? 85 : 148, '#51ebff90');
       for (let i = 0; i < 70; i++) line(160 + i * 2, 0, 100 + i * 3, deep ? 65 : 130, '#84edff17');
       dust('#bcfff759');
       ridge(130, '#0c1e37');
@@ -320,8 +334,14 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
         dot(200,91,23,white);
       } else {
         glow(200,100,174,'#ff4325');
-        ['#a7202b','#ef3523','#ff5521','#ff772b','#ff9d38','#ffd677'].forEach((color,i) =>
-          dot(200,116,95 - i * 3,color));
+        globe(200,116,94,'ember',true);
+        for (let i = 0; i < 12; i++) {
+          const a = 3.5 + .21 * i;
+          for (let j = 0; j < 64; j++) {
+            const r = 93 + (10 + rand(i) * 18) * sin(j * Math.PI / 64);
+            box(200 + r * cos(a + j * .003),116 + r * sin(a + j * .003),2,2,coral);
+          }
+        }
       }
       ridge(136,'#080919',art === 'nova' ? ice : coral);
       break;
@@ -331,17 +351,16 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
     case 'ice':
     case 'extinction': {
       const cold = art === 'ice';
-      sky('#030612',cold ? '#265784' : art === 'radiation' ? '#703486' : '#983741',cold ? ice : gold);
-      dust('#ffecd880');
+      sky(cold ? 'glacier' : art === 'radiation' ? 'violet' : 'ember', 400, 180, true);
       if (art === 'impact') {
         for (let i = 0; i < 95; i++) line(180,116 + i / 5,320 + i % 3,12 + rand(i) * 14,'#ff8b353e');
         burst(180,120,65,'#ff8432');
       } else if (art === 'radiation') {
         burst(205,71,107,'#ffa6ff');
-        dot(205,71,34,white); dot(209,74,31,'#64308f');
+        globe(205,71,40,'violet',true);
       } else if (art !== 'eruption') {
-        dot(245,86,39,cold ? ice : gold);
-        dot(249,89,37,'#251732');
+        globe(239,79,51,cold ? 'glacier' : 'violet');
+        mist(98, cold ? 'glacier' : 'ember', 14);
       }
       ridge(109,cold ? '#487698' : '#772439',cold ? ice : undefined);
       if (art === 'eruption') {
@@ -354,10 +373,21 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
       }
       ridge(134,cold ? '#244467' : '#49152a',cold ? ice : undefined);
       if (cold) {
-        for (let j = 0; j < 50; j++) {
-          const x = 45 + rand(j) * 316, h = round(12 + rand(j + 22) * 53);
-          for (let k = 0; k < h; k++) box(x - k / 8,145 - h + k,1 + k / 4,1,k % 4 ? '#88cee5' : ice);
+        // Broken glacial plates with bright facets, dark clefts and snow caps.
+        for (let j = 0; j < 26; j++) {
+          const x = 18 + j * 14, h = round(14 + rand(j + 22) * 32 + abs(x - 210) / 8);
+          const lean = (rand(j) - .5) * 22;
+          for (let k = 0; k < h; k++) {
+            const w = 1 + Math.min(k * .66, h * .24);
+            const left = x + lean * (1 - k/h) - w;
+            const face = w * (.7 + .13 * sin(k * .12 + x));
+            box(left,148 - h + k,2*w,1,k < h * .28 ? '#689fc8' : '#28457b');
+            box(left,148 - h + k,face,1,k < h * .46 ? '#aef8ff' : '#519dcb');
+            box(left + face,148 - h + k,w * .44,1,k < h * .32 ? white : '#66c8e3');
+            if (rand(k + j) > .69) box(left,148 - h + k,face,1,ice);
+          }
         }
+        dust('#dcffffbc', 110);
       }
       ridge(151,cold ? '#102543' : '#160d20');
       break;
