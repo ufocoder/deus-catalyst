@@ -84,12 +84,15 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
           box(u, y - j, 2, 2, '#11464b');
           if (j % 8 === 0) oval(u + (j % 16 ? 4 : -4), y - j, 5, 2, j % 16 ? '#39afa0' : '#218473');
         }
-      } else if (region === 3) {
-        const v = y - h;
-        oval(x, v, 8, 7, '#ad79db');
-        oval(x, v + 3, 9, 3, '#8efaff');
-        for (let j = 0; j < 22; j++)
-          for (const a of [-4, 0, 4]) box(x + a + sin(j * 0.4), v + 5 + j, 1, 1, '#9bfcffaa');
+      }
+    }
+  }
+  if (medium === 'water' && region === 3) {
+    for (let x = 0; x < 260; x++) {
+      for (let y = 0; y < 150; y++) {
+        const ripple = noise(x / 28, y / 12 + seed) + 0.18 * noise(x / 9, y / 6);
+        const edge = Math.abs(ripple - 0.6);
+        if (edge < 0.07) box(x, y, 1, 1, edge < 0.018 ? '#8efaff40' : '#74dfff15');
       }
     }
   }

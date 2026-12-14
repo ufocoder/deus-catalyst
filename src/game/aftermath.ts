@@ -19,6 +19,7 @@ export const captions = {
   mutation: 'В копии наследственной цепочки появились пропуски и ошибки',
   starvation: 'Внутри оболочки иссяк запас питательных веществ',
   deep: 'Свет не доходит до колонии в глубине',
+  cloudFamine: 'В облаках остались лишь пустые оболочки планктона',
   famine: 'Опустевшие кормовые угодья и погибший риф',
   infection: 'Очаг инфекции в колонии',
   rupture: 'Осколки клеточных оболочек',
@@ -54,4 +55,10 @@ export function depletionScene(id: Stat, step: Step, stress: boolean): Aftermath
   if (stress && id === 'stability') return 'radiation';
   if (id === 'stability' && (step.scene === 'cell' || step.scene === 'lineage')) return 'rupture';
   return populationScene(step, depleted[id]);
+}
+
+export function cloudScene(cause: AftermathScene): AftermathScene {
+  if (cause === 'famine') return 'cloudFamine';
+  if (cause === 'eruption' || cause === 'climate') return 'storm';
+  return cause;
 }

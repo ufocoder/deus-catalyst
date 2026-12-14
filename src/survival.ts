@@ -169,27 +169,32 @@ export function biologyFailure(
   kind: System['kind'] = 'rocky',
 ) {
   const choice = d[d.length - 1];
-  const scene = (fallback: 'famine' | 'extinction') => populationScene({ stage, phase, era: event }, fallback);
+  const scene = () => populationScene({ stage, phase, era: event }, 'extinction');
   if (neglected(d))
-    return loss(scene('extinction'), 'Среда менялась несколько поколений подряд. Популяция не успела приспособиться и исчезла.');
-  if (event && choice === -1) return loss(scene('extinction'), 'Угроза настигла популяцию до того, как она нашла укрытие.');
-  if (s.ecosystem < 14) return loss(scene('famine'), 'Пищевая сеть распалась. Последним популяциям не хватило пищи.', 'ecosystem');
+    return loss(scene(), 'Среда менялась несколько поколений подряд. Популяция не успела приспособиться и исчезла.');
+  if (event && choice === -1) return loss(scene(), 'Угроза настигла популяцию до того, как она нашла укрытие.');
+  if (s.ecosystem < 14) {
+    const reason = kind === 'giant'
+      ? 'В облаках почти не осталось питательного планктона. Последние особи погибли от голода.'
+      : 'Пищи становилось всё меньше. В конце концов последние особи погибли от голода.';
+    return loss('famine', reason, 'ecosystem');
+  }
   if (s.vitality < 12)
-    return loss(scene('extinction'), 'Потери превысили рождаемость. Выживших не хватило для восстановления популяции.', 'vitality');
+    return loss(scene(), 'Потери превысили рождаемость. Выживших не хватило для восстановления популяции.', 'vitality');
 
   if (stage === 1 && phase === 4 && d[1] === 2 && d[2] === 0)
     return loss('starvation', 'Под жёстким панцирем внутренние клетки остались без питания. В колонии не было клеток, которые доставляли бы им пищу.');
   if (stage === 2 && phase === 4 && s.ecosystem < 35)
-    return loss(scene('famine'), 'Кормовые участки истощились быстрее, чем восстанавливались.', 'ecosystem');
+    return loss('famine', 'Кормовые участки истощились быстрее, чем восстанавливались.', 'ecosystem');
 
   if (stage === 5 && phase === 2 && choice === 1 && d[5] === 0 && s.mutability < 48)
     return kind === 'icy'
       ? loss('deep', 'Вдали от источников симбиотические микробы лишились привычных веществ. Вид не успел сменить рацион.', 'mutability')
       : loss('deep', 'В глубинах нет света. Вид зависел от фотосинтеза и не успел перейти на другое питание.', 'mutability');
   if (stage === 5 && phase === 4 && (s.mutability < 30 || s.ecosystem < 30 || s.vitality < 28))
-    return loss(scene('extinction'), 'После катастрофы популяция не смогла закрепиться в оставшихся убежищах.', ...below(s, { mutability: 30, ecosystem: 30, vitality: 28 }));
+    return loss(scene(), 'После катастрофы популяция не смогла закрепиться в оставшихся убежищах.', ...below(s, { mutability: 30, ecosystem: 30, vitality: 28 }));
   if (event === 'eruption' && choice === 0 && s.ecosystem < 40)
-    return loss(scene('famine'), 'Пищевая сеть уже была истощена. Запасов не хватило до возвращения пищи.', 'ecosystem');
+    return loss('famine', 'Пищевая сеть уже была истощена. Запасов не хватило до возвращения пищи.', 'ecosystem');
   if (stage === 8 && phase === 0 && s.mutability < 36)
     return loss('climate', 'Смена климата опередила адаптацию. Вид лишился пригодной среды обитания.', 'mutability');
 }

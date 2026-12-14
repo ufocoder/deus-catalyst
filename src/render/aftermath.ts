@@ -211,19 +211,101 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
       dust('#d5fff9a0');
       for (let i = 0; i < 7; i++) membrane(96 + i * 34,90 + sin(i) * 34,9,i < 3 ? gold : ice,0.5);
       break;
-    case 'storm':
-      sky('violet', 400, 180, true);
-      mist(43, 'violet', 36);
-      for (let i = 0; i < 125; i++) {
-        const y = 32 + i, r = (130 - i) * 0.8;
-        const x = 200 + 20 * sin(i * 0.04);
-        box(x - r,y,r * 2,1,i % 8 ? '#24183f' : '#684e85');
-        box(x + r * cos(i * 0.53),y,8,2,ice);
+    case 'cloudFamine':
+    case 'storm': {
+      const storm = art === 'storm';
+      sky(storm ? 'violet' : 'ember', 400, 180, true);
+      const clouds = storm
+        ? ['#0c102b','#1c1a42','#30265c','#514387','#896cc0','#bcacff','#a2eaff','#f0ffff']
+        : ['#160e29','#301736','#582343','#943654','#de5650','#ff955d','#ffdc91','#fff9da'];
+      // Layers of billows with a bright edge facing the open sky.
+      function bank(base: number, direction: number, light: number) {
+        for (let x = 0; x < 400; x++) {
+          const front = base - direction * (abs(x - 200) * .17 + 7 * sin(x / 32 + base));
+          for (let j = -26; j < 90; j++) {
+            const y = round(front + direction * j);
+            if (y < 0 || y >= 180) continue;
+            const n = field(x / 38, y / 22);
+            const depth = j + (n - .5) * 43;
+            if (depth < 0) continue;
+            const rim = 4 * Math.exp(-depth / 5);
+            box(x, y, 1, 1, shade(x, y, clouds, light + rim + 4 * (n - .5) - depth / 13));
+          }
+        }
       }
-      for (const x of [104,277])
-        for (let y = 37; y < 138; y++) box(x + sin(y * 0.1) * 8 + 4 * sin(y * 0.38),y,2,1,white);
-      mist(157, 'violet', 33);
+      if (storm) {
+        glow(136, 91, 94, '#60caffcb');
+        glow(277, 80, 72, '#c598ffca');
+        function lightning(x: number, y: number, drift: number, steps: number, fork = false) {
+          for (let i = 0; i < steps; i++) {
+            const u = x + drift + (rand(i + x) - .5) * 17;
+            const v = y + 2 + rand(i + y) * 7;
+            if (!fork) {
+              glow(x, y, 15, '#62bcff90');
+              line(x - 1, y - 1, u - 1, v - 1, '#9deaff66', 3);
+              if (i % 7 === 4) lightning(x, y, drift * 2, 6, true);
+            }
+            line(x, y, u, v, fork ? '#a8deffac' : '#f6ffff');
+            x = u; y = v;
+          }
+        }
+        lightning(156, 46, -3, 21);
+        lightning(252, 37, 2, 20);
+        // Twist the cloud texture around a narrowing, bent funnel.
+        for (let y = 24; y < 158; y++) {
+          const t = (y - 24) / 134;
+          const radius = 8 + 102 * (1 - t) ** 2.5;
+          const center = 204 + 13 * sin(t * 5.3) - t * 9;
+          for (let x = 65; x < 335; x++) {
+            const u = (x - center) / radius;
+            if (abs(u) > 1.45) continue;
+            const v = y + u * 7 - u * u * 6 + sin(u * 3 + t * 10) * 2;
+            const n = field(x / 42, v / 9);
+            const edge = abs(u) + (n - .5) * .62;
+            if (edge > 1.06) continue;
+            const light = 1.3 + 5 * (n - .5) + 2.7 * u ** 2 - u + (edge > .97 ? 1.5 : 0);
+            box(x, y, 1, 1, shade(x, y, clouds, light));
+          }
+        }
+        bank(38, -1, 1.2);
+        bank(148, 1, 1.6);
+      } else {
+        glow(256, 91, 117, '#ff9621ec');
+        dot(256, 91, 21, '#fff2b0');
+        glow(256, 91, 48, '#ffdf76da');
+        mist(113, 'ember', 17);
+        bank(134, 1, 2);
+        // A fractured diatom shell seen obliquely, with rows of tiny pores.
+        function shell(cx: number, cy: number, r: number, tilt: number) {
+          glow(cx, cy, r * 1.5, '#ffc26866');
+          for (let j = -r; j <= r; j++) {
+            for (let i = -r; i <= r; i++) {
+              const u = (i * cos(tilt) + j * sin(tilt)) / r;
+              const v = (j * cos(tilt) - i * sin(tilt)) / (r * .73);
+              const d = Math.hypot(u, v), a = Math.atan2(v, u);
+              if (d > 1 || d < .24 || abs(a - .6) < .78 + .13 * sin(d * 23) ||
+                  abs(a + 1.9 + .09 * sin(d * 21)) < .07 * d) continue;
+              const ribs = cos(28 * a), rings = cos(40 * d);
+              const rim = d > .94 || d < .3;
+              const light = 2.6 + u - v + (rim ? 3 : ribs + rings) + rand(i + j * 89) * .6;
+              box(cx + i, cy + j, 1, 1, shade(i, j, clouds, light));
+            }
+          }
+        }
+        shell(95, 64, 13, .5);
+        shell(294, 110, 16, -1);
+        shell(169, 85, 49, -.55);
+        for (let i = 0; i < 145; i++) {
+          const t = rand(i), x = 189 + t * 133;
+          const y = 82 - t * 23 + (rand(i + 381) - .5) * (37 + t * 70);
+          const size = 1 + (1 - t) * rand(i + 729) ** 5 * 6;
+          line(x, y, x + size, y - size * rand(i + 15), i % 3 ? gold : white);
+          if (size > 3) line(x, y, x + size, y + 1, '#b84b38', 2);
+        }
+      }
+      bank(169, 1, .2);
       break;
+    }
     case 'vapor':
     case 'frost': {
       const frozen = art === 'frost';
