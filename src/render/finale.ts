@@ -1,3 +1,5 @@
+import { projects, type Horizon } from '../game/horizons';
+import { animateHorizon } from './horizons';
 import { settlement } from './settlement';
 import type { MindEnding } from '../game/mind';
 import type { Chemistry, Population } from '../game/types';
@@ -10,7 +12,7 @@ import { paint } from './paint';
 import { silhouette } from './habitat';
 import { draw } from './planet';
 
-export type Ending = MindEnding | 'single' | 'reflex' | 'lineage' | 'teaching' | 'village' | 'flight';
+export type Ending = MindEnding | 'single' | 'reflex' | 'lineage' | 'teaching' | 'village' | Horizon;
 export const captions: Record<Ending, string> = {
   memory: 'У расколотой плиты гаснут последние письмена. Рядом остались только детёныши.',
   language: 'Две семьи подают разные световые сигналы из своих убежищ.',
@@ -23,7 +25,12 @@ export const captions: Record<Ending, string> = {
   lineage: 'Отдельные поколения ищут пищу порознь.',
   teaching: 'Детёныши повторяют за взрослым путь к пище.',
   village: 'Зажигаются огни первого поселения.',
-  flight: 'Корабль выходит на орбиту родной планеты.',
+  flight: projects.flight.caption,
+  contact: projects.contact.caption,
+  digital: projects.digital.caption,
+  seeds: projects.seeds.caption,
+  ark: projects.ark.caption,
+  wanderers: projects.wanderers.caption,
 };
 
 const { sin, cos, round, abs } = Math;
@@ -37,6 +44,8 @@ export function finale(
   extinct: boolean,
   stage = 10,
 ) {
+  if (scene === 'contact' || scene === 'digital' || scene === 'seeds' || scene === 'ark' || scene === 'wanderers')
+    return animateHorizon(c, scene, w);
   const env =
       (scene === 'single' || scene === 'reflex') && w.kind === 'rocky'
         ? 'water'

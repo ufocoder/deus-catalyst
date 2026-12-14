@@ -10,6 +10,7 @@ export default function Skyline(props: {
   final?: boolean;
   world: System;
   path: number[];
+  rocket?: boolean;
   launch?: () => void;
 }) {
   let canvas!: HTMLCanvasElement;
@@ -46,7 +47,7 @@ export default function Skyline(props: {
       c.save();
       c.translate(0, offset);
       paint(t);
-      if (path.length >= 11) {
+      if (props.rocket !== false && path.length >= 11) {
         rect(125, 194, 70, 14, '#09162d');
         rect(125, 193, 70, 2, pale);
         for (const x of [133, 184]) {
@@ -62,7 +63,7 @@ export default function Skyline(props: {
         }
       c.save();
       c.translate(40, 50);
-      if (path.length >= 12 && props.incident !== 'grounded') {
+      if (props.rocket !== false && path.length >= 12 && props.incident !== 'grounded') {
         const y = 121 - floor(65 * ascent + 145 * ascent ** 5);
         if (launch)
           for (let i = 0; i < 30; i++) {

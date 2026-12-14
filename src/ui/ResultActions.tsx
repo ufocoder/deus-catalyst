@@ -13,12 +13,12 @@ export default function ResultActions(props: { game: Game }) {
   return (
     <div class="result-actions">
       <button class="primary-action" onClick={proceed}>
-        {nova() ? 'К новой системе →' : won() ? 'Начать новую историю' : 'Повторить эпизод'}
+        {nova() ? 'К новой системе →' : won() ? 'Посеять жизнь' : 'Повторить эпизод'}
       </button>
       <Journal game={props.game} />
       <Show when={!won()}>
         <button class="reroll" onClick={() => nova() ? props.game.retryEpisode() : props.game.restart()}>
-          {nova() ? 'Повторить миссию' : 'Начать новую историю'}
+          {nova() ? 'Повторить миссию' : props.game.screen() === 'stranded' ? 'Посеять жизнь' : 'Начать новую историю'}
         </button>
       </Show>
     </div>

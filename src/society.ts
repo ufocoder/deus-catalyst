@@ -1,3 +1,4 @@
+import { routes, type Horizon } from './game/horizons.ts';
 import { adaptCampaign, courses, repairGain, type Course } from './game/paths.ts';
 import { relations, type Mind } from './game/mind.ts';
 import type { System } from './world';
@@ -9,6 +10,8 @@ export type Crisis = 'disaster' | 'storm' | 'coalition' | 'council' | 'war';
 export type Society = {
   course?: Course;
   technology?: number;
+  direction?: number;
+  horizon?: Horizon;
   events: Partial<Record<Crisis, number>>;
   levels: Levels;
   path: number[];
@@ -16,7 +19,7 @@ export type Society = {
 };
 type Option = [string, Levels, string];
 export type Decision = {
-  project?: 'course' | 'technology';
+  project?: 'course' | 'technology' | 'direction' | 'horizon';
   event?: Crisis;
   title: string;
   story: string;
@@ -300,6 +303,8 @@ export function advance(s: Society, decision: Decision, index: number): Society 
     levels[0] = 18 + Math.round(s.levels[3] / 3);
     levels[1] = 24;
   }
+  if (decision.project === 'direction') return { ...s, levels, direction: index };
+  if (decision.project === 'horizon') return { ...s, levels, horizon: routes[s.direction!][index] };
   if (decision.project) return { ...s, levels, course, technology };
   // Concentrating storage and communications makes a single outage more costly.
   if (!decision.event && s.path.length === 9) {
@@ -314,7 +319,7 @@ export function advance(s: Society, decision: Decision, index: number): Society 
       : course === 'alone' && levels[1] === 0
         ? 'Города раскололись. Экспедиция отменена.'
         : course === 'partners' && Math.min(levels[0], levels[1]) === 0
-          ? 'Соседи прекратили обмен. Верфь осталась без необходимых материалов.'
+          ? 'Соседи прекратили обмен. Города остались без необходимых материалов.'
           : levels[0] === 0
             ? 'Певцы вышли из союза. Без них совет распался.'
             : levels[1] === 0
@@ -331,18 +336,18 @@ export function advance(s: Society, decision: Decision, index: number): Society 
       events.war === 2
         ? 'Война разрушила города. Экспедиция отменена.'
         : levels[2] === 0
-          ? 'Последние города опустели. Верфь некому обслуживать.'
+          ? 'Последние города опустели. Работу некому продолжать.'
           : failure,
   };
 }
 
-export function readiness(levels: Levels) {
-  return levels.flatMap((v, i) => (v < goals[i] ? [i] : []));
+export function readiness(levels: Levels, targets = goals) {
+  return levels.flatMap((v, i) => (v < targets[i] ? [i] : []));
 }
 export const repairs = [
   'Вернуть певцам пути миграции',
   'Открыть ткачам общие мастерские',
-  'Достроить верфь и жилые кварталы',
+  'Расширить городские мастерские',
   'Развернуть резервные передатчики',
   'Пополнить городские накопители',
 ];

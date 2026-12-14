@@ -1,3 +1,5 @@
+import type { Course } from './paths';
+import type { Horizon } from './horizons';
 import { awaken, curriculum, learn, mindPath, relations, type Mind, type MindEnding } from './mind.ts';
 import type { AftermathScene } from './aftermath.ts';
 import { playableSystem } from './lifeChance.ts';
@@ -17,6 +19,9 @@ import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice, influen
 export function createGame(previewEpisode?: 2 | 3 | 4) {
   const [mindEnding, setMindEnding] = createSignal<MindEnding>();
   const [heritage, setHeritage] = createSignal<Mind>();
+  const [civilTurns, setCivilTurns] = createSignal(0);
+  const [course, setCourse] = createSignal<Course>();
+  const [horizon, setHorizon] = createSignal<Horizon>('flight');
   const [lostCity, setLostCity] = createSignal<LostCity>();
   const [biology, setBiology] = createSignal<number[]>([]);
   const [decisions, setDecisions] = createSignal<number[]>([]);
@@ -322,6 +327,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
       setHint(undefined);
       setPrevious(undefined);
       setLostCity(undefined);
+      setCivilTurns(0);
       setObservation('auto');
       setStats(start.stats);
       setAge(start.age);
@@ -371,7 +377,9 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
     setScreen('game');
     setHistory([]);
     setRun(run() + 1);
-    if (previewEpisode) startPreview();
+    setCivilTurns(0);
+    setCourse(undefined);
+    setLostCity(undefined);
   }
 
   const nextStats = createMemo(() => initialPopulation(stats()));
@@ -472,7 +480,9 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
     setGoal(4);
     window.scrollTo(0, 0);
   }
-  function finishCivilization(success: boolean, reason: string, lost?: LostCity) {
+  function finishCivilization(success: boolean, reason: string, lost?: LostCity, route?: Horizon, policy?: Course) {
+    setCourse(policy ?? lost?.society.course);
+    setHorizon(route ?? lost?.society.horizon ?? 'flight');
     setLostCity(lost);
     setHistory((items) => [...items, reason]);
     setScreen(success ? 'flight' : 'stranded');
@@ -562,8 +572,14 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
     spendMindTime: (duration: number, label: string) => advanceTime(duration, 3, label),
     beginCivilization,
     lostCity,
+    horizon,
+    course,
+    civilTurns,
     finishCivilization,
-    spendCivilizationTime: (label: string) => advanceTime(0.01, 4, label),
+    spendCivilizationTime: (label: string) => {
+      setCivilTurns(n => n + 1);
+      return advanceTime(0.01, 4, label);
+    },
     subject,
     musicTheme,
     setObservation,
