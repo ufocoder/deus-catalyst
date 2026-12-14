@@ -191,15 +191,10 @@ export function createGame() {
     showChanges();
   }
 
-  function choose(choice: Choice) {
-    if (screen() !== 'game' || rupture() || scene() || deathCause()) return;
-    clearEffects();
-    const indexBefore = stepIndex();
-    const cell = episode() === 1 && subject() === 'cell' ? decisions() : undefined;
-    setHint(undefined);
+  const waiting = () => waitingChoice(run(), stepIndex(), stats(), episode());
 
-    if (isNova()) return chooseNova(choice);
-    const result = resolveTurn(
+  function evaluateChoice(choice: Choice) {
+    return resolveTurn(
       {
         world: planet(),
         episode: episode(),
@@ -210,6 +205,22 @@ export function createGame() {
       },
       choice,
     );
+  }
+
+  const forecasts = createMemo(() => {
+    if (isNova() || selecting() || screen() !== 'game' || deathCause()) return [];
+    return [...current().choices, waiting()].map(evaluateChoice);
+  });
+
+  function choose(choice: Choice) {
+    if (screen() !== 'game' || rupture() || scene() || deathCause()) return;
+    clearEffects();
+    const indexBefore = stepIndex();
+    const cell = episode() === 1 && subject() === 'cell' ? decisions() : undefined;
+    setHint(undefined);
+
+    if (isNova()) return chooseNova(choice);
+    const result = evaluateChoice(choice);
     if (!advanceTime(result.elapsed, episode(), choice.label)) return;
     const { reason } = result;
     setDecisions(result.chemistry);
@@ -275,7 +286,7 @@ export function createGame() {
   }
 
   function wait() {
-    choose(waitingChoice(run(), stepIndex(), stats(), episode()));
+    choose(waiting());
   }
   function finishRupture() {
     const state = rupture();
@@ -413,6 +424,8 @@ export function createGame() {
   );
   const spaceNews = createMemo(() => [...planet().events, influence()?.hint].filter(Boolean).join(' '));
   return {
+    activeSteps,
+    forecasts,
     biology,
     decisions,
     episode,

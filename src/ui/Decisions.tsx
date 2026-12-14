@@ -1,9 +1,21 @@
+import type { Stat } from '../game/types';
+import type { AftermathScene } from '../game/aftermath';
 import StatMeter from './StatMeter';
 import type { Game } from '../game/createGame';
 import { Show, For } from 'solid-js';
 import { descriptions } from '../game/indicators';
 import { symbols } from '../presentation';
 import { bodyForm, movementOptions } from '../morphology';
+
+const hazards: Partial<Record<AftermathScene, string>> = {
+  heat: 'Перегрев', dilute: 'Потеря органики', fragments: 'Распад цепочек',
+  energy: 'Нехватка энергии', vapor: 'Испарение капель', frost: 'Замерзание капель',
+  drought: 'Пересыхание', ice: 'Замерзание воды', greenhouse: 'Парниковый эффект',
+  escape: 'Потеря атмосферы', empty: 'Потеря наследственного материала',
+  leak: 'Утечка через оболочку', division: 'Сбой деления', mutation: 'Ошибки копирования',
+  starvation: 'Нехватка питания', rupture: 'Разрушение оболочки',
+  uniform: 'Потеря разнообразия', impact: 'Разрушительный удар', radiation: 'Излучение',
+};
 
 export default function Decisions(props: { game: Game }) {
   const {
@@ -22,6 +34,26 @@ export default function Decisions(props: { game: Game }) {
     wait,
   } = props.game;
 
+  const riskFor = (id: Stat) => props.game.forecasts().flatMap((next, index) =>
+    next.elapsed < props.game.planet().remaining && next.critical.includes(id) ? [index + 1] : [],
+  );
+
+  function warning(i: number) {
+    const next = props.game.forecasts()[i];
+    if (!next) return;
+    if (next.elapsed >= props.game.planet().remaining) return 'Не хватит времени';
+    if (next.critical.length) {
+      return next.critical.map(id => {
+        const name = activeStats().find(stat => stat.id === id)?.short;
+        return `${name} ${stats()[id]} → ${next.stats[id]}`;
+      }).join(' · ');
+    }
+    if (!next.reason || episode() === 2) return;
+    if (next.art === 'dilute' && next.chemistry.slice(-3).every(value => value === -1))
+      return 'Слишком долгое ожидание';
+    return (next.art && hazards[next.art]) || 'Развитие прервётся';
+  }
+
   return (
     <aside class="control-panel">
       <section class="decision-area" aria-labelledby="decision-prompt">
@@ -31,10 +63,11 @@ export default function Decisions(props: { game: Game }) {
         <div class="choices">
           <For each={current().choices}>
             {(choice, i) => (
-              <button class="choice" aria-keyshortcuts={String(i() + 1)} onClick={() => choose(choice)}>
+              <button class="choice" classList={{ hazardous: !!warning(i()) }} aria-keyshortcuts={String(i() + 1)} onClick={() => choose(choice)}>
                 <span class="choice-index">{i() + 1}</span>
                 <span class="choice-text">
                   {choice.label}
+                  <Show when={warning(i())}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
                   <Show when={episode() === 2 && current().stage === 1 && current().phase === 3}>
                     <small class="form-name">{bodyForm(origin(), biology(), i())}</small>
                   </Show>
@@ -52,7 +85,7 @@ export default function Decisions(props: { game: Game }) {
               </button>
             )}
           </For>
-          <button class="choice choice--wait" aria-keyshortcuts="4" onClick={wait}>
+          <button class="choice choice--wait" classList={{ hazardous: !!warning(current().choices.length) }} aria-keyshortcuts="4" onClick={wait}>
             <span class="choice-index">4</span>
             <span class="choice-text">
               {(episode() === 2 && current().era) ||
@@ -61,6 +94,7 @@ export default function Decisions(props: { game: Game }) {
                 .filter((i) => i === -1).length === 2
                 ? 'Не вмешиваться — времени почти нет'
                 : 'Не вмешиваться'}
+              <Show when={warning(current().choices.length)}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
             </span>
           </button>
         </div>
@@ -72,9 +106,10 @@ export default function Decisions(props: { game: Game }) {
               label={stat.short}
               icon={symbols[stat.id]}
               delta={scene() ? 0 : change(stat.id)}
+              risks={riskFor(stat.id)}
               value={stats()[stat.id]}
               color={stat.color}
-              critical={stats()[stat.id] <= 20}
+              critical={stats()[stat.id] <= 20 || riskFor(stat.id).length > 0}
               open={hint() === stat.id}
               onToggle={() => setHint(hint() === stat.id ? undefined : stat.id)}
               onClose={() => setHint(undefined)}
@@ -99,7 +134,9 @@ export default function Decisions(props: { game: Game }) {
                 </Show>
                 <div>{descriptions[id()]}</div>
                 <b>
-                  {stats()[id()] <= 20
+                  {riskFor(id()).length
+                    ? 'Критично для вариантов ' + riskFor(id()).join(', ') + '. '
+                    : stats()[id()] <= 20
                     ? 'Критический уровень. '
                     : stats()[id()] < 40
                       ? 'Низкий уровень. '
@@ -113,18 +150,13 @@ export default function Decisions(props: { game: Game }) {
           </Show>
         </div>
       </div>
-      <Show
-        when={!props.game.isNova() && activeStats()
-          .filter((stat) => stats()[stat.id] <= 20)
-          .map((stat) => stat.short.toLowerCase())
-          .join(', ')}
-      >
-        {(labels) => (
-          <p class="world-risk" role="status">
-            Критический уровень — {labels()}. При падении до нуля история закончится.
-          </p>
-        )}
-      </Show>
+      <p class="risk-guide" role="status">
+        {activeStats().some(stat => riskFor(stat.id).length)
+          ? 'Цифры под красной шкалой указывают на опасные варианты ответа. Стрелка показывает, как изменится значение.'
+          : !props.game.isNova() && activeStats().some(stat => stats()[stat.id] <= 20)
+            ? 'Критически низкий запас. Если шкала опустится до нуля, история закончится.'
+            : 'Нажми на показатель, чтобы узнать, на что он влияет.'}
+      </p>
     </aside>
   );
 }

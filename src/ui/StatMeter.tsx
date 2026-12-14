@@ -4,6 +4,7 @@ type Props = {
   label: string;
   color: string;
   value: number;
+  risks?: number[];
   icon?: string;
   goal?: number;
   delta?: number;
@@ -14,13 +15,14 @@ type Props = {
 };
 
 export default function StatMeter(props: Props) {
+  const warning = () => props.risks?.length ? 'Критично · ' + props.risks.join(', ') : 'Критично';
   return (
     <button
       class={`stat stat--${props.color}`}
       classList={{ critical: props.critical }}
       aria-expanded={props.open}
       aria-controls="stat-description"
-      aria-label={`${props.label}, ${props.value} из 100${props.critical ? ', критический уровень' : ''}`}
+      aria-label={`${props.label}, ${props.value} из 100${props.critical ? ', критический уровень. ' + warning() : ''}`}
       onClick={props.onToggle}
       onBlur={props.onClose}
     >
@@ -31,11 +33,9 @@ export default function StatMeter(props: Props) {
           </svg>
         </Show>
         <span>{props.label}</span>
+        <b class="stat-value">{props.value}</b>
         <Show when={props.delta} keyed>
           {value => <small classList={{ negative: value < 0 }}>{value > 0 ? '+' : '−'}{Math.abs(value)}</small>}
-        </Show>
-        <Show when={props.critical}>
-          <span aria-hidden="true">!</span>
         </Show>
       </span>
       <span class="meter">
@@ -44,6 +44,7 @@ export default function StatMeter(props: Props) {
           <i class="launch-target" aria-hidden="true" style={{ left: props.goal + '%' }} />
         </Show>
       </span>
+      <span class="stat-warning">{props.critical && warning()}</span>
     </button>
   );
 }

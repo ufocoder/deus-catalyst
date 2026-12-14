@@ -12,6 +12,10 @@ export function chemistryFailure(d: number[], s: Chemistry, world: System) {
   return chemistryOutcome(d, s, world)?.reason;
 }
 
+function below<K extends keyof (Chemistry & Population)>(stats: Record<NoInfer<K>, number>, limits: Record<K, number>) {
+  return (Object.keys(limits) as K[]).filter(key => stats[key] < limits[key]);
+}
+
 export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
   const { energy, concentration, complexity, stability } = s;
   const last = d.length - 1;
@@ -19,13 +23,13 @@ export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
   if (neglected(d))
     return loss('dilute', 'За время ожидания условия изменились. Продукты реакций рассеялись быстрее, чем успели накопиться.');
   if (energy >= 90 && stability < 48)
-    return loss('heat', 'При таком нагреве неустойчивые соединения распадались быстрее, чем образовывались новые.');
+    return loss('heat', 'При таком нагреве неустойчивые соединения распадались быстрее, чем образовывались новые.', 'energy', 'stability');
   if (last >= 5 && concentration < 18)
-    return loss('dilute', 'Вода разбавила раствор. Молекулы слишком редко встречались, и новые цепочки перестали расти.');
+    return loss('dilute', 'Вода разбавила раствор. Молекулы слишком редко встречались, и новые цепочки перестали расти.', 'concentration');
   if (last >= 10 && (energy < 16 || stability < 15))
     return energy < 16
-      ? loss('energy', 'Энергии перестало хватать на сборку новых молекул.')
-      : loss('fragments', 'Связи распадались быстрее, чем цепочки успевали удлиниться.');
+      ? loss('energy', 'Энергии перестало хватать на сборку новых молекул.', 'energy')
+      : loss('fragments', 'Связи распадались быстрее, чем цепочки успевали удлиниться.', 'stability');
   if (last === 2) {
     const reason = waterLoss(world, d);
     if (reason) {
@@ -41,14 +45,14 @@ export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
         : loss('ice', 'Тонкая кора быстро потеряла тепло. Последние карманы жидкой воды замёрзли.');
     if (last === 2 && choice !== 1 && energy < 34)
       return gas
-        ? loss('frost', 'За пределами тёплого слоя капли замёрзли.')
-        : loss('ice', 'Без притока тепла вода в трещинах замёрзла.');
+        ? loss('frost', 'За пределами тёплого слоя капли замёрзли.', 'energy')
+        : loss('ice', 'Без притока тепла вода в трещинах замёрзла.', 'energy');
     if (last === 3 && choice === 0 && stability < 42)
-      return loss('impact', 'Удар разрушил последние очаги химических реакций.');
+      return loss('impact', 'Удар разрушил последние очаги химических реакций.', 'stability');
     if (last === 7 && choice === 2 && (d[2] === 2 || d[6] === 1))
       return loss(gas ? 'vapor' : 'ice', 'Вся жидкая вода в этой среде исчезла. Рост цепочек прервался.');
     if (last === 9 && concentration < 34)
-      return loss('dilute', 'Молекулы остались слишком далеко друг от друга. Цепочки не сформировались.');
+      return loss('dilute', 'Молекулы остались слишком далеко друг от друга. Цепочки не сформировались.', 'concentration');
     return;
   }
   switch (last) {
@@ -68,7 +72,7 @@ export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
       break;
     case 3:
       if (choice === 0 && stability < 42)
-        return loss('impact', 'Удар испарил воду в последних пригодных для реакций бассейнах.');
+        return loss('impact', 'Удар испарил воду в последних пригодных для реакций бассейнах.', 'stability');
       break;
     case 4:
       if (choice === 1 && world.flares === 2 && atmosphere(world, d).pressure < 1 && d[2] !== 1)
@@ -82,15 +86,20 @@ export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
       break;
     case 9:
       if (concentration < 34)
-        return loss('dilute', 'Раствор остался слишком разбавленным для следующей стадии. Попробуй сконцентрировать органику на мелководье.');
+        return loss('dilute', 'Раствор остался слишком разбавленным для следующей стадии. Попробуй сконцентрировать органику на мелководье.', 'concentration');
       break;
-    case 12:
-      if (choice === 2 && (energy > 70 || stability < 45))
-        return loss('heat', 'Дополнительный нагрев разрушил хрупкие цепочки. Они не пережили новый цикл.');
+    case 12: {
+      if (choice !== 2) break;
+      const heat: (keyof Chemistry)[] = [];
+      if (energy > 70) heat.push('energy');
+      if (stability < 45) heat.push('stability');
+      if (heat.length)
+        return loss('heat', `Нагрев разрушил цепочки. Энергия после хода — ${energy} (допустимо до 70), устойчивость — ${stability} (нужно хотя бы 45).`, ...heat);
       break;
+    }
     case 14:
       if (complexity < 50 || (choice === 1 && d[13] !== 0))
-        return loss('fragments', 'Сохранились только короткие фрагменты. Они не смогли удержать наследственную информацию.');
+        return loss('fragments', 'Сохранились только короткие фрагменты. Они не смогли удержать наследственную информацию.', ...below(s, { complexity: 50 }));
       break;
     case 16:
       if (d[15] === 2 || d[15] === -1)
@@ -106,11 +115,11 @@ export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
       if (choice === 1 || choice === -1)
         return loss('starvation', 'Питательные вещества внутри закончились. Без обмена со средой протоклетка перестала расти.');
       if (choice === 0 && stability < 50)
-        return loss('leak', 'Слишком проницаемая оболочка не удержала содержимое. Цепочки ушли в раствор.');
+        return loss('leak', 'Слишком проницаемая оболочка не удержала содержимое. Цепочки ушли в раствор.', 'stability');
       break;
     case 18:
       if (choice === 2 && (complexity < 70 || stability < 55))
-        return loss('division', 'После случайного деления ни один пузырёк не получил полный набор молекул.');
+        return loss('division', 'После случайного деления ни один пузырёк не получил полный набор молекул.', ...below(s, { complexity: 70, stability: 55 }));
       break;
     case 19:
       if (d[18] === -1 || (d[18] === 1 && choice !== 0))
@@ -119,35 +128,35 @@ export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
         return loss('empty', 'Среди случайных копий преобладали пустые оболочки. Последняя линия с РНК исчезла.');
       break;
     case 20:
-      if (choice === 2 && energy < 45) return loss('energy', 'Запас энергии иссяк при попытке ускорить все реакции сразу.');
+      if (choice === 2 && energy < 45) return loss('energy', 'Запас энергии иссяк при попытке ускорить все реакции сразу.', 'energy');
       break;
     case 21:
       if (choice === 0 && (complexity < 65 || d[20] === -1))
-        return loss('mutation', 'Для перехода к ДНК не хватило работающих катализаторов. Старый способ копирования уже был утрачен.');
+        return loss('mutation', 'Для перехода к ДНК не хватило работающих катализаторов. Старый способ копирования уже был утрачен.', ...below(s, { complexity: 65 }));
       break;
     case 22:
       if (choice === 0 && d[17] === 0)
         return loss('leak', 'Через открытые поры ионы свободно проходили в обе стороны. Перепад исчез, и клетка осталась без энергии.');
       if (choice === 1 && concentration < 48)
-        return loss('starvation', 'Готовой органики в воде не хватило, чтобы прокормить следующее поколение.');
+        return loss('starvation', 'Готовой органики в воде не хватило, чтобы прокормить следующее поколение.', 'concentration');
       if (choice === 2 && energy < 34)
-        return loss('energy', 'Прежний обмен больше не покрывал затраты на копирование и рост.');
+        return loss('energy', 'Прежний обмен больше не покрывал затраты на копирование и рост.', 'energy');
       break;
     case 23:
       if (choice === 2 && (d[21] === 1 || stability < 48))
-        return loss('mutation', 'Ошибки копирования накапливались. Потомки утратили работающие последовательности.');
+        return loss('mutation', 'Ошибки копирования накапливались. Потомки утратили работающие последовательности.', ...below(s, { stability: 48 }));
       break;
     case 24:
       if (d[22] === -1 || energy < 28 || concentration < 30)
-        return loss('starvation', 'У протоклеток не сложился устойчивый обмен. Последнее поколение исчерпало доступное питание.');
+        return loss('starvation', 'У протоклеток не сложился устойчивый обмен. Последнее поколение исчерпало доступное питание.', ...below(s, { energy: 28, concentration: 30 }));
       if (d[21] === -1 || complexity < 55 || stability < 32)
-        return loss('mutation', 'Копии слишком часто теряли наследственную информацию. Линия оборвалась.');
+        return loss('mutation', 'Копии слишком часто теряли наследственную информацию. Линия оборвалась.', ...below(s, { complexity: 55, stability: 32 }));
       if (choice === 1 && d[23] === 1)
         return loss('uniform', 'При почти неизменном копировании не возникло вариантов, способных пережить смену среды.');
       if (choice === 2 && (energy < 60 || concentration < 55))
-        return loss('starvation', 'Быстрый обмен истощил запасы до следующего деления.');
+        return loss('starvation', 'Быстрый обмен истощил запасы до следующего деления.', ...below(s, { energy: 60, concentration: 55 }));
       if (choice === -1 && (energy < 50 || stability < 60))
-        return loss('rupture', 'Без вмешательства хрупкие протоклетки не пережили очередную смену условий.');
+        return loss('rupture', 'Без вмешательства хрупкие протоклетки не пережили очередную смену условий.', ...below(s, { energy: 50, stability: 60 }));
   }
 }
 
@@ -164,25 +173,25 @@ export function biologyFailure(
   if (neglected(d))
     return loss(scene('extinction'), 'Среда менялась несколько поколений подряд. Популяция не успела приспособиться и исчезла.');
   if (event && choice === -1) return loss(scene('extinction'), 'Угроза настигла популяцию до того, как она нашла укрытие.');
-  if (s.ecosystem < 14) return loss(scene('famine'), 'Пищевая сеть распалась. Последним популяциям не хватило пищи.');
+  if (s.ecosystem < 14) return loss(scene('famine'), 'Пищевая сеть распалась. Последним популяциям не хватило пищи.', 'ecosystem');
   if (s.vitality < 12)
-    return loss(scene('extinction'), 'Потери превысили рождаемость. Выживших не хватило для восстановления популяции.');
+    return loss(scene('extinction'), 'Потери превысили рождаемость. Выживших не хватило для восстановления популяции.', 'vitality');
 
   if (stage === 1 && phase === 4 && d[1] === 2 && d[2] === 0)
     return loss('starvation', 'Под жёстким панцирем внутренние клетки остались без питания. В колонии не было клеток, которые доставляли бы им пищу.');
   if (stage === 2 && phase === 4 && s.ecosystem < 35)
-    return loss(scene('famine'), 'Кормовые участки истощились быстрее, чем восстанавливались.');
+    return loss(scene('famine'), 'Кормовые участки истощились быстрее, чем восстанавливались.', 'ecosystem');
 
   if (stage === 5 && phase === 2 && choice === 1 && d[5] === 0 && s.mutability < 48)
     return kind === 'icy'
-      ? loss('deep', 'Вдали от источников симбиотические микробы лишились привычных веществ. Вид не успел сменить рацион.')
-      : loss('deep', 'В глубинах нет света. Вид зависел от фотосинтеза и не успел перейти на другое питание.');
+      ? loss('deep', 'Вдали от источников симбиотические микробы лишились привычных веществ. Вид не успел сменить рацион.', 'mutability')
+      : loss('deep', 'В глубинах нет света. Вид зависел от фотосинтеза и не успел перейти на другое питание.', 'mutability');
   if (stage === 5 && phase === 4 && (s.mutability < 30 || s.ecosystem < 30 || s.vitality < 28))
-    return loss(scene('extinction'), 'После катастрофы популяция не смогла закрепиться в оставшихся убежищах.');
+    return loss(scene('extinction'), 'После катастрофы популяция не смогла закрепиться в оставшихся убежищах.', ...below(s, { mutability: 30, ecosystem: 30, vitality: 28 }));
   if (event === 'eruption' && choice === 0 && s.ecosystem < 40)
-    return loss(scene('famine'), 'Пищевая сеть уже была истощена. Запасов не хватило до возвращения пищи.');
+    return loss(scene('famine'), 'Пищевая сеть уже была истощена. Запасов не хватило до возвращения пищи.', 'ecosystem');
   if (stage === 8 && phase === 0 && s.mutability < 36)
-    return loss('climate', 'Смена климата опередила адаптацию. Вид лишился пригодной среды обитания.');
+    return loss('climate', 'Смена климата опередила адаптацию. Вид лишился пригодной среды обитания.', 'mutability');
 }
 
 export function branchEnd(d: number[], s: Population, stage?: number, phase?: number) {

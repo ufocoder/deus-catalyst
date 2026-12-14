@@ -1,3 +1,4 @@
+import StoryPanel from './ui/StoryPanel';
 import { SceneView, SceneDetails } from './ui/SceneView';
 import { orbitalClimate } from './game/orbitalClimate';
 import { moonSummary } from './game/satellites';
@@ -66,6 +67,13 @@ export default function Civilization(p: Props) {
     if (!reserves()) return ['Завершить экспедицию'];
     return missing().map((i) => repairs[i]);
   });
+  const forecasts = createMemo(() => {
+    const decision = step();
+    return decision ? decision.options.map((_, i) => advance(society(), decision, i)) : [];
+  });
+  const risks = (domain: number) => forecasts().flatMap((next, i) =>
+    domain !== 3 && next.levels[domain] === 0 ? [i + 1] : [],
+  );
   function act(i: number) {
     if (launch() || p.paused || !actions()[i]) return;
     setHint(undefined);
@@ -107,7 +115,7 @@ export default function Civilization(p: Props) {
     clearTimeout(timer);
     setChanges(society().levels.map((n, j) => n - before.levels[j]));
     timer = window.setTimeout(() => setChanges([]), 2500);
-    window.scrollTo(0, 0);
+    if (launch()) window.scrollTo(0, 0);
   }
   onMount(() => {
     function key(e: KeyboardEvent) {
@@ -202,7 +210,10 @@ export default function Civilization(p: Props) {
               </p>
             </SceneDetails>
           </section>
-          <section class="story-panel" aria-live="polite">
+          <StoryPanel
+            prompts={story}
+            question={step()?.question ?? (missing().length ? 'Что ещё нужно для полёта?' : 'Готовы покинуть планету?')}
+          >
             <Show when={step()?.event}>
               <div class="crisis-title">{step()?.title}</div>
             </Show>
@@ -229,18 +240,20 @@ export default function Civilization(p: Props) {
                   .join(' · ')}
               </p>
             </Show>
-            <h1 id="decision-prompt">
-              {step()?.question ??
-                (missing().length ? 'Что ещё нужно для полёта?' : 'Готовы покинуть планету?')}
-            </h1>
-          </section>
+          </StoryPanel>
           <aside class="control-panel">
             <section class="decision-area choices">
               <For each={actions()}>
                 {(action, i) => (
-                  <button class="choice" onClick={() => act(i())} aria-keyshortcuts={String(i() + 1)}>
+                  <button class="choice" classList={{ hazardous: !!forecasts()[i()]?.failure }} onClick={() => act(i())} aria-keyshortcuts={String(i() + 1)}>
                     <span class="choice-index">{i() + 1}</span>
-                    <span>{action}</span>
+                    <span>{action}
+                      <Show when={forecasts()[i()]?.failure}>
+                        <small class="choice-risk">
+                          {domains.filter((_, j) => risks(j).includes(i() + 1)).join(', ') || 'Распад союза'}
+                        </small>
+                      </Show>
+                    </span>
                   </button>
                 )}
               </For>
@@ -255,7 +268,8 @@ export default function Civilization(p: Props) {
                     goal={goals[i()]}
                     color={['cyan', 'orange', 'ice', 'blue', 'cyan'][i()]}
                     value={society().levels[i()]}
-                    critical={society().levels[i()] < 15}
+                    risks={risks(i())}
+                    critical={society().levels[i()] < 15 || risks(i()).length > 0}
                     open={hint() === i()}
                     onToggle={() => setHint(hint() === i() ? undefined : i())}
                     onClose={() => setHint(undefined)}

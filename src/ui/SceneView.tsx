@@ -35,6 +35,7 @@ export function SceneDetails(props: Details) {
   const count = (kind: System['kind']) => props.world.bodies.filter(b => b.kind === kind).length;
   const orbit = () => props.world.bodies.filter(b => b.slot < props.world.home).length + 1;
   const danger = createMemo(() => props.danger || props.world.late);
+  const alert = () => (props.world.late ? 'Звезда всё сильнее нагревает планету. ' : '') + (props.news ?? '');
   const names = { rocky: 'Каменистые', giant: 'Газовые', icy: 'Ледяные' };
   const time = () => {
     const left = props.world.remaining;
@@ -48,13 +49,14 @@ export function SceneDetails(props: Details) {
       </div>
       <Show when={danger()}>
         <p class="scene-alert" role="status">
-          {props.world.late && 'Звезда всё сильнее нагревает планету. '}{props.news}
+          {alert()}
         </p>
       </Show>
-      <details class="scene-info">
+      <details class="scene-info" classList={{ danger: danger() }}>
         <summary>
-          {(!danger() && props.headline) || (props.system ? 'Влияние соседних планет' : props.label)}
+          {props.world.late ? 'Звезда нагревает планету' : props.headline || (props.system ? 'Влияние соседних планет' : props.label)}
         </summary>
+        <Show when={danger()}><p class="alert-details">{alert()}</p></Show>
         <Show when={!danger() && props.news}><p>{props.news}</p></Show>
         <div class="scene-context">
           <div class="system-key" aria-hidden={!props.system}>

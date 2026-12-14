@@ -32,8 +32,8 @@ export const captions = {
 };
 export type AftermathScene = keyof typeof captions;
 
-export function loss(art: AftermathScene, reason: string) {
-  return { art, reason };
+export function loss(art: AftermathScene, reason: string, ...critical: Stat[]) {
+  return { art, reason, critical };
 }
 
 export function populationScene(step: Pick<Step, 'stage' | 'phase' | 'era'>, fallback: AftermathScene): AftermathScene {

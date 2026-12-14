@@ -157,7 +157,7 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
         ? 'Излучение звезды разрушило последние устойчивые молекулы.'
         : stress && dead.id === 'energy'
           ? 'В холодной среде иссякла энергия для реакций.'
-          : `Шкала «${dead.label}» упала до нуля.`)
+          : `Шкала «${dead.label}» упала до нуля.`, dead.id)
     : episode === 1
       ? chemistryOutcome(decisions, next, world)
       : biologyFailure(population, next, step.stage, step.phase, step.era, world.kind);
@@ -175,6 +175,7 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
   return {
     survived: !!ending,
     art: failure?.art,
+    critical: failure?.critical ?? [],
     stats: next,
     chemistry: decisions,
     biology: population,

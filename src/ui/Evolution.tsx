@@ -1,60 +1,66 @@
+import { createMemo, Show } from 'solid-js';
 import { orbitalClimate } from '../game/orbitalClimate';
 import type { Game } from '../game/createGame';
-import { Show } from 'solid-js';
+import { splitPrompt } from '../presentation';
+import { systemAt, type System } from '../world';
+import StoryPanel from './StoryPanel';
 import Observation from './Observation';
 import Decisions from './Decisions';
+
+const flareRisk = 'При частых вспышках разреженная атмосфера плохо защищает. На глубине безопаснее.';
+
+function atmosphereRisk(world: System) {
+  return [
+    world.gravity < 6 && 'Слабое притяжение мешает удержать газы после ударов.',
+    world.volcanism === 2 && world.sunlight === 2 && 'При ярком свете выбросы вулканов могут перегреть планету.',
+  ].filter(Boolean).join(' ');
+}
+
 export default function Evolution(props: { game: Game }) {
-  const { episode, stepIndex, planet, air, prompt } = props.game;
+  const { episode, stepIndex, planet, air, prompt, origin, isNova, decisions } = props.game;
+  const chemistry = () => episode() === 1 && !isNova();
+  const risk = createMemo(() => {
+    if (!chemistry()) return;
+    const world = planet();
+    if (stepIndex() === 2) {
+      const climate = orbitalClimate(world, decisions());
+      return climate.risk && climate.hint;
+    }
+    if (world.kind !== 'rocky') return;
+    if (stepIndex() === 1) return atmosphereRisk(world);
+    if (stepIndex() === 4 && world.flares === 2 && air().pressure < 1) return flareRisk;
+  });
+
+  // Account for conditional warnings before the player makes the first choice.
+  const prompts = createMemo(() => {
+    const variants = props.game.activeSteps().map(step => splitPrompt(step.text));
+    if (!chemistry()) return variants;
+    const home = origin();
+    const climate = systemAt(home, 2);
+    return [
+      ...variants,
+      ...[0, 1, 2, -1].map(choice => {
+        const forecast = orbitalClimate(climate, [2, choice]);
+        return { ...variants[2], warning: forecast.risk ? forecast.hint : undefined };
+      }),
+      ...(home.kind === 'rocky' ? [
+        { ...variants[1], warning: atmosphereRisk(systemAt(home, 1)) },
+        { ...variants[4], warning: systemAt(home, 4).flares === 2 ? flareRisk : undefined },
+      ] : []),
+    ];
+  });
 
   return (
     <section class="play-screen">
       <div class="game-panels">
         <Observation game={props.game} />
-        <section class="story-panel" aria-live="polite">
+        <StoryPanel prompts={prompts()} question={prompt().question}>
           <Show when={prompt().story}>
             <p class="stage-copy">{prompt().story}</p>
           </Show>
-          <Show
-            when={planet().kind === 'rocky' && !props.game.isNova() && episode() === 1 && stepIndex() === 1 && planet().gravity < 6}
-          >
-            <p class="world-risk">При слабом притяжении планете трудно удержать газы после ударов.</p>
-          </Show>
-          <Show
-            when={
-              planet().kind === 'rocky' &&
-              !props.game.isNova() && episode() === 1 &&
-              stepIndex() === 1 &&
-              planet().volcanism === 2 &&
-              planet().sunlight === 2
-            }
-          >
-            <p class="world-risk">
-              Звезда яркая, вулканы активны. Новые выбросы могут задержать слишком много тепла.
-            </p>
-          </Show>
-          <Show
-            when={
-              planet().kind === 'rocky' &&
-              !props.game.isNova() && episode() === 1 &&
-              stepIndex() === 4 &&
-              planet().flares === 2 &&
-              air().pressure < 1
-            }
-          >
-            <p class="world-risk">
-              Разреженная атмосфера плохо защищает от частых вспышек. На глубине безопаснее.
-            </p>
-          </Show>
-          <Show
-            when={
-              !props.game.isNova() && episode() === 1 && stepIndex() === 2 && orbitalClimate(planet(), props.game.decisions()).risk
-            }
-          >
-            <p class="world-risk">{orbitalClimate(planet(), props.game.decisions()).hint}</p>
-          </Show>
-          <h1 id="decision-prompt">{prompt().question}</h1>
-        </section>
-        <Decisions game={props.game} />{' '}
+          <Show when={risk()}>{text => <p class="world-risk">{text()}</p>}</Show>
+        </StoryPanel>
+        <Decisions game={props.game} />
       </div>
     </section>
   );
