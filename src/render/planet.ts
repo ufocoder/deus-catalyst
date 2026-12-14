@@ -225,32 +225,9 @@ export function draw(
         if (era === 'radiation' || d[4] === 1) color = '#d899ff';
         else if (atmosphere) color = molten ? '#ff965b' : '#9aeaff';
       }
-      const impact = early
-        ? (d.length === 1 && d[0] === 2) || (d.length === 4 && [0, 1].includes(d[3]))
-        : era === 'comet';
-      if (impact && progress < 0.7) {
-        const distance = Math.hypot(x + 0.42, y + 0.42);
-        const pulse = 1 - progress / 0.7;
-        if (distance < 0.55 * pulse) color = distance < 0.28 * pulse ? '#fffbd9' : '#ffb45c';
-        else if (abs(distance - progress * 1.35) < 0.03 * pulse) color = '#fa8856';
-      }
       pixel(cx + i, cy + j, color);
     }
   if (world.rings) drawRings(ctx, cx, cy, radius, true);
-  ctx.save();
-  ctx.scale(scale, scale);
-  if (era === 'comet' || (early && d.length === 4 && (d[3] === 0 || d[3] === 1))) {
-    const count = era === 'comet' || d[3] === 0 ? 1 : 3;
-    for (let i = 0; i < count; i++) {
-      const x = mx - 34 + i * 6,
-        y = my - 17 - i * 6;
-      if (count === 1) for (let k = 0; k < 12; k++) pixel(x + k, y - k, '#ff8040', 2);
-      pixel(x, y, '#712b36', 5);
-      pixel(x + 1, y - 1, '#b65532', 3);
-      pixel(x + 1, y, '#ffba71', 1);
-    }
-  }
-  ctx.restore();
 }
 
 // A pixel corona, granulation, cool spots and loops above the limb.

@@ -1,43 +1,124 @@
-import { createSignal, onCleanup, onMount, Show } from 'solid-js';
-import { drawUniverse } from '../render/universe';
+import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { drawUniverse, galaxyFlight } from '../render/universe';
 import './prologue.css';
 
-export default function Prologue(props: { onStart: () => void }) {
-  const [legend, setLegend] = createSignal(false);
+export default function Prologue(props: { started: boolean; searching: boolean; onArrival: () => void }) {
   let sky!: HTMLCanvasElement;
+  const [flying, setFlying] = createSignal(false);
+  let galaxy: ReturnType<typeof drawUniverse> | undefined;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let rotation = 0;
+  let frame = 0;
+
+  let flight: ReturnType<typeof galaxyFlight> | undefined;
+
+  function startFlight(search = false) {
+    if (flying()) return;
+    cancelAnimationFrame(frame);
+    if (motion.matches) return props.onArrival();
+    setFlying(true);
+    if (!flight) {
+      galaxy ??= drawUniverse(sky);
+      flight = galaxyFlight(sky, galaxy.clusters);
+      galaxy = undefined;
+    }
+    const camera = flight;
+    const start = performance.now();
+    const departure = search ? 1150 : 0;
+    const arrival = search ? 1450 : 0;
+    let needsTarget = search;
+    function fly(now: number) {
+      const elapsed = Math.max(0, now - start);
+      if (elapsed < departure) {
+        camera.draw(1 - elapsed / departure);
+      } else {
+        if (needsTarget) {
+          camera.retarget();
+          needsTarget = false;
+        }
+        const progress = Math.max(0, (elapsed - arrival) / 1600);
+        camera.draw(Math.min(1, progress));
+        if (progress >= 1) {
+          props.onArrival();
+          setFlying(false);
+          return;
+        }
+      }
+      frame = requestAnimationFrame(fly);
+    }
+    frame = requestAnimationFrame(fly);
+  }
+
+  createEffect(() => {
+    if (props.searching) startFlight(true);
+  });
+
   onMount(() => {
-    const observer = new ResizeObserver(() => drawUniverse(sky));
+    let last = 0;
+    function spin(now: number) {
+      if (props.started || flying() || motion.matches || document.hidden) return;
+      if (galaxy && now - last >= 1000 / 30 - 1) {
+        rotation += (Math.min(now - last, 100) * Math.PI * 2) / 90000;
+        galaxy.render(rotation);
+        last = now;
+      }
+      frame = requestAnimationFrame(spin);
+    }
+    function resume() {
+      if (props.started || flying()) return;
+      cancelAnimationFrame(frame);
+      last = performance.now();
+      if (!motion.matches && !document.hidden) frame = requestAnimationFrame(spin);
+    }
+    const observer = new ResizeObserver(() => {
+      if (!props.started && !flying() && sky.clientWidth && sky.clientHeight) {
+        galaxy = drawUniverse(sky);
+        if (rotation) galaxy.render(rotation);
+      }
+    });
+    motion.addEventListener('change', resume);
+    document.addEventListener('visibilitychange', resume);
+    resume();
     observer.observe(sky);
     function advance(event: KeyboardEvent) {
-      if (event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey ||
-          ['Tab', 'Shift', 'Meta', 'Control', 'Alt'].includes(event.key)) return;
-      if (legend() && event.key !== 'Enter' && event.key !== ' ') return;
+      if (
+        props.started ||
+        event.repeat ||
+        event.isComposing ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      )
+        return;
+      if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
-      if (legend()) props.onStart();
-      else setLegend(true);
+      startFlight();
     }
     window.addEventListener('keydown', advance);
     onCleanup(() => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
+      motion.removeEventListener('change', resume);
+      document.removeEventListener('visibilitychange', resume);
       window.removeEventListener('keydown', advance);
     });
   });
   return (
-    <main class="prologue">
+    <div class="prologue" classList={{ transit: props.started, searching: props.searching }}>
       <canvas ref={sky} aria-hidden="true" />
-      <Show when={legend()} fallback={
-        <button class="title-screen" onClick={() => setLegend(true)} lang="en">
-          <span>DEUS: <b>CATALYST</b></span>
-          <small>Press any key</small>
-        </button>
-      }>
-        <section class="legend" aria-live="polite">
-          <h1>Вы — <span>бог-демиург</span></h1>
-          <p>Вы создали звёзды и планеты. Пока ни в одном из этих миров нет жизни.</p>
-          <p>Выберите планету и создайте условия, в которых первая клетка сможет выжить и дать потомство.</p>
-          <button class="primary-action" onClick={props.onStart}>Выбрать звёздную систему →</button>
+      <Show when={!props.started}>
+        <section class="legend" classList={{ flying: flying() }} aria-live="polite">
+          <header>
+            <h1 lang="en">
+              Deus <span>Catalyst</span>
+            </h1>
+            <p>Зажги искру жизни и проведи её от первой клетки до далёких звёзд.</p>
+          </header>
+          <button class="primary-action" disabled={flying()} onClick={() => startFlight()}>
+            Посеять жизнь
+          </button>
         </section>
       </Show>
-    </main>
+    </div>
   );
 }

@@ -32,7 +32,7 @@ function description(world: System) {
   return climateDescription(world) + ' ' + moonSummary(world);
 }
 
-export default function PlanetSelection({ game }: { game: Game }) {
+export default function PlanetSelection({ game, onSearch }: { game: Game; onSearch: () => void }) {
   const {
     origin,
     planet,
@@ -40,7 +40,6 @@ export default function PlanetSelection({ game }: { game: Game }) {
     candidates,
     selectOrbit,
     beginChemistry,
-    findSystem,
     selection,
     setSelection,
   } = game;
@@ -54,6 +53,34 @@ export default function PlanetSelection({ game }: { game: Game }) {
     const index = worlds.findIndex((body) => body.slot === origin().slot);
     selectOrbit(worlds[(index + delta + worlds.length) % worlds.length].slot);
   };
+  let overview!: HTMLElement;
+  let approach: Animation | undefined;
+  onCleanup(() => approach?.cancel());
+
+  function approachPlanet(slot: number) {
+    if (overview.inert) return;
+    const enter = () => {
+      if (slot !== origin().slot) selectOrbit(slot);
+      navigate('planet');
+    };
+    const target = overview.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
+    const canvas = overview.querySelector('canvas');
+    if (!target || !canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return enter();
+
+    const dx = 50 - parseFloat(target.style.left);
+    const dy = 50 - parseFloat(target.style.top);
+    if (!Number.isFinite(dx + dy)) return enter();
+    overview.inert = true;
+    const zoom = (scale: number, pan: number) =>
+      `scale(${scale}) translate(${dx * pan}%, ${dy * pan}%)`;
+    approach = canvas.animate([
+      { transform: zoom(1, 0), opacity: 1 },
+      { transform: zoom(2.4, .94), opacity: 1, offset: .62 },
+      { transform: zoom(7, 1), opacity: 0 },
+    ], { duration: 650, easing: 'ease-in-out', fill: 'forwards' });
+    approach.onfinish = enter;
+  }
+
   function navigate(screen: 'planet' | 'system') {
     setSelection(screen);
     window.scrollTo(0, 0);
@@ -74,7 +101,7 @@ export default function PlanetSelection({ game }: { game: Game }) {
     <Show
       when={selection() === 'planet'}
       fallback={
-        <section class="cosmos" aria-label="Выбор звёздной системы">
+        <section ref={overview} class="cosmos" aria-label="Выбор звёздной системы">
           <StarGuide world={planet()} />
           <Planet
             world={planet()}
@@ -82,17 +109,14 @@ export default function PlanetSelection({ game }: { game: Game }) {
             stats={stats()}
             star="overview"
             selectable={candidates()}
-            onOrbit={slot => {
-              selectOrbit(slot);
-              navigate('planet');
-            }}
+            onOrbit={approachPlanet}
           />
           <SystemSummary world={origin()} average={forecast().average} />
           <div class="cosmos-actions">
-            <button class="primary-action secondary" onClick={findSystem}>
+            <button class="primary-action secondary" onClick={onSearch}>
               Найти другую
             </button>
-            <button class="primary-action" onClick={() => navigate('planet')}>
+            <button class="primary-action" onClick={() => approachPlanet(origin().slot)}>
               Выбрать текущую
             </button>
           </div>

@@ -14,48 +14,69 @@
   image-rendering: pixelated;
   z-index: -1;
 }
-.title-screen {
-  width: 100%;
-  min-height: 100svh;
-  border: none;
-  background: none;
-  padding: 0;
-  display: grid;
-  justify-items: center;
-  grid-template-rows: 1fr 1fr;
-  gap: min(54vw, 52svh);
-  font: 400 min(8vw, 11svh, 104px)/1.15 'Silkscreen', monospace;
-  letter-spacing: -0.035em;
-}
-.title-screen > span { align-self: end; }
-.title-screen small { align-self: start; }
-.prologue:has(.legend) canvas { opacity: .14; }
-.title-screen:focus-visible { outline-offset: -5px; }
-.title-screen b, .legend span { color: var(--orange); font-weight: inherit; }
-.title-screen small {
-  color: var(--cyan);
-  font-size: clamp(13px, 1.65vw, 21px);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
+.legend span { color: var(--orange); }
 .legend {
-  width: min(90vw, 560px);
-  padding: 48px 0;
+  width: min(92vw, 620px);
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  justify-items: center;
+  gap: min(55vw, 50svh);
+  padding-block: 18px;
   font: 400 clamp(16px, 2vw, 20px)/1.55 system-ui, sans-serif;
   text-wrap: balance;
   color: #c3d0dd;
 }
+.legend header { align-self: end; }
+.legend p { margin: 0; }
 .legend h1 {
-  margin: 0 0 28px;
+  margin: 0 0 clamp(8px, 1.8svh, 18px);
   color: white;
   font-size: clamp(26px, 6vw, 48px);
   line-height: 1.15;
   letter-spacing: -.045em;
 }
-.legend .primary-action { font-size: 16px; padding: 13px 22px; }
-@media (prefers-reduced-motion: no-preference) {
-  .title-screen small { animation: pulse-key 1.65s ease-in-out infinite alternate; }
-  .legend { animation: reveal-legend .5s ease-out; }
+.legend .primary-action {
+  align-self: start;
+  margin: 0;
+  padding: 14px 30px;
+  font: 550 17px/1.25 system-ui, sans-serif;
 }
-@keyframes pulse-key { to { opacity: .48; } }
+.legend.flying { opacity: 0; pointer-events: none; }
+@media (max-height: 530px) and (orientation: landscape) {
+  .legend { padding-block: 6px; font-size: 14px; line-height: 1.25; }
+  .legend h1 { font-size: 23px; margin-bottom: 4px; }
+  .legend .primary-action { padding-block: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .legend { animation: reveal-legend .5s ease-out; transition: opacity .24s; }
+  .legend.flying { animation: none; }
+  .game-shell:has(.cosmos) { animation: arrive .55s ease-out; }
+  .game-shell:has(.cosmos) .cosmos .planet { animation: resolve-system .75s ease-out; }
+}
 @keyframes reveal-legend { from { opacity: 0; transform: translateY(8px); } }
+@keyframes arrive { from { opacity: 0; } }
+@keyframes resolve-system { from { transform: scale(.74); } }
+
+.prologue.transit {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.prologue.transit.searching {
+  visibility: visible;
+  z-index: 20;
+  pointer-events: auto;
+  animation: galaxy-return .48s ease-in both;
+}
+.game-shell.departing:has(.cosmos) { animation: depart .48s ease-in both; }
+.game-shell.departing:has(.cosmos) .cosmos .planet { animation: recede .48s ease-in both; }
+@keyframes galaxy-return { from { opacity: 0; } }
+@keyframes depart { to { opacity: 0; } }
+@keyframes recede { to { transform: scale(.28); } }
+@media (prefers-reduced-motion: no-preference) {
+  .cosmos[inert] > :not(.planet) { animation: depart .45s ease-in both; }
+  .planet-picker { animation: arrive .35s ease-out; }
+  .planet-carousel .planet { animation: resolve-system .5s ease-out; }
+}

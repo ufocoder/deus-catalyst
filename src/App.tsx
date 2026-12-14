@@ -14,25 +14,41 @@ import VoyageResult from './ui/VoyageResult';
 
 export default function App() {
   const [started, setStarted] = createSignal(false);
+  const [searching, setSearching] = createSignal(false);
+  let findSystem: (() => void) | undefined;
+  function search(next: () => void) {
+    if (searching()) return;
+    findSystem = next;
+    setSearching(true);
+  }
+  function arrive() {
+    findSystem?.();
+    findSystem = undefined;
+    setStarted(true);
+    setSearching(false);
+  }
   return (
-    <Show when={started()} fallback={<Prologue onStart={() => setStarted(true)} />}>
-      <GameScreen />
-    </Show>
+    <>
+      <Prologue started={started()} searching={searching()} onArrival={arrive} />
+      <Show when={started()}>
+        <GameScreen searching={searching()} search={search} />
+      </Show>
+    </>
   );
 }
 
-function GameScreen() {
+function GameScreen(props: { searching: boolean; search: (next: () => void) => void }) {
   const game = createGame();
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
   return (
-    <main class="game-shell">
+    <main class="game-shell" inert={props.searching} classList={{ departing: props.searching }}>
       <Transitions game={game} />
       <Show when={!game.rupture()}>
         <div inert={!!game.scene()}>
           <TopBar game={game} />
           <Switch>
             <Match when={game.selecting()}>
-              <PlanetSelection game={game} />
+              <PlanetSelection game={game} onSearch={() => props.search(game.findSystem)} />
             </Match>
             <Match when={game.goal()} keyed>
               {(n) => <EpisodeGoal game={game} number={n} />}

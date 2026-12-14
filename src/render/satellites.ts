@@ -35,7 +35,7 @@ export function drawMoons(ctx: CanvasRenderingContext2D, world: System, radius: 
   const inner = radius + 10 * scale;
   const gap = world.moons.length > 1 ? (outer - inner) / (world.moons.length - 1) : 0;
   for (const [index, moon] of world.moons.entries()) {
-    const a = moon.phase + seconds * 0.26 / moon.distance ** 1.5;
+    const a = moon.phase + seconds * 0.065 / moon.distance ** 1.5;
     const orbit = world.moons.length === 1 ? (inner + outer) / 2 : inner + gap * index;
     const x = Math.round(orbit * Math.cos(a));
     const y = Math.round(orbit * Math.sin(a));

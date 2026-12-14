@@ -1,3 +1,4 @@
+import { drawComet } from './render/comet';
 import { drawMoons } from './render/satellites';
 import type { System } from './world';
 import type { Era, Chemistry } from './game/types';
@@ -87,11 +88,16 @@ export default function Planet(props: PlanetProps) {
       era = props.era ?? 'origins';
     const moving = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (previousAge >= 0 && (world.age !== previousAge || previousEra !== era)) changedAt = performance.now();
+    if (previousAge < 0 && era === 'comet') changedAt = performance.now();
     previousAge = world.age;
     previousEra = era;
     const live = moving && props.live && !props.star;
-    // Cache the planet layer so moving moons never leave trails.
-    const layer = !props.star && world.moons.length ? document.createElement('canvas') : undefined;
+    const pending = era === 'comet';
+    const debris = era === 'origins' && d.length === 4 && d[3] === 1;
+    const impact = era === 'origins' && ((d.length === 1 && d[0] === 2) || (d.length === 4 && d[3] === 0));
+    const encounter = live && (pending || debris || impact);
+    // Keep moving foreground objects off the cached surface.
+    const layer = !props.star && (world.moons.length || encounter) ? document.createElement('canvas') : undefined;
     if (layer) {
       layer.width = w;
       layer.height = h;
@@ -101,7 +107,8 @@ export default function Planet(props: PlanetProps) {
     const composite = (time: number) => {
       if (!layer) return;
       ctx.drawImage(layer, 0, 0);
-      drawMoons(ctx, world, radius, time);
+      if (encounter && transition() < 1) drawComet(ctx, radius, transition(), debris ? 3 : 1, pending);
+      if (world.moons.length) drawMoons(ctx, world, radius, time);
     };
     const transition = () => Math.min(1, (performance.now() - changedAt) / 1500);
     const render = (time: number, update = false) =>
@@ -124,10 +131,19 @@ export default function Planet(props: PlanetProps) {
     const now = performance.now() / 1000;
     const animate = render(now);
     composite(moving ? now : 0);
+    if (encounter && transition() < 1) {
+      // Only the small foreground effect needs display-rate updates.
+      function tick() {
+        composite(performance.now() / 1000);
+        if (transition() < 1) frame = requestAnimationFrame(tick);
+      }
+      let frame = requestAnimationFrame(tick);
+      onCleanup(() => cancelAnimationFrame(frame));
+    }
     placeTargets();
     if (moving && (animate || live || layer)) {
       const timer = window.setInterval(() => {
-        if (document.hidden) return;
+        if (document.hidden || canvas.closest('.cosmos[inert]')) return;
         const t = performance.now() / 1000;
         if (animate) {
           animate(t);
@@ -160,6 +176,7 @@ export default function Planet(props: PlanetProps) {
             <button
               type="button"
               class="orbit-target"
+              data-slot={body.slot}
               aria-label={planetNames[body.kind] + ', орбита ' + (props.world.candidates.indexOf(body) + 1)}
               ref={button => {
                 targets.set(body.slot, button);
