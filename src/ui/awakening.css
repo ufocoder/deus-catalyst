@@ -1,0 +1,68 @@
+.community {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  mask-image: radial-gradient(ellipse 52% 49%, #000 68%, transparent);
+}
+.viewport .finale {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  mask-image: radial-gradient(ellipse closest-side, #000 68%, transparent);
+}
+.viewport .community {
+  position: absolute;
+  inset: 0;
+}
+.awakening .view-switch {
+  width: 100%;
+  justify-content: space-evenly;
+  gap: 4px;
+}
+.awakening .view-switch button {
+  font-size: clamp(9px, 2.45vw, 12px);
+  letter-spacing: 0.03em;
+}
+.awakening .view-switch button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.mind-stage {
+  color: var(--cyan);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+.awakening .prompt-sizes {
+  padding-top: 26px;
+}
+.awakening .meter {
+  position: relative;
+  mask: none;
+  overflow: visible;
+}
+.awakening .risk-guide {
+  grid-column: 1/-1;
+}
+.awakening .stats-row {
+  align-items: start;
+}
+.awakening .risk-guide {
+  min-height: 2lh;
+}
+@media (max-width: 560px) {
+  .awakening .choice-risk {
+    font-size: 11px;
+  }
+  .awakening .view-switch {
+    gap: 3px;
+  }
+  .awakening .mind-stage {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+}

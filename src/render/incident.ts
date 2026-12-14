@@ -1,10 +1,12 @@
+import { hazard } from '../crises';
 import type { World } from '../world';
 import type { Crisis, Society } from '../society';
 import { pixelBrush } from './specimen';
 export type Incident = Crisis | 'blackout' | 'grounded' | 'signal';
 export type LostCity = { society: Society; incident: Incident };
 export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incident, t: number) {
-  const { box, dot } = pixelBrush(c);
+  const disaster = event === 'disaster' ? hazard(w) : undefined;
+  const { box, dot, oval } = pixelBrush(c);
   const { sin, cos } = Math;
   const shadow = c.createLinearGradient(0, 45, 0, 175);
   shadow.addColorStop(0, '#13092024');
@@ -22,15 +24,77 @@ export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incid
         box(x + j + sin(t + j) * 8, 190 - ((j * 19 + 300 + t * 19) % 72), 1, 2, '#ff8c51');
       }
     }
-  } else if (event === 'disaster' && w.kind !== 'giant') {
-    if (w.kind === 'icy') {
+  } else if (disaster === 'meteor') {
+    const x = 134 - 12 * sin(t),
+      y = 106 + 9 * sin(t);
+    const glow = c.createRadialGradient(x, y, 5, x, y, 76);
+    glow.addColorStop(0, '#ffb14ae6');
+    glow.addColorStop(1, '#ff412400');
+    c.fillStyle = glow;
+    c.fillRect(x - 76, y - 76, 152, 152);
+    for (let i = 122; i >= 0; i--) {
+      const r = 16 - i * 0.12;
+      const v = y - i * 0.7 + sin(i * 0.18 + t * 5) * 1.5;
+      box(x + i, v - r, 1, 2 * r, '#ff4124ad');
+      box(x + i, v - r * 0.68, 1, 1.3 * r, '#ff962e');
+      box(x + i, v - r * 0.3, 1, 0.6 * r, '#fff093');
+    }
+    for (let i = 0; i < 58; i++) {
+      const d = (i * 17 + t * 42) % 135;
+      dot(x + d, y - d * 0.7 + sin(i * 79) * 25, 1 + (i % 2), '#ffc471');
+    }
+    dot(x, y, 15, '#fff8c1');
+    dot(x + 2, y - 2, 12, '#ba4934');
+    dot(x + 4, y - 4, 9, '#432135');
+    dot(x - 3, y - 6, 3, '#762536');
+    dot(x + 6, y + 3, 4, '#782832');
+  } else if (disaster === 'eruption') {
+    for (let i = 0; i < 23; i++) {
+      const u = (i + t * 2) % 23;
+      oval(96 + u * 1.6 + sin(i) * u, 95 - u * 4, 9 + u, 10 + u * 0.36, i % 2 ? '#502339ba' : '#321f36df');
+    }
+    for (let j = 0; j < 90; j++) {
+      const r = 13 + j * 0.9 + sin(j * 0.17) * 3;
+      box(96 - r, 92 + j, 2 * r, 1, '#321a34');
+      for (const d of [-0.7, -0.32, 0.5]) {
+        const x = 96 + d * r + sin(j * 0.24 + d * 6) * 3;
+        box(x, 92 + j, 6, 1, '#ce3733');
+        box(x, 92 + j, 2, 1, '#ff9928');
+      }
+    }
+    oval(96, 92, 14, 3, '#fff09a');
+    for (let i = 0; i < 68; i++) {
+      const k = (i * 0.39 + t * 0.52) % 1;
+      dot(
+        96 + sin(i * 4) * k * 85,
+        90 - k * (1 - k) * (90 + i * 2) + k * 20,
+        1 + (i % 2),
+        i % 3 ? '#fe632c' : '#ffdd74',
+      );
+    }
+  } else if (disaster === 'vortex') {
+    for (let i = 0; i < 144; i++) {
+      const x = 165 + 24 * sin(i * 0.028 + t),
+        r = 9 + 96 * (1 - i / 144) ** 2;
+      box(x - r, 45 + i, 2 * r, 1, '#382855bb');
+      const u = sin(t * 3 + i * 0.3);
+      box(x - r, 45 + i, r * (1 + u), 1, '#827badbc');
+      box(x + r * u, 45 + i, 4, 1, '#c1ceef');
+      box(x + r * cos(i * 10 + t * 3) * 1.45, 45 + i, 4, 1, '#ebc8ff');
+    }
+  } else if (disaster === 'tsunami' || disaster === 'fracture' || disaster === 'flood') {
+    if (disaster === 'fracture') {
       for (let j = 0; j < 142; j++) box(164 + sin(j * 0.14) * 9 + j * 0.35, 12 + j, 5, 1, '#bfffff');
       for (let j = 0; j < 22; j++)
         for (let k = 0; k < 15; k++)
           box(j * 17 + k * 0.4, ((j * 49 + t * 14) % 208) + k, 9 - k * 0.53, 1, '#96ddf5');
     }
     for (let x = 0; x < 320; x++) {
-      const h = 57 + 12 * sin(x * 0.04 + t) + 3 * cos(x * 0.34 + t) + Math.max(0, 83 - x * 0.5);
+      const h =
+        57 +
+        12 * sin(x * 0.04 + t) +
+        3 * cos(x * 0.34 + t) +
+        (disaster === 'tsunami' ? Math.max(0, 113 - x * 0.62) : disaster === 'flood' ? 38 : 0);
       box(x, 260 - h, 1, h, '#0c3d66dc');
       box(x, 260 - h, 1, 4 + sin(x * 21) * 3, '#9bdeef');
       box(x, 272 - h + sin(x * 0.15) * 3, 1, 2, '#357eb0');
@@ -45,28 +109,28 @@ export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incid
       for (let i = 0; i < 114; i++)
         box(x + 12 * sin(i * 0.084) + 4 * sin(i * 0.29) - i * 0.18, 34 + i, 2, 1, '#d7eaff');
   } else if (event === 'signal') {
-    for (const x of [86,234]) {
-      box(x - 2,103,5,94,'#080e20');
-      dot(x,103,4,'#ff8368');
+    for (const x of [86, 234]) {
+      box(x - 2, 103, 5, 94, '#080e20');
+      dot(x, 103, 4, '#ff8368');
       for (let r = 14; r < 66; r += 13)
         for (let i = -48; i < 48; i++) {
           const a = i / 55;
-          box(x + (x < 160 ? 1 : -1) * r * cos(a),103 + r * sin(a),2,2,'#90dcff');
+          box(x + (x < 160 ? 1 : -1) * r * cos(a), 103 + r * sin(a), 2, 2, '#90dcff');
         }
     }
     for (let i = 0; i < 30; i++) {
-      box(146 + i,89 + i,3,3,'#ff7152');
-      box(146 + i,119 - i,3,3,'#ff7152');
+      box(146 + i, 89 + i, 3, 3, '#ff7152');
+      box(146 + i, 119 - i, 3, 3, '#ff7152');
     }
   } else if (event === 'grounded') {
-    for (const x of [92,203]) {
-      box(x,80,7,122,'#0b1120');
-      for (let i = 0; i < 12; i++) box(x,82 + i * 10,7,2,'#e6904b');
+    for (const x of [92, 203]) {
+      box(x, 80, 7, 122, '#0b1120');
+      for (let i = 0; i < 12; i++) box(x, 82 + i * 10, 7, 2, '#e6904b');
     }
-    box(73,75,157,6,'#0b1120');
-    box(136,81,1,37,'#e6904b');
-    box(128,117,15,4,'#e6904b');
-    for (let x = 58; x < 264; x += 12) box(x,191,8,6,'#ffad49');
+    box(73, 75, 157, 6, '#0b1120');
+    box(136, 81, 1, 37, '#e6904b');
+    box(128, 117, 15, 4, '#e6904b');
+    for (let x = 58; x < 264; x += 12) box(x, 191, 8, 6, '#ffad49');
   } else {
     const split = event === 'coalition' || event === 'council';
     for (let x = 0; x < 320; x += 17) box(x, 186, 6, 2, '#fc5d47');

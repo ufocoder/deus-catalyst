@@ -1,3 +1,4 @@
+import Finale from './Finale';
 import { specialization } from '../morphology';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
@@ -16,7 +17,7 @@ export default function EpisodeSummary(props: { game: Game }) {
     age,
     nextStats,
     beginEpisodeTwo,
-    beginCivilization,
+    beginMind,
   } = props.game;
 
   return (
@@ -36,20 +37,11 @@ export default function EpisodeSummary(props: { game: Game }) {
               </h1>
               <p>
                 Потомки первых клеток приспособились к жизни на планете. Теперь взрослые учат детёнышей тому,
-                что узнали сами. На сигналы твоих существ ответили два других разумных вида.
+                что узнали сами. Так удачные приёмы переживают своих первооткрывателей.
               </p>
             </header>
             <figure class="cell-portrait">
-              <Specimen
-                home={origin()}
-                kind="creature"
-                chemistry={decisions()}
-                biology={biology()}
-                stage={10}
-                phase={4}
-                intellect={stats().intellect}
-                title="Ваш вид"
-              />
+              <Finale game={props.game} scene="teaching" />
               <figcaption class="age">
                 Возраст планеты <b>{formatAge(age())}</b>
               </figcaption>
@@ -71,13 +63,12 @@ export default function EpisodeSummary(props: { game: Game }) {
                 </For>
               </div>
               <div class="inherited-effects">
-                <h2>За пределы планеты</h2>
+                <h2>Пробуждение разума</h2>
                 <p>
-                  Договорись с соседями, построй города и объедини их в сеть. Вместе вы сможете
-                  отправить первую экспедицию в космос.
+                  Помоги разным группам выработать общий язык, сохранять открытия и основать первое поселение.
                 </p>
               </div>
-              <button class="primary-action" onClick={beginCivilization}>
+              <button class="primary-action" onClick={beginMind}>
                 К третьему эпизоду <span>→</span>
               </button>
             </div>

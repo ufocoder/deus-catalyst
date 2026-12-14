@@ -1,3 +1,5 @@
+import { adaptCampaign, courses, repairGain, type Course } from './game/paths.ts';
+import { relations, type Mind } from './game/mind.ts';
 import type { System } from './world';
 
 export const domains = ['Доверие певцов', 'Доверие ткачей', 'Города', 'Связь', 'Энергия'];
@@ -5,29 +7,40 @@ export const goals = [55, 55, 60, 65, 65];
 type Levels = [number, number, number, number, number];
 export type Crisis = 'disaster' | 'storm' | 'coalition' | 'council' | 'war';
 export type Society = {
+  course?: Course;
+  technology?: number;
   events: Partial<Record<Crisis, number>>;
   levels: Levels;
   path: number[];
   failure?: string;
 };
 type Option = [string, Levels, string];
-export type Decision = { event?: Crisis; title: string; story: string; question: string; options: Option[] };
+export type Decision = {
+  project?: 'course' | 'technology';
+  event?: Crisis;
+  title: string;
+  story: string;
+  question: string;
+  options: Option[];
+};
 
-export function founding(intellect: number, ecosystem: number, social: boolean): Society {
+export function founding(intellect: number, ecosystem: number, social: boolean, heritage?: Mind): Society {
+  const trust = 32 + (social ? 6 : 0);
+  const bonus = (i: number) => (heritage ? Math.round((heritage.scores[i] - 50) / 5) : 0);
   return {
     levels: [
-      32 + (social ? 6 : 0),
-      32 + (social ? 6 : 0),
-      10 + Math.round(ecosystem / 8),
-      Math.round(intellect / 4),
-      30,
+      trust + (heritage?.singers ?? 0) + bonus(2),
+      trust + (heritage?.weavers ?? 0) + bonus(2),
+      10 + Math.round(ecosystem / 8) + bonus(3),
+      Math.round(intellect / 4) + bonus(1),
+      30 + bonus(0),
     ],
     path: [],
     events: {},
   };
 }
 
-export function campaign(w: System): Decision[] {
+export function campaign(w: System, heritage?: Mind, course: Course = 'union'): Decision[] {
   const clouds = w.kind === 'giant',
     ice = w.kind === 'icy';
   const place = clouds ? 'в тихом поясе облаков' : ice ? 'под ледяным сводом' : 'на берегу внутреннего моря';
@@ -38,12 +51,13 @@ export function campaign(w: System): Decision[] {
       ? 'Подлёдные течения вращают турбины'
       : 'Приливы вращают турбины';
   const abundant = clouds || ice || w.volcanism > 0;
-  return [
+  const story: Decision[] = [
     {
-      title: 'Первый контакт',
+      title: 'Первый совет',
       story:
-        'Два родственных вида ответили на ваши сигналы. Певцы общаются звуками, ткачи передают узоры света. Пока никто не понимает чужой речи.',
-      question: 'Как начать разговор?',
+        (heritage ? relations(heritage) + ' ' : '') +
+        'На первом совете певцы поют о пути к убежищу. Ткачи показывают тот же маршрут вспышками света.',
+      question: 'Как связать два языка?',
       options: [
         ['Сопоставить ритмы песен и вспышек', [9, 9, 0, 9, -3], 'Оба вида узнали в ответе свой ритм.'],
         [
@@ -67,7 +81,8 @@ export function campaign(w: System): Decision[] {
     },
     {
       title: 'Договор',
-      story: 'Певцы просят оставить открытыми пути миграции. Ткачам нужны те же места для мастерских.',
+      story:
+        'На месте будущих мастерских певцы каждый сезон учат детёнышей находить дорогу домой. В шуме станков молодые не услышат проводников.',
       question: 'Кому достанется спорная территория?',
       options: [
         ['Чередовать работу и сезонные переходы', [11, 8, 7, 0, 0], 'Союз утвердил общий календарь.'],
@@ -203,16 +218,22 @@ export function campaign(w: System): Decision[] {
           'У каждого города есть обходной путь для сигнала.',
         ],
         ['Направить бригады певцов', [14, -2, 7, 11, 0], 'Певцы восстановили каналы и обучили соседей.'],
-        ...(w.moons.length ? [
-          ['Развернуть орбитальную станцию связи', [2, 2, 0, 24, -9], 'Станция на орбите спутника передаёт сигналы между городами.'] as Option,
-        ] : []),
+        ...(w.moons.length
+          ? [
+              [
+                'Развернуть орбитальную станцию связи',
+                [2, 2, 0, 24, -9],
+                'Станция на орбите спутника передаёт сигналы между городами.',
+              ] as Option,
+            ]
+          : []),
         ['Открыть архивы ткачей', [-2, 14, 0, 17, 0], 'Ткачи поделились схемами передатчиков.'],
       ],
     },
     {
       title: 'Общая экспедиция',
       story:
-        'Три вида научились жить рядом. Теперь совет предлагает покинуть планету. Никто не хочет отдавать судьбу экспедиции в чужие руки.',
+        'Певцы предлагают запомнить маршрут корабля в песне. Ткачи уже нанесли его на световую карту. Совет спорит, кому доверить экспедицию.',
       question: 'Кто будет принимать решения в полёте?',
       options: [
         [
@@ -235,9 +256,15 @@ export function campaign(w: System): Decision[] {
       options: [
         ['Собирать модули во всех городах', [3, 3, 14, 5, -5], 'Города доставили на верфь готовые модули.'],
         ['Расширить столичные мастерские', [-6, -6, 23, 0, 0], 'Большая верфь закончила корпус в срок.'],
-        ...(w.moons.length ? [
-          ['Разместить исследовательскую базу на спутнике', [5, 5, 6, 12, -8], 'На базе испытывают корабельные системы вдали от планеты.'] as Option,
-        ] : []),
+        ...(w.moons.length
+          ? [
+              [
+                'Разместить исследовательскую базу на спутнике',
+                [5, 5, 6, 12, -8],
+                'На базе испытывают корабельные системы вдали от планеты.',
+              ] as Option,
+            ]
+          : []),
         ['Использовать материалы старых станций', [0, 0, 8, -6, 12], 'Старые станции стали частью корабля.'],
       ],
     },
@@ -257,11 +284,23 @@ export function campaign(w: System): Decision[] {
       ],
     },
   ];
+  return adaptCampaign(story, course, w);
 }
 
 export function advance(s: Society, decision: Decision, index: number): Society {
   const effects = decision.options[index][1];
-  const levels = s.levels.map((v, i) => Math.min(100, Math.max(0, v + effects[i]))) as Levels;
+  const course = decision.project === 'course' ? courses[index] : s.course;
+  const technology = decision.project === 'technology' ? index : s.technology;
+  const protectedCity = technology === 0 && (decision.event === 'disaster' || decision.event === 'storm');
+  const levels = s.levels.map((v, i) => {
+    const delta = protectedCity && i >= 2 && effects[i] < 0 ? Math.ceil(effects[i] / 2) : effects[i];
+    return Math.min(100, Math.max(0, v + delta));
+  }) as Levels;
+  if (decision.project === 'course' && course === 'alone') {
+    levels[0] = 18 + Math.round(s.levels[3] / 3);
+    levels[1] = 24;
+  }
+  if (decision.project) return { ...s, levels, course, technology };
   // Concentrating storage and communications makes a single outage more costly.
   if (!decision.event && s.path.length === 9) {
     if (s.path[7] === 1) levels[4] = Math.max(0, levels[4] - 12);
@@ -270,20 +309,27 @@ export function advance(s: Society, decision: Decision, index: number): Society 
   const path = decision.event ? s.path : [...s.path, index];
   const events = decision.event ? { ...s.events, [decision.event]: index } : s.events;
   const failure =
-    levels[0] === 0
-      ? 'Певцы вышли из союза. Без них совет распался.'
-      : levels[1] === 0
-        ? 'Ткачи вышли из союза и закрыли мастерские.'
-        : levels[4] === 0
-          ? 'Энергия закончилась. Города не смогли поддерживать общую сеть.'
-          : undefined;
+    course === 'alone' && levels[0] === 0
+      ? 'Последние исследовательские центры закрылись.'
+      : course === 'alone' && levels[1] === 0
+        ? 'Города раскололись. Экспедиция отменена.'
+        : course === 'partners' && Math.min(levels[0], levels[1]) === 0
+          ? 'Соседи прекратили обмен. Верфь осталась без необходимых материалов.'
+          : levels[0] === 0
+            ? 'Певцы вышли из союза. Без них совет распался.'
+            : levels[1] === 0
+              ? 'Ткачи вышли из союза и закрыли мастерские.'
+              : levels[4] === 0
+                ? 'Энергия закончилась. Города не смогли поддерживать общую сеть.'
+                : undefined;
   return {
+    ...s,
     levels,
     path,
     events,
     failure:
       events.war === 2
-        ? 'Война разрушила союз. Уцелевшие города отказались от общего полёта.'
+        ? 'Война разрушила города. Экспедиция отменена.'
         : levels[2] === 0
           ? 'Последние города опустели. Верфь некому обслуживать.'
           : failure,
@@ -310,6 +356,6 @@ export const setbacks = [
 
 export function repair(society: Society, domain: number): Society {
   const levels: Levels = [...society.levels];
-  levels[domain] = Math.min(100, levels[domain] + 15);
+  levels[domain] = Math.min(100, levels[domain] + repairGain(society, domain));
   return { ...society, levels };
 }

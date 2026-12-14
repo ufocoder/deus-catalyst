@@ -2,36 +2,83 @@ import type { Decision, Society } from './society.ts';
 import type { System } from './world.ts';
 
 const disasters = {
-  rocky: ['Цунами', 'Подводное землетрясение вызвало волну. Низкие кварталы у побережья затоплены.'],
-  icy: [
+  tsunami: [
+    'Цунами',
+    'Подводное землетрясение вызвало волну. Низкие кварталы у побережья затоплены.',
+    'Перевести жителей на возвышенности',
+  ],
+  eruption: [
+    'Извержение вулкана',
+    'Пепел закрыл небо. Лава подступает к жилым кварталам.',
+    'Вывести жителей из долины',
+  ],
+  meteor: [
+    'Падение метеорита',
+    'Удар разрушил транспортный узел. Пылевое облако накрыло соседние поселения.',
+    'Открыть убежища и наладить доставку воды',
+  ],
+  fracture: [
     'Разлом ледяного свода',
     'Свод раскололся. Поток талой воды отрезал несколько куполов от городских станций.',
+    'Переселить семьи в соседние купола',
   ],
-  giant: ['Штормовой фронт', 'Мощные нисходящие потоки уносят жилые платформы в горячие слои атмосферы.'],
+  flood: [
+    'Прорыв подлёдного озера',
+    'Вода затопила тоннели между поселениями. Насосы работают на пределе.',
+    'Закрыть шлюзы и откачать воду',
+  ],
+  vortex: [
+    'Штормовой фронт',
+    'Нисходящие потоки уносят жилые платформы в горячие слои атмосферы.',
+    'Поднять платформы в спокойный слой',
+  ],
+  lightning: [
+    'Грозовой пояс',
+    'Разряды в облаках вывели из строя станции. Жилые платформы теряют высоту.',
+    'Переключить платформы на резервное питание',
+  ],
 };
+export function hazard(
+  w: Pick<System, 'terrainSeed' | 'kind' | 'water' | 'volcanism'>,
+): keyof typeof disasters {
+  const n = Math.floor(w.terrainSeed);
+  if (w.kind === 'icy') return n % 2 ? 'fracture' : 'flood';
+  if (w.kind === 'giant') return n % 2 ? 'vortex' : 'lightning';
+  const options: (keyof typeof disasters)[] = ['meteor'];
+  if (w.water > 0) options.push('tsunami');
+  if (w.volcanism > 0) options.push('eruption');
+  return options[n % options.length];
+}
 export function crisis(world: System, s: Society): Decision | undefined {
   const { path, levels, events } = s;
   const [singers, weavers] = levels;
   const at = path.length;
+  const alone = s.course === 'alone';
   if (at === 5 && events.disaster === undefined) {
-    const [title, story] = disasters[world.kind];
+    const [title, description, rescue] = disasters[hazard(world)];
+    const vulnerable = path[4] === 2 || path[3] === 1;
+    const damage = vulnerable ? 16 : 8;
+    const story =
+      description +
+      (vulnerable ? ' Застройка сосредоточена в зоне бедствия.' : ' Соседние районы могут помочь.') +
+      (s.technology === 0 ? ' Раннее предупреждение вдвое снизит ущерб.' : '');
     return {
       event: 'disaster',
       title,
       story,
-      question: 'Кого эвакуировать в первую очередь?',
+      question: 'Как помочь городам?',
       options: [
-        [
-          'Открыть все убежища для трёх видов',
-          [6, 6, -6, 0, -4],
-          'Жители спасены. На восстановление ушли резервы.',
-        ],
+        [rescue, [6, 6, -damage, 0, -4], 'Жители спасены. На восстановление ушли резервы.'],
         [
           'Направить помощь в столицу',
-          [-9, -9, -3, 0, 0],
+          [-9, -9, -damage + 4, -4, 0],
           'Окраины потеряли дома. Совет обвинили в пристрастии.',
         ],
-        ['Спасти только своих', [-16, -16, 0, -3, 2], 'Певцы и ткачи создали собственный штаб помощи.'],
+        [
+          alone ? 'Спасти только центральные мастерские' : 'Спасти только своих',
+          [-16, -16, -damage - 4, -6, 2],
+          alone ? 'Окраины объединились против столицы.' : 'Певцы и ткачи создали собственный штаб помощи.',
+        ],
       ],
     };
   }
@@ -67,9 +114,11 @@ export function crisis(world: System, s: Society): Decision | undefined {
     (events.disaster === 2 || events.storm === 2 || Math.min(singers, weavers) < 45)
   ) {
     const rebels = events.storm === 2 || events.disaster === 1;
-    const opponents = rebels
-      ? 'Ваши сородичи с окраин и делегаты ' + (singers <= weavers ? 'певцов' : 'ткачей')
-      : 'Певцы и ткачи';
+    const opponents = alone
+      ? 'Жители окраин и рабочие мастерских'
+      : rebels
+        ? 'Ваши сородичи с окраин и делегаты ' + (singers <= weavers ? 'певцов' : 'ткачей')
+        : 'Певцы и ткачи';
     return {
       event: 'coalition',
       title: 'Раскол совета',
@@ -123,7 +172,7 @@ export function crisis(world: System, s: Society): Decision | undefined {
         [
           'Продолжить войну до полной победы',
           [-25, -25, -30, -24, -20],
-          'Союз распался. Совместную экспедицию отменили.',
+          'Города разорвали соглашение. Экспедицию отменили.',
         ],
       ],
     };

@@ -1652,7 +1652,7 @@ body:has(.final-log[open]) { overflow: hidden; }
   mask: none;
   height: 5px;
 }
-.civilization .launch-target {
+:is(.civilization, .awakening) .launch-target {
   position: absolute;
   bottom: -3px;
   height: 11px;
@@ -1725,26 +1725,23 @@ body:has(.final-log[open]) { overflow: hidden; }
   mask-image: radial-gradient(ellipse, black 50%, transparent 72%);
 }
 .failure-screen .aftermath,
-.survivor-art {
+.failure-screen .finale {
   width: min(100%, 100svh, 900px);
   height: auto;
   aspect-ratio: 400 / 180;
   margin-top: 12px;
 }
-.survivor-art {
-  position: relative;
-  mask-image: radial-gradient(ellipse, black 45%, transparent 73%);
-}
-.survivor-art > canvas {
-  position: absolute;
-  inset: 0;
+.finale {
+  display: block;
   width: 100%;
-  height: 100%;
   image-rendering: pixelated;
+  mask-image: radial-gradient(ellipse, black 54%, transparent 72%);
 }
-.failure-screen .survivor-art .landscape {
-  height: 100%;
-  margin: 0;
+.cell-portrait .finale, .mission-art .finale {
+  aspect-ratio: 260 / 180;
+  height: auto;
+  max-height: 54svh;
+  object-fit: contain;
 }
 .divided {
   background: radial-gradient(ellipse, #511d2e, transparent 70%);

@@ -1,3 +1,4 @@
+import { awaken, mindPath, relations, type Mind, type MindEnding } from './mind.ts';
 import type { AftermathScene } from './aftermath.ts';
 import { playableSystem } from './lifeChance.ts';
 import { novaSteps, novaTurn, novaOutcome } from './supernova.ts';
@@ -14,6 +15,8 @@ import { chemistryStats, biologyStats, planetNames } from './indicators.ts';
 import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice, influenceFor } from './turn.ts';
 
 export function createGame() {
+  const [mindEnding, setMindEnding] = createSignal<MindEnding>();
+  const [heritage, setHeritage] = createSignal<Mind>();
   const [lostCity, setLostCity] = createSignal<LostCity>();
   const [biology, setBiology] = createSignal<number[]>([]);
   const [decisions, setDecisions] = createSignal<number[]>([]);
@@ -30,11 +33,11 @@ export function createGame() {
   const air = createMemo(() => atmosphere(planet(), decisions()));
   const [rupture, setRupture] = createSignal<{ reason: string; cell: number[] }>();
   const [survived, setSurvived] = createSignal(false);
-  const [goal, setGoal] = createSignal<1 | 2 | 3>();
+  const [goal, setGoal] = createSignal<1 | 2 | 3 | 4>();
   const [failureArt, setFailureArt] = createSignal<AftermathScene>();
   const [deathCause, setDeathCause] = createSignal<string | null>(null);
   const [screen, setScreen] = createSignal<
-    'game' | 'nova' | 'legacy' | 'ending' | 'civilization' | 'flight' | 'stranded'
+    'game' | 'nova' | 'legacy' | 'ending' | 'mind' | 'civilization' | 'flight' | 'stranded'
   >('game');
   const [history, setHistory] = createSignal<string[]>([]);
   const [run, setRun] = createSignal(1);
@@ -155,7 +158,7 @@ export function createGame() {
     onCleanup(() => window.removeEventListener('keydown', shortcut));
   });
 
-  function advanceTime(duration: number, chapter: 1 | 2 | 3, label: string) {
+  function advanceTime(duration: number, chapter: 1 | 2 | 3 | 4, label: string) {
     const world = planet();
     const next = Math.min(world.lifetime, Math.round((age() + duration) * 1e6) / 1e6);
     setAge(next);
@@ -297,7 +300,7 @@ export function createGame() {
   }
 
   // Turns replace their arrays and stats, so the entry snapshot stays immutable.
-  function snapshot(number: 1 | 2 | 3) {
+  function snapshot(number: 1 | 2 | 3 | 4) {
     return {
       number,
       stats: stats(),
@@ -328,9 +331,10 @@ export function createGame() {
       setDecisions(start.decisions);
       setBiology(start.biology);
       setFailureArt(undefined);
+      setMindEnding(undefined);
       setDeathCause(null);
       setSurvived(false);
-      setScreen(start.number === 3 ? 'civilization' : 'game');
+      setScreen(start.number === 4 ? 'civilization' : start.number === 3 ? 'mind' : 'game');
       setGoal(start.number);
     });
     window.scrollTo(0, 0);
@@ -342,6 +346,7 @@ export function createGame() {
 
   function startSystem(organicBonus: number, keepScroll = false) {
     checkpoint = undefined;
+    setHeritage(undefined);
     setRupture(undefined);
     clearEffects();
     setPanel(undefined);
@@ -359,6 +364,7 @@ export function createGame() {
     if (!keepScroll) window.scrollTo(0, 0);
     setStats(startingConditions(planet()));
     setFailureArt(undefined);
+    setMindEnding(undefined);
     setDeathCause(null);
     setSurvived(false);
     setGoal(undefined);
@@ -384,13 +390,33 @@ export function createGame() {
     setScreen('game');
   }
 
-  function beginCivilization() {
-    setLostCity(undefined);
+  function initialMind() {
+    return awaken(stats(), mindPath(origin(), biology()));
+  }
+  function beginMind() {
     clearEffects();
-    setHistory((items) => [...items, 'Третий эпизод · За пределы планеты']);
-    setScreen('civilization');
+    setHistory(items => [...items, 'Третий эпизод · Пробуждение разума']);
+    setScreen('mind');
     checkpoint = snapshot(3);
     setGoal(3);
+    window.scrollTo(0, 0);
+  }
+  function loseMind(reason: string, extinct: boolean, ending: MindEnding) {
+    setMindEnding(ending);
+    setSurvived(!extinct);
+    setFailureArt(extinct ? 'famine' : 'extinction');
+    setDeathCause(reason);
+    setHistory(items => [...items, reason]);
+    window.scrollTo(0, 0);
+  }
+  function beginCivilization(m: Mind) {
+    setHeritage(m);
+    setLostCity(undefined);
+    clearEffects();
+    setHistory((items) => [...items, relations(m), 'Четвёртый эпизод · Путь к звёздам']);
+    setScreen('civilization');
+    checkpoint = snapshot(4);
+    setGoal(4);
     window.scrollTo(0, 0);
   }
   function finishCivilization(success: boolean, reason: string, lost?: LostCity) {
@@ -474,10 +500,16 @@ export function createGame() {
     retryEpisode,
     nextStats,
     beginEpisodeTwo,
+    initialMind,
+    mindEnding,
+    heritage,
+    beginMind,
+    loseMind,
+    spendMindTime: (duration: number, label: string) => advanceTime(duration, 3, label),
     beginCivilization,
     lostCity,
     finishCivilization,
-    spendCivilizationTime: (label: string) => advanceTime(0.01, 3, label),
+    spendCivilizationTime: (label: string) => advanceTime(0.01, 4, label),
     subject,
     musicTheme,
     setObservation,

@@ -1,3 +1,4 @@
+import Awakening from './ui/Awakening';
 import NovaResult from './ui/NovaResult';
 import EpisodeGoal from './ui/EpisodeGoal';
 import Prologue from './ui/Prologue';
@@ -65,8 +66,12 @@ function GameScreen(props: { searching: boolean; search: (next: () => void) => v
             <Match when={game.screen() === 'legacy' || game.screen() === 'ending'}>
               <EpisodeSummary game={game} />
             </Match>
+            <Match when={game.screen() === 'mind'}>
+              <Awakening game={game} />
+            </Match>
             <Match when={game.screen() === 'civilization'}>
               <Civilization
+                heritage={game.heritage()}
                 world={game.planet()}
                 biology={game.biology()}
                 chemistry={game.decisions()}
