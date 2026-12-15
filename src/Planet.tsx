@@ -121,7 +121,7 @@ export default function Planet(props: PlanetProps) {
       if (encounter && transition() < 1) drawComet(ctx, radius, transition(), debris ? 3 : 1, pending);
       if (world.moons.length) drawMoons(ctx, world, radius, time);
     };
-    const transition = () => Math.min(1, (performance.now() - changedAt) / 1500);
+    const transition = () => Math.min(1, (performance.now() - changedAt) / (props.forming ? 2450 : 1500));
     const render = (time: number, update = false) =>
       draw(
         surface,

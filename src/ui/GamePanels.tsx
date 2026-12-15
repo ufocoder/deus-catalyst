@@ -1,6 +1,5 @@
 import { createEffect, createSignal, on, onCleanup, type JSX } from 'solid-js';
 import type { Report } from '../game/progress';
-import { LastTurn } from './Feedback';
 
 export default function GamePanels(props: { turn?: Report; children: JSX.Element }) {
   const mobile = matchMedia('(max-width: 820px)');
@@ -27,7 +26,6 @@ export default function GamePanels(props: { turn?: Report; children: JSX.Element
   return (
     <div ref={panels} class="game-panels" classList={{ deciding: deciding() }}>
       {props.children}
-      <div class="observation-result"><LastTurn turn={props.turn} /></div>
       <div class="decision-bar">
         <button class="back-to-world" onClick={() => switchPanel(false)}>
           <span aria-hidden="true">←</span> Вернуться к наблюдению

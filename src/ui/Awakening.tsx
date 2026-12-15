@@ -1,3 +1,4 @@
+import ChoiceEffects from './ChoiceEffects';
 import { cognition, creatureText, groupText, shelters } from './sceneText';
 import GamePanels from './GamePanels';
 import { LastTurn } from './Feedback';
@@ -20,7 +21,7 @@ export default function Awakening({ game: g }: { game: Game }) {
   const [mind, setMind] = createSignal(g.mind() ?? g.initialMind());
   const [view, setView] = createSignal(mind().choices.length >= 8 ? 'Поселение' : mind().choices.length >= 2 ? 'Группа' : 'Существо');
   const [hint, setHint] = createSignal<number>();
-  const [changes, setChanges] = createSignal<number[]>([]);
+  const icons = ['M7 0h2v3H7zM3 5h10v6H3zM6 12h4v3H6z','M1 2h14v9H8l-4 4v-4H1z','M3 2h3v4H3zM10 2h3v4h-3zM1 8h14v5H1z','M1 2h6v12H1zM9 2h6v12H9z'];
   const path = mind().path;
   const plan = settlementPlan(g.origin(), g.biology());
   const steps = curriculum(path, g.origin().kind);
@@ -35,9 +36,15 @@ export default function Awakening({ game: g }: { game: Game }) {
   const colony = () =>
     founding(g.stats().intellect, g.stats().ecosystem, g.biology()[17] === 0, mind()).levels;
   const views = ['Система', 'Планета', 'Существо', 'Группа', 'Поселение'];
-  let timer = 0;
+  function deltas(i: number) {
+    return mind().scores.map((v, j) => timedOut(i) ? 0 : options()[i].next.scores[j] - v);
+  }
   function choose(i: number) {
     if (finished() || g.panel() || g.deathCause()) return;
+    setHint(undefined);
+    g.motion.play(i, deltas(i), () => applyChoice(i));
+  }
+  function applyChoice(i: number) {
     const result = options()[i];
     if (!result || !g.spendMindTime(result.duration, result.label)) return;
     const best = faculties.map((_, j) => result.next.scores[j] - mind().scores[j]);
@@ -55,9 +62,7 @@ export default function Awakening({ game: g }: { game: Game }) {
     );
     if (result.failure && result.ending) return g.loseMind(result.failure, result.extinct, result.ending);
     setHint(undefined);
-    setChanges(delta);
-    clearTimeout(timer);
-    timer = window.setTimeout(() => setChanges([]), 2200);
+
     g.setMind(result.next);
     setMind(result.next);
     if (index() === 2) setView('Группа');
@@ -72,7 +77,6 @@ export default function Awakening({ game: g }: { game: Game }) {
     }
     window.addEventListener('keydown', key);
     onCleanup(() => {
-      clearTimeout(timer);
       window.removeEventListener('keydown', key);
     });
   });
@@ -174,7 +178,7 @@ export default function Awakening({ game: g }: { game: Game }) {
                 {(o, i) => (
                   <button
                     class="choice"
-                    classList={{ 'choice--wait': i() === 3, hazardous: !!o.failure || timedOut(i()) }}
+                    classList={{ selected: g.motion.pending()?.index === i(), 'choice--wait': i() === 3, hazardous: !!o.failure || timedOut(i()) }}
                     onClick={() => choose(i())}
                     aria-keyshortcuts={String(i() + 1)}
                   >
@@ -185,6 +189,7 @@ export default function Awakening({ game: g }: { game: Game }) {
                         <small class="choice-risk">{timedOut(i()) ? 'Не хватит времени' : o.warning}</small>
                       </Show>
                     </span>
+                    <ChoiceEffects icons={icons} labels={faculties} deltas={deltas(i())} wait={i() === 3} />
                   </button>
                 )}
               </For>
@@ -193,14 +198,14 @@ export default function Awakening({ game: g }: { game: Game }) {
               <For each={faculties}>
                 {(name, i) => (
                   <StatMeter
-                    icon={['M7 0h2v3H7zM3 5h10v6H3zM6 12h4v3H6z','M1 2h14v9H8l-4 4v-4H1z','M3 2h3v4H3zM10 2h3v4h-3zM1 8h14v5H1z','M1 2h6v12H1zM9 2h6v12H9z'][i()]}
+                    icon={icons[i()]}
                     label={name}
                     goal={target}
                     value={mind().scores[i()]}
                     color={['cyan', 'blue', 'orange', 'ice'][i()]}
                     risks={risks(i())}
                     critical={mind().scores[i()] < 15 || !!risks(i()).length}
-                    delta={changes()[i()]}
+                    motion={g.motion} index={i()}
                     open={hint() === i()}
                     onToggle={() => setHint(hint() === i() ? undefined : i())}
                     onClose={() => setHint(undefined)}

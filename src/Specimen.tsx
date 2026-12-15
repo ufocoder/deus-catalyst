@@ -16,7 +16,7 @@ export default function Specimen(props: SpecimenState) {
       let id = 0;
       const start = performance.now();
       function animate(now: number) {
-        paint(ctx, state, (now - start) / 1000);
+        paint(ctx, state, (now - start) / 1150);
         id = requestAnimationFrame(animate);
       }
       animate(start);
@@ -25,7 +25,7 @@ export default function Specimen(props: SpecimenState) {
     }
     let frame = 0;
     const render = () => {
-      if (!document.hidden || !frame) paint(ctx, state, frame++ * (state.moment ? 0.05 : 1 / 6));
+      if (!document.hidden || !frame) paint(ctx, state, frame++ * (state.moment === 'change' ? 0.05 : state.moment ? 0.028 : 1 / 6));
     };
     render();
     if (!reduced) {

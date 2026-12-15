@@ -1,3 +1,5 @@
+import { visualChange, type AppearanceFrame } from '../render/visualChange';
+import { createChoiceMotion } from './choiceMotion.ts';
 import type { Course } from './paths';
 import type { Horizon } from './horizons';
 import { awaken, curriculum, learn, mindPath, relations, type Mind, type MindEnding } from './mind.ts';
@@ -18,6 +20,7 @@ import { chemistryStats, biologyStats, planetNames } from './indicators.ts';
 import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice, influenceFor } from './turn.ts';
 
 export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
+  const motion = createChoiceMotion();
   const [pendingDeath, setPendingDeath] = createSignal<string | null>(null);
   const [last, setLast] = createSignal<Report>();
   const [lineage, setLineage] = createSignal<Progress['lineage']>([]);
@@ -64,8 +67,37 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   const [run, setRun] = createSignal(1);
   const [panel, setPanel] = createSignal<'settings' | 'about' | 'restart'>();
   const [scene, setScene] = createSignal<
-    'ocean' | 'organic' | 'shell' | 'division' | 'colony' | 'extinction'
+    View | 'ocean' | 'organic' | 'shell' | 'division' | 'colony' | 'extinction'
   >();
+  const [beforeScene, setBeforeScene] = createSignal<AppearanceFrame>();
+  function appearanceFrame(): AppearanceFrame {
+    const kind = subject();
+    return {
+      subject: kind, world: planet(), stats: stats(), era: planetEra(),
+      specimen: {
+        home: origin(), kind: kind === 'creature' ? 'creature' : 'cell',
+        title: current().title, chemistry: decisions(), biology: biology(),
+        stage: episode() === 1 ? 0 : current().stage ?? 0,
+        phase: current().phase ?? 0, intellect: stats().intellect,
+      },
+    };
+  }
+  function finishScene() {
+    if (!scene() || scene() === 'extinction') return;
+    clearTimeout(sceneTimer);
+    setScene(undefined);
+    setBeforeScene(undefined);
+    showChanges();
+  }
+  function playChange(before: AppearanceFrame, special?: 'ocean' | 'organic' | 'shell' | 'division' | 'colony') {
+    if (reduced()) return showChanges();
+    const kind = special ?? visualChange(before, appearanceFrame());
+    if (!kind) return showChanges();
+    setObservation('auto');
+    if (!special) setBeforeScene(before);
+    setScene(kind);
+    sceneTimer = window.setTimeout(finishScene, 3000);
+  }
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let deltaTimer = 0,
     sceneTimer = 0,
@@ -75,6 +107,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     clearTimeout(sceneTimer);
     cancelAnimationFrame(ageFrame);
     setScene(undefined);
+    setBeforeScene(undefined);
   }
   onCleanup(clearEffects);
 
@@ -194,7 +227,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     return true;
   }
 
-  function chooseNova(choice: Choice) {
+  function chooseNova(choice: Choice, before: AppearanceFrame) {
     const option = current().choices.indexOf(choice);
     const result = novaTurn(planet(), stats(), choice, option < 0);
     const entry = choice.label + ' · ' + (result.timely ? choice.note : 'Вспышка опередила действие.');
@@ -212,7 +245,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     }
     setAge(age() + result.duration);
     setStepIndex(stepIndex() + 1);
-    showChanges();
+    playChange(before);
   }
 
   const waiting = () => waitingChoice(run(), stepIndex(), stats(), episode());
@@ -236,14 +269,32 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     return [...current().choices, waiting()].map(evaluateChoice);
   });
 
+  function choiceDeltas(index: number) {
+    const choice = current().choices[index];
+    const forecast = forecasts()[index];
+    const next = isNova()
+      ? novaTurn(planet(), stats(), choice ?? waiting(), !choice).stats
+      : forecast && forecast.elapsed < planet().remaining ? forecast.stats : stats();
+    return activeStats().map(({ id }) => next[id] - stats()[id]);
+  }
+
   function choose(choice: Choice) {
+    if (!choice || motion.pending() || scene() || rupture() || deathCause()) return;
+    const index = current().choices.indexOf(choice);
+    const slot = index < 0 ? current().choices.length : index;
+    setHint(undefined);
+    motion.play(slot, choiceDeltas(slot), () => applyChoice(choice));
+  }
+
+  function applyChoice(choice: Choice) {
     if (screen() !== 'game' || rupture() || scene() || deathCause()) return;
     clearEffects();
     const indexBefore = stepIndex();
     const cell = episode() === 1 && subject() === 'cell' ? decisions() : undefined;
     setHint(undefined);
 
-    if (isNova()) return chooseNova(choice);
+    const before = appearanceFrame();
+    if (isNova()) return chooseNova(choice, before);
     const result = evaluateChoice(choice);
     if (!advanceTime(result.elapsed, episode(), choice.label)) return;
     const { reason } = result;
@@ -295,16 +346,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
                 : indexBefore === 18 && [0, 2].includes(decisions()[18])
                   ? 'division'
                   : undefined;
-      if (moment && !reduced()) {
-        setScene(moment);
-        sceneTimer = window.setTimeout(
-          () => {
-            setScene(undefined);
-            showChanges();
-          },
-          moment === 'organic' ? 2600 : 1650,
-        );
-      } else showChanges();
+      playChange(before, moment);
     }
   }
 
@@ -586,7 +628,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   return {
     last, setLast, lineage, mind, setMind, city, setCity, saveError,
     activeSteps,
-    forecasts,
+    motion, choiceDeltas, forecasts,
     biology,
     decisions,
     episode,
@@ -610,7 +652,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     history,
     panel,
     setPanel,
-    scene,
+    scene, beforeScene, appearanceFrame, finishScene,
     candidates,
     orbitNumber,
     selectOrbit,

@@ -1,3 +1,4 @@
+import ChoiceEffects from './ui/ChoiceEffects';
 import GamePanels from './ui/GamePanels';
 import { LastTurn } from './ui/Feedback';
 import type { Game } from './game/createGame';
@@ -116,9 +117,20 @@ export default function Civilization(p: Props) {
   }
   const risks = (domain: number) =>
     forecasts().flatMap((next, i) => (domain !== 3 && next.levels[domain] === 0 ? [i + 1] : []));
+  function deltas(i: number) {
+    if (p.world.remaining <= 0.01) return [];
+    const before = society();
+    const next = forecasts()[i] ?? (!step() && reserves() && missing()[i] !== undefined
+      ? repair(before, missing()[i]) : before);
+    return next.levels.map((v, j) =>
+      step()?.project === 'course' && next.course === 'alone' && j < 2 ? 0 : v - before.levels[j]);
+  }
   function act(i: number) {
     if (launch() || p.paused || !actions()[i]) return;
     setHint(undefined);
+    p.game.motion.play(i, deltas(i), () => applyChoice(i));
+  }
+  function applyChoice(i: number) {
     if (!p.spendTime(actions()[i])) return;
     const before = society();
     const decision = step();
@@ -368,16 +380,13 @@ export default function Civilization(p: Props) {
                 {(action, i) => (
                   <button
                     class="choice"
-                    classList={{ hazardous: !!forecasts()[i()]?.failure }}
+                    classList={{ selected: p.game.motion.pending()?.index === i(), hazardous: !!forecasts()[i()]?.failure }}
                     onClick={() => act(i())}
                     aria-keyshortcuts={String(i() + 1)}
                   >
                     <span class="choice-index">{i() + 1}</span>
                     <span>
                       {action}
-                      <Show when={project() && step() && !step()?.event && !forecasts()[i()]?.failure}>
-                        <small class="project-impact">{impact(forecasts()[i()]?.levels ?? society().levels, society().levels)}</small>
-                      </Show>
                       <Show when={forecasts()[i()]?.failure}>
                         <small class="choice-risk">
                           {names()
@@ -386,6 +395,7 @@ export default function Civilization(p: Props) {
                         </small>
                       </Show>
                     </span>
+                    <ChoiceEffects icons={icons} labels={names()} deltas={deltas(i())} />
                   </button>
                 )}
               </For>
@@ -394,7 +404,7 @@ export default function Civilization(p: Props) {
               <For each={names()}>
                 {(domain, i) => (
                   <StatMeter
-                    delta={changes()[i()]}
+                    motion={p.game.motion} index={i()}
                     label={domain}
                     icon={icons[i()]}
                     goal={goals()[i()]}

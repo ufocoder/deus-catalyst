@@ -199,7 +199,7 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
               Выбрать планету
             </button>
             <Show when={mobile()}>
-              <button class="primary-action profile-button" aria-haspopup="dialog" onClick={() => profile?.showModal()}>
+              <button class="primary-action secondary" aria-haspopup="dialog" onClick={() => profile?.showModal()}>
                 Все характеристики
               </button>
             </Show>

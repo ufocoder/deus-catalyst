@@ -47,7 +47,7 @@ function GameScreen(props: { saved?: ReturnType<typeof readProgress>; episode?: 
   const game = createGame(props.episode, props.saved);
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
   return (
-    <main class="game-shell" inert={props.searching} classList={{ departing: props.searching }}>
+    <main class="game-shell" inert={props.searching || !!game.motion.pending()} classList={{ departing: props.searching }}>
       <Transitions game={game} />
       <Show when={!game.rupture()}>
         <div inert={!!game.scene()}>

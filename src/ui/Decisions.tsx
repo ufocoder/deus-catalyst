@@ -1,3 +1,4 @@
+import ChoiceEffects from './ChoiceEffects';
 import { LastTurn } from './Feedback';
 import type { Stat } from '../game/types';
 import type { AftermathScene } from '../game/aftermath';
@@ -31,6 +32,8 @@ export default function Decisions(props: { game: Game }) {
     wait,
   } = props.game;
 
+  const icons = () => activeStats().map(stat => symbols[stat.id]);
+  const labels = () => activeStats().map(stat => stat.short);
   function warning(i: number) {
     const next = props.game.forecasts()[i];
     if (!next) return;
@@ -56,7 +59,7 @@ export default function Decisions(props: { game: Game }) {
         <div class="choices">
           <For each={current().choices}>
             {(choice, i) => (
-              <button class="choice" classList={{ hazardous: !!warning(i()) }} aria-keyshortcuts={String(i() + 1)} onClick={() => choose(choice)}>
+              <button class="choice" classList={{ selected: props.game.motion.pending()?.index === i(), hazardous: !!warning(i()) }} aria-keyshortcuts={String(i() + 1)} onClick={() => choose(choice)}>
                 <span class="choice-index">{i() + 1}</span>
                 <span class="choice-text">
                   {choice.label}
@@ -75,10 +78,11 @@ export default function Decisions(props: { game: Game }) {
                     {(name) => <small class="form-name">{name()}</small>}
                   </Show>
                 </span>
+                <ChoiceEffects icons={icons()} labels={labels()} deltas={props.game.choiceDeltas(i())} />
               </button>
             )}
           </For>
-          <button class="choice choice--wait" classList={{ hazardous: !!warning(current().choices.length) }} aria-keyshortcuts="4" onClick={wait}>
+          <button class="choice choice--wait" classList={{ selected: props.game.motion.pending()?.index === current().choices.length, hazardous: !!warning(current().choices.length) }} aria-keyshortcuts="4" onClick={wait}>
             <span class="choice-index">4</span>
             <span class="choice-text">
               {(episode() === 2 && current().era) ||
@@ -89,6 +93,7 @@ export default function Decisions(props: { game: Game }) {
                 : 'Не вмешиваться'}
               <Show when={warning(current().choices.length)}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
             </span>
+            <ChoiceEffects icons={icons()} labels={labels()} deltas={[]} wait />
           </button>
         </div>
       </section>
@@ -117,12 +122,12 @@ function WorldStats(props: { game: Game }) {
   return <>
       <div class="stats-row" aria-label="Показатели эпизода">
         <For each={activeStats()}>
-          {(stat) => (
+          {(stat, i) => (
             <StatMeter
               hot={stat.id === 'energy' && !props.game.isNova() && stats().energy >= 80 && stats().stability < 48}
               label={stat.short}
               icon={symbols[stat.id]}
-              delta={scene() ? 0 : change(stat.id)}
+              motion={props.game.motion} index={i()}
               risks={riskFor(stat.id)}
               value={stats()[stat.id]}
               color={stat.color}

@@ -1,3 +1,4 @@
+import type { ChoiceMotion } from '../game/choiceMotion';
 import { Show } from 'solid-js';
 
 type Props = {
@@ -7,7 +8,8 @@ type Props = {
   risks?: number[];
   icon?: string;
   goal?: number;
-  delta?: number;
+  motion: ChoiceMotion;
+  index: number;
   critical: boolean;
   hot?: boolean;
   open: boolean;
@@ -16,13 +18,15 @@ type Props = {
 };
 
 export default function StatMeter(props: Props) {
+  const delta = () => props.motion.pending()?.deltas[props.index] ?? 0;
+  const value = () => props.value + Math.round(delta() * props.motion.progress());
   const warning = () => props.risks?.length ? 'Риск · ' + props.risks.join(', ') :
     props.critical ? 'Критично' : props.hot ? 'Перегрев' : props.value < 40 ? 'Мало' :
     props.goal && props.value >= props.goal ? 'Цель достигнута' : props.value >= (props.goal ?? 65) ? 'Хорошо' : 'В норме';
   return (
     <button
       class={`stat stat--${props.color}`}
-      classList={{ critical: props.critical, caution: !props.critical && (props.hot || props.value < 40), good: !props.critical && !props.hot && props.value >= (props.goal ?? 65) }}
+      classList={{ changing: !!delta(), decreasing: delta() < 0, critical: props.critical, caution: !props.critical && (props.hot || props.value < 40), good: !props.critical && !props.hot && props.value >= (props.goal ?? 65) }}
       data-numbered={props.risks?.length ? 'true' : undefined}
       data-low={!props.critical && !props.hot && props.value < 40 ? 'true' : undefined}
       aria-expanded={props.open}
@@ -38,13 +42,13 @@ export default function StatMeter(props: Props) {
           </svg>
         </Show>
         <span>{props.label}</span>
-        <b class="stat-value">{props.value}</b>
-        <Show when={props.delta} keyed>
+        <b class="stat-value">{value()}</b>
+        <Show when={delta()} keyed>
           {value => <small classList={{ negative: value < 0 }}>{value > 0 ? '+' : '−'}{Math.abs(value)}</small>}
         </Show>
       </span>
       <span class="meter">
-        <span style={{ width: props.value + '%' }} />
+        <span style={{ width: value() + '%' }} />
         <Show when={props.goal}>
           <i class="launch-target" aria-hidden="true" style={{ left: props.goal + '%' }} />
         </Show>
