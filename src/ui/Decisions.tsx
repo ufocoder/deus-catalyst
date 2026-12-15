@@ -31,14 +31,6 @@ export default function Decisions(props: { game: Game }) {
     wait,
   } = props.game;
 
-  function preview(index: number) {
-    return {
-      onPointerEnter: (e: PointerEvent) => { if (e.pointerType !== 'touch') props.game.setPreview(index); },
-      onPointerLeave: () => props.game.setPreview(undefined),
-      onFocus: (e: FocusEvent) => { if ((e.target as Element).matches(':focus-visible')) props.game.setPreview(index); },
-      onBlur: () => props.game.setPreview(undefined),
-    };
-  }
   function warning(i: number) {
     const next = props.game.forecasts()[i];
     if (!next) return;
@@ -64,7 +56,7 @@ export default function Decisions(props: { game: Game }) {
         <div class="choices">
           <For each={current().choices}>
             {(choice, i) => (
-              <button {...preview(i())} class="choice" classList={{ hazardous: !!warning(i()) }} aria-keyshortcuts={String(i() + 1)} onClick={() => choose(choice)}>
+              <button class="choice" classList={{ hazardous: !!warning(i()) }} aria-keyshortcuts={String(i() + 1)} onClick={() => choose(choice)}>
                 <span class="choice-index">{i() + 1}</span>
                 <span class="choice-text">
                   {choice.label}
@@ -86,7 +78,7 @@ export default function Decisions(props: { game: Game }) {
               </button>
             )}
           </For>
-          <button {...preview(-1)} class="choice choice--wait" classList={{ hazardous: !!warning(current().choices.length) }} aria-keyshortcuts="4" onClick={wait}>
+          <button class="choice choice--wait" classList={{ hazardous: !!warning(current().choices.length) }} aria-keyshortcuts="4" onClick={wait}>
             <span class="choice-index">4</span>
             <span class="choice-text">
               {(episode() === 2 && current().era) ||

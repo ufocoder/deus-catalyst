@@ -42,7 +42,6 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   const [biology, setBiology] = createSignal<number[]>([]);
   const [decisions, setDecisions] = createSignal<number[]>([]);
   const [episode, setEpisode] = createSignal<1 | 2>(1);
-  const [preview, setPreview] = createSignal<number>();
   const [hint, setHint] = createSignal<Stat>();
   const [stepIndex, setStepIndex] = createSignal(0);
   const [selection, setSelection] = createSignal<'system' | 'planet' | null>('system');
@@ -72,7 +71,6 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     sceneTimer = 0,
     ageFrame = 0;
   function clearEffects() {
-    setPreview(undefined);
     clearTimeout(deltaTimer);
     clearTimeout(sceneTimer);
     cancelAnimationFrame(ageFrame);
@@ -587,7 +585,6 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   });
   return {
     last, setLast, lineage, mind, setMind, city, setCity, saveError,
-    preview, setPreview,
     activeSteps,
     forecasts,
     biology,

@@ -2421,11 +2421,8 @@ html:has(.lineage[open]) { overflow:hidden; }
   text-align:center; color:#c2cede; background:#06101aee; border:1px solid #274452;
 }
 .neighbor-info strong { display:block; color:var(--cyan); font-weight:500; }
-.planet.preview-heat canvas { filter:brightness(1.19) saturate(1.28) sepia(.18); }
-.planet.preview-cold canvas { filter:brightness(.78) saturate(.72); }
 @media (prefers-reduced-motion:no-preference) {
   .home-world::before { animation:home-pulse 2.4s ease-out infinite; }
-  .play-screen .planet canvas { transition:filter .35s ease; }
 }
 @keyframes home-pulse { from { transform:scale(.8); } to { transform:scale(1.45); opacity:0; } }
 @media (min-width:821px) {

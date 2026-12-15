@@ -81,9 +81,6 @@ export default function Observation(props: { game: Game }) {
             live
             star={view() === 'star'}
             onHome={() => setObservation(subject() === 'planet' ? 'auto' : 'planet')}
-            preview={props.game.preview()}
-            chemistry={episode() === 1 && !props.game.isNova()}
-            heatChange={current().choices[props.game.preview() ?? -1]?.effect.energy}
           />
         </Show>
       </SceneView>

@@ -10,9 +10,6 @@ type PlanetProps = {
   forming?: boolean;
   selectable?: System['candidates'];
   onHome?: () => void;
-  preview?: number;
-  chemistry?: boolean;
-  heatChange?: number;
   onOrbit?: (slot: number) => void;
   star?: boolean | 'overview';
   world: System;
@@ -37,9 +34,6 @@ export default function Planet(props: PlanetProps) {
   const orbitNumber = (slot: number) => 1 + Number(props.world.home < slot) + props.world.bodies.filter(b => b.slot < slot).length;
   const inspected = () => props.world.bodies.find(body => body.slot === neighbor());
   const observing = () => props.star === true && !!props.onHome;
-  const waiting = () => props.preview === -1;
-  let extraTime = 0;
-  let lastFrame = 0;
   const positions: number[][] = [];
   const targets = new Map<number, HTMLButtonElement>();
   // The renderer updates positions in canvas pixels, including during orbital motion.
@@ -99,12 +93,8 @@ export default function Planet(props: PlanetProps) {
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d')!;
-    const option = props.preview;
-    const early = props.chemistry && option !== undefined && option >= 0 && props.decisions.length < 4;
-    const d = early ? [...props.decisions, option] : props.decisions;
+    const d = props.decisions;
     const stats = props.stats;
-    const aiming = early && ((d.length === 1 && option === 2) || (d.length === 4 && option !== 2));
-    const started = performance.now();
     const world = props.world,
       era = props.era ?? 'origins';
     const moving = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -128,12 +118,10 @@ export default function Planet(props: PlanetProps) {
     const composite = (time: number) => {
       if (!layer) return;
       ctx.drawImage(layer, 0, 0);
-      if (aiming) drawComet(ctx, radius, Math.min(.55, (performance.now() - started)/1400), debris ? 3 : 1, true);
-      else if (encounter && transition() < 1) drawComet(ctx, radius, transition(), debris ? 3 : 1, pending);
+      if (encounter && transition() < 1) drawComet(ctx, radius, transition(), debris ? 3 : 1, pending);
       if (world.moons.length) drawMoons(ctx, world, radius, time);
     };
-    const transition = () => early ? Math.min(1, (performance.now() - started) / 650) :
-      Math.min(1, (performance.now() - changedAt) / 1500);
+    const transition = () => Math.min(1, (performance.now() - changedAt) / 1500);
     const render = (time: number, update = false) =>
       draw(
         surface,
@@ -151,8 +139,7 @@ export default function Planet(props: PlanetProps) {
         !!props.live,
         props.selectable,
       );
-    const now = performance.now() / 1000 + extraTime;
-    lastFrame = performance.now();
+    const now = performance.now() / 1000;
     const animate = render(now);
     composite(moving ? now : 0);
     if (encounter && transition() < 1) {
@@ -168,10 +155,7 @@ export default function Planet(props: PlanetProps) {
     if (moving && (animate || live || layer)) {
       const timer = window.setInterval(() => {
         if (document.hidden || canvas.closest('.cosmos[inert]')) return;
-        const stamp = performance.now();
-        if (waiting()) extraTime += Math.min(150, stamp - lastFrame) * .006;
-        lastFrame = stamp;
-        const t = stamp / 1000 + extraTime;
+        const t = performance.now() / 1000;
         if (animate) {
           animate(t);
           placeTargets();
@@ -184,8 +168,6 @@ export default function Planet(props: PlanetProps) {
   return (
     <div class="landscape planet" classList={{
       'system-map': observing(),
-      'preview-heat': (props.heatChange ?? 0) > 0,
-      'preview-cold': (props.heatChange ?? 0) < 0,
     }}>
       <canvas
         ref={canvas}
