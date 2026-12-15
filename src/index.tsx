@@ -9,4 +9,15 @@ if (!root) {
   throw new Error('Не найден элемент #root');
 }
 
+// Safari and desktop browsers can send zoom gestures outside the touch-action API.
+document.addEventListener('gesturestart', (event) => event.preventDefault(), { passive: false });
+document.addEventListener('wheel', (event) => {
+  if (event.ctrlKey || event.metaKey) event.preventDefault();
+}, { passive: false });
+document.addEventListener('keydown', (event) => {
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && ['+', '=', '-', '_', '0'].includes(event.key)) {
+    event.preventDefault();
+  }
+});
+
 render(() => <App />, root);

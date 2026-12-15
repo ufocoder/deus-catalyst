@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap');
 
 :root {
+  touch-action: pan-x pan-y;
   font-family: 'VT323', monospace;
   color: #f3f5f8;
   background: #030609;
