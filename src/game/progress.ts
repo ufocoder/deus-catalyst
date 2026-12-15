@@ -1,0 +1,62 @@
+import type { Mind, MindEnding } from './mind';
+import type { Society } from '../society';
+import type { Stats } from './types';
+import type { playableSystem } from './lifeChance';
+import type { AftermathScene } from './aftermath';
+import type { LostCity } from '../render/incident';
+
+export type Report = { label: string; note: string; changes: string[]; duration: number; advice?: string };
+export function report(label: string, note: string, duration: number, names: string[], before: number[], after: number[], advice?: string): Report {
+  const changes = names.flatMap((name, i) => before[i] === after[i] ? [] : [name + ' ' + before[i] + ' → ' + after[i]]);
+  return { label, note, changes, duration, advice };
+}
+
+type Checkpoint = {
+  number: 1 | 2 | 3 | 4;
+  stats: Stats;
+  age: number;
+  history: string[];
+  decisions: number[];
+  biology: number[];
+  index: number;
+};
+export type Progress = Omit<Checkpoint, 'number'> & {
+  checkpoint: Checkpoint;
+  origin: ReturnType<typeof playableSystem>;
+  episode: 1 | 2;
+  screen: 'game' | 'legacy' | 'ending' | 'mind' | 'civilization' | 'stranded' | 'nova';
+  goal?: Checkpoint['number'];
+  run: number;
+  mind?: Mind;
+  heritage?: Mind;
+  city?: { society: Society; reserves: number; launch: boolean };
+  civilTurns: number;
+  last?: Report;
+  death: string | null;
+  survived: boolean;
+  art?: AftermathScene;
+  mindEnding?: MindEnding;
+  lost?: LostCity;
+  lineage: { age: number; intellect: number; choice: string }[];
+};
+
+const key = 'deus.story.v1';
+export function saveProgress(data?: Progress) {
+  try {
+    if (!data) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(data, (_, v) =>
+      v === Infinity ? { infinite: true } : v instanceof Map ? { entriesMap: [...v] } : v));
+    return true;
+  } catch { return false; }
+}
+
+export function readProgress(): Progress | undefined {
+  try {
+    const data: Progress = JSON.parse(localStorage.getItem(key) || 'null', (_, v) =>
+      v?.infinite === true ? Infinity : Array.isArray(v?.entriesMap) ? new Map(v.entriesMap) : v);
+    if (data?.origin?.forecast?.planets instanceof Map && data.checkpoint?.stats &&
+        data.origin.star && data.stats && Array.isArray(data.lineage) && Array.isArray(data.history) &&
+        Array.isArray(data.biology) && Array.isArray(data.decisions) && Number.isFinite(data.age) &&
+        ['game','legacy','ending','mind','civilization','stranded','nova'].includes(data.screen)) return data;
+  } catch { /* Storage may be disabled or contain an incomplete save. */ }
+}
