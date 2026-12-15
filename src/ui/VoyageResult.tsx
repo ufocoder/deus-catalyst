@@ -2,6 +2,7 @@ import { formatAge } from '../presentation';
 import { planetNames } from '../game/indicators';
 import { bodyForm, specialization } from '../morphology';
 import { projects } from '../game/horizons';
+import { Analysis } from './Feedback';
 import ResultActions from './ResultActions';
 import Skyline from '../Skyline';
 import type { Game } from '../game/createGame';
@@ -68,6 +69,7 @@ export default function VoyageResult(props: { game: Game }) {
           <dd>{waits}</dd>
         </div>
       </dl>
+      <Show when={screen() === 'stranded'}><Analysis game={props.game} /></Show>
       <ResultActions game={props.game} />
     </section>
   );

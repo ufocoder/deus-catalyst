@@ -1,3 +1,4 @@
+import GamePanels from './GamePanels';
 import { createMemo, Show } from 'solid-js';
 import { orbitalClimate } from '../game/orbitalClimate';
 import type { Game } from '../game/createGame';
@@ -52,16 +53,18 @@ export default function Evolution(props: { game: Game }) {
 
   return (
     <section class="play-screen">
-      <div class="game-panels">
+      <GamePanels turn={props.game.last()}>
         <Observation game={props.game} />
-        <StoryPanel prompts={prompts()} question={prompt().question}>
+        <StoryPanel threat={props.game.current().era
+          ? ['живучесть', 'адаптация', 'обучение', 'экосистема'].filter((_, i) => props.game.forecasts().some(f => f.stats[props.game.activeStats()[i].id] < props.game.stats()[props.game.activeStats()[i].id])).join(', ') || 'среда обитания'
+          : undefined} prompts={prompts()} question={prompt().question}>
           <Show when={prompt().story}>
             <p class="stage-copy">{prompt().story}</p>
           </Show>
           <Show when={risk()}>{text => <p class="world-risk">{text()}</p>}</Show>
         </StoryPanel>
         <Decisions game={props.game} />
-      </div>
+      </GamePanels>
     </section>
   );
 }

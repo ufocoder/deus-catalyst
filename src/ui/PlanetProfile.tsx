@@ -1,3 +1,4 @@
+import { tideLabel } from '../game/satellites';
 import StableText from './StableText';
 import { Show } from 'solid-js';
 import type { Game } from '../game/createGame';
@@ -58,6 +59,14 @@ export default function PlanetProfile({ game }: { game: Game }) {
       <div>
         <dt>Вспышки звезды</dt>
         <dd>{['Редкие', 'Периодические', 'Частые'][planet().flares]}</dd>
+      </div>
+      <div>
+        <dt>Спутники</dt>
+        <dd>{planet().moons.length || 'Нет'}</dd>
+      </div>
+      <div>
+        <dt>Приливы от спутников</dt>
+        <dd>{tideLabel(planet().tide)}</dd>
       </div>
     </dl>
   );

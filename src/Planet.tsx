@@ -1,14 +1,18 @@
 import { drawComet } from './render/comet';
 import { drawMoons } from './render/satellites';
-import type { System } from './world';
+import { systemNotes, type System } from './world';
 import type { Era, Chemistry } from './game/types';
 import { draw, systemDiameter, planetRadius } from './render/planet';
 import { planetNames } from './game/indicators';
-import { For, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
+import { Show, For, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
 type PlanetProps = {
   live?: boolean;
   forming?: boolean;
   selectable?: System['candidates'];
+  onHome?: () => void;
+  preview?: number;
+  chemistry?: boolean;
+  heatChange?: number;
   onOrbit?: (slot: number) => void;
   star?: boolean | 'overview';
   world: System;
@@ -29,6 +33,13 @@ export function surfaceName(d: readonly number[]) {
 }
 
 export default function Planet(props: PlanetProps) {
+  const [neighbor, setNeighbor] = createSignal<number>();
+  const orbitNumber = (slot: number) => 1 + Number(props.world.home < slot) + props.world.bodies.filter(b => b.slot < slot).length;
+  const inspected = () => props.world.bodies.find(body => body.slot === neighbor());
+  const observing = () => props.star === true && !!props.onHome;
+  const waiting = () => props.preview === -1;
+  let extraTime = 0;
+  let lastFrame = 0;
   const positions: number[][] = [];
   const targets = new Map<number, HTMLButtonElement>();
   // The renderer updates positions in canvas pixels, including during orbital motion.
@@ -38,6 +49,12 @@ export default function Planet(props: PlanetProps) {
       if (!point) continue;
       button.style.left = (100 * point[0] / canvas.width) + '%';
       button.style.top = (100 * point[1] / canvas.height) + '%';
+      if (button.classList.contains('home-world')) {
+        // Keep the label away from the star unless the orbit reaches the edge.
+        const y = point[1] / canvas.height;
+        button.classList.toggle('above', (y > .15 && y < .5) || y > .85);
+        button.style.setProperty('--shift', Math.max(-35, Math.min(35, (0.5 - point[0]/canvas.width)*90)) + 'px');
+      }
     }
   }
 
@@ -82,8 +99,12 @@ export default function Planet(props: PlanetProps) {
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d')!;
-    const d = props.decisions,
-      stats = props.stats;
+    const option = props.preview;
+    const early = props.chemistry && option !== undefined && option >= 0 && props.decisions.length < 4;
+    const d = early ? [...props.decisions, option] : props.decisions;
+    const stats = props.stats;
+    const aiming = early && ((d.length === 1 && option === 2) || (d.length === 4 && option !== 2));
+    const started = performance.now();
     const world = props.world,
       era = props.era ?? 'origins';
     const moving = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -107,10 +128,12 @@ export default function Planet(props: PlanetProps) {
     const composite = (time: number) => {
       if (!layer) return;
       ctx.drawImage(layer, 0, 0);
-      if (encounter && transition() < 1) drawComet(ctx, radius, transition(), debris ? 3 : 1, pending);
+      if (aiming) drawComet(ctx, radius, Math.min(.55, (performance.now() - started)/1400), debris ? 3 : 1, true);
+      else if (encounter && transition() < 1) drawComet(ctx, radius, transition(), debris ? 3 : 1, pending);
       if (world.moons.length) drawMoons(ctx, world, radius, time);
     };
-    const transition = () => Math.min(1, (performance.now() - changedAt) / 1500);
+    const transition = () => early ? Math.min(1, (performance.now() - started) / 650) :
+      Math.min(1, (performance.now() - changedAt) / 1500);
     const render = (time: number, update = false) =>
       draw(
         surface,
@@ -128,7 +151,8 @@ export default function Planet(props: PlanetProps) {
         !!props.live,
         props.selectable,
       );
-    const now = performance.now() / 1000;
+    const now = performance.now() / 1000 + extraTime;
+    lastFrame = performance.now();
     const animate = render(now);
     composite(moving ? now : 0);
     if (encounter && transition() < 1) {
@@ -144,7 +168,10 @@ export default function Planet(props: PlanetProps) {
     if (moving && (animate || live || layer)) {
       const timer = window.setInterval(() => {
         if (document.hidden || canvas.closest('.cosmos[inert]')) return;
-        const t = performance.now() / 1000;
+        const stamp = performance.now();
+        if (waiting()) extraTime += Math.min(150, stamp - lastFrame) * .006;
+        lastFrame = stamp;
+        const t = stamp / 1000 + extraTime;
         if (animate) {
           animate(t);
           placeTargets();
@@ -155,7 +182,11 @@ export default function Planet(props: PlanetProps) {
     }
   });
   return (
-    <div class="landscape planet">
+    <div class="landscape planet" classList={{
+      'system-map': observing(),
+      'preview-heat': (props.heatChange ?? 0) > 0,
+      'preview-cold': (props.heatChange ?? 0) < 0,
+    }}>
       <canvas
         ref={canvas}
         role="img"
@@ -169,6 +200,27 @@ export default function Planet(props: PlanetProps) {
                 : surfaceName(props.decisions)
         }
       />
+      <Show when={observing()}>
+        <For each={[props.world.home, ...props.world.bodies.map(body => body.slot)]}>
+          {slot => {
+            const home = () => slot === props.world.home;
+            const inspect = () => setNeighbor(home() ? undefined : slot);
+            const clear = () => setNeighbor(n => n === slot ? undefined : n);
+            onCleanup(() => { targets.delete(slot); clear(); });
+            return <button type="button" class="orbit-target" classList={{'home-world': home()}}
+              ref={button => { targets.set(slot, button); placeTargets(); }}
+              onPointerEnter={inspect} onPointerLeave={clear} onFocus={inspect} onBlur={clear}
+              onClick={() => home() ? props.onHome?.() : inspect()}
+              aria-label={home() ? 'Твой мир · открыть планету' : planetNames[props.world.bodies.find(b => b.slot === slot)?.kind ?? 'rocky'] + ' · орбита ' + orbitNumber(slot)}>
+              <Show when={home()}><span>Твой мир</span></Show>
+            </button>;
+          }}
+        </For>
+        <Show when={inspected()}>{body => <div class="neighbor-info" role="status">
+          <strong>{planetNames[body().kind]} · Орбита {orbitNumber(body().slot)}</strong>
+          <span>{systemNotes(props.world)[body().kind]}</span>
+        </div>}</Show>
+      </Show>
       <For each={props.selectable}>
         {body => {
           onCleanup(() => targets.delete(body.slot));

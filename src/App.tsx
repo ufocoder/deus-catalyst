@@ -1,3 +1,4 @@
+import { readProgress } from './game/progress';
 import Awakening from './ui/Awakening';
 import NovaResult from './ui/NovaResult';
 import EpisodeGoal from './ui/EpisodeGoal';
@@ -16,6 +17,8 @@ import VoyageResult from './ui/VoyageResult';
 export default function App() {
   const preview = import.meta.env.DEV ? new URLSearchParams(location.search).get('episode') : null;
   const episode = preview === '4' ? 4 : preview === '3' ? 3 : preview === '2' ? 2 : undefined;
+  const saved = episode ? undefined : readProgress();
+  const [resume, setResume] = createSignal(false);
   const [started, setStarted] = createSignal(!!episode);
   const [searching, setSearching] = createSignal(false);
   let findSystem: (() => void) | undefined;
@@ -32,16 +35,16 @@ export default function App() {
   }
   return (
     <>
-      <Prologue started={started()} searching={searching()} onArrival={arrive} />
+      <Prologue resume={saved && (() => {setResume(true); setStarted(true)})} started={started()} searching={searching()} onArrival={arrive} />
       <Show when={started()}>
-        <GameScreen episode={episode} searching={searching()} search={search} />
+        <GameScreen saved={resume() ? saved : undefined} episode={episode} searching={searching()} search={search} />
       </Show>
     </>
   );
 }
 
-function GameScreen(props: { episode?: 2 | 3 | 4; searching: boolean; search: (next: () => void) => void }) {
-  const game = createGame(props.episode);
+function GameScreen(props: { saved?: ReturnType<typeof readProgress>; episode?: 2 | 3 | 4; searching: boolean; search: (next: () => void) => void }) {
+  const game = createGame(props.episode, props.saved);
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
   return (
     <main class="game-shell" inert={props.searching} classList={{ departing: props.searching }}>
@@ -49,6 +52,7 @@ function GameScreen(props: { episode?: 2 | 3 | 4; searching: boolean; search: (n
       <Show when={!game.rupture()}>
         <div inert={!!game.scene()}>
           <TopBar game={game} />
+          <Show when={game.saveError()}><p role="alert">Браузер не смог сохранить историю.</p></Show>
           <Switch>
             <Match when={game.selecting()}>
               <PlanetSelection game={game} onSearch={() => props.search(game.findSystem)} />
@@ -72,7 +76,7 @@ function GameScreen(props: { episode?: 2 | 3 | 4; searching: boolean; search: (n
               <Awakening game={game} />
             </Match>
             <Match when={game.screen() === 'civilization'}>
-              <Civilization
+              <Civilization game={game}
                 heritage={game.heritage()}
                 world={game.planet()}
                 biology={game.biology()}

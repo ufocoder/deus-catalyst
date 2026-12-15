@@ -1,3 +1,4 @@
+import { Analysis } from './Feedback';
 import ResultActions from './ResultActions';
 import type { Game } from '../game/createGame';
 import Aftermath from './Aftermath';
@@ -33,6 +34,7 @@ export default function EvolutionFailure(props: { game: Game }) {
           }
         />
       </Show>
+      <Analysis game={props.game} />
       <ResultActions game={props.game} />
     </section>
   );

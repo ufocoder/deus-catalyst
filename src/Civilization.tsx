@@ -1,10 +1,12 @@
+import GamePanels from './ui/GamePanels';
+import { LastTurn } from './ui/Feedback';
+import type { Game } from './game/createGame';
+import { report } from './game/progress';
 import { projects, proposals, direction, projectStory, outcome, type Horizon } from './game/horizons';
 import { type Course, chooseCourse, technology, research, repairGain } from './game/paths';
 import type { Mind } from './game/mind';
 import StoryPanel from './ui/StoryPanel';
-import { SceneView, SceneDetails } from './ui/SceneView';
-import { orbitalClimate } from './game/orbitalClimate';
-import { moonSummary } from './game/satellites';
+import { SceneView, SceneScores, SceneDetails } from './ui/SceneView';
 import type { LostCity } from './render/incident';
 import { crisis } from './crises';
 import StatMeter from './ui/StatMeter';
@@ -25,6 +27,7 @@ import Specimen from './Specimen';
 import Skyline from './Skyline';
 
 type Props = {
+  game: Game;
   heritage?: Mind;
   world: System;
   biology: number[];
@@ -38,7 +41,7 @@ type Props = {
 export default function Civilization(p: Props) {
   const opening = chooseCourse(p.heritage);
   const [society, setSociety] = createSignal(
-    founding(p.stats.intellect, p.stats.ecosystem, p.biology[17] === 0, p.heritage),
+    p.game.city()?.society ?? founding(p.stats.intellect, p.stats.ecosystem, p.biology[17] === 0, p.heritage),
   );
   const alone = () => society().course === 'alone';
   const route = () => society().horizon;
@@ -61,9 +64,9 @@ export default function Civilization(p: Props) {
       : explanations;
   const fix = (i: number) =>
     alone() && i < 2 ? ['Открыть научные школы', 'Созвать совет общин'][i] : repairs[i];
-  const [view, setView] = createSignal('Виды');
-  const [launch, setLaunch] = createSignal(false);
-  const [reserves, setReserves] = createSignal(2);
+  const [view, setView] = createSignal(society().path.length >= 3 ? 'Города' : 'Виды');
+  const [launch, setLaunch] = createSignal(p.game.city()?.launch ?? false);
+  const [reserves, setReserves] = createSignal(p.game.city()?.reserves ?? 2);
   const [changes, setChanges] = createSignal<number[]>([]);
   const [hint, setHint] = createSignal<number>();
   let timer = 0;
@@ -119,10 +122,17 @@ export default function Civilization(p: Props) {
     if (!p.spendTime(actions()[i])) return;
     const before = society();
     const decision = step();
+    const labelBefore = actions()[i];
     if (decision) {
       const next = advance(before, decision, i);
       const [label, , note] = decision.options[i];
       p.log(decision.title + ' · ' + label + ' — ' + (note || impact(next.levels, before.levels)));
+      const lost = next.levels.findIndex((v,k) => !v && k !== 3);
+      const solo = next.course === 'alone' && decision.project === 'course';
+      p.game.setLast(report(label, note, .01, solo ? ['Наука','Единство',...domains.slice(2)] : names(),
+        solo ? [...next.levels.slice(0,2), ...before.levels.slice(2)] : before.levels, next.levels,
+        lost < 0 ? 'Сохраняй связи между общинами и ищи способы остановить конфликт.' :
+        'Оставь запас по шкале «' + names()[lost] + '» перед кризисом. При нуле проект остановится.'));
       if (next.failure) {
         p.end(false, next.failure, {
           society: next,
@@ -150,6 +160,8 @@ export default function Civilization(p: Props) {
       }
       setLaunch(true);
     } else if (!reserves()) {
+      p.game.setLast(report(labelBefore, '', .01, names(), before.levels, before.levels,
+        'Заранее выдели ресурсы на отстающие направления. После последнего этапа есть только два хода на подготовку.'));
       p.end(
         false,
         'Проект «' + project()!.title + '» остановлен. Не хватило ресурсов — ' +
@@ -171,8 +183,10 @@ export default function Civilization(p: Props) {
       const k = missing()[i];
       p.log('Подготовка · ' + fix(k));
       setSociety(repair(before, k));
+      p.game.setLast(report(labelBefore, 'Подготовка продвинулась.', .01, names(), before.levels, society().levels));
       setReserves((v) => v - 1);
     }
+    p.game.setCity({society: society(), reserves: reserves(), launch: launch()});
     clearTimeout(timer);
     setChanges(
       society().levels.map((n, j) =>
@@ -184,8 +198,9 @@ export default function Civilization(p: Props) {
   }
   onMount(() => {
     function key(e: KeyboardEvent) {
+      if (!document.querySelector('.control-panel')?.getClientRects().length) return;
       if (e.key === 'Escape') setHint(undefined);
-      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || !/^\d$/.test(e.key)) return;
+      if (document.querySelector('dialog[open]') || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || !/^\d$/.test(e.key)) return;
       act(Number(e.key) - 1);
     }
     window.addEventListener('keydown', key);
@@ -220,11 +235,11 @@ export default function Civilization(p: Props) {
       }
     >
       <section class="play-screen civilization">
-        <div class="game-panels">
+        <GamePanels turn={p.game.last()}>
           <section class="world-panel">
             <div class="world-head">
               <div class="view-switch" role="group" aria-label="Объект наблюдения">
-                <For each={['Звезда', 'Планета', 'Виды', 'Города']}>
+                <For each={['Система', 'Планета', 'Виды', 'Города']}>
                   {(name) => (
                     <button aria-pressed={view() === name} onClick={() => setView(name)}>
                       {name}
@@ -233,7 +248,7 @@ export default function Civilization(p: Props) {
                 </For>
               </div>
             </div>
-            <SceneView emergency={!!step()?.event && view() === 'Города'} system={view() === 'Звезда'}>
+            <SceneView game={p.game} creature={view() === 'Виды'} emergency={!!step()?.event && view() === 'Города'} system={view() === 'Система'}>
               <Show when={view() === 'Виды'}>
                 <Show
                   when={alone()}
@@ -272,44 +287,45 @@ export default function Civilization(p: Props) {
                 </Show>
               </Show>
               <Show when={view() === 'Города'}>{city()}</Show>
-              <Show when={view() === 'Звезда' || view() === 'Планета'}>
+              <Show when={view() === 'Система' || view() === 'Планета'}>
                 <Planet
                   world={p.world}
                   decisions={p.chemistry}
                   stats={p.stats}
                   live
-                  star={view() === 'Звезда'}
+                  onHome={() => setView('Планета')} star={view() === 'Система'}
                   era={path().length >= 4 ? 'city' : 'biosphere'}
                 />
               </Show>
             </SceneView>
             <SceneDetails
               world={p.world}
-              system={view() === 'Звезда'}
-              label={
-                view() === 'Планета'
-                  ? 'Климат и спутники'
-                  : view() === 'Виды'
-                    ? alone()
-                      ? 'Твой вид'
-                      : 'Разумные виды'
-                    : 'Развитие городов'
-              }
+              planet={view() === 'Планета'}
+              system={view() === 'Система'}
+              facts={view() === 'Города'
+                ? ['Города: ' + society().levels[2] + ' / ' + goals()[2], 'Связь: ' + society().levels[3] + ' / ' + goals()[3]]
+                : ['Разумных видов: ' + (alone() ? 1 : labels.length),
+                  alone() ? 'Самостоятельное развитие' : society().course === 'union' ? 'Союз' : society().course === 'partners' ? 'Сотрудничество' : 'Курс не выбран']}
+              chemistry={p.chemistry}
             >
-              <p aria-hidden={view() !== 'Планета'}>
-                {orbitalClimate(p.world, p.chemistry).hint} {moonSummary(p.world)}
-              </p>
-              <p aria-hidden={view() !== 'Виды'}>
-                {help()[0]} {help()[1]}
-              </p>
-              <p aria-hidden={view() !== 'Города'}>
-                {society().technology !== undefined && research[society().technology!] + '. '}Для проекта нужно
-                набрать минимум {goals()[2]} по шкале городов, {goals()[3]} по шкале связи и {goals()[4]} по шкале
-                энергии.
-              </p>
+              <Show when={view() === 'Города'} fallback={<>
+                {alone() ? 'После исчезновения соседей общины сами восстанавливают утраченные технологии. Их поддержка помогает учёным делиться открытиями с другими городами.'
+                  : 'Певцы учат молодых находить дорогу по песням, а Ткачи передают знания световыми узорами. Одним нужны тихие места вдоль старых путей, другим — мастерские.'}
+                <SceneScores labels={names().slice(0, 2)} values={society().levels} />
+              </>}>
+                {society().levels[2] < goals()[2]
+                  ? 'Мастерские заняты повседневными нуждами жителей. Для большого проекта придётся расширить производство. '
+                  : 'Города уже могут снабжать жителей и одновременно выпускать детали для проекта. '}
+                {society().levels[3] < goals()[3]
+                  ? 'Сообщения между городами запаздывают, и мастерам трудно согласовать работу.'
+                  : 'По общей сети мастера сверяют чертежи и сразу сообщают об ошибках.'}
+                {society().technology !== undefined && ' Направление исследований — ' + research[society().technology!].toLowerCase() + '.'}
+                <span class="scene-note">Энергия · {society().levels[4]} / {goals()[4]}</span>
+              </Show>
             </SceneDetails>
           </section>
-          <StoryPanel
+          <StoryPanel threat={step()?.event ? names().filter((_, k) =>
+            forecasts().some(f => f.levels[k] < society().levels[k])).join(', ') || 'города' : undefined}
             prompts={[opening, technology, direction, ...proposals, ...story()]}
             question={
               step()?.question ??
@@ -413,8 +429,9 @@ export default function Civilization(p: Props) {
                 </Show>
               </div>
             </div>
+            <LastTurn turn={p.game.last()} />
           </aside>
-        </div>
+        </GamePanels>
       </section>
     </Show>
   );

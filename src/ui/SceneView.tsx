@@ -1,75 +1,141 @@
-import { createMemo, createSignal, For, Show, type JSX } from 'solid-js';
+import { orbitalClimate } from '../game/orbitalClimate';
+import { climateWithTides, tideLabel } from '../game/satellites';
+import { planetNames } from '../game/indicators';
+import { bodyForm, creatureHabitat, specialization } from '../morphology';
+import Lineage from './Lineage';
+import { swipe } from './swipe';
+import type { Game } from '../game/createGame';
+import { createMemo, For, Show, type JSX } from 'solid-js';
 import { remainingTime } from '../game/stars';
 import { formatAge } from '../presentation';
 import { systemNotes, type System } from '../world';
 
-export function SceneView(props: { system: boolean; microscope?: boolean; emergency?: boolean; children: JSX.Element }) {
-  const [large, setLarge] = createSignal(false);
+export function SceneView(props: { game: Game; creature?: boolean; system: boolean; microscope?: boolean; emergency?: boolean; children: JSX.Element }) {
+  let panel!: HTMLDivElement;
+  const gestures = swipe(direction => {
+    if (document.querySelector('dialog[open]')) return;
+    const tabs = Array.from(panel.closest('.world-panel')!.querySelectorAll<HTMLButtonElement>('.view-switch button:not(:disabled)'));
+    const index = tabs.findIndex(tab => tab.getAttribute('aria-pressed') === 'true');
+    tabs[(index + direction + tabs.length) % tabs.length]?.click();
+  });
   return (
-    <div class="viewport" classList={{ system: props.system, microscope: props.microscope, emergency: props.emergency, enlarged: large() }}>
-      {props.children}
-      <button class="scene-zoom" aria-expanded={large()} aria-label={large() ? 'Уменьшить изображение' : 'Увеличить изображение'}
-        onClick={() => setLarge(!large())}>
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-          <circle cx="8" cy="8" r="6" />
-          <path d="M12.5 12.5L18 18M5 8h6" />
-          <Show when={!large()}><path d="M8 5v6" /></Show>
-        </svg>
-      </button>
-    </div>
+    <>
+      <div ref={panel} {...gestures} class="viewport" classList={{ system: props.system, microscope: props.microscope, emergency: props.emergency }}>
+        {props.children}
+      </div>
+      <Show when={props.creature && props.game.lineage().length}>
+        <Lineage game={props.game} />
+      </Show>
+    </>
+  );
+}
+
+const habitats = { water: 'Вода', land: 'Суша', air: 'Воздух' };
+
+export function creatureFacts(game: Game) {
+  const home = game.origin(), choices = game.biology();
+  return [specialization(home, choices) ?? bodyForm(home, choices), habitats[creatureHabitat(home, choices)]];
+}
+
+export function SceneScores(props: { labels: string[]; values: number[] }) {
+  return (
+    <span class="scene-note scene-scores">
+      <For each={props.labels}>{(label, i) => <span>{label} · {props.values[i()]}/100</span>}</For>
+    </span>
   );
 }
 
 type Details = {
+  facts: readonly string[];
   world: System;
   age?: number;
+  planet: boolean;
   system: boolean;
-  label: string;
+  chemistry: number[];
   children: JSX.Element;
   news?: string;
-  headline?: string;
+  tidalEvent?: boolean;
   danger?: boolean;
 };
 
 export function SceneDetails(props: Details) {
   const count = (kind: System['kind']) => props.world.bodies.filter(b => b.kind === kind).length;
   const orbit = () => props.world.bodies.filter(b => b.slot < props.world.home).length + 1;
-  const danger = createMemo(() => props.danger || props.world.late);
-  const alert = () => (props.world.late ? 'Звезда всё сильнее нагревает планету. ' : '') + (props.news ?? '');
+  const news = () => !props.danger && props.news ? ' ' + props.news : '';
+  const alert = () => [
+    props.world.late && 'Звезда всё сильнее нагревает планету.',
+    props.danger && props.news,
+  ].filter(Boolean).join(' ');
   const names = { rocky: 'Каменистые', giant: 'Газовые', icy: 'Ледяные' };
+  const facts = createMemo(() => {
+    const w = props.world;
+    if (props.system) return [w.star.name + ' звезда', 'Планет: ' + (w.bodies.length + 1)];
+    if (props.planet) return [planetNames[w.kind], 'Спутники: ' + (w.moons.length || 'нет')];
+    return props.facts;
+  });
+  const planetText = () => {
+    const w = props.world;
+    const geology = w.kind === 'giant'
+      ? 'В глубине облаков растут давление и температура.'
+      : w.kind === 'icy'
+        ? 'Лёд задерживает свет и сохраняет тепло.'
+        : ['Редкие извержения пополняют запас минералов.',
+           'Горячая вода растворяет минералы в трещинах коры.',
+           'Извержения обогащают атмосферу газами.'][w.volcanism];
+    const climate = orbitalClimate(w, props.chemistry);
+    return geology + ' ' + climateWithTides(w, climate, props.tidalEvent) + news();
+  };
   const time = () => {
     const left = props.world.remaining;
-    return left >= 10000 && !props.world.late ? '≈ ' + Math.round(left / 1000) + ' млрд лет' : remainingTime(left);
+    return left >= 10000 && !props.world.late ? 'около ' + Math.round(left / 1000) + ' млрд лет' : remainingTime(left);
   };
   return (
     <>
-      <div class="scene-time">
-        <span>Возраст <b>{formatAge(props.age ?? props.world.lifetime - props.world.remaining)}</b></span>
-        <span classList={{ urgent: props.world.late }}>Осталось <b>{time()}</b></span>
+      <div class="scene-facts">
+        <For each={facts()}>{fact => <span>{fact}</span>}</For>
       </div>
-      <Show when={danger()}>
-        <p class="scene-alert" role="status">
-          {alert()}
-        </p>
+      <Show when={props.planet || props.system}>
+        <div class="scene-time">
+          <Show when={props.planet} fallback={
+            <span classList={{ urgent: props.world.late }}>Звезда просуществует ещё <b>{time()}</b></span>
+          }>
+            <span>Возраст планеты · <b>{formatAge(props.age ?? props.world.lifetime - props.world.remaining)}</b></span>
+          </Show>
+        </div>
       </Show>
-      <details class="scene-info" classList={{ danger: danger() }}>
-        <summary>
-          {props.world.late ? 'Звезда нагревает планету' : props.headline || (props.system ? 'Влияние соседних планет' : props.label)}
-        </summary>
-        <Show when={danger()}><p class="alert-details">{alert()}</p></Show>
-        <Show when={!danger() && props.news}><p>{props.news}</p></Show>
-        <div class="scene-context">
-          <div class="system-key" aria-hidden={!props.system}>
-            <p><b>{props.world.star.name} звезда</b><span>Наша орбита · {orbit()}</span></p>
+      <Show when={props.system}>
+        <p class="scene-description">
+          {{ M: 'Красная звезда слабо греет планеты.', K: 'Звезда долго светит ровно.',
+             G: 'На средних орбитах вода дольше остаётся жидкой.', A: 'На мелководье ультрафиолет разрушает органику.',
+             B: 'Звезда быстро расходует топливо.', O: 'Скоро звезда вспыхнет сверхновой.' }[props.world.star.type]}
+          {' '}{['Вспышки редки.', 'Иногда случаются вспышки.', 'Частые вспышки опасны для органики.'][props.world.flares]}{news()}
+        </p>
+        <section class="scene-info" aria-label="Состав системы">
+          <div class="system-key">
+            <p><b>Класс {props.world.star.type}</b><span>Наша орбита · {orbit()}</span></p>
             <For each={['rocky', 'giant', 'icy'] as const}>
               {kind => <Show when={count(kind)}>
                 <p class={kind}><b>{names[kind]} × {count(kind)}</b><span>{systemNotes(props.world)[kind]}</span></p>
               </Show>}
             </For>
           </div>
-          {props.children}
-        </div>
-      </details>
+        </section>
+      </Show>
+      <Show when={props.planet}>
+        <p class="scene-description">{planetText()}</p>
+        <dl class="scene-attributes">
+          <div><dt>Запас воды</dt><dd>{['Малый', 'Средний', 'Большой'][props.world.water]}</dd></div>
+          <div><dt>Притяжение</dt><dd>{props.world.gravity < 6 ? 'Слабое' : props.world.gravity >= 10 ? 'Сильное' : 'Умеренное'}</dd></div>
+          <div><dt>Свет звезды</dt><dd>{['Слабый', 'Умеренный', 'Яркий'][props.world.sunlight]}</dd></div>
+          <div><dt>Приливы от спутников</dt><dd>{tideLabel(props.world.tide)}</dd></div>
+        </dl>
+      </Show>
+      <Show when={!props.planet && !props.system}>
+        <p class="scene-description">{props.children}</p>
+      </Show>
+      <Show when={alert()}>
+        <p class="scene-alert" role="status">{alert()}</p>
+      </Show>
     </>
   );
 }

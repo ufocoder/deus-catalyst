@@ -1,8 +1,9 @@
+import { LastTurn } from './Feedback';
 import type { Stat } from '../game/types';
 import type { AftermathScene } from '../game/aftermath';
 import StatMeter from './StatMeter';
 import type { Game } from '../game/createGame';
-import { Show, For } from 'solid-js';
+import { createSignal, onMount, Show, For } from 'solid-js';
 import { descriptions } from '../game/indicators';
 import { symbols } from '../presentation';
 import { bodyForm, movementOptions } from '../morphology';
@@ -21,23 +22,23 @@ export default function Decisions(props: { game: Game }) {
   const {
     biology,
     episode,
-    hint,
-    setHint,
     origin,
     stats,
-    scene,
     activeStats,
     current,
     path,
-    change,
     choose,
     wait,
   } = props.game;
 
-  const riskFor = (id: Stat) => props.game.forecasts().flatMap((next, index) =>
-    next.elapsed < props.game.planet().remaining && next.critical.includes(id) ? [index + 1] : [],
-  );
-
+  function preview(index: number) {
+    return {
+      onPointerEnter: (e: PointerEvent) => { if (e.pointerType !== 'touch') props.game.setPreview(index); },
+      onPointerLeave: () => props.game.setPreview(undefined),
+      onFocus: (e: FocusEvent) => { if ((e.target as Element).matches(':focus-visible')) props.game.setPreview(index); },
+      onBlur: () => props.game.setPreview(undefined),
+    };
+  }
   function warning(i: number) {
     const next = props.game.forecasts()[i];
     if (!next) return;
@@ -63,7 +64,7 @@ export default function Decisions(props: { game: Game }) {
         <div class="choices">
           <For each={current().choices}>
             {(choice, i) => (
-              <button class="choice" classList={{ hazardous: !!warning(i()) }} aria-keyshortcuts={String(i() + 1)} onClick={() => choose(choice)}>
+              <button {...preview(i())} class="choice" classList={{ hazardous: !!warning(i()) }} aria-keyshortcuts={String(i() + 1)} onClick={() => choose(choice)}>
                 <span class="choice-index">{i() + 1}</span>
                 <span class="choice-text">
                   {choice.label}
@@ -85,7 +86,7 @@ export default function Decisions(props: { game: Game }) {
               </button>
             )}
           </For>
-          <button class="choice choice--wait" classList={{ hazardous: !!warning(current().choices.length) }} aria-keyshortcuts="4" onClick={wait}>
+          <button {...preview(-1)} class="choice choice--wait" classList={{ hazardous: !!warning(current().choices.length) }} aria-keyshortcuts="4" onClick={wait}>
             <span class="choice-index">4</span>
             <span class="choice-text">
               {(episode() === 2 && current().era) ||
@@ -99,10 +100,34 @@ export default function Decisions(props: { game: Game }) {
           </button>
         </div>
       </section>
-      <div class="stats-row" aria-label="Состояние планеты и вида">
+      <WorldStats game={props.game} />
+      <LastTurn turn={props.game.last()} />
+    </aside>
+  );
+}
+
+function WorldStats(props: { game: Game }) {
+  const { hint, setHint, stats, scene, activeStats, change } = props.game;
+  const [seen, setSeen] = createSignal(hasSeenHelp());
+  const firstTurn = () => props.game.episode() === 1 && props.game.stepIndex() === 0;
+  onMount(() => {
+    if (firstTurn() && !seen()) rememberHelp();
+  });
+  function toggle(id: Stat) {
+    setHint(hint() === id ? undefined : id);
+    setSeen(true);
+    rememberHelp();
+  }
+  const riskFor = (id: Stat) => props.game.forecasts().flatMap((next, index) =>
+    next.elapsed < props.game.planet().remaining && next.critical.includes(id) ? [index + 1] : [],
+  );
+
+  return <>
+      <div class="stats-row" aria-label="Показатели эпизода">
         <For each={activeStats()}>
           {(stat) => (
             <StatMeter
+              hot={stat.id === 'energy' && !props.game.isNova() && stats().energy >= 80 && stats().stability < 48}
               label={stat.short}
               icon={symbols[stat.id]}
               delta={scene() ? 0 : change(stat.id)}
@@ -111,7 +136,7 @@ export default function Decisions(props: { game: Game }) {
               color={stat.color}
               critical={stats()[stat.id] <= 20 || riskFor(stat.id).length > 0}
               open={hint() === stat.id}
-              onToggle={() => setHint(hint() === stat.id ? undefined : stat.id)}
+              onToggle={() => toggle(stat.id)}
               onClose={() => setHint(undefined)}
             />
           )}
@@ -133,6 +158,9 @@ export default function Decisions(props: { game: Game }) {
                   )}
                 </Show>
                 <div>{descriptions[id()]}</div>
+                <Show when={id() === 'energy' && !props.game.isNova() && stats().energy >= 70}>
+                  При энергии от 90 нужно хотя бы 48 устойчивости. Сейчас — {stats().stability}.
+                </Show>
                 <b>
                   {riskFor(id()).length
                     ? 'Критично для вариантов ' + riskFor(id()).join(', ') + '. '
@@ -152,11 +180,18 @@ export default function Decisions(props: { game: Game }) {
       </div>
       <p class="risk-guide" role="status">
         {activeStats().some(stat => riskFor(stat.id).length)
-          ? 'Под красной шкалой — номера опасных ответов. Стрелка показывает изменение показателя.'
+          ? '«Риск» показывает номера опасных ответов. Сверь их с номерами вариантов.'
           : !props.game.isNova() && activeStats().some(stat => stats()[stat.id] <= 20)
             ? 'Критически низкий запас. Если шкала опустится до нуля, история закончится.'
-            : 'Нажми на шкалу, чтобы узнать, на что она влияет.'}
+            : seen() || !firstTurn() ? '' : 'Нажми на шкалу, чтобы узнать, на что она влияет.'}
       </p>
-    </aside>
-  );
+  </>;
+}
+
+function rememberHelp() {
+  try { localStorage.setItem('deus.meterHelp', '1'); } catch {}
+}
+
+function hasSeenHelp() {
+  try { return localStorage.getItem('deus.meterHelp') === '1'; } catch { return false; }
 }

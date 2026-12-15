@@ -2,7 +2,7 @@ import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { drawUniverse, galaxyFlight } from '../render/universe';
 import './prologue.css';
 
-export default function Prologue(props: { started: boolean; searching: boolean; onArrival: () => void }) {
+export default function Prologue(props: { resume?: () => void; started: boolean; searching: boolean; onArrival: () => void }) {
   let sky!: HTMLCanvasElement;
   const [flying, setFlying] = createSignal(false);
   let galaxy: ReturnType<typeof drawUniverse> | undefined;
@@ -25,7 +25,6 @@ export default function Prologue(props: { started: boolean; searching: boolean; 
     const camera = flight;
     const start = performance.now();
     const departure = search ? 1150 : 0;
-    const arrival = search ? 1450 : 0;
     let needsTarget = search;
     function fly(now: number) {
       const elapsed = Math.max(0, now - start);
@@ -36,7 +35,7 @@ export default function Prologue(props: { started: boolean; searching: boolean; 
           camera.retarget();
           needsTarget = false;
         }
-        const progress = Math.max(0, (elapsed - arrival) / 1600);
+        const progress = (elapsed - departure) / 1600;
         camera.draw(Math.min(1, progress));
         if (progress >= 1) {
           props.onArrival();
@@ -82,7 +81,7 @@ export default function Prologue(props: { started: boolean; searching: boolean; 
     observer.observe(sky);
     function advance(event: KeyboardEvent) {
       if (
-        props.started ||
+        event.target instanceof HTMLButtonElement || props.started ||
         event.repeat ||
         event.isComposing ||
         event.metaKey ||
@@ -92,7 +91,7 @@ export default function Prologue(props: { started: boolean; searching: boolean; 
         return;
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
-      startFlight();
+      if (props.resume) props.resume(); else startFlight();
     }
     window.addEventListener('keydown', advance);
     onCleanup(() => {
@@ -114,9 +113,13 @@ export default function Prologue(props: { started: boolean; searching: boolean; 
             </h1>
             <p>Зажги искру жизни и проведи её от первой клетки до далёких звёзд.</p>
           </header>
-          <button class="primary-action" disabled={flying()} onClick={() => startFlight()}>
-            Посеять жизнь
-          </button>
+          <div class="start-actions">
+          <Show when={props.resume}><button class="primary-action" disabled={flying()} onClick={() => props.resume?.()}>Продолжить историю</button></Show>
+          <button class="primary-action" classList={{secondary: !!props.resume}} disabled={flying()} onClick={() => {
+            if (!props.resume || confirm('При выборе новой планеты сохранённая история будет заменена. Начать заново?')) startFlight();
+          }}>
+            {props.resume ? 'Посеять новую жизнь' : 'Посеять жизнь'}
+          </button></div>
         </section>
       </Show>
     </div>

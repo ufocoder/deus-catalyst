@@ -7,7 +7,8 @@ import { novaSteps, novaTurn, novaOutcome } from './supernova.ts';
 import { stellarEnding, remainingTime } from './stars.ts';
 import { movementStep } from '../scenarios/movement.ts';
 import type { LostCity } from '../render/incident';
-import { batch, createSignal, createMemo, onCleanup, onMount } from 'solid-js';
+import { saveProgress, report, type Progress, type Report } from './progress.ts';
+import { batch, createEffect, createSignal, createMemo, onCleanup, onMount } from 'solid-js';
 import { generateWorld, systemAt, startingConditions, atmosphere } from '../world.ts';
 import { splitPrompt } from '../presentation.ts';
 import { planetRoutes, steps } from '../scenarios/chemistry.ts';
@@ -16,7 +17,22 @@ import type { Stat, Stats, Choice, Era, View } from './types.ts';
 import { chemistryStats, biologyStats, planetNames } from './indicators.ts';
 import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice, influenceFor } from './turn.ts';
 
-export function createGame(previewEpisode?: 2 | 3 | 4) {
+export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
+  const [pendingDeath, setPendingDeath] = createSignal<string | null>(null);
+  const [last, setLast] = createSignal<Report>();
+  const [lineage, setLineage] = createSignal<Progress['lineage']>([]);
+  const [mind, setMind] = createSignal<Progress['mind']>();
+  const [city, setCity] = createSignal<Progress['city']>();
+  const [saveError, setSaveError] = createSignal(false);
+  function resetChapter() {
+    setLast(undefined);
+    setMind(undefined);
+    setCity(undefined);
+  }
+  function record(label: string, note: string, duration: number, next: Stats, advice?: string) {
+    const list = activeStats();
+    setLast(report(label, note, duration, list.map(s => s.short), list.map(s => stats()[s.id]), list.map(s => next[s.id]), advice));
+  }
   const [mindEnding, setMindEnding] = createSignal<MindEnding>();
   const [heritage, setHeritage] = createSignal<Mind>();
   const [civilTurns, setCivilTurns] = createSignal(0);
@@ -26,11 +42,12 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
   const [biology, setBiology] = createSignal<number[]>([]);
   const [decisions, setDecisions] = createSignal<number[]>([]);
   const [episode, setEpisode] = createSignal<1 | 2>(1);
+  const [preview, setPreview] = createSignal<number>();
   const [hint, setHint] = createSignal<Stat>();
   const [stepIndex, setStepIndex] = createSignal(0);
   const [selection, setSelection] = createSignal<'system' | 'planet' | null>('system');
   const selecting = () => selection() !== null;
-  const [origin, setOrigin] = createSignal(playableSystem());
+  const [origin, setOrigin] = createSignal(saved?.origin ?? playableSystem());
   const [age, setAge] = createSignal<number>(origin().initialAge);
   const [shownAge, setShownAge] = createSignal(age());
   const planet = createMemo(() => systemAt(origin(), (episode() === 2 ? steps.length : 0) + stepIndex(), age()));
@@ -55,6 +72,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
     sceneTimer = 0,
     ageFrame = 0;
   function clearEffects() {
+    setPreview(undefined);
     clearTimeout(deltaTimer);
     clearTimeout(sceneTimer);
     cancelAnimationFrame(ageFrame);
@@ -136,7 +154,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
         return;
       }
       if (
-        e.repeat ||
+        document.querySelector('dialog[open]') || e.repeat ||
         e.altKey ||
         e.ctrlKey ||
         e.metaKey ||
@@ -149,7 +167,8 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
         scene() ||
         screen() !== 'game' ||
         deathCause() ||
-        !/^[1-4]$/.test(e.key)
+        !/^[1-4]$/.test(e.key) ||
+        !document.querySelector('.control-panel')?.getClientRects().length
       )
         return;
       e.preventDefault();
@@ -165,6 +184,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
     const next = Math.min(world.lifetime, Math.round((age() + duration) * 1e6) / 1e6);
     setAge(next);
     if (next >= world.lifetime) {
+      setLast({label, note: '', duration: world.remaining, changes: [], advice: 'Выбирай короткие действия и проверяй запас времени во вкладке «Система».'});
       const ending = stellarEnding(world.star, chapter);
       setHistory(items => [...items, label + ' · ' + ending]);
       setDeathCause(ending);
@@ -180,6 +200,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
     const option = current().choices.indexOf(choice);
     const result = novaTurn(planet(), stats(), choice, option < 0);
     const entry = choice.label + ' · ' + (result.timely ? choice.note : 'Вспышка опередила действие.');
+    record(choice.label, choice.note, result.timely ? result.duration : planet().remaining, result.stats);
     setPrevious(stats());
     setStats(result.stats);
     setHistory(items => [...items, entry]);
@@ -228,6 +249,9 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
     const result = evaluateChoice(choice);
     if (!advanceTime(result.elapsed, episode(), choice.label)) return;
     const { reason } = result;
+    record(choice.label, choice.note, result.elapsed, result.stats);
+    if (episode() === 2 && !reason)
+      setLineage(items => [...items, {age: age(), intellect: result.stats.intellect, choice: choice.label}]);
     setDecisions(result.chemistry);
     setBiology(result.biology);
     setPrevious(stats());
@@ -239,9 +263,11 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
       if (cell && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setRupture({ reason, cell });
       } else if (episode() === 2 && !result.survived && !reduced()) {
+        setPendingDeath(reason);
         setScene('extinction');
         sceneTimer = window.setTimeout(() => {
           setDeathCause(reason);
+          setPendingDeath(null);
           setScene(undefined);
           window.scrollTo(0, 0);
         }, 1650);
@@ -319,6 +345,8 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
     if (!start || (!deathCause() && screen() !== 'stranded' && screen() !== 'nova')) return;
     batch(() => {
       clearEffects();
+      resetChapter();
+      setLineage(items => items.slice(0, start.biology.length));
       setRupture(undefined);
       setPanel(undefined);
       setHint(undefined);
@@ -349,6 +377,8 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
 
   function startSystem(organicBonus: number, keepScroll = false) {
     checkpoint = undefined;
+    resetChapter();
+    setLineage([]);
     setHeritage(undefined);
     setRupture(undefined);
     clearEffects();
@@ -381,6 +411,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
 
   const nextStats = createMemo(() => initialPopulation(stats()));
   function beginEpisodeTwo() {
+    resetChapter();
     window.scrollTo(0, 0);
     clearEffects();
     setShownAge(age());
@@ -444,6 +475,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
       setBiology(result.biology);
       setStats(result.stats);
       setAge((value) => value + result.elapsed);
+      if (episode() === 2) setLineage(items => [...items, {age: age(), intellect: result.stats.intellect, choice: step.choices[Number(keys[index])-1].label}]);
       setHistory((items) => [...items, result.entry]);
     }
   }
@@ -452,6 +484,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
     return awaken(stats(), mindPath(origin(), biology()));
   }
   function beginMind() {
+    resetChapter();
     clearEffects();
     setHistory(items => [...items, 'Третий эпизод · Пробуждение разума']);
     setScreen('mind');
@@ -468,6 +501,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
     window.scrollTo(0, 0);
   }
   function beginCivilization(m: Mind) {
+    resetChapter();
     setHeritage(m);
     setLostCity(undefined);
     clearEffects();
@@ -510,7 +544,50 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
   );
   const spaceNews = createMemo(() => [...planet().events, influence()?.hint].filter(Boolean).join(' '));
   if (previewEpisode) startPreview();
+  if (saved) {
+    checkpoint = saved.checkpoint;
+    setSelection(null);
+    setEpisode(saved.episode);
+    setStepIndex(saved.index);
+    setStats(saved.stats);
+    setAge(saved.age);
+    setShownAge(saved.age);
+    setDecisions(saved.decisions);
+    setBiology(saved.biology);
+    setLineage(saved.lineage);
+    setHistory(saved.history);
+    setRun(saved.run);
+    setMind(saved.mind);
+    setHeritage(saved.heritage);
+    setCity(saved.city);
+    setCivilTurns(saved.civilTurns);
+    setLast(saved.last);
+    setDeathCause(saved.death);
+    setFailureArt(saved.art);
+    setSurvived(saved.survived);
+    setMindEnding(saved.mindEnding);
+    setLostCity(saved.lost);
+    setCourse(saved.lost?.society.course);
+    setScreen(saved.screen);
+    setGoal(saved.goal);
+  }
+  if (!previewEpisode) createEffect(() => {
+    const page = screen();
+    if (page === 'flight' || selecting()) {
+      if (page === 'flight' || run() > 1) setSaveError(!saveProgress());
+      return;
+    }
+    if (!checkpoint) return;
+    setSaveError(!saveProgress({
+      ...snapshot(checkpoint.number), checkpoint, origin: origin(), episode: episode(), screen: page,
+      goal: goal(), run: run(), mind: mind(), heritage: heritage(), city: city(), civilTurns: civilTurns(),
+      last: last(), death: deathCause() ?? rupture()?.reason ?? pendingDeath(), survived: survived(),
+      art: failureArt(), mindEnding: mindEnding(), lost: lostCity(), lineage: lineage(),
+    }));
+  });
   return {
+    last, setLast, lineage, mind, setMind, city, setCity, saveError,
+    preview, setPreview,
     activeSteps,
     forecasts,
     biology,

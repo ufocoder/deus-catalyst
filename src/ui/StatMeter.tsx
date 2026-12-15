@@ -9,20 +9,25 @@ type Props = {
   goal?: number;
   delta?: number;
   critical: boolean;
+  hot?: boolean;
   open: boolean;
   onToggle: () => void;
   onClose: () => void;
 };
 
 export default function StatMeter(props: Props) {
-  const warning = () => props.risks?.length ? 'Критично · ' + props.risks.join(', ') : 'Критично';
+  const warning = () => props.risks?.length ? 'Риск · ' + props.risks.join(', ') :
+    props.critical ? 'Критично' : props.hot ? 'Перегрев' : props.value < 40 ? 'Мало' :
+    props.goal && props.value >= props.goal ? 'Цель достигнута' : props.value >= (props.goal ?? 65) ? 'Хорошо' : 'В норме';
   return (
     <button
       class={`stat stat--${props.color}`}
-      classList={{ critical: props.critical }}
+      classList={{ critical: props.critical, caution: !props.critical && (props.hot || props.value < 40), good: !props.critical && !props.hot && props.value >= (props.goal ?? 65) }}
+      data-numbered={props.risks?.length ? 'true' : undefined}
+      data-low={!props.critical && !props.hot && props.value < 40 ? 'true' : undefined}
       aria-expanded={props.open}
       aria-controls="stat-description"
-      aria-label={`${props.label}, ${props.value} из 100${props.critical ? ', критический уровень. ' + warning() : ''}`}
+      aria-label={`${props.label}, ${props.value} из 100, ${warning()}`}
       onClick={props.onToggle}
       onBlur={props.onClose}
     >
@@ -44,7 +49,7 @@ export default function StatMeter(props: Props) {
           <i class="launch-target" aria-hidden="true" style={{ left: props.goal + '%' }} />
         </Show>
       </span>
-      <span class="stat-warning">{props.critical && warning()}</span>
+      <span class="stat-warning">{(props.critical || props.hot || props.value < 40) && warning()}</span>
     </button>
   );
 }

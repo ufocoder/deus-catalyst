@@ -1,7 +1,5 @@
-import { SceneView, SceneDetails } from './SceneView';
-import { orbitalClimate } from '../game/orbitalClimate';
-import { moonSummary } from '../game/satellites';
-import { bodyForm, specialization } from '../morphology';
+import { creatureText } from './sceneText';
+import { creatureFacts, SceneView, SceneScores, SceneDetails } from './SceneView';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 import Planet from '../Planet';
@@ -37,7 +35,7 @@ export default function Observation(props: { game: Game }) {
       <div class="world-head">
         <div class="view-switch" role="group" aria-label="Объект наблюдения">
           <button aria-pressed={view() === 'star'} onClick={() => setObservation('star')}>
-            Звезда
+            Система
           </button>
           <button
             aria-pressed={view() === 'planet'}
@@ -52,7 +50,7 @@ export default function Observation(props: { game: Game }) {
           </Show>
         </div>
       </div>
-      <SceneView microscope={view() === 'cell'} system={view() === 'star'}>
+      <SceneView game={props.game} creature={view() === 'creature'} emergency={!!current().era} microscope={view() === 'cell'} system={view() === 'star'}>
         <Show
           when={view() === 'planet' || view() === 'star'}
           fallback={
@@ -82,21 +80,28 @@ export default function Observation(props: { game: Game }) {
             era={planetEra()}
             live
             star={view() === 'star'}
+            onHome={() => setObservation(subject() === 'planet' ? 'auto' : 'planet')}
+            preview={props.game.preview()}
+            chemistry={episode() === 1 && !props.game.isNova()}
+            heatChange={current().choices[props.game.preview() ?? -1]?.effect.energy}
           />
         </Show>
       </SceneView>
-      <SceneDetails world={planet()} age={shownAge()} system={view() === 'star'}
-        news={spaceNews()} headline={influence()?.summary ?? planet().events[0]}
+      <SceneDetails world={planet()} age={shownAge()} planet={view() === 'planet'} system={view() === 'star'}
+        facts={view() === 'cell'
+          ? [decisions().length < 16 ? 'Оболочка формируется' : decisions()[15] === 1 ? 'Кристаллическая оболочка' : 'Мембрана',
+            episode() === 1 ? 'Сложность: ' + stats().complexity : 'Живучесть: ' + stats().vitality]
+          : creatureFacts(props.game)}
+        news={spaceNews()} tidalEvent={'tidal' in (influence() ?? {})}
         danger={influence()?.danger || planet().events.length > 0}
-        label={view() === 'planet' ? 'Климат и спутники' : view() === 'cell' ? 'Строение клетки' : 'Особенности вида'}>
-        <p aria-hidden={view() !== 'planet'}>{orbitalClimate(planet(), decisions()).hint} {moonSummary(planet())}</p>
-        <Show when={subject() === 'cell'}>
-          <p aria-hidden={view() !== 'cell'}>{decisions().length < 16 ? 'Оболочка ещё формируется.' : decisions()[15] === 1
-            ? 'Клетку защищает кристаллическая оболочка.' : 'Оболочка отделяет содержимое клетки от внешней среды.'}
-            {episode() === 2 ? ' Клетки могут объединяться в колонии.' : ' Сложность молекул — ' + stats().complexity + ' из 100.'}</p>
-        </Show>
-        <Show when={subject() === 'creature'}>
-          <p aria-hidden={view() !== 'creature'}>{specialization(origin(), biology()) ?? bodyForm(origin(), biology())} · {current().title}</p>
+        chemistry={decisions()}>
+        <Show when={view() === 'cell'} fallback={<>
+          {creatureText(origin(), biology())}
+          <SceneScores labels={['Адаптация', 'Обучение']} values={[stats().mutability, stats().intellect]} />
+        </>}>
+          {decisions().length < 16 ? 'Молекулы собираются на границе капли. Пока оболочка не замкнулась, часть продуктов реакций уходит наружу.' : decisions()[15] === 1
+            ? 'Кристаллы образуют жёсткий каркас вокруг клетки. Через промежутки между ними внутрь проникают мелкие молекулы.' : 'Гибкая мембрана удерживает крупные молекулы внутри клетки. Здесь они чаще встречаются и вступают в реакции.'}
+          {episode() === 2 ? ' После деления соседние клетки могут обмениваться веществами и делить работу.' : ' Устойчивость молекул — ' + stats().stability + ' из 100.'}
         </Show>
       </SceneDetails>
     </section>
