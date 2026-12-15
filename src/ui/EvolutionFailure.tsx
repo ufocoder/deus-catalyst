@@ -1,4 +1,4 @@
-import { Analysis } from './Feedback';
+import { retryAdvice } from '../game/retryAdvice';
 import ResultActions from './ResultActions';
 import type { Game } from '../game/createGame';
 import Aftermath from './Aftermath';
@@ -7,6 +7,9 @@ import { Show } from 'solid-js';
 
 export default function EvolutionFailure(props: { game: Game }) {
   const { episode, deathCause, survived, biology, current, mindEnding } = props.game;
+
+  const advice = () => props.game.last()?.advice ??
+    retryAdvice(props.game.failureArt(), episode(), props.game.stepIndex());
 
   return (
     <section class="failure-screen">
@@ -22,7 +25,7 @@ export default function EvolutionFailure(props: { game: Game }) {
                 : 'Вид вымер'}
         <span>.</span>
       </h1>
-      <p>{deathCause()}</p>
+      <p>{deathCause()} {advice()}</p>
       <Show
         when={props.game.planet().remaining && (mindEnding() || survived())}
         fallback={<Aftermath game={props.game} />}
@@ -34,7 +37,6 @@ export default function EvolutionFailure(props: { game: Game }) {
           }
         />
       </Show>
-      <Analysis game={props.game} />
       <ResultActions game={props.game} />
     </section>
   );

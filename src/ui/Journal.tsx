@@ -1,3 +1,4 @@
+import { journalEntry } from '../game/journal';
 import PlanetProfile from './PlanetProfile';
 import type { Game } from '../game/createGame';
 import { For, Show, createSignal } from 'solid-js';
@@ -29,7 +30,15 @@ export default function Journal(props: { game: Game }) {
               <PlanetProfile game={props.game} />
             </details>
             <div class="log-list">
-              <For each={props.game.history()}>{entry => <p>{entry}</p>}</For>
+              <For each={props.game.history()}>{entry => {
+                const { event, action } = journalEntry(entry);
+                return (
+                  <p>
+                    <strong>Событие:</strong> {event}
+                    <Show when={action}><br /><strong>Действие:</strong> {action}</Show>
+                  </p>
+                );
+              }}</For>
             </div>
           </div>
         </Show>
