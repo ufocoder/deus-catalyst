@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld, systemAt, orbitalEvent } from '../src/world.ts';
-import { satellites } from '../src/game/satellites.ts';
+import { climateWithTides, satellites, tideLabel } from '../src/game/satellites.ts';
 import { coldStress } from '../src/game/orbitalClimate.ts';
 import { campaign } from '../src/society.ts';
 
@@ -74,4 +74,21 @@ test('Ледяные спутники встречаются у холодных
     assert.ok(frozen > 0 && frozen < total);
     if (kind === 'icy') assert.ok(frozen > total / 2);
   }
+});
+
+test('Сила приливов в характеристиках соответствует игровым порогам', () => {
+  assert.deepEqual(
+    [0, 0.34, 0.35, 1.1, 1.11].map(tideLabel),
+    ['Нет', 'Слабые', 'Умеренные', 'Умеренные', 'Сильные'],
+  );
+});
+
+test('Описание климата не повторяет событие о приливах', () => {
+  const world = { ...systemAt(generateWorld(() => 0.5), 5), kind: 'rocky', moons: [{}], tide: 1.3 };
+  const climate = { summary: 'Вода остаётся жидкой.' };
+  const event = orbitalEvent(world, 5);
+  assert.match(climateWithTides(world, climate), /жидкой воды, но сильные приливы/);
+  assert.equal(climateWithTides(world, climate, event.tidal), climate.summary);
+  assert.equal(climateWithTides({ ...world, moons: [] }, climate), climate.summary);
+  assert.match(climateWithTides(world, { risk: 'heat', summary: 'Вода испаряется.' }), /^Вода испаряется\./);
 });

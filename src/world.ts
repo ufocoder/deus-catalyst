@@ -174,10 +174,9 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
       danger: giant > 0,
       title: giant < 0 ? 'Гравитационный щит' : 'Поток обломков',
       summary: giant < 0 ? 'Меньше столкновений' : 'Выше риск столкновений',
-      hint:
-        'Газовый гигант ' +
-        notes.giant.toLowerCase() +
-        (giant < 0 ? '. Крупные столкновения менее вероятны.' : '. Риск крупных столкновений повышен.'),
+      hint: giant < 0
+        ? 'Соседний газовый гигант отводит часть обломков, снижая риск крупных столкновений.'
+        : 'Газовый гигант направляет обломки к нам, повышая риск крупных столкновений.',
       apply: (choice: number) => (choice === 2 ? { stability: -4 * giant, energy: 2 * giant } : {}),
     };
   if (chemistryStep === 2 && rocky)

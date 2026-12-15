@@ -40,24 +40,36 @@ export function satellites(host: Host, distance: number, flux: number) {
   return { rings, moons, tide, tidalHeat };
 }
 
-export function moonSummary(w: System) {
-  const count = w.moons.length;
-  if (!count) return 'Спутников нет.';
-  const label = ['', 'Один спутник', 'Два спутника', 'Три спутника', 'Четыре спутника', 'Пять спутников'][count];
-  if (w.star.type === 'O') return label + '.';
-  if (w.kind === 'icy' && w.tidalHeat) return label + '. Приливный нагрев помогает сохранить воду подо льдом.';
-  if (w.tide > 1.1) return label + '. Сильные приливы могут рассеять органику.';
-  if (w.kind === 'rocky' && w.tide >= 0.35) return label + '. Отливы помогают накапливать органику на мелководье.';
-  return label + '.';
+const moderateTideThreshold = 0.35;
+const strongTideThreshold = 1.1;
+
+export function tideLabel(tide: number) {
+  if (tide === 0) return 'Нет';
+  if (tide > strongTideThreshold) return 'Сильные';
+  return tide >= moderateTideThreshold ? 'Умеренные' : 'Слабые';
+}
+
+export function climateWithTides(w: System, climate: { summary: string; risk?: string }, tidalEvent = false) {
+  const text = climate.summary;
+  if (tidalEvent || !w.moons.length || w.star.type === 'O') return text;
+  if (w.kind === 'icy' && w.tidalHeat) return text + ' Приливы согревают воду подо льдом.';
+  if (w.tide > strongTideThreshold) {
+    return w.kind === 'rocky' && !climate.risk
+      ? 'Тепла достаточно для жидкой воды, но сильные приливы рассеивают органику.'
+      : text + ' Сильные приливы рассеивают органику.';
+  }
+  if (w.kind === 'rocky' && w.tide >= moderateTideThreshold) return text + ' Отливы концентрируют органику на мелководье.';
+  return text;
 }
 
 export function tidalEvent(w: System) {
   if (!w.moons.length) return;
-  const strong = w.tide > 1.1;
+  const strong = w.tide > strongTideThreshold;
   const coast = w.kind === 'rocky';
   const ice = w.kind === 'icy';
   const exposed = coast ? 'на отмелях' : ice ? 'у кромки льда' : 'на краях облаков';
   return {
+    tidal: true,
     danger: strong,
     title: w.moons.length > 1 ? 'Приливы нескольких спутников' : 'Притяжение спутника',
     summary: strong ? 'Сильное перемешивание' : w.tidalHeat ? 'Приливный нагрев' : 'Циклы приливов',
@@ -73,7 +85,7 @@ export function tidalEvent(w: System) {
       if (choice !== 2) return {};
       if (strong) return { concentration: -8, stability: -5 };
       if (w.kind === 'giant') return { stability: -2 };
-      return { concentration: w.tide >= 0.35 ? 7 : 2 };
+      return { concentration: w.tide >= moderateTideThreshold ? 7 : 2 };
     },
   };
 }
