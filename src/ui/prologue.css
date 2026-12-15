@@ -23,7 +23,7 @@
   justify-items: center;
   gap: min(55vw, 50svh);
   padding-block: 18px;
-  font: 400 clamp(16px, 2vw, 20px)/1.55 system-ui, sans-serif;
+  font: 400 clamp(16px, 4.6vw, 20px)/1.45 system-ui, sans-serif;
   text-wrap: balance;
   color: #c3d0dd;
 }
@@ -32,7 +32,7 @@
 .legend h1 {
   margin: 0 0 clamp(8px, 1.8svh, 18px);
   color: white;
-  font-size: clamp(26px, 6vw, 48px);
+  font-size: clamp(30px, 8.7vw, 48px);
   line-height: 1.15;
   letter-spacing: -.045em;
 }
@@ -40,13 +40,13 @@
   align-self: start;
   margin: 0;
   padding: 14px 30px;
-  font: 550 17px/1.25 system-ui, sans-serif;
+  font: 600 clamp(17px, 4.85vw, 19px)/1.25 system-ui, sans-serif;
 }
 .legend.flying { opacity: 0; pointer-events: none; }
 @media (max-height: 530px) and (orientation: landscape) {
   .legend { padding-block: 6px; font-size: 14px; line-height: 1.25; }
   .legend h1 { font-size: 23px; margin-bottom: 4px; }
-  .legend .primary-action { padding-block: 10px; }
+  .legend .primary-action { padding-block: 10px; font-size: 17px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .legend { animation: reveal-legend .5s ease-out; transition: opacity .24s; }

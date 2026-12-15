@@ -130,7 +130,7 @@ export function drawUniverse(canvas: HTMLCanvasElement) {
   return spiralGalaxy(ctx, Math.round(w / 2), Math.round(h / 2), size);
 }
 
-// Keep the target and surrounding star field fixed throughout the flight.
+// Reuse the same star field across successive flights.
 export function galaxyFlight(canvas: HTMLCanvasElement, clusters: Cluster[]) {
   const { width, height } = canvas;
   const cx = width / 2,
@@ -139,10 +139,24 @@ export function galaxyFlight(canvas: HTMLCanvasElement, clusters: Cluster[]) {
     return points[Math.floor(Math.random() * points.length)] ?? { x: cx, y: cy };
   }
   let target = pickTarget(clusters);
-  function retarget() {
+  function transfer() {
+    const from = target;
     const nearbyLimit = Math.min(width, height) * 0.18;
     const distant = clusters.filter((p) => Math.hypot(p.x - target.x, p.y - target.y) > nearbyLimit);
     target = pickTarget(distant.length ? distant : clusters.filter((p) => p !== target));
+    const dx = target.x - from.x;
+    const dy = target.y - from.y;
+    // Bend towards the galactic centre, perpendicular to the line between systems.
+    const side = dx * (cy - from.y) - dy * (cx - from.x) < 0 ? -1 : 1;
+    return (t: number) => {
+      const u = t * t * (3 - 2 * t);
+      const bend = side * u * (1 - u);
+      const focus = { x: from.x + dx * u - dy * bend, y: from.y + dy * u + dx * bend };
+      // Keep the focus moving through the widest point of the zoom.
+      const distance = 2 * t - 1;
+      const progress = Math.sqrt(0.03 + 0.97 * distance ** 2);
+      draw(progress, focus, (1 - distance ** 2) ** 2);
+    };
   }
   const backdrop = document.createElement('canvas');
   backdrop.width = width;
@@ -155,15 +169,14 @@ export function galaxyFlight(canvas: HTMLCanvasElement, clusters: Cluster[]) {
     depth: Math.random(),
   }));
 
-  function draw(progress: number) {
-    const pan = Math.min(1, progress / 0.72);
+  function draw(progress: number, focus = target, offset = (1 - Math.min(1, progress / 0.72)) ** 3) {
     const zoom = Math.exp(4 * progress ** 2);
-    const x = cx + (target.x - cx) * (1 - pan) ** 3;
-    const y = cy + (target.y - cy) * (1 - pan) ** 3;
+    const x = cx + (focus.x - cx) * offset;
+    const y = cy + (focus.y - cy) * offset;
     ctx.fillStyle = '#030609';
     ctx.fillRect(0, 0, width, height);
     ctx.globalAlpha = Math.max(0, 1 - progress ** 3 * 2);
-    ctx.drawImage(backdrop, x - target.x * zoom, y - target.y * zoom, width * zoom, height * zoom);
+    ctx.drawImage(backdrop, x - focus.x * zoom, y - focus.y * zoom, width * zoom, height * zoom);
 
     const light = Math.sin(Math.PI * progress);
     ctx.globalAlpha = light;
@@ -194,5 +207,5 @@ export function galaxyFlight(canvas: HTMLCanvasElement, clusters: Cluster[]) {
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
-  return { draw, retarget };
+  return { draw, transfer };
 }

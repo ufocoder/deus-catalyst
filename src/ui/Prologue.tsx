@@ -24,24 +24,15 @@ export default function Prologue(props: { resume?: () => void; started: boolean;
     }
     const camera = flight;
     const start = performance.now();
-    const departure = search ? 1150 : 0;
-    let needsTarget = search;
+    const duration = search ? 2750 : 1600;
+    const draw = search ? camera.transfer() : camera.draw;
     function fly(now: number) {
-      const elapsed = Math.max(0, now - start);
-      if (elapsed < departure) {
-        camera.draw(1 - elapsed / departure);
-      } else {
-        if (needsTarget) {
-          camera.retarget();
-          needsTarget = false;
-        }
-        const progress = (elapsed - departure) / 1600;
-        camera.draw(Math.min(1, progress));
-        if (progress >= 1) {
-          props.onArrival();
-          setFlying(false);
-          return;
-        }
+      const progress = Math.min(1, Math.max(0, now - start) / duration);
+      draw(progress);
+      if (progress === 1) {
+        props.onArrival();
+        setFlying(false);
+        return;
       }
       frame = requestAnimationFrame(fly);
     }
