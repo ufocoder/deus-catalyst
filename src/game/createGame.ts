@@ -46,10 +46,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
   >('game');
   const [history, setHistory] = createSignal<string[]>([]);
   const [run, setRun] = createSignal(1);
-  const [panel, setPanel] = createSignal<'volume' | 'settings'>();
-  function togglePanel(name: 'volume' | 'settings') {
-    setPanel((current) => (current === name ? undefined : name));
-  }
+  const [panel, setPanel] = createSignal<'settings' | 'about' | 'restart'>();
   const [scene, setScene] = createSignal<
     'ocean' | 'organic' | 'shell' | 'division' | 'colony' | 'extinction'
   >();
@@ -539,7 +536,6 @@ export function createGame(previewEpisode?: 2 | 3 | 4) {
     history,
     panel,
     setPanel,
-    togglePanel,
     scene,
     candidates,
     orbitNumber,

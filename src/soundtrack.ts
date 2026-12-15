@@ -257,6 +257,21 @@ export function score(theme: () => Theme) {
   }
   let level = 0.46;
   return {
+    alert() {
+      if (timer === undefined || !level) return;
+      for (const [i, hz] of [392, 294].entries()) {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        const t = ctx.currentTime + i * .19;
+        osc.type = 'triangle';
+        osc.frequency.value = hz;
+        gain.gain.setValueAtTime(0,t);
+        gain.gain.linearRampToValueAtTime(.16,t + .018);
+        gain.gain.exponentialRampToValueAtTime(.0001,t + .48);
+        osc.connect(gain).connect(master);
+        osc.start(t);
+        osc.stop(t + .5);
+      }
+    },
     volume(value: number) {
       level = 0.7 * value;
       if (timer !== undefined) master.gain.setTargetAtTime(level, ctx.currentTime, 0.05);

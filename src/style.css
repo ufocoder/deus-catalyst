@@ -1235,53 +1235,55 @@ a:focus-visible {
 .tool[aria-expanded='true'] {
   color: var(--cyan);
 }
-.music-toggle {
-  margin: 0 0 0 auto;
+.topbar .tool { flex:none; width:44px; height:44px; cursor:pointer; }
+.game-menu {
+  margin:auto;
+  padding:0;
+  width:min(360px, calc(100vw - 32px));
+  max-height:90dvh;
+  color:#e7edf5;
+  background:#090f19;
+  border:1px solid #304658;
+  font:16px/1.5 system-ui;
 }
-.shade {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
+.game-menu[data-panel="restart"] { width:min(520px, calc(100vw - 32px)); }
+.game-menu::backdrop { background:#000b; }
+.game-menu > div { padding:0 18px 8px; }
+.game-menu header { display:flex; align-items:center; justify-content:space-between; padding:6px 0; }
+.game-menu h2 { font-size:20px; margin:0; }
+.game-menu button, .game-menu a {
+  display:flex;
+  align-items:center;
+  text-align:left;
+  width:100%;
+  min-height:50px;
+  padding:0;
+  border:0;
+  border-top:1px solid #243344;
+  color:inherit;
+  background:none;
+  font:inherit;
+  cursor:pointer;
 }
-.volume,
-.settings {
-  position: absolute;
-  right: 0;
-  width: 230px;
-  padding: 16px;
-  background: #0b1522;
-  border: 1px solid #293d51;
-  z-index: 6;
-  font:
-    15px system-ui,
-    sans-serif;
+.game-menu header button { width:44px; min-height:44px; justify-content:center; margin-right:-10px; border:0; color:var(--muted); font-size:24px; }
+.game-menu label { display:block; font-size:14px; color:var(--muted); padding-bottom:6px; }
+.game-menu input { display:block; width:100%; margin:0; height:36px; accent-color:var(--cyan); }
+.game-menu input:disabled { accent-color:var(--muted); filter:grayscale(1); opacity:.6; cursor:not-allowed; }
+.game-menu .sound-toggle { justify-content:space-between; }
+.sound-toggle span { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:14px; }
+.sound-toggle span::after {
+  content:"";
+  width:36px;
+  height:20px;
+  border:1px solid currentColor;
+  background:linear-gradient(currentColor 0 0) left 3px center / 12px 12px no-repeat;
 }
-.volume,
-.settings {
-  top: 100%;
-}
-.volume input {
-  width: 100%;
-  margin: 12px 0 0;
-  accent-color: var(--cyan);
-}
-.volume button {
-  margin-top: 12px;
-  background: none;
-  border: none;
-  color: var(--cyan);
-  padding: 4px 0;
-}
-.topbar .tool {
-  position: relative;
-  z-index: 6;
-}
-.settings button {
-  border: none;
-  padding: 0;
-  background: none;
-  color: var(--orange);
-}
+.sound-toggle[aria-checked="true"] span { color:var(--cyan); }
+.sound-toggle[aria-checked="true"] span::after { background-position:right 3px center; }
+.game-menu p { margin:0; padding:12px 0 18px; color:#bac7d6; border-top:1px solid #243344; }
+.game-menu a, .game-menu button:is(:hover,:focus-visible) { color:var(--cyan); }
+.game-menu button.restart-game { color:var(--orange); }
+html:has(.game-menu[open]) { overflow:hidden; }
 .play-screen .prompt-title {
   margin: 0 0 14px;
   font-size: clamp(23px, 2.4vw, 32px);
