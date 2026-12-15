@@ -53,7 +53,7 @@ export default function Awakening({ game: g }: { game: Game }) {
       ['Группа проверила новую догадку.', 'Вид научился лучше общаться.', 'Группа стала сплочённее.', 'Молодые переняли опыт старших.'][lead],
       result.duration, faculties, mind().scores, result.next.scores,
       result.extinct && result.risks.includes(2) ? 'Поддерживай сплочённость на уровне 20 или выше, чтобы группа могла добывать пищу.' :
-      'Развивай ' + ['познание', 'общение', 'сплочённость', 'знания'][result.risks[0] ?? lead] + ' заранее. К концу эпизода нужно 50 на каждой шкале.'));
+      'Развивай ' + ['познание', 'общение', 'сплочённость', 'знания'][result.risks[0] ?? lead] + ' заранее. К концу эпизода нужно 50 на каждой шкале.', step().title));
     const delta = result.next.scores.map((n, j) => n - mind().scores[j]);
     const note = delta.flatMap((n, j) => (n ? [faculties[j] + ' ' + (n > 0 ? '+' : '') + n] : [])).join(', ');
     const contact = result.next.singers !== mind().singers || result.next.weavers !== mind().weavers;

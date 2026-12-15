@@ -11,16 +11,28 @@ export default function ResultActions(props: { game: Game }) {
     else props.game.retryEpisode();
   }
   return (
+    <>
+    <div class="result-note">
+      Все решения сохранились в <Journal game={props.game} />.
+      <Show when={!won()}>
+        <div>
+          <Show when={!nova() && props.game.candidates().length > 1}
+            fallback="В новой системе можно выбрать другую планету.">
+            Можно <button type="button" onClick={props.game.changePlanet}>сменить планету</button> в этой системе или найти новый мир.
+          </Show>
+        </div>
+      </Show>
+    </div>
     <div class="result-actions">
       <button class="primary-action" onClick={proceed}>
         {nova() ? 'К новой системе →' : won() ? 'Посеять жизнь' : 'Повторить эпизод'}
       </button>
-      <Journal game={props.game} />
       <Show when={!won()}>
         <button class="reroll" onClick={() => nova() ? props.game.retryEpisode() : props.game.restart()}>
-          {nova() ? 'Повторить миссию' : props.game.screen() === 'stranded' ? 'Посеять жизнь' : 'Начать новую историю'}
+          {nova() ? 'Повторить миссию' : 'Найти новый мир'}
         </button>
       </Show>
     </div>
+    </>
   );
 }

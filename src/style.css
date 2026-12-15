@@ -2358,7 +2358,16 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
 .threat { border-left:2px solid var(--orange); padding:6px 10px; color:#ff976e; background:#ff784411; margin-bottom:8px; }
 .analysis { max-width:620px; text-align:left; margin:0 auto 16px; padding:12px 16px; border-left:2px solid var(--orange); background:#101723; }
 .analysis strong, .analysis b { color:#e4f2ff; }
-.analysis p { margin:6px 0 0; }
+.analysis { width:100%; margin-bottom:12px; color:#c2ceda; }
+.turn-changes { margin-top:4px; color:var(--muted); font-size:13px; }
+.retry-tip { margin-top:8px; }
+.result-note { max-width:620px; font:14px/1.55 system-ui; color:#b6c1cc; text-wrap:balance; }
+.result-note :is(button,a) {
+  display:inline; padding:0; border:0; background:none; color:#89def2;
+  font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer;
+}
+.result-note :is(button,a):hover { color:white; }
+.result-note + .result-actions { margin-top:16px; }
 @media (prefers-reduced-motion:no-preference) {
   .play-screen .stat .meter span { transition:background .3s; }
   .play-screen .stat.changing .meter span { animation:none; background:var(--action); }

@@ -34,7 +34,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   }
   function record(label: string, note: string, duration: number, next: Stats, advice?: string) {
     const list = activeStats();
-    setLast(report(label, note, duration, list.map(s => s.short), list.map(s => stats()[s.id]), list.map(s => next[s.id]), advice));
+    setLast(report(label, note, duration, list.map(s => s.short), list.map(s => stats()[s.id]), list.map(s => next[s.id]), advice, current().title));
   }
   const [mindEnding, setMindEnding] = createSignal<MindEnding>();
   const [heritage, setHeritage] = createSignal<Mind>();
@@ -215,7 +215,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     const next = Math.min(world.lifetime, Math.round((age() + duration) * 1e6) / 1e6);
     setAge(next);
     if (next >= world.lifetime) {
-      setLast({label, note: '', duration: world.remaining, changes: [], advice: 'Выбирай короткие действия и проверяй запас времени во вкладке «Система».'});
+      setLast({label, event: 'Угасание звезды', note: '', duration: world.remaining, changes: [], advice: 'Выбирай короткие действия и проверяй запас времени во вкладке «Система».'});
       const ending = stellarEnding(world.star, chapter);
       setHistory(items => [...items, label + ' · ' + ending]);
       setDeathCause(ending);
@@ -296,9 +296,14 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     const before = appearanceFrame();
     if (isNova()) return chooseNova(choice, before);
     const result = evaluateChoice(choice);
+    const safeIndex = result.reason
+      ? forecasts().findIndex(next => !next.reason && next.elapsed < planet().remaining)
+      : -1;
+    const alternative = safeIndex < 0 ? undefined : current().choices[safeIndex] ?? waiting();
     if (!advanceTime(result.elapsed, episode(), choice.label)) return;
     const { reason } = result;
-    record(choice.label, choice.note, result.elapsed, result.stats);
+    record(choice.label, choice.note, result.elapsed, result.stats,
+      alternative ? 'При тех же условиях выбор «' + alternative.label + '» позволил бы продолжить игру.' : undefined);
     if (episode() === 2 && !reason)
       setLineage(items => [...items, {age: age(), intellect: result.stats.intellect, choice: choice.label}]);
     setDecisions(result.chemistry);
@@ -415,7 +420,12 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     startSystem(0);
   }
 
-  function startSystem(organicBonus: number, keepScroll = false) {
+  function changePlanet() {
+    const other = candidates().find(body => body.slot !== origin().slot);
+    if (other) startSystem(origin().organicBonus, false, { ...origin(), ...other });
+  }
+
+  function startSystem(organicBonus: number, keepScroll = false, existing?: ReturnType<typeof playableSystem>) {
     checkpoint = undefined;
     resetChapter();
     setLineage([]);
@@ -423,7 +433,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     setRupture(undefined);
     clearEffects();
     setPanel(undefined);
-    const next = playableSystem(organicBonus);
+    const next = existing ?? playableSystem(organicBonus);
     setShownAge(next.initialAge);
     setAge(next.initialAge);
     setPrevious(undefined);
@@ -432,7 +442,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     setDecisions([]);
     setBiology([]);
     setEpisode(1);
-    setSelection('system');
+    setSelection(existing ? 'planet' : 'system');
     setOrigin(next);
     if (!keepScroll) window.scrollTo(0, 0);
     setStats(startingConditions(planet()));
@@ -673,7 +683,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     restart,
     findSystem: () => startSystem(origin().organicBonus, true),
     followDust: () => startSystem(novaOutcome(stats()).bonus),
-    retryEpisode,
+    retryEpisode, changePlanet,
     nextStats,
     beginEpisodeTwo,
     initialMind,

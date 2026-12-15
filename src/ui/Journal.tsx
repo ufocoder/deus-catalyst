@@ -11,13 +11,11 @@ export default function Journal(props: { game: Game }) {
   }
   return (
     <>
-      <button class="journal-button" aria-haspopup="dialog" onClick={showJournal}>
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M1 2h5l2 2 2-2h5v11h-5l-2 2-2-2H1zM8 4v11" fill="none" stroke="currentColor" />
-        </svg>
-        Журнал
-      </button>
-      <dialog ref={dialog} class="final-log" aria-labelledby="journal-title"
+      <a href="#journal" aria-haspopup="dialog" onClick={e => {
+        e.preventDefault();
+        showJournal();
+      }}>журнале</a>
+      <dialog id="journal" ref={dialog} class="final-log" aria-labelledby="journal-title"
         onClose={() => setOpen(false)}
         onClick={e => { if (e.target === dialog) dialog.close(); }}>
         <header>

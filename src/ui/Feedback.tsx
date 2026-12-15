@@ -59,10 +59,16 @@ export function Analysis({game}: {game: Game}) {
     ? 'К вспышке нужны сложность от 60, устойчивость от 40 и органика от 35. Ожидание занимает больше времени.'
     : advice[game.failureArt() ?? 'extinction'] || (game.survived()
       ? 'Развивай способность учиться в группе и передавать опыт потомкам.'
-      : 'Проверь в журнале, какие решения перед этим ослабили вид.'));
-  return <Show when={game.last()}>{turn => <section class="analysis">
-    <strong>Последнее решение · {turn().label}</strong>
-    <div>{turn().changes.join(' · ') || 'Шкалы не изменились'} · +{duration(turn().duration)}</div>
-    <p><b>Что попробовать</b> · {hint()}</p>
-  </section>}</Show>;
+      : 'Сравни предыдущие ходы и попробуй сохранить запас по ослабленным характеристикам.'));
+  return (
+    <section class="analysis">
+      <Show when={game.last()}>{turn => <>
+        <div><b>Событие:</b> {turn().event ?? (game.screen() === 'stranded' ? 'Подготовка проекта' :
+          game.screen() === 'mind' ? 'Пробуждение разума' : game.current().title)}</div>
+        <div><b>Действие:</b> {turn().label}</div>
+        <div class="turn-changes">{[...turn().changes, '+' + duration(turn().duration)].join(' · ')}</div>
+      </>}</Show>
+      <div class="retry-tip"><b>Что можно изменить</b><br />{hint()}</div>
+    </section>
+  );
 }

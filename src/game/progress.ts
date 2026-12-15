@@ -5,10 +5,10 @@ import type { playableSystem } from './lifeChance';
 import type { AftermathScene } from './aftermath';
 import type { LostCity } from '../render/incident';
 
-export type Report = { label: string; note: string; changes: string[]; duration: number; advice?: string };
-export function report(label: string, note: string, duration: number, names: string[], before: number[], after: number[], advice?: string): Report {
+export type Report = { label: string; note: string; changes: string[]; duration: number; advice?: string; event?: string };
+export function report(label: string, note: string, duration: number, names: string[], before: number[], after: number[], advice?: string, event?: string): Report {
   const changes = names.flatMap((name, i) => before[i] === after[i] ? [] : [name + ' ' + before[i] + ' → ' + after[i]]);
-  return { label, note, changes, duration, advice };
+  return { label, note, changes, duration, advice, event };
 }
 
 type Checkpoint = {

@@ -144,7 +144,7 @@ export default function Civilization(p: Props) {
       p.game.setLast(report(label, note, .01, solo ? ['Наука','Единство',...domains.slice(2)] : names(),
         solo ? [...next.levels.slice(0,2), ...before.levels.slice(2)] : before.levels, next.levels,
         lost < 0 ? 'Сохраняй связи между общинами и ищи способы остановить конфликт.' :
-        'Оставь запас по шкале «' + names()[lost] + '» перед кризисом. При нуле проект остановится.'));
+        'Оставь запас по шкале «' + names()[lost] + '» перед кризисом. При нуле проект остановится.', decision.title));
       if (next.failure) {
         p.end(false, next.failure, {
           society: next,
@@ -173,7 +173,7 @@ export default function Civilization(p: Props) {
       setLaunch(true);
     } else if (!reserves()) {
       p.game.setLast(report(labelBefore, '', .01, names(), before.levels, before.levels,
-        'Заранее выдели ресурсы на отстающие направления. После последнего этапа есть только два хода на подготовку.'));
+        'Заранее выдели ресурсы на отстающие направления. После последнего этапа есть только два хода на подготовку.', project()?.title));
       p.end(
         false,
         'Проект «' + project()!.title + '» остановлен. Не хватило ресурсов — ' +
