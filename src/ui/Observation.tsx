@@ -5,7 +5,7 @@ import Specimen from '../Specimen';
 import Planet from '../Planet';
 import { Show } from 'solid-js';
 
-export default function Observation(props: { game: Game }) {
+export default function Observation(props: { game: Game; warning?: string }) {
   const {
     biology,
     decisions,
@@ -17,12 +17,25 @@ export default function Observation(props: { game: Game }) {
     influence,
     shownAge,
     subject,
+    lifeView,
     setObservation,
     view,
     planetEra,
-    spaceNews,
   } = props.game;
   const world = () => <Planet world={planet()} decisions={decisions()} stats={stats()} era={planetEra()} />;
+  const tidal = () => 'tidal' in (influence() ?? {});
+  const eventView = () => current().era === 'radiation' ? 'star' : 'planet';
+  const news = () => [
+    view() === 'star' && planet().events.join(' '),
+    view() === 'planet' && props.warning,
+    view() === (tidal() ? 'planet' : 'star') && influence()?.hint,
+  ].filter(Boolean).join(' ');
+  const threat = () => {
+    if (!current().era || view() !== eventView()) return;
+    const risks = props.game.activeStats().filter(({id}) =>
+      props.game.forecasts().some(f => f.stats[id] < stats()[id]));
+    return risks.map(stat => stat.short.toLowerCase()).join(', ') || 'среда обитания';
+  };
   const headings = {
     star: 'Звёздная система',
     planet: 'Планета',
@@ -39,18 +52,18 @@ export default function Observation(props: { game: Game }) {
           </button>
           <button
             aria-pressed={view() === 'planet'}
-            onClick={() => setObservation(subject() === 'planet' ? 'auto' : 'planet')}
+            onClick={() => setObservation('planet')}
           >
             Планета
           </button>
-          <Show when={subject() !== 'planet'}>
-            <button aria-pressed={view() === subject()} onClick={() => setObservation('auto')}>
-              {subject() === 'cell' ? 'Клетка' : 'Существо'}
+          <Show when={episode() === 2 || subject() === 'cell'}>
+            <button aria-pressed={view() === lifeView()} onClick={() => setObservation(lifeView())}>
+              {lifeView() === 'cell' ? 'Клетка' : 'Существо'}
             </button>
           </Show>
         </div>
       </div>
-      <SceneView game={props.game} creature={view() === 'creature'} emergency={!!current().era} microscope={view() === 'cell'} system={view() === 'star'}>
+      <SceneView game={props.game} creature={view() === 'creature'} emergency={!!threat()} microscope={view() === 'cell'} system={view() === 'star'}>
         <Show
           when={view() === 'planet' || view() === 'star'}
           fallback={
@@ -80,17 +93,20 @@ export default function Observation(props: { game: Game }) {
             era={planetEra()}
             live
             star={view() === 'star'}
-            onHome={() => setObservation(subject() === 'planet' ? 'auto' : 'planet')}
+            onHome={() => setObservation('planet')}
           />
         </Show>
       </SceneView>
       <SceneDetails world={planet()} age={shownAge()} planet={view() === 'planet'} system={view() === 'star'}
         facts={view() === 'cell'
           ? [decisions().length < 16 ? 'Оболочка формируется' : decisions()[15] === 1 ? 'Кристаллическая оболочка' : 'Мембрана',
-            episode() === 1 ? 'Сложность: ' + stats().complexity : 'Живучесть: ' + stats().vitality]
+            ...(episode() === 2 ? ['Живучесть: ' + stats().vitality] : [])]
           : creatureFacts(props.game)}
-        news={spaceNews()} tidalEvent={'tidal' in (influence() ?? {})}
-        danger={influence()?.danger || planet().events.length > 0}
+        news={news()} tidalEvent={tidal()} threat={threat()}
+        eventTitle={current().title.replace(/^Событие: /, '')}
+        turn={props.game.last()?.mode === view() ||
+          (view() === 'creature' && props.game.last()?.mode === 'cell') ? props.game.last() : undefined}
+        danger={view() === 'star' ? planet().events.length > 0 || influence()?.danger : !!props.warning || (tidal() && influence()?.danger)}
         chemistry={decisions()}>
         <Show when={view() === 'cell'} fallback={<>
           {creatureText(origin(), biology())}
@@ -98,7 +114,7 @@ export default function Observation(props: { game: Game }) {
         </>}>
           {decisions().length < 16 ? 'Молекулы собираются на границе капли. Пока оболочка не замкнулась, часть продуктов реакций уходит наружу.' : decisions()[15] === 1
             ? 'Кристаллы образуют жёсткий каркас вокруг клетки. Через промежутки между ними внутрь проникают мелкие молекулы.' : 'Гибкая мембрана удерживает крупные молекулы внутри клетки. Здесь они чаще встречаются и вступают в реакции.'}
-          {episode() === 2 ? ' После деления соседние клетки могут обмениваться веществами и делить работу.' : ' Устойчивость молекул — ' + stats().stability + ' из 100.'}
+          {episode() === 2 && ' После деления соседние клетки могут обмениваться веществами и делить работу.'}
         </Show>
       </SceneDetails>
     </section>

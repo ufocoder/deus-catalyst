@@ -1,3 +1,8 @@
+import { Portal } from 'solid-js/web';
+import { MobileDetailsSlot } from './GamePanels';
+import { Alert } from './Feedback';
+import { decisionText } from '../game/observation';
+import type { Report } from '../game/progress';
 import { orbitalClimate } from '../game/orbitalClimate';
 import { climateWithTides, tideLabel } from '../game/satellites';
 import { planetNames } from '../game/indicators';
@@ -5,7 +10,7 @@ import { bodyForm, creatureHabitat, specialization } from '../morphology';
 import Lineage from './Lineage';
 import { swipe } from './swipe';
 import type { Game } from '../game/createGame';
-import { createMemo, For, Show, type JSX } from 'solid-js';
+import { createMemo, For, Show, useContext, type JSX } from 'solid-js';
 import { remainingTime } from '../game/stars';
 import { formatAge } from '../presentation';
 import { systemNotes, type System } from '../world';
@@ -54,6 +59,9 @@ type Details = {
   chemistry: number[];
   children: JSX.Element;
   news?: string;
+  turn?: Report;
+  threat?: string;
+  eventTitle?: string;
   tidalEvent?: boolean;
   danger?: boolean;
 };
@@ -63,9 +71,15 @@ export function SceneDetails(props: Details) {
   const orbit = () => props.world.bodies.filter(b => b.slot < props.world.home).length + 1;
   let dialog!: HTMLDialogElement;
   const title = () => props.planet ? 'О планете' : 'О системе';
+  const slot = useContext(MobileDetailsSlot);
+  const DetailsButton = () => (
+    <button class="scene-details-button" aria-haspopup="dialog" onClick={() => dialog.showModal()}>
+      {title()}
+    </button>
+  );
   const alert = () => [
-    props.world.late && 'Звезда всё сильнее нагревает планету.',
-    (props.danger || props.planet || props.system) && props.news,
+    props.system && props.world.late && 'Звезда всё сильнее нагревает планету.',
+    props.news,
   ].filter(Boolean).join(' ');
   const names = { rocky: 'Каменистые', giant: 'Газовые', icy: 'Ледяные' };
   const facts = createMemo(() => {
@@ -96,12 +110,45 @@ export function SceneDetails(props: Details) {
     </div>
   );
 
+  const Description = () => (
+    <>
+      <Show when={props.system}>
+        <p class="scene-description">
+          {{ M: 'Красная звезда слабо греет планеты.', K: 'Звезда долго светит ровно.',
+             G: 'На средних орбитах вода дольше остаётся жидкой.', A: 'На мелководье ультрафиолет разрушает органику.',
+             B: 'Звезда быстро расходует топливо.', O: 'Скоро звезда вспыхнет сверхновой.' }[props.world.star.type]}
+          {' '}{['Вспышки редки.', 'Иногда случаются вспышки.', 'Частые вспышки опасны для органики.'][props.world.flares]}
+        </p>
+        <section class="scene-info" aria-label="Состав системы">
+          <div class="system-key">
+            <p><b>Класс {props.world.star.type}</b><span>Наша орбита · {orbit()}</span></p>
+            <For each={['rocky', 'giant', 'icy'] as const}>
+              {kind => <Show when={count(kind)}>
+                <p class={kind}><b>{names[kind]} × {count(kind)}</b><span>{systemNotes(props.world)[kind]}</span></p>
+              </Show>}
+            </For>
+          </div>
+        </section>
+      </Show>
+      <Show when={props.planet}>
+        <p class="scene-description">{planetText()}</p>
+        <dl class="scene-attributes">
+          <div><dt>Запас воды</dt><dd>{['Малый', 'Средний', 'Большой'][props.world.water]}</dd></div>
+          <div><dt>Притяжение</dt><dd>{props.world.gravity < 6 ? 'Слабое' : props.world.gravity >= 10 ? 'Сильное' : 'Умеренное'}</dd></div>
+          <div><dt>Свет звезды</dt><dd>{['Слабый', 'Умеренный', 'Яркий'][props.world.sunlight]}</dd></div>
+          <div><dt>Приливы от спутников</dt><dd>{tideLabel(props.world.tide)}</dd></div>
+        </dl>
+      </Show>
+    </>
+  );
+
   return (
     <>
       <Show when={props.planet || props.system} fallback={<>
         <Facts />
         <p class="scene-description">{props.children}</p>
       </>}>
+        <Show when={!slot?.()}><Facts /></Show>
         <div class="scene-time">
           <Show when={props.planet} fallback={
             <span classList={{ urgent: props.world.late }}>Звезда просуществует ещё <b>{time()}</b></span>
@@ -110,52 +157,34 @@ export function SceneDetails(props: Details) {
           </Show>
         </div>
       </Show>
+      <Show when={props.turn}>{turn =>
+        <p class="scene-decision" role="status">{decisionText(turn())}</p>
+      }</Show>
+      <Show when={props.threat}>{text =>
+        <Alert threat={text()} title={props.eventTitle} />
+      }</Show>
       <Show when={alert()}>
         <p class="scene-alert" classList={{ advisory: !props.danger && !props.world.late }} role="status">{alert()}</p>
       </Show>
       <Show when={props.planet || props.system}>
-        <button class="scene-details-button" aria-haspopup="dialog" onClick={() => dialog.showModal()}>
-          {title()}
-        </button>
-        <dialog ref={dialog} class="final-log scene-dialog" aria-labelledby="scene-title"
-          onClick={event => { if (event.target === dialog) dialog.close(); }}>
-          <div>
-            <header>
-              <h2 id="scene-title" tabIndex={-1} autofocus>{title()}</h2>
-              <button aria-label="Закрыть описание" onClick={() => dialog.close()}>×</button>
-            </header>
-            <div class="journal-content">
-              <Facts />
-              <Show when={props.system}>
-                <p class="scene-description">
-                  {{ M: 'Красная звезда слабо греет планеты.', K: 'Звезда долго светит ровно.',
-                     G: 'На средних орбитах вода дольше остаётся жидкой.', A: 'На мелководье ультрафиолет разрушает органику.',
-                     B: 'Звезда быстро расходует топливо.', O: 'Скоро звезда вспыхнет сверхновой.' }[props.world.star.type]}
-                  {' '}{['Вспышки редки.', 'Иногда случаются вспышки.', 'Частые вспышки опасны для органики.'][props.world.flares]}
-                </p>
-                <section class="scene-info" aria-label="Состав системы">
-                  <div class="system-key">
-                    <p><b>Класс {props.world.star.type}</b><span>Наша орбита · {orbit()}</span></p>
-                    <For each={['rocky', 'giant', 'icy'] as const}>
-                      {kind => <Show when={count(kind)}>
-                        <p class={kind}><b>{names[kind]} × {count(kind)}</b><span>{systemNotes(props.world)[kind]}</span></p>
-                      </Show>}
-                    </For>
-                  </div>
-                </section>
-              </Show>
-              <Show when={props.planet}>
-                <p class="scene-description">{planetText()}</p>
-                <dl class="scene-attributes">
-                  <div><dt>Запас воды</dt><dd>{['Малый', 'Средний', 'Большой'][props.world.water]}</dd></div>
-                  <div><dt>Притяжение</dt><dd>{props.world.gravity < 6 ? 'Слабое' : props.world.gravity >= 10 ? 'Сильное' : 'Умеренное'}</dd></div>
-                  <div><dt>Свет звезды</dt><dd>{['Слабый', 'Умеренный', 'Яркий'][props.world.sunlight]}</dd></div>
-                  <div><dt>Приливы от спутников</dt><dd>{tideLabel(props.world.tide)}</dd></div>
-                </dl>
-              </Show>
-            </div>
-          </div>
-        </dialog>
+        <Show when={slot?.()} keyed fallback={<Description />}>
+          {target => <>
+            <Portal mount={target}><DetailsButton /></Portal>
+            <dialog ref={dialog} class="final-log scene-dialog" aria-labelledby="scene-title"
+              onClick={event => { if (event.target === dialog) dialog.close(); }}>
+              <div>
+                <header>
+                  <h2 id="scene-title" tabIndex={-1} autofocus>{title()}</h2>
+                  <button aria-label="Закрыть описание" onClick={() => dialog.close()}>×</button>
+                </header>
+                <div class="journal-content">
+                  <Facts />
+                  <Description />
+                </div>
+              </div>
+            </dialog>
+          </>}
+        </Show>
       </Show>
     </>
   );

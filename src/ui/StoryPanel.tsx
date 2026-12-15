@@ -1,9 +1,7 @@
-import { Alert } from './Feedback';
-import { Show, For, type JSX } from 'solid-js';
+import { For, type JSX } from 'solid-js';
 
 type Props = {
-  threat?: string;
-  prompts: readonly { story: string; question: string; warning?: string }[];
+  prompts: readonly { story: string; question: string }[];
   question: string;
   children: JSX.Element;
 };
@@ -17,17 +15,17 @@ export default function StoryPanel(props: Props) {
         <For each={props.prompts}>
           {prompt => (
             <div>
-              <p class="stage-copy">{prompt.story}</p>
-              {prompt.warning && <p class="world-risk">{prompt.warning}</p>}
-              <div class="prompt-title">{prompt.question}</div>
+              <div class="prompt-title decision-heading">Время решать</div>
+              {prompt.story && <p class="stage-copy">{prompt.story}</p>}
+              <div class="decision-question">{prompt.question}</div>
             </div>
           )}
         </For>
       </div>
       <div class="active-prompt" aria-live="polite">
-        <Show when={props.threat}>{text => <Alert threat={text()} />}</Show>
+        <h1 class="prompt-title decision-heading">Время решать</h1>
         <div>{props.children}</div>
-        <h1 class="prompt-title" id="decision-prompt">{props.question}</h1>
+        <p class="decision-question" id="decision-prompt">{props.question}</p>
       </div>
     </section>
   );

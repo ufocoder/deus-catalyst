@@ -1,3 +1,5 @@
+import { retryAdvice } from './retryAdvice';
+import { eventMode, hasImpact } from './observation';
 import { visualChange, type AppearanceFrame } from '../render/visualChange';
 import { createChoiceMotion } from './choiceMotion.ts';
 import type { Course } from './paths';
@@ -34,7 +36,8 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   }
   function record(label: string, note: string, duration: number, next: Stats, advice?: string) {
     const list = activeStats();
-    setLast(report(label, note, duration, list.map(s => s.short), list.map(s => stats()[s.id]), list.map(s => next[s.id]), advice, current().title));
+    setLast({ ...report(label, note, duration, list.map(s => s.short), list.map(s => stats()[s.id]), list.map(s => next[s.id]), advice, current().title),
+      mode: current().era === 'radiation' ? 'star' : subject() });
   }
   const [mindEnding, setMindEnding] = createSignal<MindEnding>();
   const [heritage, setHeritage] = createSignal<Mind>();
@@ -93,7 +96,6 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     if (reduced()) return showChanges();
     const kind = special ?? visualChange(before, appearanceFrame());
     if (!kind) return showChanges();
-    setObservation('auto');
     if (!special) setBeforeScene(before);
     setScene(kind);
     sceneTimer = window.setTimeout(finishScene, 3000);
@@ -217,7 +219,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     if (next >= world.lifetime) {
       setLast({label, event: 'Угасание звезды', note: '', duration: world.remaining, changes: [], advice: 'Выбирай короткие действия и проверяй запас времени во вкладке «Система».'});
       const ending = stellarEnding(world.star, chapter);
-      setHistory(items => [...items, label + ' · ' + ending]);
+      setHistory(items => [...items, 'Угасание звезды · ' + label + ' — ' + ending]);
       setDeathCause(ending);
       window.scrollTo(0, 0);
       return false;
@@ -230,7 +232,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   function chooseNova(choice: Choice, before: AppearanceFrame) {
     const option = current().choices.indexOf(choice);
     const result = novaTurn(planet(), stats(), choice, option < 0);
-    const entry = choice.label + ' · ' + (result.timely ? choice.note : 'Вспышка опередила действие.');
+    const entry = current().title + ' · ' + choice.label + ' — ' + (result.timely ? choice.note : 'Вспышка опередила действие.');
     record(choice.label, choice.note, result.timely ? result.duration : planet().remaining, result.stats);
     setPrevious(stats());
     setStats(result.stats);
@@ -296,14 +298,15 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     const before = appearanceFrame();
     if (isNova()) return chooseNova(choice, before);
     const result = evaluateChoice(choice);
+    // Check other actions against the same world, before advancing the clock.
     const safeIndex = result.reason
       ? forecasts().findIndex(next => !next.reason && next.elapsed < planet().remaining)
       : -1;
-    const alternative = safeIndex < 0 ? undefined : current().choices[safeIndex] ?? waiting();
+    const alternative = safeIndex < 0 ? undefined : current().choices[safeIndex]?.label ?? 'Не вмешиваться';
     if (!advanceTime(result.elapsed, episode(), choice.label)) return;
     const { reason } = result;
     record(choice.label, choice.note, result.elapsed, result.stats,
-      alternative ? 'При тех же условиях выбор «' + alternative.label + '» позволил бы продолжить игру.' : undefined);
+      reason ? retryAdvice(result.art, episode(), indexBefore, alternative) : undefined);
     if (episode() === 2 && !reason)
       setLineage(items => [...items, {age: age(), intellect: result.stats.intellect, choice: choice.label}]);
     setDecisions(result.chemistry);
@@ -337,6 +340,10 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     } else {
       setStepIndex(stepIndex() + 1);
       recordSystemEvents();
+      const focus = eventMode(current().era, episode() === 1 && hasImpact(decisions()),
+        !!planet().events.length || (!before.world.late && planet().late),
+        !!influence()?.danger, 'tidal' in (influence() ?? {}));
+      if (focus) setObservation(focus);
       const moment =
         episode() === 2
           ? indexBefore === 0
@@ -398,7 +405,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
       setPrevious(undefined);
       setLostCity(undefined);
       setCivilTurns(0);
-      setObservation('auto');
+      setObservation(start.number === 2 ? 'cell' : 'planet');
       setStats(start.stats);
       setAge(start.age);
       setShownAge(start.age);
@@ -437,7 +444,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     setShownAge(next.initialAge);
     setAge(next.initialAge);
     setPrevious(undefined);
-    setObservation('auto');
+    setObservation('planet');
     setStepIndex(0);
     setDecisions([]);
     setBiology([]);
@@ -465,7 +472,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     window.scrollTo(0, 0);
     clearEffects();
     setShownAge(age());
-    setObservation('auto');
+    setObservation('cell');
     setPrevious(undefined);
     const inherited = nextStats();
     setStats({ ...stats(), ...inherited });
@@ -585,20 +592,32 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     if (episode() === 2) return 'mind';
     return screen() === 'legacy' || subject() === 'cell' ? 'cell' : 'stars';
   });
-  const [observation, setObservation] = createSignal<'auto' | 'planet' | 'star'>('auto');
-  const view = createMemo(() =>
-    observation() === 'auto' ? subject() : observation() === 'star' ? 'star' : 'planet',
-  );
+  const [selectionView, setObservation] = createSignal<View | 'star'>('planet');
+  const lifeView = createMemo(() => {
+    // Planetary events temporarily change the subject, but keep the last life stage.
+    if (episode() === 2) {
+      const steps = activeSteps();
+      for (let i = stepIndex(); i >= 0; i--) {
+        const mode = steps[i]?.view;
+        if (mode === 'cell' || mode === 'creature') return mode;
+      }
+    }
+    return 'cell' as const;
+  });
+  const view = createMemo(() => {
+    const selected = selectionView();
+    return selected === 'cell' || selected === 'creature' ? lifeView() : selected;
+  });
   const planetEra = createMemo<Era>(() =>
     episode() === 1 ? 'origins' : (current().era ?? (current().stage === 8 ? 'ice' : 'biosphere')),
   );
-  const spaceNews = createMemo(() => [...planet().events, influence()?.hint].filter(Boolean).join(' '));
   if (previewEpisode) startPreview();
   if (saved) {
     checkpoint = saved.checkpoint;
     setSelection(null);
     setEpisode(saved.episode);
     setStepIndex(saved.index);
+    setObservation(subject());
     setStats(saved.stats);
     setAge(saved.age);
     setShownAge(saved.age);
@@ -705,9 +724,9 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     subject,
     musicTheme,
     setObservation,
+    lifeView,
     view,
     planetEra,
-    spaceNews,
     log: (entry: string) => setHistory((items) => [...items, entry]),
   };
 }

@@ -11,15 +11,15 @@ export default function ChoiceEffects(props: Props) {
   return (
     <span class="choice-effects">
       <Show when={!props.wait} fallback={
-        <svg viewBox="0 0 16 16" role="img" aria-label="Ожидание">
-          <path fill="currentColor" fill-rule="evenodd" d="M2 0h12v2h-1v3l-3 3 3 3v3h1v2H2v-2h1v-3l3-3-3-3V2H2zM5 2v2l3 3 3-3V2zm0 12h6v-2L8 9l-3 3z"/>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path fill="currentColor" d="M5 1h6v2h2v5h-2v2H9v2H6V8h3V6h1V4H6v2H3V3h2zM6 13h3v3H6z"/>
         </svg>
       }>
         <For each={props.deltas.flatMap((d, i) => d ? [i] : [])} fallback={<span role="img" aria-label="Без изменений">→</span>}>
           {i => {
             const up = () => props.deltas[i] > 0;
             const label = () => props.labels[i] + (up() ? ' увеличится' : ' уменьшится');
-            return <span role="img" title={label()} aria-label={label()} classList={{ decrease: !up() }}>
+            return <span role="img" title={label()} aria-label={label()} classList={{ increase: up(), decrease: !up() }}>
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <path d={props.icons[i]} fill="currentColor" fill-rule="evenodd" />
               </svg>

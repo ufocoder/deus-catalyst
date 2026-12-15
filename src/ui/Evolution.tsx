@@ -3,7 +3,7 @@ import { createMemo, Show } from 'solid-js';
 import { orbitalClimate } from '../game/orbitalClimate';
 import type { Game } from '../game/createGame';
 import { splitPrompt } from '../presentation';
-import { systemAt, type System } from '../world';
+import type { System } from '../world';
 import StoryPanel from './StoryPanel';
 import Observation from './Observation';
 import Decisions from './Decisions';
@@ -18,7 +18,7 @@ function atmosphereRisk(world: System) {
 }
 
 export default function Evolution(props: { game: Game }) {
-  const { episode, stepIndex, planet, air, prompt, origin, isNova, decisions } = props.game;
+  const { episode, stepIndex, planet, air, prompt, isNova, decisions } = props.game;
   const chemistry = () => episode() === 1 && !isNova();
   const risk = createMemo(() => {
     if (!chemistry()) return;
@@ -32,36 +32,16 @@ export default function Evolution(props: { game: Game }) {
     if (stepIndex() === 4 && world.flares === 2 && air().pressure < 1) return flareRisk;
   });
 
-  // Account for conditional warnings before the player makes the first choice.
-  const prompts = createMemo(() => {
-    const variants = props.game.activeSteps().map(step => splitPrompt(step.text));
-    if (!chemistry()) return variants;
-    const home = origin();
-    const climate = systemAt(home, 2);
-    return [
-      ...variants,
-      ...[0, 1, 2, -1].map(choice => {
-        const forecast = orbitalClimate(climate, [2, choice]);
-        return { ...variants[2], warning: forecast.risk ? forecast.hint : undefined };
-      }),
-      ...(home.kind === 'rocky' ? [
-        { ...variants[1], warning: atmosphereRisk(systemAt(home, 1)) },
-        { ...variants[4], warning: systemAt(home, 4).flares === 2 ? flareRisk : undefined },
-      ] : []),
-    ];
-  });
+  const prompts = createMemo(() => props.game.activeSteps().map(step => splitPrompt(step.text)));
 
   return (
     <section class="play-screen">
       <GamePanels turn={props.game.last()}>
-        <Observation game={props.game} />
-        <StoryPanel threat={props.game.current().era
-          ? ['живучесть', 'адаптация', 'обучение', 'экосистема'].filter((_, i) => props.game.forecasts().some(f => f.stats[props.game.activeStats()[i].id] < props.game.stats()[props.game.activeStats()[i].id])).join(', ') || 'среда обитания'
-          : undefined} prompts={prompts()} question={prompt().question}>
+        <Observation game={props.game} warning={risk() || undefined} />
+        <StoryPanel prompts={prompts()} question={prompt().question}>
           <Show when={prompt().story}>
             <p class="stage-copy">{prompt().story}</p>
           </Show>
-          <Show when={risk()}>{text => <p class="world-risk">{text()}</p>}</Show>
         </StoryPanel>
         <Decisions game={props.game} />
       </GamePanels>

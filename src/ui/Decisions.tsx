@@ -1,5 +1,4 @@
 import ChoiceEffects from './ChoiceEffects';
-import { LastTurn } from './Feedback';
 import type { Stat } from '../game/types';
 import type { AftermathScene } from '../game/aftermath';
 import StatMeter from './StatMeter';
@@ -98,7 +97,6 @@ export default function Decisions(props: { game: Game }) {
         </div>
       </section>
       <WorldStats game={props.game} />
-      <LastTurn turn={props.game.last()} />
     </aside>
   );
 }
@@ -176,9 +174,7 @@ function WorldStats(props: { game: Game }) {
         </div>
       </div>
       <p class="risk-guide" role="status">
-        {activeStats().some(stat => riskFor(stat.id).length)
-          ? '«Риск» показывает номера опасных ответов. Сверь их с номерами вариантов.'
-          : !props.game.isNova() && activeStats().some(stat => stats()[stat.id] <= 20)
+        {!props.game.isNova() && activeStats().some(stat => stats()[stat.id] <= 20)
             ? 'Критически низкий запас. Если шкала опустится до нуля, история закончится.'
             : seen() || !firstTurn() ? '' : 'Нажми на шкалу, чтобы узнать, на что она влияет.'}
       </p>

@@ -1,9 +1,13 @@
-import { createEffect, createSignal, on, onCleanup, type JSX } from 'solid-js';
+import { createContext, createEffect, createSignal, on, onCleanup, type JSX } from 'solid-js';
 import type { Report } from '../game/progress';
+
+export const MobileDetailsSlot = createContext<() => HTMLDivElement | undefined>();
 
 export default function GamePanels(props: { turn?: Report; children: JSX.Element }) {
   const mobile = matchMedia('(max-width: 820px)');
   const [deciding, setDeciding] = createSignal(false);
+  const [slot, setSlot] = createSignal<HTMLDivElement>();
+  const [compact, setCompact] = createSignal(mobile.matches);
   let panels!: HTMLDivElement;
   let next!: HTMLButtonElement;
 
@@ -19,17 +23,23 @@ export default function GamePanels(props: { turn?: Report; children: JSX.Element
     if (mobile.matches && deciding()) switchPanel(false);
   }, { defer: true }));
 
-  const reset = () => setDeciding(false);
+  const reset = () => {
+    setCompact(mobile.matches);
+    setDeciding(false);
+  };
   mobile.addEventListener('change', reset);
   onCleanup(() => mobile.removeEventListener('change', reset));
 
   return (
     <div ref={panels} class="game-panels" classList={{ deciding: deciding() }}>
-      {props.children}
+      <MobileDetailsSlot.Provider value={() => compact() ? slot() : undefined}>
+        {props.children}
+      </MobileDetailsSlot.Provider>
       <div class="decision-bar">
         <button class="back-to-world" onClick={() => switchPanel(false)}>
           <span aria-hidden="true">←</span> Вернуться к наблюдению
         </button>
+        <div class="mobile-details" ref={setSlot} />
         <button ref={next} class="primary-action" onClick={() => switchPanel(true)}>
           Перейти к действию <span aria-hidden="true">→</span>
         </button>

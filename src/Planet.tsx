@@ -1,3 +1,4 @@
+import { hasImpact } from './game/observation';
 import { drawComet } from './render/comet';
 import { drawMoons } from './render/satellites';
 import { systemNotes, type System } from './world';
@@ -105,8 +106,7 @@ export default function Planet(props: PlanetProps) {
     const live = moving && props.live && !props.star;
     const pending = era === 'comet';
     const debris = era === 'origins' && d.length === 4 && d[3] === 1;
-    const impact = era === 'origins' && ((d.length === 1 && d[0] === 2) || (d.length === 4 && d[3] === 0));
-    const encounter = live && (pending || debris || impact);
+    const encounter = live && (pending || (era === 'origins' && hasImpact(d)));
     // Keep moving foreground objects off the cached surface.
     const layer = !props.star && (world.moons.length || encounter) ? document.createElement('canvas') : undefined;
     if (layer) {

@@ -1,7 +1,6 @@
 import ChoiceEffects from './ChoiceEffects';
 import { cognition, creatureText, groupText, shelters } from './sceneText';
 import GamePanels from './GamePanels';
-import { LastTurn } from './Feedback';
 import { report } from '../game/progress';
 import { settlementPlan } from '../game/settlements';
 import Finale from './Finale';
@@ -19,7 +18,6 @@ import './awakening.css';
 
 export default function Awakening({ game: g }: { game: Game }) {
   const [mind, setMind] = createSignal(g.mind() ?? g.initialMind());
-  const [view, setView] = createSignal(mind().choices.length >= 8 ? 'Поселение' : mind().choices.length >= 2 ? 'Группа' : 'Существо');
   const [hint, setHint] = createSignal<number>();
   const icons = ['M7 0h2v3H7zM3 5h10v6H3zM6 12h4v3H6z','M1 2h14v9H8l-4 4v-4H1z','M3 2h3v4H3zM10 2h3v4h-3zM1 8h14v5H1z','M1 2h6v12H1zM9 2h6v12H9z'];
   const path = mind().path;
@@ -28,6 +26,7 @@ export default function Awakening({ game: g }: { game: Game }) {
   const index = () => mind().choices.length;
   const finished = () => index() === steps.length;
   const step = () => steps[Math.min(index(), steps.length - 1)];
+  const [view, setView] = createSignal(step().scarcity ? 'Группа' : index() >= 8 ? 'Поселение' : index() >= 2 ? 'Группа' : 'Существо');
   const options = createMemo(() =>
     [0, 1, 2, 3].map((i) => learn(mind(), step(), i, index() === steps.length - 1)),
   );
@@ -49,11 +48,12 @@ export default function Awakening({ game: g }: { game: Game }) {
     if (!result || !g.spendMindTime(result.duration, result.label)) return;
     const best = faculties.map((_, j) => result.next.scores[j] - mind().scores[j]);
     const lead = best.indexOf(Math.max(...best));
-    g.setLast(report(result.label, i === 3 ? 'Без практики навыки ослабли.' :
+    g.setLast({ ...report(result.label, i === 3 ? 'Без практики навыки ослабли.' :
       ['Группа проверила новую догадку.', 'Вид научился лучше общаться.', 'Группа стала сплочённее.', 'Молодые переняли опыт старших.'][lead],
       result.duration, faculties, mind().scores, result.next.scores,
       result.extinct && result.risks.includes(2) ? 'Поддерживай сплочённость на уровне 20 или выше, чтобы группа могла добывать пищу.' :
-      'Развивай ' + ['познание', 'общение', 'сплочённость', 'знания'][result.risks[0] ?? lead] + ' заранее. К концу эпизода нужно 50 на каждой шкале.', step().title));
+      'Развивай ' + ['познание', 'общение', 'сплочённость', 'знания'][result.risks[0] ?? lead] + ' заранее, чтобы к концу эпизода набрать хотя бы 50 по каждой шкале.', step().title),
+      mode: index() >= 8 ? 'Поселение' : index() >= 2 ? 'Группа' : 'Существо' });
     const delta = result.next.scores.map((n, j) => n - mind().scores[j]);
     const note = delta.flatMap((n, j) => (n ? [faculties[j] + ' ' + (n > 0 ? '+' : '') + n] : [])).join(', ');
     const contact = result.next.singers !== mind().singers || result.next.weavers !== mind().weavers;
@@ -65,8 +65,7 @@ export default function Awakening({ game: g }: { game: Game }) {
 
     g.setMind(result.next);
     setMind(result.next);
-    if (index() === 2) setView('Группа');
-    if (index() === 8) setView('Поселение');
+    if (step().scarcity) setView('Группа');
     if (finished()) window.scrollTo(0, 0);
   }
   onMount(() => {
@@ -154,6 +153,9 @@ export default function Awakening({ game: g }: { game: Game }) {
             </SceneView>
             <SceneDetails
               world={g.planet()}
+              turn={view() === g.last()?.mode ? g.last() : undefined}
+              eventTitle="Нехватка пищи"
+              threat={step().scarcity && view() === 'Группа' ? 'сплочённость и запасы пищи' : undefined}
               planet={view() === 'Планета'}
               system={view() === 'Система'}
               facts={view() === 'Поселение' ? [plan.place, plan.architecture]
@@ -169,7 +171,7 @@ export default function Awakening({ game: g }: { game: Game }) {
               </Show>
             </SceneDetails>
           </section>
-          <StoryPanel threat={step().scarcity ? "сплочённость и запасы пищи" : undefined} prompts={steps} question={step().question}>
+          <StoryPanel prompts={steps} question={step().question}>
             <p class="stage-copy">{step().story}</p>
           </StoryPanel>
           <aside class="control-panel">
@@ -216,14 +218,11 @@ export default function Awakening({ game: g }: { game: Game }) {
                 <Show when={hint() !== undefined}>{lessons[hint()!]}</Show>
               </div>
               <p class="risk-guide" aria-live="polite">
-                {options().some((o, i) => o.failure || timedOut(i))
-                  ? '⚠ Опасный выбор завершит эпизод.'
-                  : index() >= 4
+                {index() >= 4
                     ? relations(mind()) + ' Цель — по 50 на каждой шкале.'
                     : 'К концу десятого этапа набери по 50 на каждой шкале.'}
               </p>
             </div>
-            <LastTurn turn={g.last()} />
           </aside>
         </GamePanels>
       </section>
