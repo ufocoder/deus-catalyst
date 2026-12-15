@@ -125,7 +125,6 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
       break;
     case 'fragments':
       glow(180, 90, 140, '#743a8a99');
-      for (let i = 0; i < 8; i++) chain(70 + i % 4 * 72, 47 + 61 * Math.floor(i / 4) + i * 3, sin(i * 4) > 0 ? 2 : 3, 0.4 + sin(i), 6, coral);
       break;
     case 'energy':
       for (let i = 0; i < 6; i++) {
@@ -479,4 +478,59 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
       throw new Error('Unknown illustration: ' + missing);
     }
   }
+
+  // Keep the expensive terrain and sky rasterized while the foreground evolves.
+  const background = document.createElement('canvas');
+  background.width = c.canvas.width;
+  background.height = c.canvas.height;
+  background.getContext('2d')!.drawImage(c.canvas, 0, 0);
+  const snow = ['ice', 'frost', 'climate'].includes(art);
+  const fire = ['eruption', 'impact', 'greenhouse', 'heat', 'drought', 'expansion'].includes(art);
+  const wind = art === 'escape' || art === 'storm' || art === 'dilute';
+
+  return (time: number) => {
+    c.clearRect(0, 0, 400, 180);
+    c.drawImage(background, 0, 0);
+    c.save();
+    if (art === 'fragments') {
+      // Four chains lose their middle bond in sequence, then drift apart.
+      for (let i = 0; i < 4; i++) {
+        const t = max(0, time - .35 - i * .29);
+        const split = 1 - Math.exp(-1.9 * t);
+        const x = 119 + i % 2 * 160, y = 52 + Math.floor(i / 2) * 74;
+        const dx = 8 + split * (33 + 4 * sin(time + i));
+        const dy = split * (12 * sin(i * 5 + 1) + 4 * cos(time));
+        if (!t) line(x - dx, y, x + dx, y, '#b0b3c9', 3);
+        else if (t < .6) glow(x, y, 24 * (1 - t/.6), '#ffcd74aa');
+        for (const side of [-1, 1]) {
+          const tilt = .4 + split * sin(i + side * time * .65);
+          chain(x + side * dx, y + side * dy, 3, side < 0 ? Math.PI + tilt : tilt, 6, coral);
+        }
+      }
+    } else if (art === 'radiation' || art === 'nova') {
+      const nova = art === 'nova';
+      const x = nova ? 200 : 205, y = nova ? 91 : 71;
+      const pulse = Math.exp(-((time % 4 - 1.1) ** 2) * 3);
+      glow(x, y, 65 + 85 * pulse, nova ? '#9addff94' : '#ffc7ef88');
+      for (let i = 0; i < 58; i++) {
+        const a = i * 2.4 + time * .035;
+        const phase = (rand(i) + time * .48) % 1;
+        const r = (nova ? 10 : 41) + phase * (70 + 42 * pulse);
+        if (!nova && y + r * sin(a) > 85) continue;
+        c.globalAlpha = sin(phase * Math.PI) * (.45 + .55 * pulse);
+        const end = r + 4 + 14 * pulse;
+        line(x + r*cos(a), y + r*sin(a), x + end*cos(a), y + end*sin(a), white);
+      }
+    } else {
+      for (let i = 0; i < 68; i++) {
+        const phase = (rand(i) + time * (.06 + rand(i+90) * .15)) % 1;
+        const x = wind ? 400 * phase : 400 * rand(i+200) + sin(time+i) * 6;
+        const y = wind ? rand(i+300) * 180 + sin(time+i)*9 : 180 * (snow ? phase : 1-phase);
+        c.globalAlpha = sin(phase * Math.PI) * .8;
+        const size = i % 5 ? 1 : 2;
+        box(x, y, wind ? 7 : size, size, fire ? gold : snow ? white : ice);
+      }
+    }
+    c.restore();
+  };
 }
