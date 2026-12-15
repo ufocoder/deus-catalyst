@@ -102,7 +102,7 @@ export default function Prologue(props: { resume?: () => void; started: boolean;
             <h1 lang="en">
               Deus <span>Catalyst</span>
             </h1>
-            <p>Зажги искру жизни и проведи её от первой клетки до далёких звёзд.</p>
+            <p>Создай жизнь и помоги ей покинуть дом</p>
           </header>
           <div class="start-actions">
           <Show when={props.resume}><button class="primary-action" disabled={flying()} onClick={() => props.resume?.()}>Продолжить историю</button></Show>
