@@ -46,8 +46,8 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     }
     const octopod = form === 'Восьмирукий' || form === 'Перепончатый восьмирукий';
     if (mode && !(octopod && mode === 'arms')) drawLocomotion(c, mode, t, look, heavy, rays);
-    if (mode === 'upright') {
-      drawHumanoid(c, t, look, heavy, true);
+    if (mode === 'spider' || mode === 'upright') {
+      if (mode === 'upright') drawHumanoid(c, t, look, heavy, true);
       c.restore();
       return;
     }
@@ -56,7 +56,25 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       c.restore();
       return;
     }
-    if (land && !mode) {
+    const grounded = land && !mode;
+    const polyp = grounded && form === 'Ветвистый полип';
+    const rooted = polyp || (grounded && (form === 'Веер' || form === 'Сеть отростков'));
+    if (rooted) {
+      // The crown sways above a fixed, spreading holdfast.
+      const sway = 3 * sin(t * 1.3);
+      for (let j = -2; j <= 2; j++) {
+        for (let y = 52; y >= 0; y--) {
+          const f = y / 52;
+          const x = sway * (1 - f) + j * (3 + 16 * f ** 5) + 2 * sin(f * 7 + j);
+          const r = round(6 - 3 * f + 2 * sin(f * PI));
+          box(x - r - 1, y, 2 * r + 3, 1, shadow);
+          box(x - r, y, 2 * r, 1, base);
+          box(x - r + 1, y, r, 1, skin);
+          box(x - r + 2, y, 1, 1, light);
+        }
+      }
+      c.translate(sway, 0);
+    } else if (grounded && form === 'Сегментированное тело') {
       // Splayed legs share a ground line. Only the knees flex while at rest.
       for (const side of [-1, 1]) {
         for (let j = 0; j < 3; j++) {
@@ -81,6 +99,14 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         }
       }
       c.scale(1, .64);
+    } else if (grounded && (bilateral || form === 'Плетёнка' || form === 'Спираль')) {
+      oval(0, 12, 41, 15, shadow);
+      oval(0, 12, 38, 13, base);
+      oval(0, 13, 33, 10, skin);
+      drawLocomotion(c, 'sole', t, look, heavy, rays);
+    } else if (grounded) {
+      const pulse = .035 * sin(t * 2);
+      c.scale(1 + pulse, .86 - pulse);
     }
     const width = heavy ? 1.06 : 1,
       height = heavy ? 0.79 : gas ? 1.09 : 1;
@@ -184,10 +210,16 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         }
         if (depth) {
           for (const sign of [-1, 1]) branch(x, y, a + sign * 0.53, len * 0.57, depth - 1, phase + sign);
+        } else if (polyp) {
+          const spread = 1.5 + sin(t * 2 + phase);
+          dot(x, y, 3, pigment);
+          for (const sign of [-1, 1]) {
+            dot(x + 2 * cos(a) - sign * spread * sin(a), y + 2 * sin(a) + sign * spread * cos(a), 1, accent);
+          }
         } else dot(x, y, frozen ? 3 : 2, accent);
       }
       for (let i = 0; i < n; i++) {
-        const a = (tau * i) / n,
+        const a = polyp ? -PI * .5 + (i / (n - 1) - .5) * 3.6 : (tau * i) / n,
           base = point(a, 0.78);
         branch(
           base.x,
@@ -307,7 +339,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         dot(cos(a) * r, sin(a) * r, 2, rim);
       }
     }
-    if (land) {
+    if (land && !rooted && (hard || form === 'Сегментированное тело')) {
       const plates = radial ? rays : 6;
       for (let i = 0; i < plates; i++) {
         const a = i * tau / plates;

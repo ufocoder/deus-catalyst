@@ -1,12 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../src/world.ts';
-import { creatureHabitat, gait, gaitOptions, specialization } from '../src/morphology.ts';
+import { creatureForm, creatureHabitat, gait, gaitOptions, specialization } from '../src/morphology.ts';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
 import { movementStep } from '../src/scenarios/movement.ts';
 import { movementNote } from '../src/game/locomotion.ts';
 
 const world = generateWorld(() => 0.5);
+
+test('паучья походка меняет форму и сохраняется у потомков', () => {
+  const home = { ...world, kind: 'rocky', gravity: 8, water: 1 };
+  const path = [1, 0, 0, 1, ...Array(23).fill(1), 3];
+  assert.equal(creatureForm(home, path), 'Ветвистый полип');
+  const step = movementStep(biologyRoutes.rocky[28], home, path);
+  const index = step.choices.findIndex(choice => choice.label.includes('восемь суставчатых ног'));
+  assert.ok(index >= 0);
+  assert.equal(creatureForm(home, [...path, index, 0, 1]), 'Паукообразное');
+});
 
 test('Новая ниша даёт 17 способов передвижения без смены походки на поздних этапах', () => {
   const seen = new Set();

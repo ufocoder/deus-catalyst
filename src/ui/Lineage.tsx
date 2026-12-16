@@ -3,7 +3,7 @@ import { movementStep } from '../scenarios/movement';
 import { For, Show, createSignal } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { biologyRoutes } from '../scenarios/biology';
-import { bodyForm, specialization, creatureHabitat } from '../morphology';
+import { creatureForm, creatureHabitat } from '../morphology';
 import { formatAge } from '../presentation';
 
 export default function Lineage({ game }: { game: Game }) {
@@ -15,7 +15,7 @@ export default function Lineage({ game }: { game: Game }) {
     const step = movementStep(route[i], game.origin(), game.biology().slice(0, i));
     if (i !== all.length - 1 && i !== 3 && i !== 27 && i !== 28 && (step.era || step.phase !== 0)) return [];
     const path = game.biology().slice(0, i + 1);
-    const form = i < 3 ? 'Колония клеток' : specialization(game.origin(), path) ?? bodyForm(game.origin(), path);
+    const form = i < 3 ? 'Колония клеток' : creatureForm(game.origin(), path);
     const medium = i < 3 ? '' : habitat[creatureHabitat(game.origin(), path, step.stage)];
     const learning = biologyStatsAt(route, i).some(stat => stat.id === 'intellect');
     return [{ record, step, form, medium, learning, elapsed: record.age - all[0].age }];

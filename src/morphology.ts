@@ -113,3 +113,8 @@ export function gaitOptions(home: World, path: readonly number[]): Gait[] {
 export function gait(home: World, path: readonly number[]): Gait | undefined {
   return gaitOptions(home, path)[path[28]];
 }
+
+export function creatureForm(home: World, path: readonly number[]) {
+  if (gait(home, path) === 'spider') return 'Паукообразное';
+  return specialization(home, path) ?? bodyForm(home, path);
+}

@@ -18,6 +18,51 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Gait, t: numbe
       dot(px-1, py-1, Math.max(0,width-2), light);
     }
   }
+  if (mode === 'spider') {
+    // Front view. Opposite legs alternate support, with the rear pair furthest away.
+    const bob = 2 * cos(beat * 2);
+    const belly = -19 + bob + 1.5 * sin(t * 2);
+    oval(0, belly, 29, 32, ink);
+    oval(0, belly - 1, 26, 29, shade);
+    oval(-2, belly - 5, 23, 24, skin);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const y = belly - 19 + i * 8;
+        bone(side * (12 + i * 2), y, side * 3, y + 6, 2, 1);
+        dot(side * (12 + i * 2), y, 2, pigment);
+      }
+      for (let i = 0; i < 4; i++) {
+        const phase = beat + i * PI + (side < 0 ? PI : 0);
+        const lift = max(0, sin(phase));
+        const knee = side * [39, 57, 55, 37][i] + 2 * cos(phase);
+        const y = [-40, -25, -5, 9][i] - 4 * lift + (heavy ? 8 : 0);
+        const foot = side * [64, 77, 61, 32][i] + 4 * cos(phase);
+        const ground = floor - (3 - i) * 9 - lift * 9;
+        const ankle = foot - side * 6;
+        bone(side * 13, bob - 8 + i * 7, knee, y, 5, 3);
+        bone(knee, y, ankle, ground - 8, 3, 1);
+        bone(ankle, ground - 8, foot, ground, 2, 1);
+        dot(knee, y, 5, ink);
+        dot(knee, y, 4, shade);
+        dot(knee - 1, y - 1, 2, pigment);
+      }
+    }
+    oval(0, bob + 8, 25, 21, ink);
+    oval(0, bob + 6, 22, 18, skin);
+    oval(0, bob + 9, 21, 14, shade);
+    for (const side of [-1, 1]) {
+      const curl = 3 * sin(beat + side);
+      bone(side * 15, bob + 19, side * (19 + curl), bob + 31, 4, 2);
+      bone(side * 7, bob + 21, side * 4, bob + 30, 3, 1);
+      for (const [x, y, r] of [[8, 10, 7], [17, 5, 3], [12, -2, 2], [5, -4, 2]]) {
+        dot(side * x, y + bob, r + 1, light);
+        dot(side * x, y + bob, r, ink);
+        dot(side * x - 1, y + bob - 1, r > 3 ? 3 : 1, tip);
+        if (r > 3) dot(side * x - 2, y + bob - 2, 1, '#fff');
+      }
+    }
+    return;
+  }
   if (mode === 'roll') {
     const curl = (1 - cos(t * 2)) / 2;
     c.translate(13 * sin(t*2), 5 - 8 * curl);
@@ -95,7 +140,7 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Gait, t: numbe
     return;
   }
   const many = mode==='many' || mode==='winged';
-  const pairs = many ? (heavy ? 20 : mode === 'winged' ? 5 : 10) : mode==='spider' || mode==='crab' ? 4
+  const pairs = many ? (heavy ? 20 : mode === 'winged' ? 5 : 10) : mode==='crab' ? 4
     : mode==='bird' ? 1 : mode==='piston' || mode==='upright' ? 3 : 2;
   const jump = mode==='jump' ? max(0,sin(beat*.68)) : 0;
   c.translate(0,-23*jump);
@@ -104,13 +149,13 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Gait, t: numbe
       const phase = beat + (many ? i*.65 : i*PI) + (side<0 ? PI : 0);
       const lift = max(0,sin(phase));
       const x = many ? (i/(pairs-1)-.5)*88 : side*(6+i*5);
-      const reach = many ? x+side*7 : side*(15+i*(mode==='spider'?17:13));
+      const reach = many ? x+side*7 : side*(15+i*13);
       const foot = reach+cos(phase)*(many?3:6);
       const y = (many ? 33 + side*5 : floor) - lift*(many?5:9) - jump*10;
       const knee = many ? x+side*4 : reach+side*(mode==='jump'?18:9);
-      const ky = mode==='spider' ? -18+4*i-lift*7 : mode==='crab' ? 3+i*2
+      const ky = mode==='crab' ? 3+i*2
         : mode==='piston' ? 20-lift*12 : 18-lift*4-jump*12;
-      const r = many ? (heavy ? 1 : 2) : mode==='spider' || mode==='bird' ? 3 : heavy ? 6 : 5;
+      const r = many ? (heavy ? 1 : 2) : mode==='bird' ? 3 : heavy ? 6 : 5;
       bone(x,0,knee,ky,mode==='jump'?9:r+1,r);
       bone(knee,ky,foot,y,r,mode==='piston'?4:Math.max(1,r-2));
       dot(knee,ky,r+1,shade);

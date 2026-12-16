@@ -1,11 +1,12 @@
 import { movementNote } from '../game/locomotion';
 import { target } from '../game/mind';
-import { bodyForm, creatureHabitat, gait, specialization, type Form, type Specialization } from '../morphology';
+import { creatureForm, creatureHabitat, gait } from '../morphology';
 import type { World } from '../world';
 import type { Mind, MindPath } from '../game/mind';
 import type { SettlementPlan } from '../game/settlements';
 
-const anatomy: Record<Form | Specialization, string> = {
+const anatomy: Record<ReturnType<typeof creatureForm>, string> = {
+  'Паукообразное': 'Над головогрудью поднимается округлое брюшко с ярким узором. Мелкие боковые глаза замечают движение по краям поля зрения.',
   'Зачаток тела': 'Клетки держатся вместе. От того, где они делятся быстрее, зависит будущая форма тела.',
   'Листовидное тело': 'Тонкие края тела собирают питательные вещества. По складкам они попадают к клеткам в центре.',
   'Сегментированное тело': 'Сегменты сокращаются по очереди. Волна движется вдоль тела и помогает огибать препятствия.',
@@ -39,7 +40,7 @@ const anatomy: Record<Form | Specialization, string> = {
 };
 
 export function creatureText(world: World, choices: readonly number[], stage?: number) {
-  const shape = specialization(world, choices) ?? bodyForm(world, choices);
+  const shape = creatureForm(world, choices);
   const habitat = creatureHabitat(world, choices, stage);
   const niche = world.kind === 'icy' ? 'Под ледяным сводом почти нет света. Движение воды выдаёт приближение соседей.'
     : habitat === 'water' ? 'Течение приносит запахи издалека. По ним можно найти пищу даже в мутной воде.'
