@@ -416,9 +416,9 @@ export function outcome(s: Society) {
   if (s.horizon === 'flight') return endings[s.course!];
   const legacy =
     s.course === 'alone'
-      ? 'Из трёх видов этот день увидел только твой.'
+      ? 'Столица передала результаты во все поселения.'
       : s.course === 'union'
-        ? 'В этом открытии есть вклад всех трёх видов.'
-        : 'Независимые города разделили успех с соседями.';
+        ? 'Каждая община внесла свой вклад в общий проект.'
+        : 'Союз городов выдержал испытание.';
   return projects[s.horizon!].ending + ' ' + legacy;
 }

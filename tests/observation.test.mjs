@@ -34,7 +34,7 @@ test('later episodes associate scarcity and crises with the relevant tab', () =>
   assert.equal(crisisMode('storm'), 'Система');
   assert.equal(crisisMode('disaster'), 'Планета');
   assert.equal(crisisMode('war'), 'Города');
-  assert.equal(crisisMode('council'), 'Виды');
+  assert.equal(crisisMode('council'), 'Общины');
 });
 
 test('переход к организму не накладывает клетку поверх новой формы', () => {

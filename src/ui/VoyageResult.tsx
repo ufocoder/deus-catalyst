@@ -1,3 +1,4 @@
+import { governments } from '../game/paths';
 import { formatAge } from '../presentation';
 import { planetNames } from '../game/indicators';
 import { bodyForm, specialization } from '../morphology';
@@ -16,7 +17,6 @@ export default function VoyageResult(props: { game: Game }) {
   const early = [...g.decisions(), ...g.biology()];
   const waits = early.filter((i) => i === -1).length + mind.filter((i) => i === 3).length;
   const turns = early.length + mind.length + g.civilTurns();
-  const relations = { union: 'Общий союз', partners: 'Сотрудничество', alone: 'Единственный вид' };
   return (
     <section class="failure-screen voyage">
       <div class="eyebrow">{screen() === 'flight' ? 'Четвёртый эпизод завершён' : 'Четвёртый эпизод'}</div>
@@ -52,8 +52,8 @@ export default function VoyageResult(props: { game: Game }) {
           <dd>{specialization(g.origin(), g.biology()) ?? bodyForm(g.origin(), g.biology())}</dd>
         </div>
         <div>
-          <dt>Отношения с соседями</dt>
-          <dd>{g.course() ? relations[g.course()!] : '—'}</dd>
+          <dt>Управление</dt>
+          <dd>{g.course() ? governments[g.course()!] : '—'}</dd>
         </div>
         <div>
           <dt>Прошло времени</dt>

@@ -53,7 +53,7 @@ export function crisisMode(event?: string) {
     case 'disaster': return 'Планета';
     case 'storm': return 'Система';
     case 'coalition':
-    case 'council': return 'Виды';
+    case 'council': return 'Общины';
     case 'war': return 'Города';
   }
 }

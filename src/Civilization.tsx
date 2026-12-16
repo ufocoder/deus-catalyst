@@ -4,7 +4,7 @@ import { crisisMode } from './game/observation';
 import type { Game } from './game/createGame';
 import { report } from './game/progress';
 import { projects, proposals, direction, projectStory, outcome, type Horizon } from './game/horizons';
-import { type Course, chooseCourse, technology, research, repairGain } from './game/paths';
+import { type Course, governments, chooseCourse, technology, research, repairGain } from './game/paths';
 import type { Mind } from './game/mind';
 import StoryPanel from './ui/StoryPanel';
 import { SceneView, SceneScores, SceneDetails } from './ui/SceneView';
@@ -15,13 +15,13 @@ import { createMemo, createSignal, For, Show, onMount, onCleanup } from 'solid-j
 import { advance, campaign, domains, founding, goals as defaultGoals, readiness, repair, repairs } from './society';
 import type { System } from './world';
 import Planet from './Planet';
-import { forms, bodyForm, specialization } from './morphology';
+import { bodyForm, specialization } from './morphology';
 
 const explanations = [
-  'Певцы передают маршруты в песнях. Им нужны тихие места для обучения молодых и свободный проход по старым путям.',
-  'Ткачам нужны мастерские и возможность передавать световые узоры.',
+  'Лаборатории и школы помогают проверять идеи, готовиться к катастрофам и создавать новые технологии.',
+  'Общины охотнее делятся ресурсами, когда их интересы учитывают. Если единство исчезнет, города разорвут соглашение.',
   'Показывает, смогут ли города снабжать жителей и выполнять проекты.',
-  'Показывает, насколько надёжно три вида могут обмениваться сообщениями.',
+  'Показывает, насколько надёжно города могут обмениваться сообщениями.',
   'Запас энергии для городов и исследований.',
 ];
 import Specimen from './Specimen';
@@ -40,11 +40,10 @@ type Props = {
   end: (success: boolean, reason: string, lost?: LostCity, route?: Horizon, course?: Course) => void;
 };
 export default function Civilization(p: Props) {
-  const opening = chooseCourse(p.heritage);
+  const opening = chooseCourse();
   const [society, setSociety] = createSignal(
     p.game.city()?.society ?? founding(p.stats.intellect, p.stats.ecosystem, p.biology[17] === 0, p.heritage),
   );
-  const alone = () => society().course === 'alone';
   const route = () => society().horizon;
   const project = () => route() && projects[route()!];
   const goals = () => project()?.goals ?? defaultGoals;
@@ -52,19 +51,6 @@ export default function Civilization(p: Props) {
     const base = campaign(p.world, p.heritage, society().course);
     return route() ? projectStory(base, route()!) : base.slice(0, 10);
   });
-  const names = createMemo(() => (alone() ? ['Наука', 'Единство', ...domains.slice(2)] : domains));
-  const help = () =>
-    alone()
-      ? [
-          'Собственные исследования заменяют утраченные знания соседей.',
-          'Готовность общин работать вместе.',
-          explanations[2],
-          'Связь между городами и станциями.',
-          explanations[4],
-        ]
-      : explanations;
-  const fix = (i: number) =>
-    alone() && i < 2 ? ['Открыть научные школы', 'Созвать совет общин'][i] : repairs[i];
   const [launch, setLaunch] = createSignal(p.game.city()?.launch ?? false);
   const [reserves, setReserves] = createSignal(p.game.city()?.reserves ?? 2);
   const [changes, setChanges] = createSignal<number[]>([]);
@@ -81,16 +67,8 @@ export default function Civilization(p: Props) {
     return crisis(p.world, society()) ?? story()[path().length];
   });
   const eventMode = () => crisisMode(step()?.event);
-  const [view, setView] = createSignal<string>(eventMode() ?? (path().length >= 3 ? 'Города' : 'Виды'));
+  const [view, setView] = createSignal<string>(eventMode() ?? (path().length >= 3 ? 'Города' : 'Общины'));
   const missing = createMemo(() => readiness(society().levels, goals()));
-  const family = forms.findIndex((group) => group.some((form) => form === bodyForm(p.world, p.biology)));
-  const neighbours = [1, 2].map((n) => {
-    const route = p.biology.slice();
-    route[3] = (family + n) % 3;
-    route[12] = n === 1 ? 2 : 0;
-    route[17] = 2;
-    return route;
-  });
   const icons = [
     'M1 6h2v4H1zM4 3h2v10H4zM7 1h2v14H7zM10 4h2v8h-2zM13 6h2v4h-2z',
     'M8 0l8 8-8 8-8-8zm0 3L3 8l5 5 5-5zm0 3 2 2-2 2-2-2z',
@@ -98,22 +76,20 @@ export default function Civilization(p: Props) {
     'M1 3h2v10H1zM4 5h2v6H4zM7 7h2v2H7zM10 5h2v6h-2zM13 3h2v10h-2z',
     'M8 0h6L9 6h5L3 16l3-7H2z',
   ];
-  const labels = [specialization(p.world, p.biology) ?? 'Ваш вид', 'Певцы', 'Ткачи'];
   const actions = createMemo(() => {
     if (step()) return step().options.map((o) => o[0]);
     if (!missing().length) return [project()!.action];
     if (!reserves()) return ['Завершить проект'];
-    return missing().map((i) => fix(i) + ' (+' + repairGain(society(), i) + ')');
+    return missing().map((i) => repairs[i] + ' (+' + repairGain(society(), i) + ')');
   });
   const forecasts = createMemo(() => {
     const decision = step();
     return decision ? decision.options.map((_, i) => advance(society(), decision, i)) : [];
   });
   function impact(next: number[], before: number[]) {
-    const labels = alone() ? names() : ['Певцы', 'Ткачи', ...domains.slice(2)];
     return next.flatMap((v, k) => {
       const d = v - before[k];
-      return d ? [labels[k] + ' ' + (d > 0 ? '+' : '') + d] : [];
+      return d ? [domains[k] + ' ' + (d > 0 ? '+' : '') + d] : [];
     }).join(' · ') || 'Шкалы не изменятся';
   }
   const risks = (domain: number) =>
@@ -124,7 +100,7 @@ export default function Civilization(p: Props) {
     const next = forecasts()[i] ?? (!step() && reserves() && missing()[i] !== undefined
       ? repair(before, missing()[i]) : before);
     return next.levels.map((v, j) =>
-      step()?.project === 'course' && next.course === 'alone' && j < 2 ? 0 : v - before.levels[j]);
+      v - before.levels[j]);
   }
   function act(i: number) {
     if (launch() || p.paused || !actions()[i]) return;
@@ -141,12 +117,10 @@ export default function Civilization(p: Props) {
       const [label, , note] = decision.options[i];
       p.log(decision.title + ' · ' + label + ' — ' + (note || impact(next.levels, before.levels)));
       const lost = next.levels.findIndex((v,k) => !v && k !== 3);
-      const solo = next.course === 'alone' && decision.project === 'course';
-      const mode = crisisMode(decision.event) ?? (before.path.length < 3 || decision.project === 'course' ? 'Виды' : 'Города');
-      p.game.setLast({ ...report(label, note, .01, solo ? ['Наука','Единство',...domains.slice(2)] : names(),
-        solo ? [...next.levels.slice(0,2), ...before.levels.slice(2)] : before.levels, next.levels,
+      const mode = crisisMode(decision.event) ?? (before.path.length < 3 || decision.project === 'course' ? 'Общины' : 'Города');
+      p.game.setLast({ ...report(label, note, .01, domains, before.levels, next.levels,
         lost < 0 ? 'Сохраняй связи между общинами и ищи способы остановить конфликт.' :
-        'Оставь запас по шкале «' + names()[lost] + '» перед кризисом, чтобы проект не остановился.', decision.title),
+        'Оставь запас по шкале «' + domains[lost] + '» перед кризисом, чтобы проект не остановился.', decision.title),
         mode });
       if (next.failure) {
         p.end(false, next.failure, {
@@ -171,12 +145,12 @@ export default function Civilization(p: Props) {
       }
       setLaunch(true);
     } else if (!reserves()) {
-      p.game.setLast(report(labelBefore, '', .01, names(), before.levels, before.levels,
+      p.game.setLast(report(labelBefore, '', .01, domains, before.levels, before.levels,
         'Заранее выдели ресурсы на отстающие направления, пока ещё есть время на подготовку.', project()?.title));
       p.end(
         false,
         'Проект «' + project()!.title + '» остановлен. Не хватило ресурсов — ' +
-          missing().map(k => names()[k] + ' ' + before.levels[k] + ' из ' + goals()[k]).join(', ') + '.',
+          missing().map(k => domains[k] + ' ' + before.levels[k] + ' из ' + goals()[k]).join(', ') + '.',
         {
           society: before,
           incident:
@@ -192,9 +166,9 @@ export default function Civilization(p: Props) {
       return;
     } else {
       const k = missing()[i];
-      p.log('Подготовка · ' + fix(k));
+      p.log('Подготовка · ' + repairs[k]);
       setSociety(repair(before, k));
-      p.game.setLast({ ...report(labelBefore, 'Подготовка продвинулась.', .01, names(), before.levels, society().levels), mode: 'Города' });
+      p.game.setLast({ ...report(labelBefore, 'Подготовка продвинулась.', .01, domains, before.levels, society().levels), mode: 'Города' });
       setView(eventMode() ?? 'Города');
       setReserves((v) => v - 1);
     }
@@ -202,7 +176,7 @@ export default function Civilization(p: Props) {
     clearTimeout(timer);
     setChanges(
       society().levels.map((n, j) =>
-        decision?.project === 'course' && alone() && j < 2 ? 0 : n - before.levels[j],
+        n - before.levels[j],
       ),
     );
     timer = window.setTimeout(() => setChanges([]), 2500);
@@ -251,7 +225,7 @@ export default function Civilization(p: Props) {
           <section class="world-panel">
             <div class="world-head">
               <div class="view-switch" role="group" aria-label="Объект наблюдения">
-                <For each={['Система', 'Планета', 'Виды', 'Города']}>
+                <For each={['Система', 'Планета', 'Общины', 'Города']}>
                   {(name) => (
                     <button aria-pressed={view() === name} onClick={() => setView(name)}>
                       {name}
@@ -260,43 +234,11 @@ export default function Civilization(p: Props) {
                 </For>
               </div>
             </div>
-            <SceneView game={p.game} creature={view() === 'Виды'} emergency={view() === eventMode()} system={view() === 'Система'}>
-              <Show when={view() === 'Виды'}>
-                <Show
-                  when={alone()}
-                  fallback={
-                    <div class="delegates" classList={{ divided: !!step()?.event }}>
-                      <For each={[p.biology, ...neighbours]}>
-                        {(route, i) => (
-                          <figure>
-                            <Specimen
-                              home={p.world}
-                              kind="creature"
-                              chemistry={p.chemistry}
-                              biology={route}
-                              title={labels[i()]}
-                              stage={10}
-                              phase={4}
-                              intellect={p.stats.intellect}
-                            />
-                            <figcaption>{labels[i()]}</figcaption>
-                          </figure>
-                        )}
-                      </For>
-                    </div>
-                  }
-                >
-                  <Specimen
-                    home={p.world}
-                    kind="creature"
-                    chemistry={p.chemistry}
-                    biology={p.biology}
-                    title="Единственный оставшийся вид"
-                    stage={10}
-                    phase={4}
-                    intellect={p.stats.intellect}
-                  />
-                </Show>
+            <SceneView game={p.game} creature={view() === 'Общины'} emergency={view() === eventMode()} system={view() === 'Система'}>
+              <Show when={view() === 'Общины'}>
+                <Specimen home={p.world} kind="creature" chemistry={p.chemistry}
+                  biology={p.biology} title="Жители планеты" stage={10} phase={4}
+                  intellect={p.stats.intellect} />
               </Show>
               <Show when={view() === 'Города'}>{city()}</Show>
               <Show when={view() === 'Система' || view() === 'Планета'}>
@@ -314,20 +256,21 @@ export default function Civilization(p: Props) {
               world={p.world}
               turn={view() === p.game.last()?.mode ? p.game.last() : undefined}
               eventTitle={step()?.title}
-              threat={view() === eventMode() ? names().filter((_, k) =>
+              threat={view() === eventMode() ? domains.filter((_, k) =>
                 forecasts().some(f => f.levels[k] < society().levels[k])).join(', ') || 'города' : undefined}
               planet={view() === 'Планета'}
               system={view() === 'Система'}
               facts={view() === 'Города'
                 ? ['Города: ' + society().levels[2] + ' / ' + goals()[2], 'Связь: ' + society().levels[3] + ' / ' + goals()[3]]
-                : ['Разумных видов: ' + (alone() ? 1 : labels.length),
-                  alone() ? 'Самостоятельное развитие' : society().course === 'union' ? 'Союз' : society().course === 'partners' ? 'Сотрудничество' : 'Курс не выбран']}
+                : [specialization(p.world, p.biology) ?? bodyForm(p.world, p.biology),
+                   society().course ? governments[society().course!] : 'Совет общин']}
               chemistry={p.chemistry}
             >
               <Show when={view() === 'Города'} fallback={<>
-                {alone() ? 'После исчезновения соседей общины сами восстанавливают утраченные технологии. Их поддержка помогает учёным делиться открытиями с другими городами.'
-                  : 'Певцы учат молодых находить дорогу по песням, а Ткачи передают знания световыми узорами. Одним нужны тихие места вдоль старых путей, другим — мастерские.'}
-                <SceneScores labels={names().slice(0, 2)} values={society().levels} />
+                {society().levels[1] < 45
+                  ? 'Окраины сомневаются, что получат помощь в беде. Дай общинам голос в совете и обеспечь семьи жильём.'
+                  : 'Общины поддерживают друг друга. Вместе они могут защитить города от катастроф и подготовить экспедицию.'}
+                <SceneScores labels={domains.slice(0, 2)} values={society().levels} />
               </>}>
                 {society().levels[2] < goals()[2]
                   ? 'Мастерские заняты повседневными нуждами жителей. Для большого проекта придётся расширить производство. '
@@ -372,7 +315,7 @@ export default function Civilization(p: Props) {
             <Show when={!step() && missing().length}>
               <p class="world-risk">
                 {missing()
-                  .map((i) => names()[i] + ' — не хватает ' + (goals()[i] - society().levels[i]))
+                  .map((i) => domains[i] + ' — не хватает ' + (goals()[i] - society().levels[i]))
                   .join(' · ')}
               </p>
             </Show>
@@ -392,19 +335,19 @@ export default function Civilization(p: Props) {
                       {action}
                       <Show when={forecasts()[i()]?.failure}>
                         <small class="choice-risk">
-                          {names()
+                          {domains
                             .filter((_, j) => risks(j).includes(i() + 1))
                             .join(', ') || 'Срыв экспедиции'}
                         </small>
                       </Show>
                     </span>
-                    <ChoiceEffects icons={icons} labels={names()} deltas={deltas(i())} />
+                    <ChoiceEffects icons={icons} labels={domains} deltas={deltas(i())} />
                   </button>
                 )}
               </For>
             </section>
             <div class="stats-row">
-              <For each={names()}>
+              <For each={domains}>
                 {(domain, i) => (
                   <StatMeter
                     motion={p.game.motion} index={i()}
@@ -425,7 +368,7 @@ export default function Civilization(p: Props) {
                 <Show when={hint() !== undefined}>
                   <span>
                     <strong>
-                      {names()[hint()!]} · {society().levels[hint()!]} из 100
+                      {domains[hint()!]} · {society().levels[hint()!]} из 100
                     </strong>
                     <Show when={changes()[hint()!]} keyed>
                       {(delta) => (
@@ -437,7 +380,7 @@ export default function Civilization(p: Props) {
                       )}
                     </Show>
                     <br />
-                    {help()[hint()!]} <b>Для проекта нужно не меньше {goals()[hint()!]} из 100.</b>
+                    {explanations[hint()!]} <b>Для проекта нужно не меньше {goals()[hint()!]} из 100.</b>
                   </span>
                 </Show>
               </div>

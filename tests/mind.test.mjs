@@ -69,15 +69,15 @@ test('Цена обучения, голод, раскол и утрата зна
   assert.equal(learn(start, stages[0], 3, false).duration, 0.13);
 });
 
-test('Избирательное сотрудничество меняет доверие и начало четвёртого эпизода', () => {
+test('Отношения с соседями остаются в третьем эпизоде', () => {
   const allies = play('arms', 'rocky', '2221121211');
   const rivals = play('arms', 'rocky', '2223121231');
   assert.match(relations(allies), /Певцы — союзники/);
   assert.match(relations(rivals), /Певцы — соперники/);
   const first = founding(50, 50, false, allies);
-  const second = founding(50, 50, false, rivals);
-  assert.ok(first.levels[0] > second.levels[0]);
-  assert.match(campaign(systemAt(w, 0), rivals)[0].story, /соперники/);
+
+  assert.deepEqual(first, founding(50, 50, false, { ...allies, singers: -50, weavers: -50 }));
+  assert.doesNotMatch(JSON.stringify(campaign(systemAt(w, 0), rivals)), /певц|ткач/iu);
   assert.deepEqual(founding(50, 50, false, allies), first);
 });
 

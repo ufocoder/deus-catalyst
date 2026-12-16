@@ -100,11 +100,11 @@ test('От остывания планеты до готовности к пол
   assert.equal(society.levels[4], 56 + Math.round((mind.scores[0] - 50) / 5));
 });
 
-test('Потеря доверия певцов разрушает союз', () => {
+test('Без науки исследовательские центры закрываются', () => {
   let society = founding(65, 14, false);
   for (const decision of campaign(world).slice(0, 3)) society = advance(society, decision, 2);
   assert.equal(society.levels[0], 0);
-  assert.match(society.failure, /Певцы/);
+  assert.match(society.failure, /исследовательские центры/);
 });
 
 import { crisis } from '../src/crises.ts';

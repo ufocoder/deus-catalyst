@@ -48,3 +48,14 @@ for (const [i, course] of courses.entries())
       assert.deepEqual(readiness(s.levels), [], s.levels.join(','));
     });
   }
+
+test('Оповещение и местные резервы защищают города и связь', () => {
+  const s = { ...founding(80, 65, true), technology: 0, path: [0, 0, 0, 2, 1] };
+  const safe = advance(s, crisis(world, s), 0);
+  assert.equal(safe.levels[2], s.levels[2]);
+  const ready = { ...safe, path: [...s.path, 0, 0, 0] };
+  assert.equal(advance(ready, crisis(world, ready), 0).levels[3], ready.levels[3]);
+  for (const course of courses) {
+    assert.doesNotMatch(JSON.stringify(campaign(world, undefined, course)), /певц|ткач|трёх видов/iu);
+  }
+});

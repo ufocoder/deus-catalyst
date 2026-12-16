@@ -51,53 +51,55 @@ export function hazard(
 }
 export function crisis(world: System, s: Society): Decision | undefined {
   const { path, levels, events } = s;
-  const [singers, weavers] = levels;
+  const [science, unity] = levels;
   const at = path.length;
-  const alone = s.course === 'alone';
   if (at === 5 && events.disaster === undefined) {
     const [title, description, rescue] = disasters[hazard(world)];
     const vulnerable = path[4] === 2 || path[3] === 1;
-    const damage = vulnerable ? 16 : 8;
+    const prepared = s.technology === 0 && path[3] === 2 && path[4] === 1;
+    const damage = prepared ? 0 : vulnerable ? 16 : 8;
     const story =
       description +
       (vulnerable ? ' Застройка сосредоточена в зоне бедствия.' : ' Соседние районы могут помочь.') +
-      (s.technology === 0 ? ' Раннее предупреждение вдвое снизит ущерб.' : '');
+      (prepared ? ' Система оповещения и местные склады позволяют спасти все кварталы.' : s.technology === 0 ? ' Раннее предупреждение вдвое снизит ущерб.' : '');
     return {
       event: 'disaster',
       title,
       story,
       question: 'Как помочь городам?',
       options: [
-        [rescue, [6, 6, -damage, 0, -4], 'Жители спасены. На восстановление ушли резервы.'],
+        [rescue, [6, 6, -damage, 0, -4], prepared ? 'Все кварталы защищены. Помощь пришла вовремя.' : 'Жители спасены. На восстановление ушли резервы.'],
         [
           'Направить помощь в столицу',
-          [-9, -9, -damage + 4, -4, 0],
+          [-9, -9, Math.min(0, -damage + 4), -4, 0],
           'Окраины потеряли дома. Совет обвинили в пристрастии.',
         ],
         [
-          alone ? 'Спасти только центральные мастерские' : 'Спасти только своих',
+          'Спасти только центральные мастерские',
           [-16, -16, -damage - 4, -6, 2],
-          alone ? 'Окраины объединились против столицы.' : 'Певцы и ткачи создали собственный штаб помощи.',
+          'Окраины объединились против столицы.',
         ],
       ],
     };
   }
   if (at === 8 && events.storm === undefined) {
+    const shielded = s.technology === 0 && path[7] === 0 && path[4] !== 2;
     const exposed = path[7] === 1 || path[4] === 2;
     return {
       event: 'storm',
       title: 'Звёздная буря',
       story:
+        shielded ? 'Обсерватории заранее заметили звёздную бурю. Городские накопители готовы питать резервные линии.' :
         'Поток заряженных частиц нарушил работу орбитальных ретрансляторов. ' +
         (exposed
           ? 'Из-за зависимости от единого центра связь пропала сразу в нескольких городах.'
           : 'Резервные узлы поддерживают связь между городами.'),
-      question: 'Как поддержать отрезанные районы?',
+      question: shielded ? 'Как сохранить связь во время бури?' : 'Как поддержать отрезанные районы?',
       options: [
         [
           'Подключить резервные линии',
-          [2, 2, 0, exposed ? -9 : -2, -4],
-          'Города восстановили обмен сообщениями.',
+          [2, 2, 0, shielded ? 0 : exposed ? -9 : -2, -4],
+          shielded ? 'Ни один город не потерял связь.' : 'Города восстановили обмен сообщениями.',
         ],
         ['Отдать местным советам управление сетью', [4, 4, -4, -5, 2], 'Советы наладили местную связь.'],
         [
@@ -111,14 +113,11 @@ export function crisis(world: System, s: Society): Decision | undefined {
   if (
     at === 8 &&
     events.coalition === undefined &&
-    (events.disaster === 2 || events.storm === 2 || Math.min(singers, weavers) < 45)
+    (events.disaster === 2 || events.storm === 2 || Math.min(science, unity) < 45)
   ) {
-    const rebels = events.storm === 2 || events.disaster === 1;
-    const opponents = alone
-      ? 'Жители окраин и рабочие мастерских'
-      : rebels
-        ? 'Ваши сородичи с окраин и делегаты ' + (singers <= weavers ? 'певцов' : 'ткачей')
-        : 'Певцы и ткачи';
+    const opponents = events.storm === 2 || events.disaster === 2
+      ? 'Семьи, оставшиеся без помощи после катастрофы, и рабочие мастерских'
+      : 'Жители окраин и городские общины';
     return {
       event: 'coalition',
       title: 'Раскол совета',
