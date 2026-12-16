@@ -4,7 +4,7 @@ import NovaResult from './ui/NovaResult';
 import EpisodeGoal from './ui/EpisodeGoal';
 import Prologue from './ui/Prologue';
 import { createSignal, Show, Switch, Match } from 'solid-js';
-import { createGame } from './game/createGame';
+import { createGame, episodeNumbers, type EpisodeNumber } from './game/createGame';
 import Civilization from './Civilization';
 import TopBar from './ui/TopBar';
 import Transitions from './ui/Transitions';
@@ -15,8 +15,8 @@ import EvolutionFailure from './ui/EvolutionFailure';
 import VoyageResult from './ui/VoyageResult';
 
 export default function App() {
-  const preview = import.meta.env.DEV ? new URLSearchParams(location.search).get('episode') : null;
-  const episode = preview === '4' ? 4 : preview === '3' ? 3 : preview === '2' ? 2 : undefined;
+  const preview = new URLSearchParams(location.search).get('episode');
+  const episode = episodeNumbers.find(n => String(n) === preview);
   const saved = episode ? undefined : readProgress();
   const [resume, setResume] = createSignal(false);
   const [started, setStarted] = createSignal(!!episode);
@@ -43,7 +43,7 @@ export default function App() {
   );
 }
 
-function GameScreen(props: { saved?: ReturnType<typeof readProgress>; episode?: 2 | 3 | 4; searching: boolean; search: (next: () => void) => void }) {
+function GameScreen(props: { saved?: ReturnType<typeof readProgress>; episode?: EpisodeNumber; searching: boolean; search: (next: () => void) => void }) {
   const game = createGame(props.episode, props.saved);
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
   return (
@@ -51,7 +51,7 @@ function GameScreen(props: { saved?: ReturnType<typeof readProgress>; episode?: 
       <Transitions game={game} />
       <Show when={!game.rupture()}>
         <div inert={!!game.scene()}>
-          <TopBar game={game} />
+          <TopBar game={game} testing={!!props.episode} />
           <Show when={game.saveError()}><p role="alert">Браузер не смог сохранить историю.</p></Show>
           <Switch>
             <Match when={game.selecting()}>

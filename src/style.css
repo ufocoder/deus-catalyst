@@ -1230,6 +1230,7 @@ a:focus-visible {
 .game-menu > div { padding:0 18px 8px; }
 .game-menu header { display:flex; align-items:center; justify-content:space-between; padding:6px 0; }
 .game-menu h2 { font-size:20px; margin:0; }
+.game-menu h2:focus { outline:none; }
 .game-menu button, .game-menu a {
   display:flex;
   align-items:center;

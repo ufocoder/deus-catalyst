@@ -1,15 +1,23 @@
-import type { Game } from '../game/createGame';
+import { episodeNumbers, type Game, type EpisodeNumber } from '../game/createGame';
 import Music from '../Music';
-import { Show } from 'solid-js';
+import { missions } from './EpisodeGoal';
+import { For, Show } from 'solid-js';
 
-export default function TopBar(props: { game: Game }) {
+export default function TopBar(props: { game: Game; testing: boolean }) {
   const { panel, setPanel, restart, musicTheme } = props.game;
   let dialog!: HTMLDialogElement;
-  let close!: HTMLButtonElement;
-  function show(page: 'settings' | 'restart' | 'about') {
+  let title!: HTMLHeadingElement;
+  const titles = { settings: 'Меню', restart: 'Начать заново?', about: 'О проекте', testing: 'Тестирование' };
+  function navigate(episode?: EpisodeNumber) {
+    const url = new URL(location.href);
+    if (episode) url.searchParams.set('episode', String(episode));
+    else url.searchParams.delete('episode');
+    location.assign(url.href);
+  }
+  function show(page: keyof typeof titles) {
     setPanel(page);
     if (!dialog.open) dialog.showModal();
-    close.focus({ preventScroll: true });
+    title.focus({ preventScroll: true });
   }
   return (
     <header class="topbar">
@@ -25,14 +33,25 @@ export default function TopBar(props: { game: Game }) {
         onClick={e => { if (e.target === dialog) dialog.close(); }}>
         <div>
           <header>
-            <h2 id="menu-title">{panel() === 'about' ? 'О проекте' : panel() === 'restart' ? 'Начать заново?' : 'Меню'}</h2>
-            <button ref={close} aria-label="Закрыть" onClick={() => dialog.close()}>×</button>
+            <h2 ref={title} id="menu-title" tabIndex={-1} autofocus>{titles[panel() ?? 'settings']}</h2>
+            <button aria-label="Закрыть" onClick={() => dialog.close()}>×</button>
           </header>
           <div hidden={panel() !== 'settings'}>
             <Music theme={musicTheme()} />
             <button onClick={() => show('restart')}>Начать заново</button>
+            <button onClick={() => show('testing')}>Тестирование</button>
+            <Show when={props.testing}>
+              <button onClick={() => navigate()}>Выйти из тестирования</button>
+            </Show>
             <button onClick={() => show('about')}>О проекте</button>
           </div>
+          <Show when={panel() === 'testing'}>
+            <p>Выбери эпизод с готовыми условиями. Тестовая игра не сохраняется и не влияет на основную историю.</p>
+            <For each={episodeNumbers}>{n =>
+              <button onClick={() => navigate(n)}>{n}. {missions[n].title}</button>
+            }</For>
+            <button onClick={() => show('settings')}>← Назад в меню</button>
+          </Show>
           <Show when={panel() === 'about'}>
             <p>Deus Catalyst — игра об эволюции. Выбери планету, создай условия для первой клетки и помоги её потомкам обрести разум. От твоих решений зависит, как жизнь достигнет других звёзд.</p>
             <a href="https://github.com/ufocoder/deus-catalyst" target="_blank" rel="noopener noreferrer">Исходный код на GitHub ↗</a>

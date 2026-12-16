@@ -32,7 +32,10 @@ function atmosphereRisk(world: System) {
   ].filter(Boolean).join(' ');
 }
 
-export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
+export const episodeNumbers = [1, 2, 3, 4] as const;
+export type EpisodeNumber = typeof episodeNumbers[number];
+
+export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
   const motion = createChoiceMotion();
   const [pendingDeath, setPendingDeath] = createSignal<string | null>(null);
   const [last, setLast] = createSignal<Report>();
@@ -65,7 +68,9 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   const [stepIndex, setStepIndex] = createSignal(0);
   const [selection, setSelection] = createSignal<'system' | 'planet' | null>('system');
   const selecting = () => selection() !== null;
-  const [origin, setOrigin] = createSignal(saved?.origin ?? playableSystem());
+  const [origin, setOrigin] = createSignal(saved?.origin ?? (previewEpisode
+    ? playableSystem(0, () => generateWorld(() => 0.5))
+    : playableSystem()));
   const [age, setAge] = createSignal<number>(origin().initialAge);
   const [shownAge, setShownAge] = createSignal(age());
   const planet = createMemo(() => systemAt(origin(), (episode() === 2 ? steps.length : 0) + stepIndex(), age()));
@@ -81,7 +86,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   >('game');
   const [history, setHistory] = createSignal<string[]>([]);
   const [run, setRun] = createSignal(1);
-  const [panel, setPanel] = createSignal<'settings' | 'about' | 'restart'>();
+  const [panel, setPanel] = createSignal<'settings' | 'about' | 'restart' | 'testing'>();
   const [scene, setScene] = createSignal<
     View | 'ocean' | 'organic' | 'shell' | 'division' | 'colony' | 'extinction'
   >();
@@ -544,11 +549,11 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   // Replay the successful chemistry route from the game test without animations.
   function startPreview() {
     setHint(undefined);
-    setOrigin(playableSystem(0, () => generateWorld(() => 0.5)));
     setAge(origin().initialAge);
     setShownAge(age());
     setStats(startingConditions(planet()));
     beginChemistry();
+    if (previewEpisode === 1) return;
     replay('1121111111111112131111111');
     beginEpisodeTwo();
     if (previewEpisode === 3 || previewEpisode === 4) {

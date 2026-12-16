@@ -80,7 +80,7 @@ export function decisionText(turn: Pick<Report, 'label' | 'note'>) {
   if (/^(Ожидать|Не вмешиваться)/i.test(label)) return 'На этот раз всё шло своим чередом.';
   const sentence = turn.note.match(/^[^.!?]+[.!?]/)?.[0];
   if (/\d/.test(label)) return sentence && !/\d/.test(sentence) ? sentence : 'Решение принято.';
-  const action = 'Решено ' + label.charAt(0).toLowerCase() + label.slice(1).replace(/[.!?]+$/, '') + '.';
+  const action = 'Твой выбор — «' + label.replace(/\.+$/, '') + '».';
   return sentence && !/\d/.test(sentence) && action.length + sentence.length < 82
     ? action + ' ' + sentence : action;
 }
