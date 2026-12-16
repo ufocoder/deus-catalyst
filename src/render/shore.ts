@@ -34,9 +34,11 @@ export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird'
     for (const sign of bird ? [near ? 1 : -1] : [-1, 1]) {
       const phase = beat + (sign < 0 ? Math.PI : 0) + (!bird && !near ? Math.PI : 0);
       const hip = bird ? 0 : sign*23 - 7;
-      const x = hip + (near ? -10 : 10) + 5*cos(phase);
-      const y = (bird ? 57 : 32) - 7*Math.max(0, sin(phase));
-      const knee = bird ? x-11 : x-12;
+      // In the tracking view a planted foot travels left, then swings forward in the air.
+      const lift = Math.max(0, sin(phase));
+      const x = hip + (near ? -3 : 3) - (bird ? 15 : 11)*cos(phase);
+      const y = (bird ? 57 : 32) - (bird ? 10 : 7)*lift;
+      const knee = hip + (x-hip)*.55 - (bird ? 11 : 9) - 3*lift;
       const mid = bird ? 32 : 20;
       const r = bird ? 3 : 5;
       const color = near ? skin : shade;

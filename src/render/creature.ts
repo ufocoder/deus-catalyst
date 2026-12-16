@@ -400,7 +400,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
   const drift = land ? 0 : sin(t * 1.5) * (env === 'air' ? 6 : 2);
   animal(90, (group ? 74 : 90) + drift, b[24] === 0 ? 0.85 : 1);
   if (group) {
-    animal(48, 143, 0.36, true);
+    animal(48, 143, 0.36, mode !== 'paws' && mode !== 'bird');
     animal(130, 145, 0.31);
   }
   return env;

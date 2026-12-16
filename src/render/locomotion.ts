@@ -19,9 +19,9 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 
     }
   }
   if (mode === 'spider') {
-    // Front view. Opposite legs alternate support, with the rear pair furthest away.
-    const bob = 2 * cos(beat * 2);
-    const belly = -19 + bob + 1.5 * sin(t * 2);
+    // Keep all eight feet planted while the abdomen breathes.
+    const bob = sin(t * 1.6);
+    const belly = -19 + 2 * bob;
     oval(0, belly, 29, 32, ink);
     oval(0, belly - 1, 26, 29, shade);
     oval(-2, belly - 5, 23, 24, skin);
@@ -32,12 +32,10 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 
         dot(side * (12 + i * 2), y, 2, pigment);
       }
       for (let i = 0; i < 4; i++) {
-        const phase = beat + i * PI + (side < 0 ? PI : 0);
-        const lift = max(0, sin(phase));
-        const knee = side * [39, 57, 55, 37][i] + 2 * cos(phase);
-        const y = [-40, -25, -5, 9][i] - 4 * lift + (heavy ? 8 : 0);
-        const foot = side * [64, 77, 61, 32][i] + 4 * cos(phase);
-        const ground = floor - (3 - i) * 9 - lift * 9;
+        const knee = side * [39, 57, 55, 37][i];
+        const y = [-40, -25, -5, 9][i] + (heavy ? 8 : 0);
+        const foot = side * [64, 77, 61, 32][i];
+        const ground = floor - (3 - i) * 9;
         const ankle = foot - side * 6;
         bone(side * 13, bob - 8 + i * 7, knee, y, 5, 3);
         bone(knee, y, ankle, ground - 8, 3, 1);
@@ -51,7 +49,7 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 
     oval(0, bob + 6, 22, 18, skin);
     oval(0, bob + 9, 21, 14, shade);
     for (const side of [-1, 1]) {
-      const curl = 3 * sin(beat + side);
+      const curl = sin(t * 1.6 + side);
       bone(side * 15, bob + 19, side * (19 + curl), bob + 31, 4, 2);
       bone(side * 7, bob + 21, side * 4, bob + 30, 3, 1);
       for (const [x, y, r] of [[8, 10, 7], [17, 5, 3], [12, -2, 2], [5, -4, 2]]) {
