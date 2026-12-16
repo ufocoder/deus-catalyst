@@ -49,7 +49,7 @@ const cellStats = biologyStats.filter(stat => stat.id !== 'ecosystem' && stat.id
 const colonyStats = biologyStats.filter(stat => stat.id !== 'intellect');
 
 export function biologyStatsAt(route: readonly Step[], index: number) {
-  const colony = route.findIndex(step => step.stage === 1 && step.phase === 1);
+  const colony = route[0]?.chapter === 2 ? 5 : route.findIndex(step => step.stage === 1 && step.phase === 1);
   const neurons = route.findIndex(step => step.stage === 3 && step.phase === 0);
   if (colony < 0 || index < colony) return cellStats;
   if (neurons < 0 || index < neurons) return colonyStats;

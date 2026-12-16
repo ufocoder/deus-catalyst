@@ -21,6 +21,9 @@ export type Choice = { label: string; effect: Effect; note: string };
 export type Scene = 'space' | 'magma' | 'ocean' | 'clay' | 'polymer' | 'cell' | 'lineage';
 export type View = 'planet' | 'cell' | 'creature';
 export type Step = {
+  chapter?: 2 | 3;
+  period?: string;
+  duration?: number;
   era?: Era;
   stage?: number;
   phase?: number;

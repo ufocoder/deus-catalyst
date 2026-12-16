@@ -13,7 +13,7 @@ export function report(label: string, note: string, duration: number, names: str
 }
 
 type Checkpoint = {
-  number: 1 | 2 | 3 | 4;
+  number: 1 | 2 | 3 | 4 | 5;
   stats: Stats;
   age: number;
   history: string[];
@@ -25,7 +25,8 @@ export type Progress = Omit<Checkpoint, 'number'> & {
   checkpoint: Checkpoint;
   origin: ReturnType<typeof playableSystem>;
   episode: 1 | 2;
-  screen: 'game' | 'legacy' | 'ending' | 'mind' | 'civilization' | 'stranded' | 'nova';
+  splitBiology?: boolean;
+  screen: 'game' | 'legacy' | 'organism' | 'ending' | 'mind' | 'civilization' | 'stranded' | 'nova';
   goal?: Checkpoint['number'];
   run: number;
   mindEvents?: MindEvents;
@@ -59,6 +60,16 @@ export function readProgress(): Progress | undefined {
     if (data?.origin?.forecast?.planets instanceof Map && data.checkpoint?.stats &&
         data.origin.star && data.stats && Array.isArray(data.lineage) && Array.isArray(data.history) &&
         Array.isArray(data.biology) && Array.isArray(data.decisions) && Number.isFinite(data.age) &&
-        ['game','legacy','ending','mind','civilization','stranded','nova'].includes(data.screen)) return data;
+        ['game','legacy','organism','ending','mind','civilization','stranded','nova'].includes(data.screen)) {
+      // Keep the original route for saves that already made biological choices.
+      if (data.splitBiology === undefined) {
+        data.splitBiology = data.episode === 1;
+        if (data.checkpoint.number === 4) data.checkpoint.number = 5;
+        else if (data.checkpoint.number === 3) data.checkpoint.number = 4;
+        if (data.goal === 4) data.goal = 5;
+        else if (data.goal === 3) data.goal = 4;
+      }
+      return data;
+    }
   } catch { /* Storage may be disabled or contain an incomplete save. */ }
 }

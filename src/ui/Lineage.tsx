@@ -2,7 +2,7 @@ import { biologyStatsAt } from '../game/indicators';
 import { movementStep } from '../scenarios/movement';
 import { For, Show, createSignal } from 'solid-js';
 import type { Game } from '../game/createGame';
-import { biologyRoutes } from '../scenarios/biology';
+import { anatomyPath, bodyTurn, colonyTurn } from '../scenarios/evolution';
 import { creatureForm, creatureHabitat } from '../morphology';
 import { formatAge } from '../presentation';
 
@@ -10,13 +10,21 @@ export default function Lineage({ game }: { game: Game }) {
   const [open, setOpen] = createSignal(false);
   let dialog!: HTMLDialogElement;
   const habitat = { water: 'Вода', land: 'Суша', air: 'Воздух' };
-  const route = biologyRoutes[game.origin().kind];
+  const route = game.biologyRoute();
+  const split = route[0].chapter === 2;
+  const traitsAt = (end: number) => {
+    const choices = game.biologyChoices().slice(0, end);
+    return split ? anatomyPath(choices) : choices;
+  };
   const milestones = () => game.lineage().flatMap((record, i, all) => {
-    const step = movementStep(route[i], game.origin(), game.biology().slice(0, i));
-    if (i !== all.length - 1 && i !== 3 && i !== 27 && i !== 28 && (step.era || step.phase !== 0)) return [];
-    const path = game.biology().slice(0, i + 1);
-    const form = i < 3 ? 'Колония клеток' : creatureForm(game.origin(), path);
-    const medium = i < 3 ? '' : habitat[creatureHabitat(game.origin(), path, step.stage)];
+    const step = movementStep(route[i], game.origin(), traitsAt(i));
+    const firstBody = split ? bodyTurn : 3;
+    const milestone = split ? step.period !== route[i - 1]?.period : step.phase === 0;
+    if (i !== all.length - 1 && i !== firstBody && !(step.stage === 6 && step.phase === 1) && (step.era || !milestone)) return [];
+    const path = traitsAt(i + 1);
+    const form = i >= firstBody ? creatureForm(game.origin(), path)
+      : split && i < colonyTurn ? 'Одноклеточные' : 'Колония клеток';
+    const medium = i < firstBody ? '' : habitat[creatureHabitat(game.origin(), path, step.stage)];
     const learning = biologyStatsAt(route, i).some(stat => stat.id === 'intellect');
     return [{ record, step, form, medium, learning, elapsed: record.age - all[0].age }];
   });
@@ -30,7 +38,7 @@ export default function Lineage({ game }: { game: Game }) {
           <button aria-label="Закрыть историю" onClick={() => dialog.close()}>×</button>
         </header>
         <div class="lineage-entries">
-          <p>С появления колонии прошло {formatAge(game.age() - game.lineage()[0].age)}</p>
+          <p>С начала наблюдений прошло {formatAge(game.age() - game.lineage()[0].age)}</p>
           <For each={milestones()}>{({ step, record, form, medium, learning, elapsed }) => (
             <article>
               <small>{elapsed ? formatAge(elapsed) : 'Начало истории'}{medium && ' · ' + medium}</small>

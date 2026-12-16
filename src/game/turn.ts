@@ -2,6 +2,7 @@ import { depletionScene, loss } from './aftermath.ts';
 import { coldStress, stellarStress } from './orbitalClimate.ts';
 import { turnDuration } from './stars.ts';
 import type { Stats, Stat, Effect, Step, Choice } from './types.ts';
+import { anatomyPath, evolutionRoutes } from '../scenarios/evolution.ts';
 import { biologyRoutes } from '../scenarios/biology.ts';
 import { chemistryStats, biologyStats, biologyStatsAt } from './indicators.ts';
 import { atmosphere, orbitalEvent, type System } from '../world.ts';
@@ -130,7 +131,7 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
   const option = step.choices.indexOf(choice);
   const decisions = episode === 1 ? [...chemistry, option] : chemistry;
   const population = episode === 2 ? [...biology, option] : biology;
-  const activeStats = episode === 1 ? chemistryStats : biologyStatsAt(biologyRoutes[world.kind], index);
+  const activeStats = episode === 1 ? chemistryStats : biologyStatsAt((step.chapter ? evolutionRoutes : biologyRoutes)[world.kind], index);
 
   const next = { ...stats };
   for (const [key, delta] of Object.entries(choice.effect) as [Stat, number][])
@@ -157,6 +158,7 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
   }
   const dead = activeStats.find(({ id }) => next[id] <= 0);
 
+  const traits = step.chapter ? anatomyPath(population) : population;
   const failure = dead
     ? loss(depletionScene(dead.id, step, !!stress), choice.effect[dead.id] === -100
       ? choice.note
@@ -167,16 +169,16 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
           : `Шкала «${dead.label}» упала до нуля.`, dead.id)
     : episode === 1
       ? chemistryOutcome(decisions, next, world)
-      : biologyFailure(population, next, step.stage, step.phase, step.era, world.kind);
+      : biologyFailure(population, next, step.stage, step.phase, step.era, world.kind, traits, step.chapter);
 
-  const ending = episode === 2 && !failure ? branchEnd(population, next, step.stage, step.phase) : undefined;
+  const ending = episode === 2 && !failure ? branchEnd(traits, next, step.stage, step.phase) : undefined;
   const reason = failure?.reason ?? ending;
-  const duration = elapsedTime(index, episode === 1 ? undefined : (step.stage ?? 0), step.phase);
+  const duration = step.duration ?? elapsedTime(index, episode === 1 ? undefined : (step.stage ?? 0), step.phase);
   const cooling = episode === 1 && index >= 4 ? coldStress(world) : 0;
   const elapsed = turnDuration(world.star, duration, option < 0, episode === 1 ? stats.complexity : stats.mutability) * (1 + cooling * 0.5);
   const shape =
     episode === 2 && step.stage === 1 && step.phase === 3 && !reason
-      ? ' Форма тела — ' + bodyForm(world, population) + '.'
+      ? ' Форма тела — ' + bodyForm(world, traits) + '.'
       : '';
   const entry = `${step.title} · ${choice.label} — ${reason ?? choice.note}${stress}${impact}${shape}`;
   return {

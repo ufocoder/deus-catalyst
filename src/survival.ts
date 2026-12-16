@@ -168,6 +168,7 @@ const survivalMinimum = { vitality: 12, ecosystem: 14, mutability: 1 };
 const feedingMinimum = 35;
 const refugeMinimum = { mutability: 30, ecosystem: 30, vitality: 28 };
 const climateMinimum = 36;
+export const organismGoal = { vitality: survivalMinimum.vitality, ecosystem: feedingMinimum, mutability: climateMinimum };
 
 // Only unconditional checkpoints count. A particular choice may need more.
 export function biologyTargets(steps: readonly Step[], index: number): Population {
@@ -190,6 +191,8 @@ export function biologyFailure(
   phase?: number,
   event?: Era,
   kind: System['kind'] = 'rocky',
+  traits = d,
+  chapter?: Step['chapter'],
 ) {
   const choice = d[d.length - 1];
   const scene = () => populationScene({ stage, phase, era: event }, 'extinction');
@@ -205,8 +208,13 @@ export function biologyFailure(
   if (s.vitality < survivalMinimum.vitality)
     return loss(scene(), 'Потери превысили рождаемость. Выживших не хватило для восстановления популяции.', 'vitality');
 
-  if (stage === 1 && phase === 4 && d[1] === 2 && d[2] === 0)
+  if (stage === 1 && phase === (chapter === 2 ? 2 : 4) && traits[1] === 2 && traits[2] === 0)
     return loss('starvation', 'Под жёстким панцирем внутренние клетки остались без питания. В колонии не было клеток, которые доставляли бы им пищу.');
+  if (chapter === 2 && stage === 1 && phase === 3) {
+    const missing = below(s, organismGoal);
+    if (missing.length)
+      return loss(scene(), 'Колония не смогла поддерживать обмен веществ во всех тканях. Для роста тела нужны запасы пищи и способность к адаптации.', ...missing);
+  }
   if (stage === 2 && phase === 4 && s.ecosystem < feedingMinimum)
     return loss('famine', 'Кормовые участки истощились быстрее, чем восстанавливались.', 'ecosystem');
 

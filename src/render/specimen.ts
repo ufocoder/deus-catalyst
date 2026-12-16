@@ -6,6 +6,7 @@ export type SpecimenState = {
   chemistry: readonly number[];
   biology: readonly number[];
   stage: number;
+  cellTurn?: number;
   phase: number;
   intellect: number;
   solitary?: boolean;

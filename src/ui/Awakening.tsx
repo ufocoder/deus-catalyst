@@ -98,7 +98,7 @@ export default function Awakening({ game: g }: { game: Game }) {
             <Finale game={g} scene="village" />
           </div>
           <div>
-            <div class="eyebrow">Третий эпизод завершён</div>
+            <div class="eyebrow">Четвёртый эпизод завершён</div>
             <h1>Первое поселение</h1>
             <p>Теперь молодые учатся у разных семей и дополняют открытия предков. {relations(mind())}</p>
             <div class="time-rule">
@@ -106,7 +106,7 @@ export default function Awakening({ game: g }: { game: Game }) {
               поможет строить города, коммуникация — наладить связь, а интеллект — освоить источники энергии.
             </div>
             <button class="primary-action" onClick={() => g.beginCivilization(mind())}>
-              К четвёртому эпизоду →
+              К пятому эпизоду →
             </button>
             <ReplayEpisode game={g} />
           </div>

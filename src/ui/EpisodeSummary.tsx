@@ -1,9 +1,9 @@
 import { Meter } from './StatMeter';
 import { biologyTargets } from '../survival';
-import { biologyRoutes } from '../scenarios/biology';
+import { cellTurns } from '../scenarios/evolution';
 import ReplayEpisode from './ReplayEpisode';
 import Finale from './Finale';
-import { specialization } from '../morphology';
+import { bodyForm, specialization } from '../morphology';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 import { Show, For } from 'solid-js';
@@ -24,38 +24,50 @@ export default function EpisodeSummary(props: { game: Game }) {
     beginMind,
   } = props.game;
 
-  const route = biologyRoutes[origin().kind];
+  const route = props.game.biologyRoute();
+  const organism = screen() === 'organism';
+  const form = bodyForm(origin(), biology());
   const initialTargets = biologyTargets(route, 0);
-  const finalTargets = biologyTargets(route, route.length);
+  const finalTargets = biologyTargets(route, organism ? cellTurns : route.length);
   return (
     <section class="legacy-screen first-cell">
       <Show
         when={screen() === 'legacy'}
         fallback={
           <>
-            {' '}
-            <header class="cell-intro">
-              <div class="eyebrow">
-                Второй эпизод завершён
-                <Show when={specialization(origin(), biology())}>{(name) => <span> · {name()}</span>}</Show>
-              </div>
-              <h1>
-                Опыт <span>поколений</span>
-              </h1>
-              <p>
-                Потомки первых клеток приспособились к жизни на планете. Теперь взрослые учат детёнышей тому,
-                что узнали сами. Так удачные приёмы переживают своих первооткрывателей.
-              </p>
-            </header>
+            <Show when={organism} fallback={
+              <header class="cell-intro">
+                <div class="eyebrow">
+                  {route[0].chapter ? 'Третий эпизод завершён' : 'Эволюция вида завершена'}
+                  <Show when={specialization(origin(), biology())}>{(name) => <span> · {name()}</span>}</Show>
+                </div>
+                <h1>
+                  Опыт <span>поколений</span>
+                </h1>
+                <p>
+                  Потомки первых клеток приспособились к жизни на планете. Теперь взрослые учат детёнышей тому,
+                  что узнали сами. Так удачные приёмы переживают своих первооткрывателей.
+                </p>
+              </header>
+            }>
+              <header class="cell-intro">
+                <div class="eyebrow">Второй эпизод завершён</div>
+                <h1>Первый <span>организм</span></h1>
+                <p>Клетки образовали ткани и теперь живут как единое целое. Так появился новый вид — <strong>{form}</strong>.</p>
+              </header>
+            </Show>
             <figure class="cell-portrait">
-              <Finale game={props.game} scene="teaching" />
+              <Show when={organism} fallback={<Finale game={props.game} scene="teaching" />}>
+                <Specimen home={origin()} kind="creature" title={form} chemistry={decisions()}
+                  biology={biology()} stage={1} phase={0} intellect={stats().intellect} />
+              </Show>
               <figcaption class="age">
                 Возраст планеты <b>{formatAge(age())}</b>
               </figcaption>
             </figure>
             <div class="cell-summary">
               <div class="inheritance">
-                <For each={biologyStats}>
+                <For each={organism ? biologyStatsAt(route, cellTurns) : biologyStats}>
                   {(stat) => (
                     <div class={'stat stat--' + stat.color}>
                       <div class="stat-top">
@@ -68,13 +80,14 @@ export default function EpisodeSummary(props: { game: Game }) {
                 </For>
               </div>
               <div class="inherited-effects">
-                <h2>Пробуждение разума</h2>
+                <h2>{organism ? 'Эволюция существ' : 'Пробуждение разума'}</h2>
                 <p>
-                  Помоги разным группам выработать общий язык, сохранять открытия и основать первое поселение.
+                  {organism ? 'Развей органы чувств, помоги виду пережить катаклизмы и научи взрослых передавать опыт потомкам.'
+                    : 'Помоги разным группам выработать общий язык, сохранять открытия и основать первое поселение.'}
                 </p>
               </div>
-              <button class="primary-action" onClick={beginMind}>
-                К третьему эпизоду <span>→</span>
+              <button class="primary-action" onClick={organism ? props.game.beginCreatures : beginMind}>
+                {organism ? 'К третьему эпизоду' : 'К четвёртому эпизоду'} <span>→</span>
               </button>
               <ReplayEpisode game={props.game} />
             </div>

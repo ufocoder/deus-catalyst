@@ -1,4 +1,13 @@
 import { type SpecimenState, pixelBrush, ice, fire, deep, tau } from './specimen';
+
+function cellLayout(turn: number) {
+  if (turn < 5) return { ring: 1, inner: 0, orbit: 0, radius: 52 };
+  if (turn <= 10) return { ring: 3, inner: 0, orbit: 42, radius: 25 };
+  if (turn < 16) return { ring: 6, inner: 0, orbit: 36, radius: 18 };
+  if (turn < 20) return { ring: 8, inner: 1, orbit: 43, radius: 16 };
+  return { ring: 10, inner: 4, orbit: 50, radius: 15 };
+}
+
 export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: number) {
   const { sin, cos, round, PI } = Math;
   const { box, dot } = pixelBrush(c);
@@ -8,20 +17,26 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
   const colony = p.stage === 1;
   const [, membrane, cargo, exchange, division, selection, catalysis, memory, energy, mutation, finish] =
     d.slice(14);
-  const count = colony ? 3 + p.phase : division === 0 ? 2 : division === 2 ? 4 : 1;
+  const layout = p.cellTurn === undefined ? undefined : cellLayout(p.cellTurn);
+  const inner = layout?.inner ?? 0;
+  const count = layout ? layout.ring + inner : colony ? 3 + p.phase : division === 0 ? 2 : division === 2 ? 4 : 1;
   const mineral = membrane === 1;
   const sealed = exchange === 1;
   const open = n === 15 || (membrane === 2 && n === 16);
   for (let j = 0; j < count; j++) {
-    const angle = (tau * j) / count + t * 0.05;
-    const orbit = colony
-      ? p.moment === 'colony'
-        ? 62 - 34 * progress
-        : 28
+    const core = j < inner;
+    const angle = (tau * (core ? j : j - inner)) / (core ? inner : count - inner) + t * 0.05;
+    let orbit = colony
+      ? p.moment === 'colony' ? 62 - 34 * progress : 28
       : (count === 1 ? 0 : count === 2 ? 40 : 43) * (p.moment === 'division' ? progress : 1);
+    if (layout) {
+      orbit = core ? (inner === 1 ? 0 : 19) : layout.orbit;
+      if (layout.ring === 3) orbit += 5 * sin(t + j);
+      if (p.moment === 'colony') orbit += 23 * (1 - progress);
+    }
     const x = 90 + cos(angle) * orbit,
       y = 90 + sin(angle) * orbit + sin(t + j) * 2;
-    const r = colony
+    const r = core ? (inner === 1 ? 22 : 13) : layout?.radius ?? (colony
       ? 22 - p.phase * 2
       : count === 2
         ? 33
@@ -29,9 +44,9 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
           ? [31, 18, 26, 15][j]
           : division === 1
             ? 46
-            : 56;
+            : 56);
     const variant = selection === 1 ? j + 1 : 0;
-    const rim = mineral ? '#ffbc69' : variant % 2 ? '#c79aff' : ice;
+    const rim = core ? '#ffd178' : inner && j % 3 === 0 ? '#62d1ae' : mineral ? '#ffbc69' : variant % 2 ? '#c79aff' : ice;
     const lobes = mutation === 2 ? 9 : mutation === 0 ? 5 : 3;
     function edge(a: number) {
       if (mineral) return (r * 0.94) / cos(((a + PI / 6) % (PI / 3)) - PI / 6);

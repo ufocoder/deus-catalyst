@@ -69,7 +69,7 @@ function GameScreen(props: { saved?: ReturnType<typeof readProgress>; episode?: 
             <Match when={game.screen() === 'game'}>
               <Evolution game={game} />
             </Match>
-            <Match when={game.screen() === 'legacy' || game.screen() === 'ending'}>
+            <Match when={game.screen() === 'legacy' || game.screen() === 'organism' || game.screen() === 'ending'}>
               <EpisodeSummary game={game} />
             </Match>
             <Match when={game.screen() === 'mind'}>

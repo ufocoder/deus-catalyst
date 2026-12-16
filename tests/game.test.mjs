@@ -262,8 +262,10 @@ test('Адаптация экономит время, ожидание его р
   assert.equal(turnDuration(stars[3], 100, false, 64), 100);
   assert.equal(turnDuration(stars[3], 100, true, 65), 130);
   assert.match(stellarEnding(stars[5], 1), /сверхновой/);
-  assert.match(stellarEnding(stars[3], 3), /поселение/);
-  assert.match(stellarEnding(stars[3], 4), /космодрома/);
+  assert.match(stellarEnding(stars[3], 2), /Клетки/);
+  assert.match(stellarEnding(stars[3], 3), /Вид/);
+  assert.match(stellarEnding(stars[3], 4), /поселение/);
+  assert.match(stellarEnding(stars[3], 5), /космодрома/);
 });
 
 test('Прямоход сохраняет наземную форму до пробуждения разума', () => {

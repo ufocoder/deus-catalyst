@@ -22,7 +22,7 @@ function starLifetime(world: System) {
 
 export function SceneView(props: { game: Game; caption?: readonly string[]; creature?: boolean; stage?: number; planet: boolean; system: boolean; microscope?: boolean; emergency?: boolean; children: JSX.Element }) {
   const caption = () => props.creature ? creatureFacts(props.game, props.stage) : props.caption;
-  const age = () => props.game.episode() <= 2 ? props.game.shownAge() : props.game.age();
+  const age = () => props.game.screen() === 'game' ? props.game.shownAge() : props.game.age();
   let panel!: HTMLDivElement;
   const gestures = swipe(direction => {
     if (document.querySelector('dialog[open]')) return;

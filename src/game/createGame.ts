@@ -19,6 +19,8 @@ import { batch, createEffect, createSignal, createMemo, onCleanup, onMount } fro
 import { type System, generateWorld, systemAt, startingConditions, atmosphere } from '../world.ts';
 import { splitPrompt } from '../presentation.ts';
 import { planetRoutes, steps } from '../scenarios/chemistry.ts';
+import { cellStrategy, creatureStrategy } from './flightCheck.ts';
+import { anatomyPath, bodyTurn, cellTurns, colonyTurn, evolutionRoutes } from '../scenarios/evolution.ts';
 import { biologyRoutes } from '../scenarios/biology.ts';
 import type { Stat, Stats, Choice, Era, View } from './types.ts';
 import { chemistryStats, biologyStatsAt, planetNames } from './indicators.ts';
@@ -33,7 +35,7 @@ function atmosphereRisk(world: System) {
   ].filter(Boolean).join(' ');
 }
 
-export const episodeNumbers = [1, 2, 3, 4] as const;
+export const episodeNumbers = [1, 2, 3, 4, 5] as const;
 export type EpisodeNumber = typeof episodeNumbers[number];
 
 export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
@@ -62,7 +64,9 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
   const [course, setCourse] = createSignal<Course>();
   const [horizon, setHorizon] = createSignal<Horizon>('flight');
   const [lostCity, setLostCity] = createSignal<LostCity>();
-  const [biology, setBiology] = createSignal<number[]>([]);
+  const [splitBiology, setSplitBiology] = createSignal(saved?.splitBiology ?? true);
+  const [biologyChoices, setBiology] = createSignal<number[]>([]);
+  const biology = createMemo(() => splitBiology() ? anatomyPath(biologyChoices()) : biologyChoices());
   const [decisions, setDecisions] = createSignal<number[]>([]);
   const [episode, setEpisode] = createSignal<1 | 2>(1);
   const [hint, setHint] = createSignal<Stat>();
@@ -79,11 +83,11 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
   const air = createMemo(() => atmosphere(planet(), decisions()));
   const [rupture, setRupture] = createSignal<{ reason: string; cell: number[] }>();
   const [survived, setSurvived] = createSignal(false);
-  const [goal, setGoal] = createSignal<1 | 2 | 3 | 4>();
+  const [goal, setGoal] = createSignal<EpisodeNumber>();
   const [failureArt, setFailureArt] = createSignal<AftermathScene>();
   const [deathCause, setDeathCause] = createSignal<string | null>(null);
   const [screen, setScreen] = createSignal<
-    'game' | 'nova' | 'legacy' | 'ending' | 'mind' | 'civilization' | 'flight' | 'stranded'
+    'game' | 'nova' | 'legacy' | 'organism' | 'ending' | 'mind' | 'civilization' | 'flight' | 'stranded'
   >('game');
   const [history, setHistory] = createSignal<string[]>([]);
   let mindEvents = saved?.mindEvents ?? rollMindEvents();
@@ -101,6 +105,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
       specimen: {
         home: origin(), kind: lifeView(),
         title: current().title, chemistry: decisions(), biology: biology(),
+        cellTurn: current().chapter === 2 ? stepIndex() : undefined,
         stage: episode() === 1 ? 0 : current().stage ?? 0,
         phase: current().phase ?? 0, intellect: stats().intellect,
       },
@@ -149,8 +154,9 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
   onCleanup(clearEffects);
 
   const isNova = () => origin().star.type === 'O';
+  const biologyRoute = createMemo(() => (splitBiology() ? evolutionRoutes : biologyRoutes)[origin().kind]);
   const activeSteps = createMemo(() =>
-    isNova() ? novaSteps : episode() === 1 ? planetRoutes[origin().kind] : biologyRoutes[origin().kind],
+    isNova() ? novaSteps : episode() === 1 ? planetRoutes[origin().kind] : biologyRoute(),
   );
   const candidates = createMemo(() => origin().forecast.selectable);
   const orbitNumber = () => planet().bodies.filter((o) => o.slot < planet().home).length + 1;
@@ -173,7 +179,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     const step = activeSteps()[stepIndex()] ?? activeSteps()[activeSteps().length - 1];
     return episode() === 2 ? movementStep(step, origin(), biology()) : step;
   });
-  const path = () => (episode() === 1 ? decisions() : biology());
+  const path = () => (episode() === 1 ? decisions() : biologyChoices());
 
   const unlocked = createMemo(() => inheritedTraits(stats()));
   const influence = createMemo(() => isNova() ? undefined : influenceFor(planet(), episode(), stepIndex(), current()));
@@ -261,7 +267,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     onCleanup(() => window.removeEventListener('keydown', shortcut));
   });
 
-  function advanceTime(duration: number, chapter: 1 | 2 | 3 | 4, label: string) {
+  function advanceTime(duration: number, chapter: EpisodeNumber, label: string) {
     const world = planet();
     const next = Math.min(world.lifetime, Math.round((age() + duration) * 1e6) / 1e6);
     setAge(next);
@@ -310,7 +316,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
         stats: stats(),
         step: current(),
         chemistry: decisions(),
-        biology: biology(),
+        biology: biologyChoices(),
       },
       choice,
     );
@@ -354,7 +360,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
       ? forecasts().findIndex(next => !next.reason && next.elapsed < planet().remaining)
       : -1;
     const alternative = safeIndex < 0 ? undefined : current().choices[safeIndex]?.label ?? 'Не вмешиваться';
-    if (!advanceTime(result.elapsed, episode(), choice.label)) return;
+    if (!advanceTime(result.elapsed, current().chapter ?? episode(), choice.label)) return;
     const { reason } = result;
     const action = record(choice.label, choice.note, result.elapsed, result.stats,
       reason ? retryAdvice(result.art, episode(), indexBefore, alternative) : undefined);
@@ -388,7 +394,10 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
       }
       return;
     }
-    if (stepIndex() + 1 >= activeSteps().length) {
+    if (current().chapter === 2 && indexBefore === bodyTurn) {
+      setScreen('organism');
+      window.scrollTo(0, 0);
+    } else if (stepIndex() + 1 >= activeSteps().length) {
       setScreen(episode() === 1 ? 'legacy' : 'ending');
       window.scrollTo(0, 0);
     } else {
@@ -403,7 +412,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
       }));
       const moment =
         episode() === 2
-          ? indexBefore === 0
+          ? indexBefore === (splitBiology() ? colonyTurn : 0)
             ? 'colony'
             : undefined
           : indexBefore === 2 && planet().kind === 'rocky'
@@ -439,14 +448,14 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
   }
 
   // Turns replace their arrays and stats, so the entry snapshot stays immutable.
-  function snapshot(number: 1 | 2 | 3 | 4) {
+  function snapshot(number: EpisodeNumber) {
     return {
       number,
       stats: stats(),
       age: age(),
       history: history(),
       decisions: decisions(),
-      biology: biology(),
+      biology: biologyChoices(),
       index: stepIndex(),
     };
   }
@@ -454,7 +463,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
   function retryEpisode() {
     const start = checkpoint;
     if (!start) return;
-    const finished = ['legacy', 'ending', 'flight', 'stranded', 'nova'].includes(screen()) ||
+    const finished = ['legacy', 'organism', 'ending', 'flight', 'stranded', 'nova'].includes(screen()) ||
       (screen() === 'mind' && mind()?.choices.length === curriculum(initialMind().path, origin().kind, isolated(origin()), !!mind()?.expanded).length);
     if (!deathCause() && !finished) return;
     batch(() => {
@@ -469,7 +478,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
       setCourse(undefined);
       setHorizon('flight');
       setCivilTurns(0);
-      setObservation(start.number === 2 ? 'cell' : 'planet');
+      setObservation(start.number === 2 ? 'cell' : start.number === 3 ? 'creature' : 'planet');
       setStats(start.stats);
       setAge(start.age);
       setShownAge(start.age);
@@ -481,7 +490,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
       setMindEnding(undefined);
       setDeathCause(null);
       setSurvived(false);
-      setScreen(start.number === 4 ? 'civilization' : start.number === 3 ? 'mind' : 'game');
+      setScreen(start.number === 5 ? 'civilization' : start.number === 4 ? 'mind' : 'game');
       setGoal(start.number);
     });
     window.scrollTo(0, 0);
@@ -512,6 +521,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     setStepIndex(0);
     setDecisions([]);
     setBiology([]);
+    setSplitBiology(true);
     setEpisode(1);
     setSelection(existing ? 'planet' : 'system');
     setOrigin(next);
@@ -549,6 +559,21 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     setScreen('game');
   }
 
+  function beginCreatures() {
+    resetChapter();
+    clearEffects();
+    setShownAge(age());
+    setPrevious(undefined);
+    setStepIndex(cellTurns);
+    setObservation('creature');
+    setHistory(items => [...items, 'Третий эпизод · Эволюция существ']);
+    recordSystemEvents();
+    checkpoint = snapshot(3);
+    setGoal(3);
+    setScreen('game');
+    window.scrollTo(0, 0);
+  }
+
   // Replay the successful chemistry route from the game test without animations.
   function startPreview() {
     setHint(undefined);
@@ -559,16 +584,19 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     if (previewEpisode === 1) return;
     replay('1121111111111112131111111');
     beginEpisodeTwo();
-    if (previewEpisode === 3 || previewEpisode === 4) {
-      replay('22212133122232232113322212111123312222213231321121121');
+    if (previewEpisode === 2) return;
+    replay(cellStrategy);
+    beginCreatures();
+    if (previewEpisode === 4 || previewEpisode === 5) {
+      replay(creatureStrategy);
       setShownAge(age());
       beginMind();
-      if (previewEpisode === 4) {
+      if (previewEpisode === 5) {
         let m = initialMind();
         const lessons = curriculum(m.path, origin().kind, m.isolated, true, mindEvents);
         for (const [i, lesson] of lessons.entries()) {
           const result = learn(m, lesson, Number('2213111121211131232112211'[i]) - 1, i === lessons.length - 1);
-          if (result.failure || !advanceTime(result.duration, 3, result.label)) throw new Error('Mind preview failed');
+          if (result.failure || !advanceTime(result.duration, 4, result.label)) throw new Error('Mind preview failed');
           m = result.next;
         }
         beginCivilization(m);
@@ -577,10 +605,12 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
   }
 
   function replay(keys: string) {
-    for (const index of activeSteps().keys()) {
+    const start = stepIndex();
+    for (let offset = 0; offset < keys.length; offset++) {
+      const index = start + offset;
       setStepIndex(index);
       const step = current();
-      if (index > 0) recordSystemEvents();
+      if (offset > 0) recordSystemEvents();
       const result = resolveTurn(
         {
           episode: episode(),
@@ -588,16 +618,16 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
           step,
           stats: stats(),
           chemistry: decisions(),
-          biology: biology(),
+          biology: biologyChoices(),
         },
-        step.choices[Number(keys[index]) - 1],
+        step.choices[Number(keys[offset]) - 1],
       );
       if (result.reason) throw new Error(result.reason);
       setDecisions(result.chemistry);
       setBiology(result.biology);
       setStats(result.stats);
       setAge((value) => value + result.elapsed);
-      if (episode() === 2) setLineage(items => [...items, {age: age(), intellect: result.stats.intellect, choice: step.choices[Number(keys[index])-1].label}]);
+      if (episode() === 2) setLineage(items => [...items, {age: age(), intellect: result.stats.intellect, choice: step.choices[Number(keys[offset])-1].label}]);
       setHistory((items) => [...items, result.entry]);
     }
   }
@@ -608,10 +638,10 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
   function beginMind() {
     resetChapter();
     clearEffects();
-    setHistory(items => [...items, 'Третий эпизод · Пробуждение разума']);
+    setHistory(items => [...items, 'Четвёртый эпизод · Пробуждение разума']);
     setScreen('mind');
-    checkpoint = snapshot(3);
-    setGoal(3);
+    checkpoint = snapshot(4);
+    setGoal(4);
     window.scrollTo(0, 0);
   }
   function loseMind(reason: string, extinct: boolean, ending: MindEnding) {
@@ -627,10 +657,10 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     setHeritage(m);
     setLostCity(undefined);
     clearEffects();
-    setHistory((items) => [...items, relations(m), 'Четвёртый эпизод · Путь к звёздам']);
+    setHistory((items) => [...items, relations(m), 'Пятый эпизод · Путь к звёздам']);
     setScreen('civilization');
-    checkpoint = snapshot(4);
-    setGoal(4);
+    checkpoint = snapshot(5);
+    setGoal(5);
     window.scrollTo(0, 0);
   }
   function finishCivilization(success: boolean, reason: string, lost?: LostCity, route?: Horizon, policy?: Course) {
@@ -654,7 +684,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     if (rupture() || scene() === 'extinction' || deathCause()) return 'loss';
     if (screen() === 'stranded') return 'loss';
     if (screen() === 'flight') return 'stars';
-    if (episode() === 2) return 'mind';
+    if (episode() === 2) return screen() === 'game' && current().chapter === 2 ? 'cell' : 'mind';
     return screen() === 'legacy' || subject() === 'cell' ? 'cell' : 'stars';
   });
   const [selectionView, setObservation] = createSignal<View | 'star'>('planet');
@@ -703,7 +733,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     }
     if (!checkpoint) return;
     setSaveError(!saveProgress({
-      ...snapshot(checkpoint.number), checkpoint, origin: origin(), episode: episode(), screen: page,
+      ...snapshot(checkpoint.number), checkpoint, origin: origin(), episode: episode(), splitBiology: splitBiology(), screen: page,
       goal: goal(), run: run(), mindEvents, mind: mind(), heritage: heritage(), city: city(), civilTurns: civilTurns(),
       last: last(), death: deathCause() ?? rupture()?.reason ?? pendingDeath(), survived: survived(),
       art: failureArt(), mindEnding: mindEnding(), lost: lostCity(), lineage: lineage(),
@@ -714,7 +744,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     last, setLast, lineage, mind, setMind, city, setCity, saveError,
     activeSteps,
     motion, choiceDeltas, forecasts,
-    biology,
+    biology, biologyChoices, biologyRoute,
     decisions,
     episode,
     hint,
@@ -761,13 +791,13 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     followDust: () => startSystem(novaOutcome(stats()).bonus),
     retryEpisode, changePlanet,
     nextStats,
-    beginEpisodeTwo,
+    beginEpisodeTwo, beginCreatures,
     initialMind,
     mindEnding,
     heritage,
     beginMind,
     loseMind,
-    spendMindTime: (duration: number, label: string) => advanceTime(duration, 3, label),
+    spendMindTime: (duration: number, label: string) => advanceTime(duration, 4, label),
     beginCivilization,
     lostCity,
     horizon,
@@ -776,7 +806,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     finishCivilization,
     spendCivilizationTime: (label: string) => {
       setCivilTurns(n => n + 1);
-      return advanceTime(0.01, 4, label);
+      return advanceTime(0.01, 5, label);
     },
     subject,
     musicTheme,

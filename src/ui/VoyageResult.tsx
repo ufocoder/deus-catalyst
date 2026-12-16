@@ -14,12 +14,12 @@ export default function VoyageResult(props: { game: Game }) {
 
   const g = props.game;
   const mind = g.heritage()?.choices ?? [];
-  const early = [...g.decisions(), ...g.biology()];
+  const early = [...g.decisions(), ...g.biologyChoices()];
   const waits = early.filter((i) => i === -1).length + mind.filter((i) => i === 3).length;
   const turns = early.length + mind.length + g.civilTurns();
   return (
     <section class="failure-screen voyage">
-      <div class="eyebrow">{screen() === 'flight' ? 'Четвёртый эпизод завершён' : 'Четвёртый эпизод'}</div>
+      <div class="eyebrow">{screen() === 'flight' ? 'Пятый эпизод завершён' : 'Пятый эпизод'}</div>
       <h1>
         {screen() === 'flight' ? projects[props.game.horizon()].title : 'Проект остановлен'}
         <span>.</span>

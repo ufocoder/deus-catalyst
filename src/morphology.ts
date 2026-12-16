@@ -74,7 +74,7 @@ export function specialization(home: World, path: readonly number[]): Specializa
 
 export type Habitat = 'water' | 'land' | 'air';
 export function creatureHabitat(home: World, choices: readonly number[], stage = 10): Habitat {
-  if (home.kind === 'rocky' && stage < 6) return 'water';
+  if (home.kind === 'rocky' && stage < 6 && choices[27] === undefined) return 'water';
   if (home.kind === 'giant') return 'air';
   if (home.kind === 'icy') return 'water';
   if (choices[27] === newNiche) {
