@@ -15,6 +15,11 @@ import { remainingTime } from '../game/stars';
 import { formatAge } from '../presentation';
 import { systemNotes, type System } from '../world';
 
+function starLifetime(world: System) {
+  const left = world.remaining;
+  return left >= 10000 && !world.late ? 'около ' + Math.round(left / 1000) + ' млрд лет' : remainingTime(left);
+}
+
 export function SceneView(props: { game: Game; caption?: readonly string[]; creature?: boolean; stage?: number; planet: boolean; system: boolean; microscope?: boolean; emergency?: boolean; children: JSX.Element }) {
   const caption = () => props.creature ? creatureFacts(props.game, props.stage) : props.caption;
   const age = () => props.game.episode() <= 2 ? props.game.shownAge() : props.game.age();
@@ -29,7 +34,9 @@ export function SceneView(props: { game: Game; caption?: readonly string[]; crea
     <>
       <Show when={props.system || props.planet}>
         <div class="scene-time scene-caption">
-          {props.system ? 'Возраст системы' : 'Возраст планеты'} · <b>{formatAge(age())}</b>
+          <Show when={props.system} fallback={<>Возраст планеты · <b>{formatAge(age())}</b></>}>
+            <span classList={{ urgent: props.game.planet().late }}>Звезда просуществует ещё <b>{starLifetime(props.game.planet())}</b></span>
+          </Show>
         </div>
       </Show>
       <Show when={caption()?.length}>
@@ -111,10 +118,6 @@ export function SceneDetails(props: Details) {
     const climate = orbitalClimate(w, props.chemistry);
     return geology + ' ' + climateWithTides(w, climate, props.tidalEvent);
   };
-  const time = () => {
-    const left = props.world.remaining;
-    return left >= 10000 && !props.world.late ? 'около ' + Math.round(left / 1000) + ' млрд лет' : remainingTime(left);
-  };
   const Facts = () => (
     <div class="scene-facts">
       <For each={facts()}>{fact => <span>{fact}</span>}</For>
@@ -124,9 +127,6 @@ export function SceneDetails(props: Details) {
   const Description = () => (
     <>
       <Show when={props.system}>
-        <div class="scene-time">
-          <span classList={{ urgent: props.world.late }}>Звезда просуществует ещё <b>{time()}</b></span>
-        </div>
         <p class="scene-description">
           {{ M: 'Красная звезда слабо греет планеты.', K: 'Звезда долго светит ровно.',
              G: 'На средних орбитах вода дольше остаётся жидкой.', A: 'На мелководье ультрафиолет разрушает органику.',
