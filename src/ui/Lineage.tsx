@@ -1,6 +1,8 @@
 import { biologyStatsAt } from '../game/indicators';
 import { movementStep } from '../scenarios/movement';
-import { For, Show, createSignal } from 'solid-js';
+import { For, Show, createSignal, useContext } from 'solid-js';
+import { Portal } from 'solid-js/web';
+import { MobileDetailsSlot } from './GamePanels';
 import type { Game } from '../game/createGame';
 import { anatomyPath, bodyTurn, colonyTurn } from '../scenarios/evolution';
 import { creatureForm, creatureHabitat, speciesName } from '../morphology';
@@ -8,6 +10,7 @@ import { formatAge } from '../presentation';
 
 export default function Lineage({ game }: { game: Game }) {
   const [open, setOpen] = createSignal(false);
+  const slot = useContext(MobileDetailsSlot);
   let dialog!: HTMLDialogElement;
   const habitat = { water: 'Вода', land: 'Суша', air: 'Воздух' };
   const route = game.biologyRoute();
@@ -29,8 +32,14 @@ export default function Lineage({ game }: { game: Game }) {
     return [{ record, step, form, medium, learning, elapsed: record.age - all[0].age }];
   });
 
+  const HistoryButton = () => (
+    <button class={slot?.('lineage') ? 'scene-details-button' : 'lineage-open'} aria-haspopup="dialog"
+      onClick={() => { setOpen(true); dialog.showModal(); }}>История вида</button>
+  );
   return <>
-    <button class="lineage-open" aria-haspopup="dialog" onClick={() => { setOpen(true); dialog.showModal(); }}>История вида</button>
+    <Show when={slot?.('lineage')} keyed fallback={<HistoryButton />}>
+      {target => <Portal mount={target}><HistoryButton /></Portal>}
+    </Show>
     <dialog class="lineage" ref={dialog} aria-labelledby="lineage-title" onClose={() => setOpen(false)}>
       <Show when={open()}>
         <header>

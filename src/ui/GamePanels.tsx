@@ -1,12 +1,13 @@
 import { createContext, createEffect, createSignal, on, onCleanup, type JSX } from 'solid-js';
 import type { Report } from '../game/progress';
 
-export const MobileDetailsSlot = createContext<() => HTMLDivElement | undefined>();
+export const MobileDetailsSlot = createContext<(slot?: 'details' | 'lineage') => HTMLDivElement | undefined>();
 
 export default function GamePanels(props: { turn?: Report; children: JSX.Element }) {
   const mobile = matchMedia('(max-width: 820px)');
   const [deciding, setDeciding] = createSignal(false);
   const [slot, setSlot] = createSignal<HTMLDivElement>();
+  const [lineageSlot, setLineageSlot] = createSignal<HTMLDivElement>();
   const [compact, setCompact] = createSignal(mobile.matches);
   let panels!: HTMLDivElement;
   let next!: HTMLButtonElement;
@@ -32,7 +33,7 @@ export default function GamePanels(props: { turn?: Report; children: JSX.Element
 
   return (
     <div ref={panels} class="game-panels" classList={{ deciding: deciding() }}>
-      <MobileDetailsSlot.Provider value={() => compact() ? slot() : undefined}>
+      <MobileDetailsSlot.Provider value={name => compact() ? (name === 'lineage' ? lineageSlot() : slot()) : undefined}>
         {props.children}
       </MobileDetailsSlot.Provider>
       <div class="decision-bar">
@@ -40,6 +41,7 @@ export default function GamePanels(props: { turn?: Report; children: JSX.Element
           <span aria-hidden="true">←</span> Вернуться к наблюдению
         </button>
         <div class="mobile-details" ref={setSlot} />
+        <div class="mobile-details" ref={setLineageSlot} />
         <button ref={next} class="primary-action" onClick={() => switchPanel(true)}>
           Перейти к действию <span aria-hidden="true">→</span>
         </button>

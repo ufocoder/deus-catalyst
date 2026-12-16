@@ -2454,19 +2454,6 @@ html:has(.lineage[open]) { overflow:hidden; }
     flex:1 0 auto;
   }
   .world-panel :is(.scene-description,.scene-info,.scene-attributes) { margin-top:8px; line-height:1.4; }
-  .lineage-open {
-    width: 100%;
-    min-height: 50px;
-    margin-top: 8px;
-    font: 550 16px/1.4 system-ui, sans-serif;
-    background: var(--neutral-bg);
-    border: 1px solid var(--neutral-border);
-  }
-  .lineage-open:is(:hover, :focus-visible, :active) {
-    color: white;
-    background: var(--neutral-hover);
-    border-color: var(--neutral);
-  }
   .scene-info { padding-top:7px; }
   .scene-info .system-key { padding:0; }
   .scene-info .system-key p { margin:2px 0; }
