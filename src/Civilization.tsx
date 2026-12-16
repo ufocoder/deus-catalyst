@@ -103,7 +103,7 @@ export default function Civilization(p: Props) {
       v - before.levels[j]);
   }
   function act(i: number) {
-    if (launch() || p.paused || !actions()[i]) return;
+    if (launch() || p.paused || p.game.scene() || !actions()[i]) return;
     setHint(undefined);
     p.game.motion.play(i, deltas(i), () => applyChoice(i));
   }
@@ -136,6 +136,7 @@ export default function Civilization(p: Props) {
         });
         return;
       }
+      if (step()?.event === 'disaster' && hazard(p.world) === 'meteor') p.game.playImpact('meteor');
       setSociety(next);
       setView(eventMode() ?? mode);
     } else if (!missing().length) {
@@ -248,7 +249,7 @@ export default function Civilization(p: Props) {
                   stats={p.stats}
                   live
                   onHome={() => setView('Планета')} star={view() === 'Система'}
-                  era={step()?.event === 'disaster' && hazard(p.world) === 'meteor' ? 'comet' : path().length >= 4 ? 'city' : 'biosphere'}
+                  era={path().length >= 4 ? 'city' : 'biosphere'}
                 />
               </Show>
             </SceneView>

@@ -1,4 +1,4 @@
-import { hasImpact } from './game/observation';
+import type { Impact } from './game/observation';
 import { drawComet } from './render/comet';
 import { drawMoons } from './render/satellites';
 import { systemNotes, type System } from './world';
@@ -9,6 +9,7 @@ import { Show, For, createEffect, createSignal, onCleanup, onMount } from 'solid
 type PlanetProps = {
   live?: boolean;
   forming?: boolean;
+  impact?: Impact;
   selectable?: System['candidates'];
   onHome?: () => void;
   onOrbit?: (slot: number) => void;
@@ -104,9 +105,7 @@ export default function Planet(props: PlanetProps) {
     previousAge = world.age;
     previousEra = era;
     const live = moving && props.live && !props.star;
-    const pending = era === 'comet';
-    const debris = era === 'origins' && d.length === 4 && d[3] === 1;
-    const encounter = live && (pending || (era === 'origins' && hasImpact(d)));
+    const encounter = live && (props.impact ?? (era === 'comet' ? 'approach' : undefined));
     // Keep moving foreground objects off the cached surface.
     const layer = !props.star && (world.moons.length || encounter) ? document.createElement('canvas') : undefined;
     if (layer) {
@@ -118,10 +117,10 @@ export default function Planet(props: PlanetProps) {
     const composite = (time: number) => {
       if (!layer) return;
       ctx.drawImage(layer, 0, 0);
-      if (encounter && transition() < 1) drawComet(ctx, radius, transition(), debris ? 3 : 1, pending);
+      if (encounter && transition() < 1) drawComet(ctx, radius, transition(), encounter);
       if (world.moons.length) drawMoons(ctx, world, radius, time);
     };
-    const transition = () => Math.min(1, (performance.now() - changedAt) / (props.forming ? 2450 : 1500));
+    const transition = () => Math.min(1, (performance.now() - changedAt) / (props.impact ? 3000 : props.forming ? 2450 : 1500));
     const render = (time: number, update = false) =>
       draw(
         surface,

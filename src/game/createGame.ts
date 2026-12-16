@@ -1,7 +1,7 @@
 import { isolated } from './neighbours';
 import { retryAdvice } from './retryAdvice';
 import { orbitalClimate } from './orbitalClimate';
-import { canBlendFrames, eventMode, focusAfterTurn, hasImpact, lifeStage } from './observation';
+import { canBlendFrames, eventMode, focusAfterTurn, impactFor, type Impact, lifeStage } from './observation';
 import { visualChange, type AppearanceFrame } from '../render/visualChange';
 import { createChoiceMotion } from './choiceMotion.ts';
 import type { Course } from './paths';
@@ -85,6 +85,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   const [scene, setScene] = createSignal<
     View | 'ocean' | 'organic' | 'shell' | 'division' | 'colony' | 'extinction'
   >();
+  const [impact, setImpact] = createSignal<Impact>();
   const [beforeScene, setBeforeScene] = createSignal<AppearanceFrame>();
   function appearanceFrame(): AppearanceFrame {
     const kind = subject();
@@ -102,14 +103,27 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     if (!scene() || scene() === 'extinction') return;
     clearTimeout(sceneTimer);
     setScene(undefined);
+    setImpact(undefined);
     setBeforeScene(undefined);
-    showChanges();
+    const reason = pendingDeath();
+    if (reason) {
+      setDeathCause(reason);
+      setPendingDeath(null);
+      window.scrollTo(0, 0);
+    } else showChanges();
+  }
+  function playImpact(kind: Impact) {
+    if (reduced()) return;
+    setImpact(kind);
+    setScene('planet');
+    sceneTimer = window.setTimeout(finishScene, 3000);
   }
   function playChange(before: AppearanceFrame, special?: 'ocean' | 'organic' | 'shell' | 'division' | 'colony') {
     if (reduced()) return showChanges();
-    const kind = special ?? visualChange(before, appearanceFrame());
+    const change = special ? undefined : visualChange(before, appearanceFrame());
+    const kind = special ?? change;
     if (!kind) return showChanges();
-    setBeforeScene(!special && canBlendFrames(before.subject, subject()) ? before : undefined);
+    setBeforeScene(change && canBlendFrames(before.subject, change) ? before : undefined);
     setScene(kind);
     sceneTimer = window.setTimeout(finishScene, 3000);
   }
@@ -122,6 +136,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     clearTimeout(sceneTimer);
     cancelAnimationFrame(ageFrame);
     setScene(undefined);
+    setImpact(undefined);
     setBeforeScene(undefined);
   }
   onCleanup(clearEffects);
@@ -326,6 +341,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     const before = appearanceFrame();
     if (isNova()) return chooseNova(choice, before);
     const result = evaluateChoice(choice);
+    const collision = impactFor(origin().kind, episode(), indexBefore, current().era, current().choices.indexOf(choice));
     // Check other actions against the same world, before advancing the clock.
     const safeIndex = result.reason
       ? forecasts().findIndex(next => !next.reason && next.elapsed < planet().remaining)
@@ -345,7 +361,10 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     if (reason) {
       setFailureArt(result.art);
       setSurvived(result.survived);
-      if (cell && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (collision && !reduced()) {
+        setPendingDeath(reason);
+        playImpact(collision);
+      } else if (cell && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setRupture({ reason, cell });
       } else if (episode() === 2 && !result.survived && !reduced()) {
         setPendingDeath(reason);
@@ -370,7 +389,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
       recordSystemEvents();
       setObservation(focusAfterTurn(action, {
         era: current().era,
-        impact: episode() === 1 && hasImpact(decisions()),
+        impact: !!collision,
         stellarWarning: !before.world.late && planet().late,
         influence: influence(),
         planetWarning: !!planetWarning(),
@@ -389,7 +408,9 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
                 : indexBefore === 18 && [0, 2].includes(decisions()[18])
                   ? 'division'
                   : undefined;
-      playChange(before, moment);
+      if (collision && !reduced()) playImpact(collision);
+      else if (before.era === 'comet') showChanges();
+      else playChange(before, moment);
     }
   }
 
@@ -707,7 +728,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     history,
     panel,
     setPanel,
-    scene, beforeScene, appearanceFrame, finishScene,
+    scene, impact, playImpact, beforeScene, appearanceFrame, finishScene,
     candidates,
     orbitNumber,
     selectOrbit,

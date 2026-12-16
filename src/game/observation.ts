@@ -1,10 +1,20 @@
 import type { Era, Step, View } from './types';
 import type { Report } from './progress';
 
-// These choices trigger an impact or a debris shower on the young planet.
-export function hasImpact(choices: readonly number[]) {
-  return (choices.length === 1 && choices[0] === 2) ||
-    (choices.length === 4 && (choices[3] === 0 || choices[3] === 1));
+import type { World } from '../world';
+
+export type Impact = 'comet' | 'meteor' | 'fragments';
+
+export function impactFor(kind: World['kind'], episode: 1 | 2, step: number, era: Era | undefined, choice: number): Impact | undefined {
+  if (episode === 2) {
+    if (era !== 'comet') return;
+    if (choice === 1) return 'fragments';
+    if (choice === 2) return 'comet';
+    return;
+  }
+  if (step === 0 && choice === 2 && kind !== 'giant') return 'meteor';
+  if (step === 3 && choice === 0) return 'comet';
+  if (step === 3 && choice === 1 && kind === 'rocky') return 'fragments';
 }
 
 type ObservationMode = View | 'star';
@@ -16,6 +26,13 @@ export function lifeStage(steps: readonly Step[], index: number) {
     if (mode === 'cell' || mode === 'creature') return mode;
   }
   return 'cell' as const;
+}
+
+// The next prompt may concern a different subject even though nothing happened to it.
+export function animationSubject(completed: View, life: 'cell' | 'creature', era: Era): View | undefined {
+  if (era === 'comet' || era === 'eruption') return 'planet';
+  if (era === 'radiation') return undefined;
+  return completed === 'planet' ? 'planet' : life;
 }
 
 export function canBlendFrames(previous: View, next: View) {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
-import { canBlendFrames, crisisMode, eventMode, focusAfterTurn, lifeStage, mindMode } from '../src/game/observation.ts';
+import { animationSubject, canBlendFrames, crisisMode, eventMode, focusAfterTurn, lifeStage, mindMode } from '../src/game/observation.ts';
 
 test('ordinary turns return to the subject of the completed decision', () => {
   for (const mode of ['star', 'planet', 'cell', 'creature']) {
@@ -56,4 +56,28 @@ test('после планетарного события показываетс�
     assert.equal(canBlendFrames(mode, mode), true);
     assert.equal(canBlendFrames(mode, 'planet'), true);
   }
+});
+
+test('обычный вопрос о планете не меняет объект анимации завершённого хода', () => {
+  for (const life of ['cell', 'creature']) {
+    assert.equal(animationSubject(life, life, 'biosphere'), life);
+    assert.equal(animationSubject(life, life, 'ice'), life);
+    assert.equal(animationSubject('planet', life, 'biosphere'), 'planet');
+  }
+  for (const steps of Object.values(biologyRoutes)) {
+    for (let i = 1; i < steps.length; i++) {
+      const completed = steps[i - 1].view;
+      if (completed !== 'cell' && completed !== 'creature') continue;
+      const life = lifeStage(steps, i);
+      const next = steps[i];
+      if (!next.era) assert.equal(animationSubject(completed, life, 'biosphere'), life, next.title);
+    }
+  }
+});
+
+test('эволюция меняет форму, а катастрофы получают собственный приоритет', () => {
+  assert.equal(animationSubject('cell', 'creature', 'biosphere'), 'creature');
+  assert.equal(animationSubject('cell', 'cell', 'comet'), 'planet');
+  assert.equal(animationSubject('creature', 'creature', 'eruption'), 'planet');
+  assert.equal(animationSubject('creature', 'creature', 'radiation'), undefined);
 });

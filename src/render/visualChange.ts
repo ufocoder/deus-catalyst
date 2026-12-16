@@ -1,3 +1,4 @@
+import { animationSubject } from '../game/observation';
 import type { Chemistry, Era, View } from '../game/types';
 import type { System } from '../world';
 import type { SpecimenState } from './specimen';
@@ -26,10 +27,13 @@ function pixels(frame: AppearanceFrame, planet: boolean) {
 }
 
 export function visualChange(before: AppearanceFrame, after: AppearanceFrame): View | undefined {
-  const planet = after.subject === 'planet';
-  if (!planet && before.subject !== after.subject) return after.subject;
-  if (planet && after.era === 'comet') return 'planet';
-  const a = pixels(before, planet);
-  const b = pixels(after, planet);
-  if (a.some((pixel, i) => pixel !== b[i])) return after.subject;
+  // The first cell appears before a life-stage view exists in the chemistry episode.
+  if (before.subject === 'planet' && after.subject === 'cell' && after.era === 'origins') return 'cell';
+  const target = animationSubject(before.subject, after.specimen.kind, after.era);
+  if (!target || before.era === 'radiation') return;
+  if (target === 'planet' && (after.era === 'comet' || after.era === 'eruption')) return 'planet';
+  if (target !== 'planet' && before.specimen.kind !== after.specimen.kind) return target;
+  const a = pixels(before, target === 'planet');
+  const b = pixels(after, target === 'planet');
+  if (a.some((pixel, i) => pixel !== b[i])) return target;
 }
