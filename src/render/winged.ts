@@ -25,6 +25,68 @@ export function drawSpecialist(
     }
   }
   c.translate(0, Math.round(sin(t * (insect ? 3 : 2)) * (dragon ? 5 : insect ? 1 : 4)));
+  if (form === 'Аэростат') {
+    for (let j = -4; j <= 4; j++) {
+      const length = 62 - Math.abs(j) * 5;
+      for (let i = 0; i < length; i++) {
+        const x = j * 7 + sin(t * 2 + i * 0.13 + j) * i * 0.17;
+        dot(x, i, 1, i % 9 ? base : light);
+        if (i === length - 1) dot(x, i, 2, accent);
+      }
+    }
+    for (const side of [-1, 1, 0]) {
+      const x = side * 29, y = side ? -12 : -23;
+      const r = (side ? 22 : 27) + sin(t * 2 + side);
+      oval(x, y, r, 35, shade);
+      oval(x, y - 2, r - 2, 31, base);
+      oval(x - 4, y - 8, r - 8, 24, light);
+      oval(x - 8, y - 21, 5, 8, tip);
+      for (let j = -2; j <= 2; j++) dot(x + 6 * j, y + 19 - j * j, 2, accent);
+    }
+    return;
+  }
+  if (form === 'Светолов') {
+    for (const side of [-1, 1]) {
+      for (let i = 0; i <= 50; i++) {
+        const x = side * (13 + i * 0.7 + 5 * sin(i * 0.12 + t));
+        const y = -14 - i * 0.75;
+        dot(x, y, 1, light);
+        if (i === 50) {
+          dot(x, y, 6 + sin(t * 4), accent);
+          dot(x, y, 3, tip);
+        }
+      }
+      oval(side * 33, 6 + sin(t * 3) * 6, 24, 10, base);
+      oval(side * 31, 5 + sin(t * 3) * 6, 20, 4, light);
+    }
+    oval(0, 7, 36, 35, shade);
+    oval(0, 4, 33, 32, base);
+    oval(0, 10, 28, 16, light);
+    oval(0, 10, 25, 10 + 3 * sin(t * 2), ink);
+    for (const side of [-1, 1]) {
+      dot(side * 17, -15, 7, ink);
+      dot(side * 17, -16, 4, tip);
+    }
+    return;
+  }
+  if (form === 'Парусник') {
+    for (let i = 0; i <= 88; i++) {
+      const x = i - 44;
+      const h = Math.round((1 - i / 88) * 54 * Math.min(1, i / 16) + 2 * sin(t + i / 8));
+      box(x, -h, 1, h + 8, i % 11 < 2 ? light : base);
+      box(x, -h, 1, 3, accent);
+      for (const side of [-1, 1]) {
+        const y = 12 + i * 0.45 + side * i * 0.13 + 4 * sin(t * 3 + i * 0.1);
+        dot(7 + i * 0.6, y, i < 50 ? 3 : 2, side > 0 ? light : accent);
+      }
+    }
+    oval(0, 8, 47, 13, shade);
+    oval(-3, 5, 44, 9, base);
+    oval(-10, 3, 31, 4, light);
+    dot(-36, 5, 6, ink);
+    dot(-37, 4, 3, tip);
+    return;
+  }
   for (const side of [-1, 1]) {
     c.save();
     c.scale(side, 1);

@@ -10,8 +10,8 @@ export const forms = [
     'Восьмирукий',
     'Перепончатый восьмирукий',
   ],
-  ['Звезда', 'Медуза', 'Ветвистый полип', 'Розетка', 'Лучистый диск'],
-  ['Амёба', 'Колония пузырьков', 'Спираль', 'Веер', 'Сеть отростков'],
+  ['Звезда', 'Медуза', 'Ветвистый полип', 'Розетка', 'Лучистый диск', 'Венечник'],
+  ['Амёба', 'Колония пузырьков', 'Спираль', 'Веер', 'Сеть отростков', 'Плетёнка'],
 ] as const;
 
 export type Form = (typeof forms)[number][number] | 'Зачаток тела';
@@ -21,6 +21,7 @@ export type Form = (typeof forms)[number][number] | 'Зачаток тела';
 export function bodyForm(home: World, choices: readonly number[], symmetry = choices[3]): Form {
   if (symmetry === undefined) return 'Зачаток тела';
   const [colony, roles, shell] = choices;
+  if (symmetry === 3) return shell === 0 ? 'Венечник' : 'Плетёнка';
   const habitat =
     home.kind === 'giant' ? 1 : home.kind === 'icy' ? 2 : home.water === 0 ? 3 : home.gravity >= 10 ? 4 : 0;
   const family = symmetry < 0 ? (habitat + Math.max(0, roles)) % 3 : symmetry;
@@ -38,6 +39,10 @@ export const specializations = [
   'Панцирник',
   'Четырёхкрыл',
   'Ластокрыл',
+  'Прямоход',
+  'Парусник',
+  'Светолов',
+  'Аэростат',
 ] as const;
 export type Specialization = (typeof specializations)[number];
 const nicheIndex = 27;
@@ -52,8 +57,10 @@ export function movementOptions(home: World, path: readonly number[]): readonly 
   const icy = home.kind === 'icy';
   switch (path[nicheIndex]) {
     case 1:
-      return icy ? ['Ластокрыл', 'Шестиног', 'Панцирник'] : ['Планер', 'Махокрыл', 'Четырёхкрыл'];
+      if (icy) return ['Ластокрыл', 'Шестиног', 'Панцирник', 'Светолов'];
+      return ['Планер', 'Махокрыл', 'Четырёхкрыл', home.kind === 'giant' ? 'Аэростат' : 'Парусник'];
     case 2:
+      if (home.kind === 'rocky') return ['Шестиног', 'Четырёхкрыл', 'Панцирник', 'Прямоход'];
       return ['Шестиног', icy ? 'Ластокрыл' : 'Четырёхкрыл', 'Панцирник'];
     default:
       return [];
@@ -71,7 +78,7 @@ export function creatureHabitat(home: World, choices: readonly number[], stage =
   if (home.kind === 'icy') return 'water';
   const form = bodyForm(home, choices),
     movement = specialization(home, choices);
-  if (movement === 'Шестиног' || movement === 'Панцирник') return 'land';
+  if (movement === 'Шестиног' || movement === 'Панцирник' || movement === 'Прямоход') return 'land';
   if (movement === 'Ластокрыл') return 'water';
   if (movement) return 'air';
   if (form === 'Медуза' || form === 'Восьмирукий' || form === 'Перепончатый восьмирукий') return 'water';

@@ -3,6 +3,26 @@ import type { World } from '../world.ts';
 import type { Choice, Step } from '../game/types.ts';
 
 const adaptations: Record<Specialization, Choice> = {
+  Парусник: {
+    label: 'Поднять парус над спиной',
+    effect: { mutability: 7, ecosystem: -4 },
+    note: 'Парусники меняют наклон гребня и перелетают с берега на берег.',
+  },
+  Светолов: {
+    label: 'Заманивать добычу светящимися усиками',
+    effect: { vitality: 8, ecosystem: -5 },
+    note: 'Подо льдом мелкие обитатели плывут к мерцающим усикам светолова.',
+  },
+  Аэростат: {
+    label: 'Вырастить воздушные мешки',
+    effect: { vitality: 6, mutability: -3 },
+    note: 'Воздушные мешки удерживают аэростата в облаках даже при слабом ветре.',
+  },
+  Прямоход: {
+    label: 'Встать на две ноги и освободить руки',
+    effect: { intellect: 8, mutability: -5 },
+    note: 'Прямоходы научились переносить пищу в руках, но теперь им труднее лазать по скалам.',
+  },
   Планер: {
     label: 'Планировать на широких перепонках',
     effect: { vitality: 7, mutability: -4 },
@@ -36,6 +56,14 @@ const adaptations: Record<Specialization, Choice> = {
 };
 
 export function movementStep(step: Step, home: World, path: readonly number[]): Step {
+  if (step.stage === 1 && step.phase === 3) {
+    const extra = path[2] === 0
+      ? { label: 'Вырастить венец из пластин', effect: { vitality: 6, mutability: -4 },
+          note: 'Пластины сомкнулись вокруг центра колонии и защитили её от ударов.' }
+      : { label: 'Сплести гибкие нити в косу', effect: { mutability: 7, vitality: -4 },
+          note: 'Нити сплелись в гибкое тело, которое протискивается в узкие щели.' };
+    return { ...step, choices: [...step.choices, extra] };
+  }
   if (step.stage !== 6 || !canSpecialize(home, path)) return step;
   const ice = home.kind === 'icy',
     gas = home.kind === 'giant';
@@ -73,7 +101,9 @@ export function movementStep(step: Step, home: World, path: readonly number[]): 
   const options = movementOptions(home, path);
   if (step.phase !== 1 || !options.length) return step;
   const story =
-    options[0] === 'Шестиног'
+    options.includes('Прямоход')
+      ? 'На берегу одни потомки цепляются за камни, другие встают на задние ноги и подбирают пищу передними конечностями.'
+      : options[0] === 'Шестиног'
       ? 'У потомков появились сочленённые ноги и плотные покровы. Одни лучше цепляются за опору, другие легче перемещаются между убежищами.'
       : ice
         ? 'Широкие выросты помогают плыть, а цепкие конечности позволяют держаться за лёд.'

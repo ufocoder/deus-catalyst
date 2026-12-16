@@ -1,3 +1,4 @@
+import { drawHumanoid } from './humanoid';
 import { drawSpecialist } from './winged';
 import { drawOctopod } from './octopod';
 import { type SpecimenState, pixelBrush, deep, tau } from './specimen';
@@ -36,7 +37,8 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     const size = scale * (group ? 0.85 : 0.96);
     c.scale(mirror ? -size : size, size);
     if (specialist) {
-      drawSpecialist(c, t, specialist, look);
+      if (specialist === 'Прямоход') drawHumanoid(c, t, look, heavy);
+      else drawSpecialist(c, t, specialist, look);
       c.restore();
       return;
     }
@@ -97,6 +99,11 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
           };
         case 'Веретенообразное тело':
           return { x: rx * x, y: ry * y * (1 + 0.58 * x) + 3 * sin(5 * x + t) };
+        case 'Венечник':
+          k = 0.83 + (0.25 + 0.09 * sin(t * 2)) * cos(10 * a);
+          break;
+        case 'Плетёнка':
+          return { x: 54 * x, y: 17 * y + 9 * sin(x * 5 + t) };
         case 'Звезда':
           k = 0.8 + (0.28 + 0.1 * maturity) * cos(rays * a);
           break;
@@ -259,6 +266,29 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         const lit = sin(a) < -0.1;
         oval(x, y, r * (bilateral ? 1.65 : 1), r, lit ? light : skin);
         dot(x - 1, y - 1, tissue ? 2 : 1, (i + row) % (b[5] === 0 ? 2 : 3) === 0 ? pigment : accent);
+      }
+    }
+    if (form === 'Венечник') {
+      for (let j = 0; j < 10; j++) {
+        const a = j * tau / 10;
+        for (let i = 9; i >= 2; i--) {
+          const { x, y } = point(a, i / 10);
+          dot(x, y, 7 - Math.floor(i / 2), base);
+          dot(x - 1, y - 2, 5 - Math.floor(i / 2), i === 9 ? pigment : light);
+        }
+      }
+    }
+    if (form === 'Плетёнка') {
+      for (let x = -52; x <= 52; x++) {
+        const phase = x * 0.12 + t * 1.5;
+        const strands = [0, tau / 3, 2 * tau / 3].map(offset => phase + offset);
+        strands.sort((a, b) => cos(a) - cos(b));
+        for (const angle of strands) {
+          const y = 9 * sin(x * 5 / 54 + t) + 13 * sin(angle);
+          box(x, y - 6, 1, 13, shadow);
+          box(x, y - 5, 1, 10, cos(angle) > 0 ? skin : base);
+          box(x, y - 4, 1, 2, cos(angle) > 0 ? pigment : light);
+        }
       }
     }
     if (form === 'Спираль') {

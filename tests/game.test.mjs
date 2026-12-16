@@ -36,13 +36,13 @@ test('Ответы не дублируют друг друга и действи
   }
 });
 
-test('На каждой планете доступны все 17 форм тела', () => {
+test('На каждой планете доступны все 19 форм тела', () => {
   for (const candidate of origin.candidates) {
     const seen = new Set();
     for (const colony of [0, 1])
       for (const roles of [0, 1, 2])
         for (const shell of [0, 1])
-          for (const family of [0, 1, 2]) {
+          for (const family of [0, 1, 2, 3]) {
             if (roles === 2 && shell === 0) continue;
             seen.add(bodyForm({ ...origin, ...candidate }, [colony, roles, shell, family]));
           }
@@ -66,7 +66,8 @@ test('Три ожидания подряд прерывают химическу
 
 function play(state, episode, route, keys) {
   assert.equal(keys.length, route.length);
-  for (const [i, step] of route.entries()) {
+  for (const [i, base] of route.entries()) {
+    const step = episode === 2 ? movementStep(base, origin, state.biology) : base;
     const world = systemAt(origin, state.chemistry.length + state.biology.length);
     state = resolveTurn({ ...state, episode, step, world }, step.choices[Number(keys[i]) - 1]);
     assert.equal(state.reason, undefined, step.title);
@@ -146,12 +147,24 @@ test('Новые формы зависят от среды, симметрии �
     const home = { ...origin, kind };
     const route = biologyRoutes[kind];
     const path = Array(27).fill(0);
+    for (const shell of [0, 1]) {
+      const start = [0, 0, shell];
+      const symmetry = movementStep(route[3], home, start);
+      assert.equal(symmetry.choices.length, 4);
+      assert.equal(bodyForm(home, [...start, 3]), shell ? 'Плетёнка' : 'Венечник');
+    }
     assert.equal(movementStep(route[27], home, path).title, 'Новые среды');
     for (const niche of [1, 2]) {
       const next = [...path, niche];
       const step = movementStep(route[28], home, next);
-      assert.equal(step.choices.length, 3);
-      for (const i of [0, 1, 2]) {
+      const shore = kind === 'rocky' && niche === 2;
+      assert.equal(step.choices.length, shore || niche === 1 ? 4 : 3);
+      if (shore) {
+        assert.match(step.choices[3].label, /две ноги/);
+        assert.equal(specialization(home, [...next, 3]), 'Прямоход');
+        assert.equal(mindPath(home, [...next, 3]), 'land');
+      }
+      for (const i of step.choices.keys()) {
         const form = specialization(home, [...next, i]);
         seen.add(form);
         if (kind === 'icy') assert.ok(!['Планер', 'Махокрыл', 'Четырёхкрыл'].includes(form));
@@ -248,4 +261,16 @@ test('Адаптация экономит время, ожидание его р
   assert.match(stellarEnding(stars[5], 1), /сверхновой/);
   assert.match(stellarEnding(stars[3], 3), /поселение/);
   assert.match(stellarEnding(stars[3], 4), /космодрома/);
+});
+
+test('Прямоход сохраняет наземную форму до пробуждения разума', () => {
+  const cells = play(initial, 1, steps, '1121111111111112131111111');
+  const species = play(
+    { ...cells, stats: { ...cells.stats, ...initialPopulation(cells.stats) } },
+    2,
+    episode2Steps,
+    '21212133122232232113322212134123312222213231321121121',
+  );
+  assert.equal(specialization(origin, species.biology), 'Прямоход');
+  assert.equal(mindPath(origin, species.biology), 'land');
 });
