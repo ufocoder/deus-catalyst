@@ -54,7 +54,8 @@ export default function Transitions(props: { game: Game }) {
               <Show when={beforeScene()} keyed fallback={
                 kind === 'ocean'
                   ? <ChangeLayer frame={appearanceFrame()} planet />
-                  : <Specimen {...appearanceFrame().specimen} kind="cell" moment={kind}
+                  : <Specimen {...appearanceFrame().specimen}
+                      moment={kind === 'cell' || kind === 'creature' ? 'change' : kind}
                       title={kind === 'organic' ? 'Сборка молекулы' : 'Эволюция'} />
               }>
                 {before => <>

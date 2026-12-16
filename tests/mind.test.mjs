@@ -48,13 +48,14 @@ test('Цена обучения, голод, раскол и утрата зна
   assert.equal(cost.ending, 'exhaustion');
   assert.ok(cost.extinct);
   assert.deepEqual(cost.risks, [0, 2]);
-  assert.match(cost.warning, /15/);
+  assert.equal(cost.warning, 'На обучение не хватит пищи');
   const hunger = learn({ ...start, scores: [31, 40, 26, 40] }, stages[4], 2, false);
   assert.equal(hunger.ending, 'scarcity');
   assert.ok(hunger.extinct);
-  assert.match(hunger.warning, /20/);
+  assert.equal(hunger.warning, 'Группе не хватит сплочённости для совместной добычи');
   const split = learn({ ...start, scores: [40, 30, 10, 40] }, stages[2], 2, false);
   assert.match(split.failure, /раскололи/);
+  assert.equal(split.warning, undefined);
   assert.equal(split.ending, 'split');
   assert.equal(split.extinct, false);
   const final = learn({ ...start, scores: [60, 60, 60, 39] }, stages[9], 0, true);

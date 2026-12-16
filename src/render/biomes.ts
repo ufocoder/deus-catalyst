@@ -19,14 +19,88 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
   haze.addColorStop(1, '#080e28a8');
   c.fillStyle = haze;
   c.fillRect(0, 0, 260, 180);
-  function vent(x: number, y: number, h: number) {
-    for (let j = 0; j < h; j++) {
-      const r = round(4 + 10 * (1 - j / h) ** 2 + noise(x, j / 6) * 3);
-      box(x - r, y - j, r * 2, 1, '#13223c');
-      box(x - r, y - j, 3, 1, '#445069');
-      if (j > h - 9) box(x - r, y - j, r * 2, 1, j > h - 3 ? '#ffc376' : '#a14b47');
+  // Bake distant relief and fine lighting into the cached scenery, never the moving sprite.
+  const sea = medium === 'water' || medium === 'ice';
+  for (let x = 0; x < 260; x++) {
+    const edge = Math.abs(x - 130) / 130;
+    for (let k = 0; k < 3; k++) {
+      const relief = noise(x / 39, seed + k) * 29 + noise(x / 8, k) * 8 + rand(x + k) * 2;
+      const y = 116 + k * 19 - relief * (0.35 + edge);
+      const shade = sea ? '#07204555' : medium === 'air' ? '#6d427538' : '#38204450';
+      box(x, y, 1, 180 - y, shade);
+      if (hash(x, k) > 0.32) box(x, y, 1, 1, sea ? '#66daec35' : '#ffd28b55');
     }
-    for (let j = 0; j < 20; j++) oval(x + sin(j * 0.37) * 5, y - h - j * 2, 5 + j * 0.5, 4, '#ffb87618');
+    if (medium === 'ice') {
+      const lip = 14 + 14 * noise(x / 17, seed) + 10 * noise(x / 4, 8);
+      box(x, 0, 1, lip, '#245995bc');
+      box(x, lip, 1, 2, '#9deaff96');
+      box(x, lip - 6, 1, 5, '#67bcf560');
+    }
+  }
+  for (let i = 0; i < 145; i++) {
+    const x = rand(i + 900) * 260, y = rand(i + 700) * 133;
+    if (sea) {
+      if (i % 5 === 0) box(x, y, 2, 1, '#9feaff60');
+      box(x, y, 1, 1, '#baffff68');
+    } else if (y < 62) {
+      box(x, y, 1, 1, '#ffe4d17c');
+    }
+  }
+
+  function vent(x: number, y: number, height: number) {
+    const h = round(height);
+    const lip = y - h;
+    // The mineral plume spreads into eddies as it cools.
+    for (let j = 0; j < 52; j++) {
+      const width = 3 + j * 0.39;
+      const axis = x + sin(j / 7 + x) * j * 0.19 + j * 0.12;
+      for (let dx = -width; dx < width; dx++) {
+        const density = noise((axis + dx) / 7, j / 9) + 0.32 * noise(dx / 3, j / 3);
+        const a = (density - 0.24) * (1 - (dx / width) ** 2) * (1 - j / 52);
+        if (a < 0.04) continue;
+        c.globalAlpha = a * 0.8;
+        box(axis + dx, lip - j, 1, 1, j < 9 ? '#ffb172' : '#a2cfdf');
+      }
+    }
+    c.globalAlpha = 1;
+    const glow = c.createRadialGradient(x, lip, 0, x, lip, 15);
+    glow.addColorStop(0, '#ff964db0');
+    glow.addColorStop(1, '#ff683000');
+    c.fillStyle = glow;
+    c.fillRect(x - 15, lip - 15, 30, 30);
+    for (let j = 0; j <= h; j++) {
+      const r = 3 + 13 * (j / h) ** 2 + noise(x, j / 4) * 3;
+      const axis = x + (noise(j / 13, x) - 0.5) * 8 * Math.min(j / 12, 1);
+      const left = round(axis - r - hash(x, j) * 2);
+      const right = round(axis + r + hash(j, x) * 2);
+      for (let u = left; u <= right; u++) {
+        const facet = noise((u - axis) / 3, j / 11) + 0.23 * hash(u, j) - (u - axis) / (r * 3);
+        const rock = facet > 1 ? '#57768d' : facet > 0.73 ? '#334e6b' : facet > 0.46 ? '#1b3353' : '#0b1936';
+        const hot = j < 2 + hash(u, x) * 5 && facet > 0.37;
+        box(u, lip + j, 1, 1, hot ? j < 2 ? '#ffcb77' : '#bb654e' : rock);
+      }
+    }
+    oval(x, lip, 5, 2, '#eb8d55');
+    oval(x, lip, 3, 1, '#612f43');
+    box(x - 2, lip + 1, 4, 1, '#ffea96');
+    for (let k = 0; k < 18; k++) {
+      const u = x + (rand(k + x) - 0.5) * 36, v = y - rand(k + y) * 7;
+      oval(u, v, 3 + rand(k) * 3, 2, '#112541');
+      box(u - 2, v - 2, 3, 1, '#49708c');
+    }
+  }
+
+  function coral(x: number, y: number, angle: number, length: number, depth: number) {
+    const shade = depth > 1 ? '#50325a' : '#b55277';
+    for (let j = 0; j < length; j++) {
+      x += sin(angle + sin(j / 4) * 0.24);
+      y -= cos(angle);
+      box(x - depth / 2, y, depth + 2, 2, shade);
+      box(x - depth / 2, y, 1, 1, '#ff9c7d');
+    }
+    if (!depth) return dot(x, y, 1, '#ffdeb0');
+    coral(x, y, angle - 0.49, length * 0.69, depth - 1);
+    coral(x, y, angle + 0.56, length * 0.76, depth - 1);
   }
   for (const d of [-1, 1]) {
     for (let i = 0; i < 8; i++) {
@@ -39,19 +113,31 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
           const v = y - h;
           for (let j = 0; j < h; j++) box(x + sin(j * 0.08) * 3, y - j, 4, 1, '#241739');
           if (forest) {
-            for (let j = 0; j < 6; j++)
-              oval(x + sin(j * 3.4) * 12, v + cos(j * 4) * 6, 12, 9, j % 2 ? '#16414a' : '#286464');
+            for (let j = 0; j < 24; j++) {
+              const u = x + sin(j * 3.4) * 15, top = v + 9 * cos(j * 4);
+              oval(u, top, 7, 5, j % 2 ? '#16414a' : '#286464');
+              oval(u - 1, top - 3, 5, 2, '#418778');
+              box(u - 2, top - 5, 3, 1, '#a2cf87');
+            }
           } else {
             oval(x, v, 14, 9, '#b755a9');
             oval(x, v + 4, 16, 5, '#4d245c');
             oval(x, v + 4, 12, 2, '#ffad8b');
-            for (let j = 0; j < 5; j++) dot(x + j * 4 - 9, v - 3 + sin(j) * 2, 1, '#ffcacb');
+            for (let j = 0; j < 9; j++) {
+              dot(x + j * 3 - 12, v - 3 + sin(j) * 2, 1, '#ffcacb');
+              box(x + j * 3 - 12, v + 4, 1, 2 + rand(j) * 6, '#ffdca166');
+            }
           }
         } else {
           for (let j = 0; j < h; j++) {
             const r = round((region === 3 ? 2 + 16 * (1 - j / h) : 12 + sin(j * 0.19) * 2) + rand(j) * 2);
-            box(x - r, y - j, r * 2, 1, j % 11 < 2 ? '#733151' : '#492042');
-            box(x - r, y - j, r * 0.55, 1, j % 11 < 2 ? '#f89874' : '#b54a50');
+            const u = x + 5 * noise(j / 16, x) + 2 * sin(j / 8);
+            for (let k = -r; k <= r; k++) {
+              const band = sin(j * 0.41 + k * 0.17 + x) + hash(k, j) * 0.5;
+              const light = noise(k / 5, j / 18) - k / r * 0.42 + band * 0.18;
+              box(u + k, y - j, 1, 1, light > 1.1 ? '#ffa36e' : light > 0.8 ? '#c35b4f' :
+                light > 0.52 ? '#883753' : light > 0.3 ? '#512448' : '#321c3f');
+            }
           }
         }
       } else if (medium === 'air') {
@@ -61,10 +147,21 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
             box(x - 19 + j * 0.76, v + j, 38 - j * 1.52, 1, j % 5 ? '#392346' : '#623662');
           oval(x, v, 20, 5, '#247c80');
           oval(x, v - 2, 16, 3, '#77c49e');
+          for (let k = -14; k < 15; k += 2) {
+            const drop = rand(k + x);
+            box(x + k, v + 2, 1, 13 * drop, '#54b1a58a');
+            oval(x + k, v - 4, 3, 5 * drop + 1, '#397476');
+            box(x + k, v - 5 - 5 * drop, 2, 1, '#d3ec9d');
+          }
         } else if (region < 2) {
-          for (let j = 0; j < 6; j++) {
-            oval(x + j * 6, v + sin(j) * 5, 19, 10, region ? '#9379c351' : '#ffce8459');
-            oval(x + j * 6, v + 3 + sin(j) * 5, 19, 10, region ? '#21174598' : '#cc607460');
+          // Uneven, sunlit cloud banks with a flatter, shadowed base.
+          for (let k = -31; k <= 31; k++) {
+            const profile = Math.sqrt(1 - (k / 31) ** 2);
+            const top = round(profile * (5 + 15 * noise((x + k) / 11, v) + 3 * hash(k, x)));
+            const bottom = round(profile * (3 + 5 * noise(k / 13, v)));
+            box(x + k, v - top, 1, top + bottom, region ? '#302557c4' : '#db796998');
+            box(x + k, v - top, 1, top * 0.63, region ? '#7964a9ab' : '#ffc386a6');
+            box(x + k, v - top, 1, 1 + rand(x + k) * 2, region ? '#c6b7ef88' : '#ffefacbb');
           }
         }
       } else if (region === 2) {
@@ -77,13 +174,36 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
           box(u - r, v, 2 * r, 1, region === 1 ? '#514785' : '#164278');
           box(u - r, v, r * 0.75, 1, region === 1 ? '#ba9bff' : '#55b6da');
           box(u - r, v, 1, 1, '#d7faff');
+          box(u - r * 0.25, v, r * (0.25 + 0.2 * sin(j / 12)), 1, '#9edcff61');
+          if (hash(j, i) > 0.86) box(u - r, v, r, 1, '#c2f7ff6b');
         }
+      } else if (region === 0) {
+        coral(x, y, d * 0.18, h / 5, 3);
       } else if (region === 1) {
         for (let j = 0; j < h; j++) {
           const u = x + 6 * sin(j * 0.1 + i);
           box(u, y - j, 2, 2, '#11464b');
-          if (j % 8 === 0) oval(u + (j % 16 ? 4 : -4), y - j, 5, 2, j % 16 ? '#39afa0' : '#218473');
+          if (j % 8 === 0) {
+            const side = j % 16 ? 1 : -1;
+            for (let k = 0; k < 10; k++) {
+              const top = y - j - sin(k / 6) * 5;
+              box(u + side * k, top, 1, 1 + sin(k / 3) * 4, side > 0 ? '#299283' : '#176958');
+              box(u + side * k, top, 1, 1, '#7bcfa2');
+            }
+          }
         }
+      }
+    }
+  }
+  if (medium !== 'air' && !(medium === 'land' && region === 1)) {
+    for (let x = 0; x < 260; x++) {
+      const distance = Math.abs(x - 130);
+      const y = 154 - Math.min(1, distance / 56) * 36 + 9 * noise(x / 14, seed) + rand(x) * 3;
+      box(x, y, 1, 180 - y, sea ? '#0b203d' : '#281934');
+      for (let j = 0; j < 22; j++) {
+        const grit = noise(x / 5, j / 3) + hash(x, j) * 0.45 - j / 26;
+        if (grit > 0.57) box(x, y + j, 1, 1, sea ? '#23516b' : '#633449');
+        if (grit > 0.93) box(x, y + j, 1, 1, sea ? '#5289a1' : '#c57562');
       }
     }
   }
@@ -116,7 +236,13 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
       }
     }
   if (medium === 'land' && region === 1)
-    for (let j = 0; j < 62; j++) box(0, 104 + j, 260, 1, j % 4 ? '#287787' : '#76b5af');
+    for (let j = 0; j < 76; j++) {
+      box(0, 104 + j, 260, 1, j < 24 ? '#266675' : '#194759');
+      for (let k = 0; k < 12; k++) {
+        const x = hash(j, k) * 260;
+        box(x, 104 + j, 2 + hash(k, j) * 13, 1, k % 3 ? '#153a514a' : '#9fe2c36e');
+      }
+    }
 }
 
 const layers = new WeakMap<CanvasRenderingContext2D, { key: string; canvas: HTMLCanvasElement }>();

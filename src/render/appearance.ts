@@ -34,7 +34,7 @@ const ramps: Record<SettlementPlan['medium'], readonly Ramp[]> = {
 export type Appearance = ReturnType<typeof appearance>;
 export function appearance(p: Pick<SpecimenState, 'home' | 'biology' | 'stage' | 'chemistry'>) {
   const { home, biology, stage, chemistry } = p;
-  const env = stage < 6 && home.kind === 'rocky' ? 'water' : creatureHabitat(home, biology);
+  const env = creatureHabitat(home, biology, stage);
   const { medium, region } = settlementPlan(home, biology, env);
   const pigments = ['#ff8752', '#ffd873', '#bcf08a', '#f4a1bf', '#98e5ff'];
   // Only early decisions affect inherited markings, even after a change of habitat.

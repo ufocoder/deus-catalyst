@@ -12,7 +12,7 @@ export default function EvolutionFailure(props: { game: Game }) {
     retryAdvice(props.game.failureArt(), episode(), props.game.stepIndex());
 
   return (
-    <section class="failure-screen">
+    <section class="failure-screen evolution-failure">
       <h1>
         {!props.game.planet().remaining
           ? 'Последний свет'

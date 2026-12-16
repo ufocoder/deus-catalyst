@@ -1,5 +1,7 @@
 import { For, Show } from 'solid-js';
 
+const strongChange = 20;
+
 type Props = {
   icons: readonly string[];
   labels: readonly string[];
@@ -18,12 +20,13 @@ export default function ChoiceEffects(props: Props) {
         <For each={props.deltas.flatMap((d, i) => d ? [i] : [])} fallback={<span role="img" aria-label="Без изменений">→</span>}>
           {i => {
             const up = () => props.deltas[i] > 0;
-            const label = () => props.labels[i] + (up() ? ' увеличится' : ' уменьшится');
+            const strong = () => Math.abs(props.deltas[i]) >= strongChange;
+            const label = () => props.labels[i] + (strong() ? ' сильно' : '') + (up() ? ' увеличится' : ' уменьшится');
             return <span role="img" title={label()} aria-label={label()} classList={{ increase: up(), decrease: !up() }}>
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <path d={props.icons[i]} fill="currentColor" fill-rule="evenodd" />
               </svg>
-              {up() ? '↑' : '↓'}
+              {(up() ? '↑' : '↓').repeat(strong() ? 2 : 1)}
             </span>;
           }}
         </For>

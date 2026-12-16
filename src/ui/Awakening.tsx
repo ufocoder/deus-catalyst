@@ -1,3 +1,4 @@
+import { mindMode } from '../game/observation';
 import ChoiceEffects from './ChoiceEffects';
 import { cognition, creatureText, groupText, shelters } from './sceneText';
 import GamePanels from './GamePanels';
@@ -26,11 +27,11 @@ export default function Awakening({ game: g }: { game: Game }) {
   const index = () => mind().choices.length;
   const finished = () => index() === steps.length;
   const step = () => steps[Math.min(index(), steps.length - 1)];
-  const [view, setView] = createSignal(step().scarcity ? 'Группа' : index() >= 8 ? 'Поселение' : index() >= 2 ? 'Группа' : 'Существо');
+  const [view, setView] = createSignal<string>(mindMode(index(), step().scarcity));
   const options = createMemo(() =>
     [0, 1, 2, 3].map((i) => learn(mind(), step(), i, index() === steps.length - 1)),
   );
-  const risks = (i: number) => options().flatMap((o, j) => (o.risks.includes(i) ? [j + 1] : []));
+  const atRisk = (i: number) => options().some(o => o.risks.includes(i));
   const timedOut = (i: number) => options()[i].duration >= g.planet().remaining;
   const colony = () =>
     founding(g.stats().intellect, g.stats().ecosystem, g.biology()[17] === 0, mind()).levels;
@@ -48,12 +49,13 @@ export default function Awakening({ game: g }: { game: Game }) {
     if (!result || !g.spendMindTime(result.duration, result.label)) return;
     const best = faculties.map((_, j) => result.next.scores[j] - mind().scores[j]);
     const lead = best.indexOf(Math.max(...best));
+    const mode = mindMode(index(), step().scarcity);
     g.setLast({ ...report(result.label, i === 3 ? 'Без практики навыки ослабли.' :
       ['Группа проверила новую догадку.', 'Вид научился лучше общаться.', 'Группа стала сплочённее.', 'Молодые переняли опыт старших.'][lead],
       result.duration, faculties, mind().scores, result.next.scores,
       result.extinct && result.risks.includes(2) ? 'Поддерживай сплочённость на уровне 20 или выше, чтобы группа могла добывать пищу.' :
       'Развивай ' + ['познание', 'общение', 'сплочённость', 'знания'][result.risks[0] ?? lead] + ' заранее, чтобы к концу эпизода набрать хотя бы 50 по каждой шкале.', step().title),
-      mode: index() >= 8 ? 'Поселение' : index() >= 2 ? 'Группа' : 'Существо' });
+      mode });
     const delta = result.next.scores.map((n, j) => n - mind().scores[j]);
     const note = delta.flatMap((n, j) => (n ? [faculties[j] + ' ' + (n > 0 ? '+' : '') + n] : [])).join(', ');
     const contact = result.next.singers !== mind().singers || result.next.weavers !== mind().weavers;
@@ -65,7 +67,7 @@ export default function Awakening({ game: g }: { game: Game }) {
 
     g.setMind(result.next);
     setMind(result.next);
-    if (step().scarcity) setView('Группа');
+    setView(step().scarcity ? 'Группа' : mode);
     if (finished()) window.scrollTo(0, 0);
   }
   onMount(() => {
@@ -187,7 +189,7 @@ export default function Awakening({ game: g }: { game: Game }) {
                     <span class="choice-index">{i() + 1}</span>
                     <span>
                       {o.label}
-                      <Show when={o.failure || timedOut(i())}>
+                      <Show when={o.warning || timedOut(i())}>
                         <small class="choice-risk">{timedOut(i()) ? 'Не хватит времени' : o.warning}</small>
                       </Show>
                     </span>
@@ -205,8 +207,8 @@ export default function Awakening({ game: g }: { game: Game }) {
                     goal={target}
                     value={mind().scores[i()]}
                     color={['cyan', 'blue', 'orange', 'ice'][i()]}
-                    risks={risks(i())}
-                    critical={mind().scores[i()] < 15 || !!risks(i()).length}
+                    atRisk={atRisk(i())}
+                    critical={mind().scores[i()] < 15}
                     motion={g.motion} index={i()}
                     open={hint() === i()}
                     onToggle={() => setHint(hint() === i() ? undefined : i())}

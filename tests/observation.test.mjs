@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { biologyRoutes } from '../src/scenarios/biology.ts';
+import { canBlendFrames, crisisMode, eventMode, focusAfterTurn, lifeStage, mindMode } from '../src/game/observation.ts';
+
+test('ordinary turns return to the subject of the completed decision', () => {
+  for (const mode of ['star', 'planet', 'cell', 'creature']) {
+    assert.equal(focusAfterTurn(mode, { influence: { danger: false } }), mode);
+  }
+});
+
+test('a new emergency changes focus without reassigning the previous action', () => {
+  const action = eventMode('radiation');
+  assert.equal(action, 'star');
+  assert.equal(focusAfterTurn(action, { era: 'eruption' }), 'planet');
+  assert.equal(focusAfterTurn(action, {}), 'star');
+  assert.equal(focusAfterTurn('creature', { era: 'comet', influence: { danger: true } }), 'planet');
+  assert.equal(focusAfterTurn('planet', { era: 'radiation' }), 'star');
+});
+
+test('focus follows the source of a hazard', () => {
+  for (const warning of [{ impact: true }, { planetWarning: true }, { influence: { tidal: true, danger: true } }]) {
+    assert.equal(focusAfterTurn('cell', warning), 'planet');
+  }
+  assert.equal(focusAfterTurn('planet', { influence: { danger: true } }), 'star');
+  assert.equal(focusAfterTurn('creature', { stellarWarning: true }), 'star');
+});
+
+test('later episodes associate scarcity and crises with the relevant tab', () => {
+  assert.equal(mindMode(1), 'Существо');
+  assert.equal(mindMode(2), 'Группа');
+  assert.equal(mindMode(8), 'Поселение');
+  assert.equal(mindMode(8, true), 'Группа');
+  assert.equal(crisisMode('storm'), 'Система');
+  assert.equal(crisisMode('disaster'), 'Планета');
+  assert.equal(crisisMode('war'), 'Города');
+  assert.equal(crisisMode('council'), 'Виды');
+});
+
+test('переход к организму не накладывает клетку поверх новой формы', () => {
+  for (const steps of Object.values(biologyRoutes)) {
+    const first = steps.findIndex(step => step.view === 'creature');
+    assert.ok(first > 0);
+    assert.equal(lifeStage(steps, first - 1), 'cell');
+    assert.equal(lifeStage(steps, first), 'creature');
+    assert.equal(canBlendFrames('cell', 'creature'), false);
+    for (let i = first; i < steps.length; i++) {
+      assert.equal(lifeStage(steps, i), 'creature', steps[i].title);
+    }
+  }
+});
+
+test('после планетарного события показывается только текущая форма', () => {
+  for (const mode of ['cell', 'creature']) {
+    assert.equal(canBlendFrames('planet', mode), false);
+    assert.equal(canBlendFrames(mode, mode), true);
+    assert.equal(canBlendFrames(mode, 'planet'), true);
+  }
+});

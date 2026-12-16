@@ -265,10 +265,10 @@ export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
     n === 0 || (last && n < target) || (i === 2 && (costly || hungry)) || (i === 0 && costly) ? [i] : [],
   );
   const warning = costly
-    ? 'На обучение не хватит пищи при сплочённости ниже 15'
+    ? 'На обучение не хватит пищи'
     : hungry
-      ? 'Для совместной добычи нужна сплочённость от 20'
-      : risks.map((i) => faculties[i] + ' → ' + scores[i]).join(' · ');
+      ? 'Группе не хватит сплочённости для совместной добычи'
+      : undefined;
   const failure = costly
     ? 'Обучение требовало всё больше энергии. Без взаимопомощи группе не хватило пищи для выживания.'
     : hungry

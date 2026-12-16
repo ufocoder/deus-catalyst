@@ -1,3 +1,4 @@
+import { novaGoal } from '../game/supernova';
 import ChoiceEffects from './ChoiceEffects';
 import type { Stat } from '../game/types';
 import type { AftermathScene } from '../game/aftermath';
@@ -23,7 +24,6 @@ export default function Decisions(props: { game: Game }) {
     biology,
     episode,
     origin,
-    stats,
     activeStats,
     current,
     path,
@@ -37,12 +37,7 @@ export default function Decisions(props: { game: Game }) {
     const next = props.game.forecasts()[i];
     if (!next) return;
     if (next.elapsed >= props.game.planet().remaining) return 'Не хватит времени';
-    if (next.critical.length) {
-      return next.critical.map(id => {
-        const name = activeStats().find(stat => stat.id === id)?.short;
-        return `${name} ${stats()[id]} → ${next.stats[id]}`;
-      }).join(' · ');
-    }
+    if (next.critical.length) return;
     if (!next.reason || episode() === 2) return;
     if (next.art === 'dilute' && next.chemistry.slice(-3).every(value => value === -1))
       return 'Слишком долгое ожидание';
@@ -53,7 +48,7 @@ export default function Decisions(props: { game: Game }) {
     <aside class="control-panel">
       <section class="decision-area" aria-labelledby="decision-prompt">
         <Show when={props.game.isNova()}>
-          <p class="intro">К взрыву нужны сложность 60, устойчивость 40 и органика 35 или выше.</p>
+          <p class="intro">К взрыву нужны сложность {novaGoal.complexity}, устойчивость {novaGoal.stability} и органика {novaGoal.concentration} или выше.</p>
         </Show>
         <div class="choices">
           <For each={current().choices}>
@@ -81,8 +76,8 @@ export default function Decisions(props: { game: Game }) {
               </button>
             )}
           </For>
-          <button class="choice choice--wait" classList={{ selected: props.game.motion.pending()?.index === current().choices.length, hazardous: !!warning(current().choices.length) }} aria-keyshortcuts="4" onClick={wait}>
-            <span class="choice-index">4</span>
+          <button class="choice choice--wait" classList={{ selected: props.game.motion.pending()?.index === current().choices.length, hazardous: !!warning(current().choices.length) }} aria-keyshortcuts={String(current().choices.length + 1)} onClick={wait}>
+            <span class="choice-index">{current().choices.length + 1}</span>
             <span class="choice-text">
               {(episode() === 2 && current().era) ||
               path()
@@ -113,8 +108,8 @@ function WorldStats(props: { game: Game }) {
     setSeen(true);
     rememberHelp();
   }
-  const riskFor = (id: Stat) => props.game.forecasts().flatMap((next, index) =>
-    next.elapsed < props.game.planet().remaining && next.critical.includes(id) ? [index + 1] : [],
+  const atRisk = (id: Stat) => props.game.forecasts().some(next =>
+    next.elapsed < props.game.planet().remaining && next.critical.includes(id),
   );
 
   return <>
@@ -126,10 +121,10 @@ function WorldStats(props: { game: Game }) {
               label={stat.short}
               icon={symbols[stat.id]}
               motion={props.game.motion} index={i()}
-              risks={riskFor(stat.id)}
+              atRisk={atRisk(stat.id)}
               value={stats()[stat.id]}
               color={stat.color}
-              critical={stats()[stat.id] <= 20 || riskFor(stat.id).length > 0}
+              critical={stats()[stat.id] <= 20}
               open={hint() === stat.id}
               onToggle={() => toggle(stat.id)}
               onClose={() => setHint(undefined)}
@@ -156,18 +151,6 @@ function WorldStats(props: { game: Game }) {
                 <Show when={id() === 'energy' && !props.game.isNova() && stats().energy >= 70}>
                   При энергии от 90 нужно хотя бы 48 устойчивости. Сейчас — {stats().stability}.
                 </Show>
-                <b>
-                  {riskFor(id()).length
-                    ? 'Критично для вариантов ' + riskFor(id()).join(', ') + '. '
-                    : stats()[id()] <= 20
-                    ? 'Критический уровень. '
-                    : stats()[id()] < 40
-                      ? 'Низкий уровень. '
-                      : stats()[id()] < 70
-                        ? 'Средний уровень. '
-                        : 'Высокий уровень. '}
-                  {!props.game.isNova() && 'При нуле история закончится.'}
-                </b>
               </>
             )}
           </Show>

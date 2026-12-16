@@ -5,7 +5,7 @@ type Props = {
   label: string;
   color: string;
   value: number;
-  risks?: number[];
+  atRisk?: boolean;
   icon?: string;
   goal?: number;
   motion: ChoiceMotion;
@@ -20,14 +20,14 @@ type Props = {
 export default function StatMeter(props: Props) {
   const delta = () => props.motion.pending()?.deltas[props.index] ?? 0;
   const value = () => props.value + Math.round(delta() * props.motion.progress());
-  const warning = () => props.risks?.length ? 'Риск · ' + props.risks.join(', ') :
+  const critical = () => props.critical || props.atRisk;
+  const warning = () =>
     props.critical ? 'Критично' : props.hot ? 'Перегрев' : props.value < 40 ? 'Мало' :
     props.goal && props.value >= props.goal ? 'Цель достигнута' : props.value >= (props.goal ?? 65) ? 'Хорошо' : 'В норме';
   return (
     <button
       class={`stat stat--${props.color}`}
-      classList={{ changing: !!delta(), decreasing: delta() < 0, critical: props.critical, caution: !props.critical && (props.hot || props.value < 40), good: !props.critical && !props.hot && props.value >= (props.goal ?? 65) }}
-      data-numbered={props.risks?.length ? 'true' : undefined}
+      classList={{ changing: !!delta(), decreasing: delta() < 0, critical: critical(), caution: !critical() && (props.hot || props.value < 40), good: !critical() && !props.hot && props.value >= (props.goal ?? 65) }}
       data-low={!props.critical && !props.hot && props.value < 40 ? 'true' : undefined}
       aria-expanded={props.open}
       aria-controls="stat-description"

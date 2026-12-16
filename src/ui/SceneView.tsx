@@ -37,9 +37,9 @@ export function SceneView(props: { game: Game; creature?: boolean; system: boole
 
 const habitats = { water: 'Вода', land: 'Суша', air: 'Воздух' };
 
-export function creatureFacts(game: Game) {
+export function creatureFacts(game: Game, stage?: number) {
   const home = game.origin(), choices = game.biology();
-  return [specialization(home, choices) ?? bodyForm(home, choices), habitats[creatureHabitat(home, choices)]];
+  return [specialization(home, choices) ?? bodyForm(home, choices), habitats[creatureHabitat(home, choices, stage)]];
 }
 
 export function SceneScores(props: { labels: string[]; values: number[] }) {

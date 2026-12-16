@@ -1,5 +1,6 @@
 import { retryAdvice } from './retryAdvice';
-import { eventMode, hasImpact } from './observation';
+import { orbitalClimate } from './orbitalClimate';
+import { canBlendFrames, eventMode, focusAfterTurn, hasImpact, lifeStage } from './observation';
 import { visualChange, type AppearanceFrame } from '../render/visualChange';
 import { createChoiceMotion } from './choiceMotion.ts';
 import type { Course } from './paths';
@@ -13,13 +14,22 @@ import { movementStep } from '../scenarios/movement.ts';
 import type { LostCity } from '../render/incident';
 import { saveProgress, report, type Progress, type Report } from './progress.ts';
 import { batch, createEffect, createSignal, createMemo, onCleanup, onMount } from 'solid-js';
-import { generateWorld, systemAt, startingConditions, atmosphere } from '../world.ts';
+import { type System, generateWorld, systemAt, startingConditions, atmosphere } from '../world.ts';
 import { splitPrompt } from '../presentation.ts';
 import { planetRoutes, steps } from '../scenarios/chemistry.ts';
 import { biologyRoutes } from '../scenarios/biology.ts';
 import type { Stat, Stats, Choice, Era, View } from './types.ts';
 import { chemistryStats, biologyStats, planetNames } from './indicators.ts';
 import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice, influenceFor } from './turn.ts';
+
+const flareRisk = 'При частых вспышках разреженная атмосфера плохо защищает. На глубине безопаснее.';
+
+function atmosphereRisk(world: System) {
+  return [
+    world.gravity < 6 && 'Слабое притяжение мешает удержать газы после ударов.',
+    world.volcanism === 2 && world.sunlight === 2 && 'При ярком свете выбросы вулканов могут перегреть планету.',
+  ].filter(Boolean).join(' ');
+}
 
 export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   const motion = createChoiceMotion();
@@ -36,8 +46,10 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   }
   function record(label: string, note: string, duration: number, next: Stats, advice?: string) {
     const list = activeStats();
+    const mode = isNova() ? 'star' : eventMode(current().era) ?? subject();
     setLast({ ...report(label, note, duration, list.map(s => s.short), list.map(s => stats()[s.id]), list.map(s => next[s.id]), advice, current().title),
-      mode: current().era === 'radiation' ? 'star' : subject() });
+      mode });
+    return mode;
   }
   const [mindEnding, setMindEnding] = createSignal<MindEnding>();
   const [heritage, setHeritage] = createSignal<Mind>();
@@ -78,7 +90,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     return {
       subject: kind, world: planet(), stats: stats(), era: planetEra(),
       specimen: {
-        home: origin(), kind: kind === 'creature' ? 'creature' : 'cell',
+        home: origin(), kind: lifeView(),
         title: current().title, chemistry: decisions(), biology: biology(),
         stage: episode() === 1 ? 0 : current().stage ?? 0,
         phase: current().phase ?? 0, intellect: stats().intellect,
@@ -96,7 +108,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     if (reduced()) return showChanges();
     const kind = special ?? visualChange(before, appearanceFrame());
     if (!kind) return showChanges();
-    if (!special) setBeforeScene(before);
+    setBeforeScene(!special && canBlendFrames(before.subject, subject()) ? before : undefined);
     setScene(kind);
     sceneTimer = window.setTimeout(finishScene, 3000);
   }
@@ -142,6 +154,19 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
 
   const unlocked = createMemo(() => inheritedTraits(stats()));
   const influence = createMemo(() => isNova() ? undefined : influenceFor(planet(), episode(), stepIndex(), current()));
+  const chemistry = () => episode() === 1 && !isNova();
+  const planetWarning = createMemo(() => {
+    if (!chemistry()) return;
+    const world = planet();
+    if (stepIndex() === 2) {
+      const climate = orbitalClimate(world, decisions());
+      return climate.risk && climate.hint;
+    }
+    if (world.kind !== 'rocky') return;
+    if (stepIndex() === 1) return atmosphereRisk(world);
+    if (stepIndex() === 4 && world.flares === 2 && air().pressure < 1) return flareRisk;
+  });
+
   function showChanges() {
     const start = performance.now(),
       from = shownAge(),
@@ -200,12 +225,13 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
         scene() ||
         screen() !== 'game' ||
         deathCause() ||
-        !/^[1-4]$/.test(e.key) ||
+        !/^[1-9]$/.test(e.key) ||
+        Number(e.key) > current().choices.length + 1 ||
         !document.querySelector('.control-panel')?.getClientRects().length
       )
         return;
       e.preventDefault();
-      if (e.key === '4') wait();
+      if (Number(e.key) === current().choices.length + 1) wait();
       else choose(current().choices[Number(e.key) - 1]);
     }
     window.addEventListener('keydown', shortcut);
@@ -233,7 +259,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     const option = current().choices.indexOf(choice);
     const result = novaTurn(planet(), stats(), choice, option < 0);
     const entry = current().title + ' · ' + choice.label + ' — ' + (result.timely ? choice.note : 'Вспышка опередила действие.');
-    record(choice.label, choice.note, result.timely ? result.duration : planet().remaining, result.stats);
+    const action = record(choice.label, choice.note, result.timely ? result.duration : planet().remaining, result.stats);
     setPrevious(stats());
     setStats(result.stats);
     setHistory(items => [...items, entry]);
@@ -247,6 +273,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     }
     setAge(age() + result.duration);
     setStepIndex(stepIndex() + 1);
+    setObservation(action);
     playChange(before);
   }
 
@@ -305,7 +332,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     const alternative = safeIndex < 0 ? undefined : current().choices[safeIndex]?.label ?? 'Не вмешиваться';
     if (!advanceTime(result.elapsed, episode(), choice.label)) return;
     const { reason } = result;
-    record(choice.label, choice.note, result.elapsed, result.stats,
+    const action = record(choice.label, choice.note, result.elapsed, result.stats,
       reason ? retryAdvice(result.art, episode(), indexBefore, alternative) : undefined);
     if (episode() === 2 && !reason)
       setLineage(items => [...items, {age: age(), intellect: result.stats.intellect, choice: choice.label}]);
@@ -340,10 +367,13 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     } else {
       setStepIndex(stepIndex() + 1);
       recordSystemEvents();
-      const focus = eventMode(current().era, episode() === 1 && hasImpact(decisions()),
-        !!planet().events.length || (!before.world.late && planet().late),
-        !!influence()?.danger, 'tidal' in (influence() ?? {}));
-      if (focus) setObservation(focus);
+      setObservation(focusAfterTurn(action, {
+        era: current().era,
+        impact: episode() === 1 && hasImpact(decisions()),
+        stellarWarning: !before.world.late && planet().late,
+        influence: influence(),
+        planetWarning: !!planetWarning(),
+      }));
       const moment =
         episode() === 2
           ? indexBefore === 0
@@ -593,17 +623,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     return screen() === 'legacy' || subject() === 'cell' ? 'cell' : 'stars';
   });
   const [selectionView, setObservation] = createSignal<View | 'star'>('planet');
-  const lifeView = createMemo(() => {
-    // Planetary events temporarily change the subject, but keep the last life stage.
-    if (episode() === 2) {
-      const steps = activeSteps();
-      for (let i = stepIndex(); i >= 0; i--) {
-        const mode = steps[i]?.view;
-        if (mode === 'cell' || mode === 'creature') return mode;
-      }
-    }
-    return 'cell' as const;
-  });
+  const lifeView = createMemo(() => episode() === 2 ? lifeStage(activeSteps(), stepIndex()) : 'cell');
   const view = createMemo(() => {
     const selected = selectionView();
     return selected === 'cell' || selected === 'creature' ? lifeView() : selected;
@@ -691,6 +711,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     path,
     unlocked,
     influence,
+    planetWarning,
     age,
     shownAge,
     change,

@@ -31,9 +31,9 @@ const anatomy: Record<Form | Specialization, string> = {
   'Ластокрыл': 'Широкие ласты загребают воду, а на обратном взмахе складываются вдоль тела.',
 };
 
-export function creatureText(world: World, choices: readonly number[]) {
+export function creatureText(world: World, choices: readonly number[], stage?: number) {
   const shape = specialization(world, choices) ?? bodyForm(world, choices);
-  const habitat = creatureHabitat(world, choices);
+  const habitat = creatureHabitat(world, choices, stage);
   const niche = world.kind === 'icy' ? 'Под ледяным сводом почти нет света. Движение воды выдаёт приближение соседей.'
     : habitat === 'water' ? 'Течение приносит запахи издалека. По ним можно найти пищу даже в мутной воде.'
     : habitat === 'air' ? 'Восходящие потоки поднимают пищу в верхние слои облаков. Когда ветер стихает, добыча уходит вниз.'

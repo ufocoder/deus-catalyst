@@ -16,6 +16,9 @@ function below<K extends keyof (Chemistry & Population)>(stats: Record<NoInfer<K
   return (Object.keys(limits) as K[]).filter(key => stats[key] < limits[key]);
 }
 
+export const metabolismGoal = { energy: 28, concentration: 30 } as const;
+export const inheritanceGoal = { complexity: 55, stability: 32 } as const;
+
 export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
   const { energy, concentration, complexity, stability } = s;
   const last = d.length - 1;
@@ -147,10 +150,10 @@ export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
         return loss('mutation', 'Ошибки копирования накапливались. Потомки утратили работающие последовательности.', ...below(s, { stability: 48 }));
       break;
     case 24:
-      if (d[22] === -1 || energy < 28 || concentration < 30)
-        return loss('starvation', 'У протоклеток не сложился устойчивый обмен. Последнее поколение исчерпало доступное питание.', ...below(s, { energy: 28, concentration: 30 }));
-      if (d[21] === -1 || complexity < 55 || stability < 32)
-        return loss('mutation', 'Копии слишком часто теряли наследственную информацию. Линия оборвалась.', ...below(s, { complexity: 55, stability: 32 }));
+      if (d[22] === -1 || energy < metabolismGoal.energy || concentration < metabolismGoal.concentration)
+        return loss('starvation', 'У протоклеток не сложился устойчивый обмен. Последнее поколение исчерпало доступное питание.', ...below(s, metabolismGoal));
+      if (d[21] === -1 || complexity < inheritanceGoal.complexity || stability < inheritanceGoal.stability)
+        return loss('mutation', 'Копии слишком часто теряли наследственную информацию. Линия оборвалась.', ...below(s, inheritanceGoal));
       if (choice === 1 && d[23] === 1)
         return loss('uniform', 'При почти неизменном копировании не возникло вариантов, способных пережить смену среды.');
       if (choice === 2 && (energy < 60 || concentration < 55))
@@ -199,6 +202,8 @@ export function biologyFailure(
     return loss('climate', 'Смена климата опередила адаптацию. Вид лишился пригодной среды обитания.', 'mutability');
 }
 
+export const learningTarget = 65;
+
 export function branchEnd(d: number[], s: Population, stage?: number, phase?: number) {
   const choice = d.at(-1)!;
   if (stage === 1 && phase === 0 && (choice === 2 || choice === -1))
@@ -208,7 +213,7 @@ export function branchEnd(d: number[], s: Population, stage?: number, phase?: nu
   if (
     stage === 10 &&
     phase === 4 &&
-    (s.intellect < 65 || d[49] < 0 || d[49] === 2 || d[51] < 0 || d[51] === 2 || choice < 0 || choice === 2)
+    (s.intellect < learningTarget || d[49] < 0 || d[49] === 2 || d[51] < 0 || d[51] === 2 || choice < 0 || choice === 2)
   )
     return 'Вид выжил, но не смог накапливать знания поколениями. Для этого нужны память, символы и передача опыта другим особям.';
 }

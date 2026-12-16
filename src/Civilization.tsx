@@ -142,11 +142,12 @@ export default function Civilization(p: Props) {
       p.log(decision.title + ' · ' + label + ' — ' + (note || impact(next.levels, before.levels)));
       const lost = next.levels.findIndex((v,k) => !v && k !== 3);
       const solo = next.course === 'alone' && decision.project === 'course';
+      const mode = crisisMode(decision.event) ?? (before.path.length < 3 || decision.project === 'course' ? 'Виды' : 'Города');
       p.game.setLast({ ...report(label, note, .01, solo ? ['Наука','Единство',...domains.slice(2)] : names(),
         solo ? [...next.levels.slice(0,2), ...before.levels.slice(2)] : before.levels, next.levels,
         lost < 0 ? 'Сохраняй связи между общинами и ищи способы остановить конфликт.' :
         'Оставь запас по шкале «' + names()[lost] + '» перед кризисом, чтобы проект не остановился.', decision.title),
-        mode: crisisMode(decision.event) ?? (before.path.length < 3 || decision.project === 'course' ? 'Виды' : 'Города') });
+        mode });
       if (next.failure) {
         p.end(false, next.failure, {
           society: next,
@@ -162,8 +163,7 @@ export default function Civilization(p: Props) {
         return;
       }
       setSociety(next);
-      const focus = eventMode();
-      if (focus) setView(focus);
+      setView(eventMode() ?? mode);
     } else if (!missing().length) {
       if (route() !== 'flight') {
         p.end(true, outcome(before), undefined, route(), before.course);
@@ -195,6 +195,7 @@ export default function Civilization(p: Props) {
       p.log('Подготовка · ' + fix(k));
       setSociety(repair(before, k));
       p.game.setLast({ ...report(labelBefore, 'Подготовка продвинулась.', .01, names(), before.levels, society().levels), mode: 'Города' });
+      setView(eventMode() ?? 'Города');
       setReserves((v) => v - 1);
     }
     p.game.setCity({society: society(), reserves: reserves(), launch: launch()});
@@ -412,8 +413,8 @@ export default function Civilization(p: Props) {
                     goal={goals()[i()]}
                     color={['cyan', 'orange', 'ice', 'blue', 'cyan'][i()]}
                     value={society().levels[i()]}
-                    risks={risks(i())}
-                    critical={society().levels[i()] < 15 || risks(i()).length > 0}
+                    atRisk={risks(i()).length > 0}
+                    critical={society().levels[i()] < 15}
                     open={hint() === i()}
                     onToggle={() => setHint(hint() === i() ? undefined : i())}
                     onClose={() => setHint(undefined)}

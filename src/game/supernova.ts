@@ -1,6 +1,8 @@
 import type { Choice, Stats, Step } from './types.ts';
 import type { System } from '../world.ts';
 
+export const novaGoal = { complexity: 60, stability: 40, concentration: 35 } as const;
+
 export const novaMission = [
   'До последней вспышки',
   'Первая клетка здесь появиться не успеет. Собери сложные молекулы и укрой их в обломках. Если они переживут взрыв, следующая система получит запас органики.',
@@ -51,9 +53,9 @@ export function novaTurn(world: System, stats: Stats, choice: Choice, waiting: b
 }
 
 export function novaOutcome(s: Stats) {
-  if (s.complexity < 60) return { bonus: 0, message: 'К моменту взрыва сложные цепочки так и не сформировались.' };
-  if (s.stability < 40) return { bonus: 0, message: 'Вспышка разрушила непрочные связи. От цепочек остались лишь простые молекулы.' };
-  if (s.concentration < 35) return { bonus: 0, message: 'Ударная волна рассеяла редкие молекулы. Их не хватило, чтобы обогатить новое облако.' };
+  if (s.complexity < novaGoal.complexity) return { bonus: 0, message: 'К моменту взрыва сложные цепочки так и не сформировались.' };
+  if (s.stability < novaGoal.stability) return { bonus: 0, message: 'Вспышка разрушила непрочные связи. От цепочек остались лишь простые молекулы.' };
+  if (s.concentration < novaGoal.concentration) return { bonus: 0, message: 'Ударная волна рассеяла редкие молекулы. Их не хватило, чтобы обогатить новое облако.' };
   const bonus = s.stability >= 60 && s.concentration >= 50 ? 15 : 10;
   return { bonus, message: 'Часть цепочек пережила взрыв внутри обломков. Спустя миллионы лет из обогащённого ими облака родится новая звезда.' };
 }
