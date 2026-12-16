@@ -1,3 +1,4 @@
+import { spacecraft } from './spacecraft';
 import { projects, type Horizon } from '../game/horizons';
 import { animateHorizon } from './horizons';
 import { settlement } from './settlement';
@@ -119,6 +120,7 @@ export function finale(
       }
     }
   }
+  const ship = scene === 'flight' ? spacecraft(c) : undefined;
   let animateHomes: ((t: number) => void) | undefined;
   if (scene === 'flight') {
     c.save();
@@ -260,21 +262,10 @@ export function finale(
       const x = scene === 'scarcity' ? (rand(i) * 400 + t * 70) % 400 : rand(i) * 400 + sin(i + t) * 3;
       box(x, water ? 180 - v : v, scene === 'scarcity' ? 7 : 1, 1, i % 3 ? '#cbfaff99' : '#ffd78b');
     }
-    if (scene === 'flight') {
-      const x = round(262 + sin(t * 0.38) * 12),
-        y = round(83 + cos(t * 0.65) * 5);
-      halo(x - 26, y, 40, '#24baffaa');
-      for (let j = -5; j <= 5; j++)
-        box(x - 28, y + j, -(6 - abs(j)) * (6 + sin(t * 9)), 1, abs(j) < 3 ? '#9cfaff' : '#398ceb');
-      for (const d of [-1, 1])
-        for (let i = 0; i < 20; i++)
-          box(x - 24 + i * 0.6, y + i * d, 28 - i, 1, i % 5 ? '#43568c' : '#9da7cb');
-      oval(x, y, 31, 9, '#23345a');
-      oval(x, y - 2, 30, 7, '#c6e4f0');
-      oval(x + 15, y - 4, 9, 4, '#236393');
-      box(x + 13, y - 6, 7, 1, blue);
-      box(x - 27, y - 6, 7, 12, '#ed6341');
-      for (let i = 0; i < 5; i++) box(x - 14 + i * 4, y - 2, 2, 3, ink);
+    if (ship) {
+      const x = round(244 + sin(t * 0.38) * 12);
+      const y = round(83 + cos(t * 0.65) * 5);
+      ship(x, y, t, 1, true);
       return;
     }
     if (scene === 'memory') {
