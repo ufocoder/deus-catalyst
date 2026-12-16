@@ -3,9 +3,8 @@ import Awakening from './ui/Awakening';
 import NovaResult from './ui/NovaResult';
 import EpisodeGoal from './ui/EpisodeGoal';
 import Prologue from './ui/Prologue';
-import { createSignal, Show, Switch, Match } from 'solid-js';
+import { createSignal, lazy, Show, Switch, Match } from 'solid-js';
 import { createGame, episodeNumbers, type EpisodeNumber } from './game/createGame';
-import Civilization from './Civilization';
 import TopBar from './ui/TopBar';
 import Transitions from './ui/Transitions';
 import PlanetSelection from './ui/PlanetSelection';
@@ -13,6 +12,8 @@ import Evolution from './ui/Evolution';
 import EpisodeSummary from './ui/EpisodeSummary';
 import EvolutionFailure from './ui/EvolutionFailure';
 import VoyageResult from './ui/VoyageResult';
+
+const Civilization = lazy(() => import('./Civilization'));
 
 export default function App() {
   const preview = new URLSearchParams(location.search).get('episode');

@@ -4,6 +4,7 @@ import { planetNames } from '../game/indicators';
 import { creatureForm, speciesName } from '../morphology';
 import { projects } from '../game/horizons';
 import ResultActions from './ResultActions';
+import ShareResult from './ShareResult';
 import Skyline from '../Skyline';
 import type { Game } from '../game/createGame';
 import Finale from './Finale';
@@ -13,22 +14,29 @@ export default function VoyageResult(props: { game: Game }) {
   const { planet, screen, history } = props.game;
 
   const g = props.game;
-  const mind = g.heritage()?.choices ?? [];
-  const early = [...g.decisions(), ...g.biologyChoices()];
-  const waits = early.filter((i) => i === -1).length + mind.filter((i) => i === 3).length;
-  const turns = early.length + mind.length + g.civilTurns();
+  const turns =
+    g.decisions().length + g.biologyChoices().length + (g.heritage()?.choices.length ?? 0) + g.civilTurns();
+  const won = () => screen() === 'flight';
+  const species = () => speciesName(creatureForm(g.origin(), g.biology()));
+  const elapsed = () => formatAge(g.age() - g.origin().initialAge);
+  let artwork!: HTMLCanvasElement;
   return (
     <section class="failure-screen voyage">
-      <div class="eyebrow">{screen() === 'flight' ? 'Пятый эпизод завершён' : 'Пятый эпизод'}</div>
+      <div class="eyebrow" classList={{ victory: won() }}>
+        {won() ? 'Поздравляем с прохождением игры!' : 'Пятый эпизод'}
+      </div>
       <h1>
-        {screen() === 'flight' ? projects[props.game.horizon()].title : 'Проект остановлен'}
+        {won() ? projects[g.horizon()].title : 'Проект остановлен'}
         <span>.</span>
       </h1>
-      <p>{history().at(-1)}{screen() === 'stranded' && g.last()?.advice && ' ' + g.last()!.advice}</p>
+      <p>
+        {history().at(-1)}
+        {screen() === 'stranded' && g.last()?.advice && ' ' + g.last()!.advice}
+      </p>
       <Show
         when={props.game.lostCity()}
         keyed
-        fallback={<Finale game={props.game} scene={props.game.horizon()} />}
+        fallback={<Finale game={g} scene={g.horizon()} onReady={(canvas) => (artwork = canvas)} />}
       >
         {(lost) => (
           <Skyline
@@ -49,7 +57,7 @@ export default function VoyageResult(props: { game: Game }) {
         </div>
         <div>
           <dt>Форма существа</dt>
-          <dd>{speciesName(creatureForm(g.origin(), g.biology()))}</dd>
+          <dd>{species()}</dd>
         </div>
         <div>
           <dt>Управление</dt>
@@ -57,18 +65,29 @@ export default function VoyageResult(props: { game: Game }) {
         </div>
         <div>
           <dt>Прошло времени</dt>
-          <dd>{formatAge(g.age() - g.origin().initialAge)}</dd>
+          <dd>{elapsed()}</dd>
         </div>
         <div>
           <dt>Всего ходов</dt>
           <dd>{turns}</dd>
         </div>
-        <div>
-          <dt>Без вмешательства</dt>
-          <dd>{waits}</dd>
-        </div>
       </dl>
-      <ResultActions game={props.game} />
+      <ResultActions game={g}>
+        <Show when={won()}>
+          <ShareResult
+            horizon={g.horizon()}
+            elapsed={elapsed()}
+            species={species()}
+            artwork={() => artwork}
+            creature={{
+              home: g.planet(),
+              chemistry: g.decisions(),
+              biology: g.biology(),
+              intellect: g.stats().intellect,
+            }}
+          />
+        </Show>
+      </ResultActions>
     </section>
   );
 }

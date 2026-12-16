@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { projectLink, victoryMessage } from '../src/game/victory.ts';
 import { generateWorld, systemAt } from '../src/world.ts';
 import { advance, founding, campaign, readiness, repair } from '../src/society.ts';
 import { chooseCourse, courses, technology } from '../src/game/paths.ts';
@@ -50,3 +51,45 @@ for (const [field, pair] of routes.entries())
       }
     });
   }
+
+test('Текст победы содержит время, вид и достижение выбранной концовки', () => {
+  const link = 'https://example.org/games/deus/';
+  const details = { elapsed: '1,721 млрд лет', species: 'Восьмирукий вид' };
+  const expected = {
+    flight: 'на орбиту',
+    ark: 'целую планету',
+    seeds: 'зародить жизнь',
+    digital: 'цифровой мир',
+    contact: 'диалог',
+    wanderers: 'без кораблей',
+  };
+  for (const horizon of routes.flat()) {
+    const message = victoryMessage({ ...details, horizon }, link);
+    assert.ok(message.endsWith('\n' + link));
+    for (const part of [
+      details.elapsed,
+      details.species,
+      'из одной клетки',
+      'цивилизацию',
+      expected[horizon],
+    ])
+      assert.ok(message.includes(part), horizon);
+    assert.ok(message.length <= 280);
+  }
+  const short = victoryMessage({ horizon: 'ark', elapsed: '860 млн лет', species: 'Веерокрыл' }, link);
+  assert.match(short, /860 млн лет.+\n\nВеерокрыл/);
+});
+
+test('Ссылка на игру следует за адресом сайта и не содержит параметров партии', () => {
+  assert.equal(
+    projectLink('https://example.org/games/deus/index.html?episode=5#journal'),
+    'https://example.org/games/deus/',
+  );
+  assert.equal(projectLink('https://new.example.com/?episode=4'), 'https://new.example.com/');
+  assert.equal(projectLink('https://example.com/play'), 'https://example.com/play');
+  for (const host of ['localhost', '127.0.0.1', '[::1]'])
+    assert.equal(
+      projectLink('http://' + host + ':5173/?episode=5'),
+      'https://ufocoder.github.io/deus-catalyst/',
+    );
+});
