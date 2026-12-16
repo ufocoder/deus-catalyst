@@ -26,6 +26,7 @@ export function pixelBrush(c: CanvasRenderingContext2D) {
     c.fillRect(round(x), round(y), round(w), round(h));
   }
   function oval(x: number, y: number, r: number, h: number, color: string) {
+    if (h === 0) return box(x - r, y, 2 * r + 1, 1, color);
     for (let i = -Math.floor(h); i <= h; i++) {
       const span = round(r * Math.sqrt(1 - (i * i) / (h * h)));
       box(x - span, y + i, 2 * span + 1, 1, color);

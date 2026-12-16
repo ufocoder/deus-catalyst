@@ -1,3 +1,4 @@
+import { newNiche, type Gait } from './game/locomotion.ts';
 import type { World } from './world';
 
 export const forms = [
@@ -76,6 +77,12 @@ export function creatureHabitat(home: World, choices: readonly number[], stage =
   if (home.kind === 'rocky' && stage < 6) return 'water';
   if (home.kind === 'giant') return 'air';
   if (home.kind === 'icy') return 'water';
+  if (choices[27] === newNiche) {
+    const mode = gait(home, choices);
+    if (mode === 'jet') return 'water';
+    if (mode === 'winged') return 'air';
+    return 'land';
+  }
   const form = bodyForm(home, choices),
     movement = specialization(home, choices);
   if (movement === 'Шестиног' || movement === 'Панцирник' || movement === 'Прямоход') return 'land';
@@ -89,4 +96,20 @@ export function creatureHabitat(home: World, choices: readonly number[], stage =
   }
   if (form === 'Крыловидное тело' && choices.length > 27) return 'air';
   return home.water === 2 ? 'water' : 'land';
+}
+
+export function gaitOptions(home: World, path: readonly number[]): Gait[] {
+  if (path[27] !== newNiche) return [];
+  const form = bodyForm(home, path);
+  if (home.kind === 'giant') return ['sail', 'jet', 'winged'];
+  if (home.kind === 'icy') return ['jet', 'arms', 'piston', 'crab'];
+  if (form === 'Восьмирукий' || form === 'Перепончатый восьмирукий') return ['arms', 'jet', 'sole'];
+  if (forms[1].some(f => f === form)) return ['rays', 'crab', 'piston', 'spider'];
+  if (forms[2].some(f => f === form)) return ['sole', 'snake', 'roll', 'arms'];
+  if (form === 'Сегментированное тело' || form === 'Ленточное тело') return ['many', 'snake', 'spider', 'winged'];
+  return ['paws', 'hoof', home.gravity >= 10 ? 'upright' : 'jump', home.gravity >= 10 ? 'piston' : 'bird'];
+}
+
+export function gait(home: World, path: readonly number[]): Gait | undefined {
+  return gaitOptions(home, path)[path[28]];
 }

@@ -19,6 +19,13 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
     const side = index < 4 ? -1 : 1;
     const lane = side === 1 ? index - 4 : 3 - index;
     const a = t * 1.35 + lane * 1.7 + side * 0.6;
+    if (look.env === 'land') {
+      const stride = t * 4 + lane * Math.PI / 2 + side * Math.PI / 2;
+      return {
+        x: side * (6 + lane * 5 + u * (4 + lane * 10)) + 6 * u * cos(stride) + 4 * sin(u * Math.PI * 2),
+        y: 7 + u * (43 - lane * 2 - 9 * Math.max(0, sin(stride))) - 7 * sin(u * Math.PI),
+      };
+    }
     const spread = 6 + lane * 6;
     const length = (46 - lane * 6) * growth;
     const bend = u * u * (lane * 0.58 + 0.7);

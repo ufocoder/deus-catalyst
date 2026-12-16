@@ -1,0 +1,133 @@
+import type { Gait } from '../game/locomotion';
+import type { Appearance } from './appearance';
+import { pixelBrush, tau } from './specimen';
+
+// Draw behind the inherited body, then leave its pose in the local coordinate system.
+export function drawLocomotion(c: CanvasRenderingContext2D, mode: Gait, t: number, look: Appearance, heavy: boolean, rays: number) {
+  const { sin, cos, PI, max } = Math;
+  const { dot, oval, box } = pixelBrush(c);
+  const { colors: [ink, shade, skin, light, tip], pigment } = look;
+  const beat = t * (heavy ? 3.6 : 5);
+  const floor = heavy ? 39 : 51;
+  function bone(x: number, y: number, u: number, v: number, r: number, end: number) {
+    const n = Math.max(1, Math.ceil(Math.hypot(u-x,v-y) / 2));
+    for (let i = 0; i <= n; i++) {
+      const f = i/n, px = x+(u-x)*f, py = y+(v-y)*f, width = Math.round(r+(end-r)*f);
+      dot(px, py, width+1, ink);
+      dot(px, py, width, skin);
+      dot(px-1, py-1, Math.max(0,width-2), light);
+    }
+  }
+  if (mode === 'roll') {
+    const curl = (1 - cos(t * 2)) / 2;
+    c.translate(13 * sin(t*2), 5 - 8 * curl);
+    c.rotate(t - sin(t*2)/2);
+    for (let i=0; i<16; i++) {
+      const a = i*tau/16, r = 30 + 15*curl;
+      dot(cos(a)*r, sin(a)*r, 9, ink);
+      dot(cos(a)*r, sin(a)*r, 7, skin);
+      dot(cos(a)*r-2, sin(a)*r-3, 3, pigment);
+    }
+    c.scale(1-.27*curl,.7+.13*curl);
+    return;
+  }
+  if (mode === 'snake' || mode === 'sole') {
+    const snake = mode === 'snake';
+    for (let i=-66; i<=66; i++) {
+      const y = snake ? 14*sin(i*.08-beat) : 22+3*sin(i*.22-beat);
+      const h = Math.sqrt(1-(i/66)**2)*(snake ? 10 : 9);
+      box(i,y-h,1,2*h+2,ink);
+      box(i,y-h+1,1,2*h,skin);
+      box(i,y+h-2,1,2,light);
+      if (i%6===0) box(i,y-h,1,h,pigment);
+    }
+    if (snake) {
+      oval(63,14*sin(63*.08-beat),9,7,skin);
+      dot(65,14*sin(63*.08-beat)-2,2,tip);
+      c.translate(0,-14*sin(beat));
+      c.rotate(.58*cos(beat));
+      c.scale(.56,.32);
+    } else c.scale(1,.58);
+    return;
+  }
+  if (mode === 'jet') {
+    const pulse = (t*1.35)%1;
+    const thrust = Math.exp(-5*pulse)*pulse*(1-pulse)*17;
+    c.translate(0,-12*thrust);
+    for (let i=0;i<32;i++) {
+      const f = (pulse+i/32)%1;
+      const x = sin(i*32)*(3+17*f);
+      dot(x,26+55*f,Math.round((1-f)*2),f<.45 ? tip : light);
+    }
+    oval(0,25,11,8,shade);
+    oval(0,29,6,3,light);
+    c.scale(1-.18*thrust,.87+.1*thrust);
+    return;
+  }
+  if (mode === 'sail' || mode === 'winged') {
+    for (const side of [-1,1]) {
+      const flap = sin(t*(mode==='winged'?7:2)+side*.4);
+      for (let i=0;i<77;i++) {
+        const f=i/77, y=-f*(28+24*flap), h=30*Math.sqrt(f*(1-f))*2;
+        box(i*side,y-h,1,h*1.5,ink);
+        box(i*side,y-h+2,1,h*1.46, i%9===0 ? light : shade);
+        box(i*side,y-h+1,1,3,pigment);
+        box(i*side,y-h+1,1,1,tip);
+      }
+    }
+    if (mode==='sail') { c.scale(.7,.82); return; }
+  }
+  if (mode==='rays' || mode==='arms') {
+    const count = mode==='arms' ? 8 : rays;
+    for (let i=0;i<count;i++) {
+      const a=i*tau/count, phase=beat+i*2.4;
+      for (let j=0;j<=32;j++) {
+        const f=j/32, r=18+f*(48+5*sin(phase));
+        const bend=a+f*(mode==='arms' ? .34*sin(f*6+phase) : .13*cos(phase));
+        const x=cos(bend)*r, y=sin(bend)*r*.75;
+        dot(x,y,7-4*f,shade);
+        dot(x,y-1,6-4*f,skin);
+        if (j%4===0) dot(x,y-2,2,light);
+        if (j===32) oval(x,y,5,3,pigment);
+      }
+    }
+    c.scale(.79,.65);
+    return;
+  }
+  const many = mode==='many' || mode==='winged';
+  const pairs = many ? (heavy ? 20 : mode === 'winged' ? 5 : 10) : mode==='spider' || mode==='crab' ? 4
+    : mode==='bird' ? 1 : mode==='piston' || mode==='upright' ? 3 : 2;
+  const jump = mode==='jump' ? max(0,sin(beat*.68)) : 0;
+  c.translate(0,-23*jump);
+  for (const side of [-1,1]) {
+    for (let i=0;i<pairs;i++) {
+      const phase = beat + (many ? i*.65 : i*PI) + (side<0 ? PI : 0);
+      const lift = max(0,sin(phase));
+      const x = many ? (i/(pairs-1)-.5)*88 : side*(6+i*5);
+      const reach = many ? x+side*7 : side*(15+i*(mode==='spider'?17:13));
+      const foot = reach+cos(phase)*(many?3:6);
+      const y = (many ? 33 + side*5 : floor) - lift*(many?5:9) - jump*10;
+      const knee = many ? x+side*4 : reach+side*(mode==='jump'?18:9);
+      const ky = mode==='spider' ? -18+4*i-lift*7 : mode==='crab' ? 3+i*2
+        : mode==='piston' ? 20-lift*12 : 18-lift*4-jump*12;
+      const r = many ? (heavy ? 1 : 2) : mode==='spider' || mode==='bird' ? 3 : heavy ? 6 : 5;
+      bone(x,0,knee,ky,mode==='jump'?9:r+1,r);
+      bone(knee,ky,foot,y,r,mode==='piston'?4:Math.max(1,r-2));
+      dot(knee,ky,r+1,shade);
+      dot(knee-1,ky-1,r-1,pigment);
+      if (mode==='hoof') {
+        box(foot-4,y-2,9,6,ink);
+        box(foot-3,y-2,3,4,light);
+      } else if (mode==='bird' || mode==='paws') {
+        oval(foot,y,6,4,skin);
+        for (let k=-1;k<=1;k++) bone(foot+k*2,y,foot+k*4+side*(mode==='bird'?6:2),y+4,2,1);
+      } else oval(foot,y,many?2:5,2,light);
+    }
+    if (mode==='crab') {
+      bone(side*16,0,side*52,-17,5,4);
+      oval(side*54,-18,11,10,skin);
+      for (const k of [-1,1]) bone(side*55,-21,side*(55+k*(7+4*sin(beat))),-38,5,1);
+    }
+  }
+  if (mode!=='upright') c.scale(many?1:.86,many ? .46 : .68);
+}

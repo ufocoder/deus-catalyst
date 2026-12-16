@@ -1,8 +1,9 @@
+import { drawLocomotion } from './locomotion';
 import { drawHumanoid } from './humanoid';
 import { drawSpecialist } from './winged';
 import { drawOctopod } from './octopod';
 import { type SpecimenState, pixelBrush, deep, tau } from './specimen';
-import { bodyForm, forms, specialization } from '../morphology';
+import { bodyForm, forms, gait, specialization } from '../morphology';
 import { appearance } from './appearance';
 
 export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: number) {
@@ -18,6 +19,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
   const land = env === 'land';
   const heavy = !gas && w.gravity >= 10;
   const form = bodyForm(w, b);
+  const mode = gait(w, b);
   const specialist = specialization(w, b);
   const radial = forms[1].some((name) => name === form),
     bilateral = forms[0].some((name) => name === form);
@@ -42,12 +44,19 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       c.restore();
       return;
     }
-    if (form === 'Восьмирукий' || form === 'Перепончатый восьмирукий') {
+    const octopod = form === 'Восьмирукий' || form === 'Перепончатый восьмирукий';
+    if (mode && !(octopod && mode === 'arms')) drawLocomotion(c, mode, t, look, heavy, rays);
+    if (mode === 'upright') {
+      drawHumanoid(c, t, look, heavy, true);
+      c.restore();
+      return;
+    }
+    if (octopod) {
       drawOctopod(c, p, t, form === 'Перепончатый восьмирукий', look);
       c.restore();
       return;
     }
-    if (land) {
+    if (land && !mode) {
       // Splayed legs share a ground line. Only the knees flex while at rest.
       for (const side of [-1, 1]) {
         for (let j = 0; j < 3; j++) {
@@ -222,7 +231,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       }
     }
     // Paired swimming lobes, short supports or trailing luminous ribbons.
-    if (!land && !gas && maturity > 0 && (bilateral || form === 'Амёба' || form === 'Звезда')) {
+    if (!mode && !land && !gas && maturity > 0 && (bilateral || form === 'Амёба' || form === 'Звезда')) {
       const pairs = radial ? rays : 6;
       for (let i = 0; i < pairs; i++) {
         const a = radial ? (tau * i) / pairs : PI * (0.32 + 0.18 * (i % 3) + (i >= 3 ? 1 : 0));

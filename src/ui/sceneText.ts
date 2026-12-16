@@ -1,5 +1,6 @@
+import { movementNote } from '../game/locomotion';
 import { target } from '../game/mind';
-import { bodyForm, creatureHabitat, specialization, type Form, type Specialization } from '../morphology';
+import { bodyForm, creatureHabitat, gait, specialization, type Form, type Specialization } from '../morphology';
 import type { World } from '../world';
 import type { Mind, MindPath } from '../game/mind';
 import type { SettlementPlan } from '../game/settlements';
@@ -45,7 +46,8 @@ export function creatureText(world: World, choices: readonly number[], stage?: n
     : habitat === 'air' ? 'Восходящие потоки поднимают пищу в верхние слои облаков. Когда ветер стихает, добыча уходит вниз.'
     : world.water === 0 ? 'Влага дольше сохраняется в тени. В жаркие часы здесь собираются и добыча, и охотники.'
     : 'Влажная почва сохраняет следы. По ним легко найти корм, но тем же путём могут прийти хищники.';
-  return anatomy[shape] + ' ' + niche;
+  const movement = gait(world, choices);
+  return anatomy[shape] + ' ' + (movement ? movementNote(movement) : niche);
 }
 
 export const cognition: Record<MindPath, string> = {

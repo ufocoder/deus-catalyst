@@ -1,4 +1,5 @@
-import { canSpecialize, movementOptions, type Specialization } from '../morphology.ts';
+import { movementChoice } from '../game/locomotion.ts';
+import { gaitOptions, canSpecialize, movementOptions, type Specialization } from '../morphology.ts';
 import type { World } from '../world.ts';
 import type { Choice, Step } from '../game/types.ts';
 
@@ -64,40 +65,20 @@ export function movementStep(step: Step, home: World, path: readonly number[]): 
           note: 'Нити сплелись в гибкое тело, которое протискивается в узкие щели.' };
     return { ...step, choices: [...step.choices, extra] };
   }
-  if (step.stage !== 6 || !canSpecialize(home, path)) return step;
-  const ice = home.kind === 'icy',
-    gas = home.kind === 'giant';
-  if (step.phase === 0) {
-    const habitat = ice
-      ? 'Течения выносят потомков к нижней стороне льда.'
-      : gas
-        ? 'В облаках дрейфуют колонии, на которых можно жить и кормиться.'
-        : 'За многие поколения часть потомков освоила влажные берега. Лёгкие особи с боковыми выростами всё дольше удерживаются в воздухе после прыжка.';
-    const labels = [
-      'Сохранить прежний образ жизни',
-      ice ? 'Освоить толщу воды подо льдом' : 'Освоить воздушные потоки',
-      gas
-        ? 'Жить на дрейфующих колониях'
-        : ice
-          ? 'Закрепиться в трещинах льда'
-          : 'Освоить расщелины на берегу',
-    ];
-    return {
-      ...step,
-      view: 'creature',
-      title: 'Новые среды',
-      text: habitat + ' Где закрепятся потомки?',
-      choices: step.choices.map((choice, i) => ({
-        ...choice,
-        label: labels[i],
-        note: [
-          'Потомки сохранили прежнее строение тела.',
-          'Боковые выросты стали шире и подвижнее.',
-          'У потомков развились цепкие конечности.',
-        ][i],
-      })),
-    };
+  if (step.stage !== 6) return step;
+  if (step.phase === 0) return withNewNiche(step, home, path);
+  const modes = gaitOptions(home, path);
+  if (step.phase === 1 && modes.length) {
+    const terrain = home.kind === 'icy' ? 'Подо льдом течение срывает потомков с опоры.'
+      : home.kind === 'giant' ? 'Потоки то сближают, то разбрасывают плавучие колонии.'
+      : home.gravity >= 10 ? 'Сильное притяжение прижимает тело к камням.'
+      : 'Между кормовыми участками лежат гребни скал и глубокие щели.';
+    return { ...step, view: 'creature', title: 'Способ передвижения',
+      text: terrain + ' Как потомки доберутся до пищи?',
+      choices: modes.map(id => movementChoice(id, home)) };
   }
+  if (!canSpecialize(home, path)) return step;
+  const ice = home.kind === 'icy';
   const options = movementOptions(home, path);
   if (step.phase !== 1 || !options.length) return step;
   const story =
@@ -117,4 +98,44 @@ export function movementStep(step: Step, home: World, path: readonly number[]): 
     text: story + ' Какую особенность унаследуют потомки?',
     choices,
   };
+}
+
+function withNewNiche(step: Step, home: World, path: readonly number[]): Step {
+  const ice = home.kind === 'icy', gas = home.kind === 'giant';
+  if (canSpecialize(home, path)) {
+    const habitat = ice
+      ? 'Течения выносят потомков к нижней стороне льда.'
+      : gas
+        ? 'В облаках дрейфуют колонии, на которых можно жить и кормиться.'
+        : 'За многие поколения часть потомков освоила влажные берега. Лёгкие особи с боковыми выростами всё дольше удерживаются в воздухе после прыжка.';
+    const labels = [
+      'Сохранить прежний образ жизни',
+      ice ? 'Освоить толщу воды подо льдом' : 'Освоить воздушные потоки',
+      gas
+        ? 'Жить на дрейфующих колониях'
+        : ice
+          ? 'Закрепиться в трещинах льда'
+          : 'Освоить расщелины на берегу',
+    ];
+    step = {
+      ...step,
+      view: 'creature',
+      title: 'Новые среды',
+      text: habitat + ' Где закрепятся потомки?',
+      choices: step.choices.map((choice, i) => ({
+        ...choice,
+        label: labels[i],
+        note: [
+          'Потомки сохранили прежнее строение тела.',
+          'Боковые выросты стали шире и подвижнее.',
+          'У потомков развились цепкие конечности.',
+        ][i],
+      })),
+    };
+  }
+  const label = ice ? 'Исследовать подлёдные скалы' : gas ? 'Перемещаться между парящими колониями' : 'Освоить скалистый берег';
+  return { ...step, choices: [...step.choices, {
+    label, effect: { mutability: 6, vitality: -4 },
+    note: gas ? 'Потомки ищут пищу между парящими колониями.' : 'Потомки ищут опору на скалах.',
+  }] };
 }

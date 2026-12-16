@@ -179,7 +179,9 @@ test('Новые формы зависят от среды, симметрии �
       [0, 0, 0, 2],
     ]) {
       const other = [...start, ...path.slice(4)];
-      assert.equal(movementStep(route[27], home, other), route[27]);
+      const niches = movementStep(route[27], home, other);
+      assert.deepEqual(niches.choices.slice(0, 3), route[27].choices);
+      assert.equal(niches.choices.length, 4);
       assert.equal(specialization(home, [...other, 2, 1]), undefined);
     }
   }

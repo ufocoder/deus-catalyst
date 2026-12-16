@@ -1,3 +1,4 @@
+import { movementStep } from '../scenarios/movement';
 import { For, Show, createSignal } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { biologyRoutes } from '../scenarios/biology';
@@ -10,11 +11,11 @@ export default function Lineage({ game }: { game: Game }) {
   const habitat = { water: 'Вода', land: 'Суша', air: 'Воздух' };
   const route = biologyRoutes[game.origin().kind];
   const milestones = () => game.lineage().flatMap((record, i, all) => {
-    const step = route[i];
+    const step = movementStep(route[i], game.origin(), game.biology().slice(0, i));
     if (i !== all.length - 1 && i !== 3 && i !== 27 && i !== 28 && (step.era || step.phase !== 0)) return [];
     const path = game.biology().slice(0, i + 1);
     const form = i < 3 ? 'Колония клеток' : specialization(game.origin(), path) ?? bodyForm(game.origin(), path);
-    const medium = i < 3 ? '' : habitat[creatureHabitat(game.origin(), path)];
+    const medium = i < 3 ? '' : habitat[creatureHabitat(game.origin(), path, step.stage)];
     return [{ record, step, form, medium, elapsed: record.age - all[0].age }];
   });
 
