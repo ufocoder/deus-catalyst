@@ -1,39 +1,11 @@
 import Neighbours from './Neighbours';
-import { learningTarget } from '../survival';
 import { eventMode } from '../game/observation';
 import { creatureText } from './sceneText';
-import { creatureFacts, SceneView, SceneDetails } from './SceneView';
+import { SceneView, SceneDetails } from './SceneView';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 import Planet from '../Planet';
 import { createMemo, on, Show } from 'solid-js';
-
-function BiologyGoal(props: { game: Game }) {
-  const step = props.game.current;
-  const task = () => {
-    if (step().era) return 'Помоги виду пережить катастрофу. Не оставляй угрозу без ответа.';
-    switch (step().stage) {
-      case 1: return 'Помоги клеткам образовать общее тело и распределить питание.';
-      case 2: return 'Сохрани кормовые участки, чтобы популяции хватало пищи.';
-      case 3: return 'Выбери, как передавать нервные импульсы и где объединять сигналы.';
-      case 4: return 'Помоги особям учиться друг у друга и действовать вместе.';
-      case 5: return 'Найди убежище, где вид сможет питаться и размножаться.';
-      case 6: return 'Помоги виду освоить новую среду обитания.';
-      case 7: return 'Найди способ выжить рядом с новыми конкурентами.';
-      case 8: return 'Помоги виду приспособиться к переменам климата.';
-      case 9: return 'Сохрани связи с другими видами, от которых зависит питание.';
-      default: return 'Помоги взрослым передать молодым полезный навык.';
-    }
-  };
-  return (
-    <details class="biology-goal">
-      <summary>Цель эпизода · Научи вид передавать опыт</summary>
-      <p><strong>Сейчас</strong> · {task()}</p>
-      <p>Доведи вид до конца эпизода с «Обучением» не ниже {learningTarget}.
-        В финале развивай память, научи детёнышей распознавать опасность и передавать навык дальше.</p>
-    </details>
-  );
-}
 
 export default function Observation(props: { game: Game; warning?: string }) {
   const {
@@ -45,7 +17,6 @@ export default function Observation(props: { game: Game; warning?: string }) {
     stats,
     current,
     influence,
-    shownAge,
     subject,
     lifeView,
     setObservation,
@@ -96,7 +67,7 @@ export default function Observation(props: { game: Game; warning?: string }) {
           </Show>
         </div>
       </div>
-      <SceneView game={props.game} creature={view() === 'creature'} emergency={!!threat()} microscope={view() === 'cell'} system={view() === 'star'}>
+      <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} emergency={!!threat()} microscope={view() === 'cell'} system={view() === 'star'}>
         <Show
           when={view() === 'planet' || view() === 'star'}
           fallback={
@@ -130,10 +101,10 @@ export default function Observation(props: { game: Game; warning?: string }) {
           />
         </Show>
       </SceneView>
-      <SceneDetails world={planet()} age={shownAge()} planet={view() === 'planet'} system={view() === 'star'}
+      <SceneDetails world={planet()} planet={view() === 'planet'} system={view() === 'star'}
         facts={view() === 'cell'
           ? [decisions().length < 16 ? 'Оболочка формируется' : decisions()[15] === 1 ? 'Кристаллическая оболочка' : 'Мембрана']
-          : creatureFacts(props.game, stage())}
+          : []}
         news={news()} tidalEvent={tidal()} threat={threat()}
         eventTitle={current().title.replace(/^Событие: /, '')}
         turn={props.game.last()?.mode === view() ||
@@ -146,11 +117,8 @@ export default function Observation(props: { game: Game; warning?: string }) {
           {episode() === 2 && ' После деления соседние клетки могут обмениваться веществами и делить работу.'}
         </Show>
       </SceneDetails>
-      <Show when={episode() === 2 && props.game.last()}>
-        <Show when={view() === 'creature' && biology().length >= 4}>
-          <Neighbours game={props.game} stage={stage()} />
-        </Show>
-        <BiologyGoal game={props.game} />
+      <Show when={episode() === 2 && props.game.last() && view() === 'creature' && biology().length >= 4}>
+        <Neighbours game={props.game} stage={stage()} />
       </Show>
     </section>
   );

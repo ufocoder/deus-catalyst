@@ -1,4 +1,6 @@
-import { For, Show, createMemo, createSignal } from 'solid-js';
+import { For, Show, createMemo, createSignal, useContext } from 'solid-js';
+import { Portal } from 'solid-js/web';
+import { MobileDetailsSlot } from './GamePanels';
 import { neighbours, isolated } from '../game/neighbours';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
@@ -13,22 +15,50 @@ export default function Neighbours(p: { game: Game; stage: number; contact?: num
     : isolated(p.game.origin())
     ? ['Каждое поколение повторяет один и тот же врождённый зов.', 'Одиночки плетут ловушки по врождённому образцу.']
     : ['Молодые перенимают мелодии старших и узнают по ним дорогу.', 'Семьи вместе плетут сети и обучают этому детёнышей.'];
-  return (
-    <details class="biology-goal neighbours" open={p.contact !== undefined}
-      onToggle={e => setOpen(e.currentTarget.open)}>
-      <summary>{p.contact !== undefined ? 'Первая встреча' : 'Другие виды планеты'}</summary>
-      <Show when={open()}>
-        <For each={species()}>{(other, i) =>
-          <Show when={p.contact === undefined || p.contact === i()}>
-            <div class="neighbour">
-              <Specimen home={p.game.origin()} chemistry={p.game.decisions()}
-                biology={other.path.slice(0, p.game.biology().length)} stage={p.stage}
-                kind="creature" solitary phase={0} intellect={0} title={other.shape} />
-              <p><strong>{p.contact === undefined ? other.shape : other.name + ' · ' + other.shape}</strong><br/>{notes()[i()]}</p>
-            </div>
-          </Show>
-        }</For>
+  const slot = useContext(MobileDetailsSlot);
+  let dialog!: HTMLDialogElement;
+  const SpeciesList = () => (
+    <For each={species()}>{(other, i) =>
+      <Show when={p.contact === undefined || p.contact === i()}>
+        <div class="neighbour">
+          <Specimen home={p.game.origin()} chemistry={p.game.decisions()}
+            biology={other.path.slice(0, p.game.biology().length)} stage={p.stage}
+            kind="creature" solitary phase={0} intellect={0} title={other.shape} />
+          <p><strong>{p.contact === undefined ? other.shape : other.name + ' · ' + other.shape}</strong><br/>{notes()[i()]}</p>
+        </div>
       </Show>
-    </details>
+    }</For>
+  );
+  const SpeciesButton = () => (
+    <button class="scene-details-button" aria-haspopup="dialog" onClick={() => {
+      setOpen(true);
+      dialog.showModal();
+    }}>Показать другие виды</button>
+  );
+
+  return (
+    <Show when={p.contact === undefined} fallback={
+      <details class="neighbours" open onToggle={e => setOpen(e.currentTarget.open)}>
+        <summary>Первая встреча</summary>
+        <Show when={open()}><SpeciesList /></Show>
+      </details>
+    }>
+      <Show when={slot?.()} keyed fallback={<SpeciesButton />}>
+        {target => <Portal mount={target}><SpeciesButton /></Portal>}
+      </Show>
+      <dialog ref={dialog} class="final-log scene-dialog species-dialog" aria-labelledby="species-title"
+        onClose={() => setOpen(false)}
+        onClick={event => { if (event.target === dialog) dialog.close(); }}>
+        <div>
+          <header>
+            <h2 id="species-title" tabIndex={-1} autofocus>Преобладающие виды на планете</h2>
+            <button aria-label="Закрыть список видов" onClick={() => dialog.close()}>×</button>
+          </header>
+          <div class="journal-content">
+            <Show when={open()}><SpeciesList /></Show>
+          </div>
+        </div>
+      </dialog>
+    </Show>
   );
 }

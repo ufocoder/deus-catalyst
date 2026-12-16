@@ -2237,6 +2237,7 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
 }
 .scene-facts span + span { color:var(--cyan); }
 .scene-time { text-align:center; margin-top:4px; }
+.world-panel > .scene-caption { margin: 8px 0 4px; font-size: 14px; }
 .scene-time b { white-space: nowrap; color: #d3dee6; font-weight: 500; }
 .scene-time .urgent, .scene-time .urgent b { color: var(--orange); }
 .scene-info { width:min(100%,460px); margin:16px auto 0; padding-top:12px; border-top:1px solid #203044; }
@@ -2661,20 +2662,20 @@ html:has(.lineage[open]) { overflow:hidden; }
   text-wrap: pretty;
 }
 
-.biology-goal {
+.neighbours {
   width: min(100%, 460px);
   margin: 8px auto 0;
   color: #b6c1cc;
   font: 14px/1.4 system-ui;
   text-align: left;
 }
-.biology-goal summary {
+.neighbours summary {
   cursor: pointer;
   padding: 8px 0;
   color: var(--cyan);
 }
-.biology-goal p { margin: 0 0 8px; }
-.play-screen .world-panel:has(.biology-goal[open]) { max-height: none; }
+.neighbours p { margin: 0 0 8px; }
+.play-screen .world-panel:has(.neighbours[open]) { max-height: none; }
 
 .episode-goal p { margin-bottom: 16px; }
 .win-conditions { border-top: 1px solid #283749; padding-top: 12px; }
@@ -2723,4 +2724,13 @@ button.replay-episode:is(:hover, :focus-visible) {
   margin: 0;
   min-height: 0;
 }
+.species-dialog .neighbour {
+  grid-template-columns: 35% minmax(0, 1fr);
+  padding-block: 12px;
+  text-align: left;
+}
+.species-dialog .neighbour:first-child { border-top: 0; padding-top: 0; }
+.species-dialog .neighbour:last-child { padding-bottom: 0; }
+.species-dialog .neighbour p { margin: 0; color: #b6c1cc; font: 15px/1.45 system-ui, sans-serif; }
+.species-dialog .neighbour strong { font-size: 16px; }
 .neighbour strong { color: #eef4fa; }

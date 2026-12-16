@@ -13,7 +13,7 @@ import type { Game } from '../game/createGame';
 import { founding } from '../society';
 import Planet from '../Planet';
 import Specimen from '../Specimen';
-import { creatureFacts, SceneView, SceneScores, SceneDetails } from './SceneView';
+import { SceneView, SceneScores, SceneDetails } from './SceneView';
 import StoryPanel from './StoryPanel';
 import StatMeter from './StatMeter';
 import Community from './Community';
@@ -125,7 +125,7 @@ export default function Awakening({ game: g }: { game: Game }) {
                 </For>
               </div>
             </div>
-            <SceneView game={g} creature={view() === 'Существо'} system={view() === 'Система'}>
+            <SceneView game={g} planet={view() === 'Планета'} creature={view() === 'Существо'} system={view() === 'Система'}>
               <Show when={view() === 'Планета' || view() === 'Система'}>
                 <Planet
                   world={g.planet()}
@@ -165,7 +165,7 @@ export default function Awakening({ game: g }: { game: Game }) {
               system={view() === 'Система'}
               facts={view() === 'Поселение' ? [plan.place, plan.architecture]
                 : view() === 'Группа' ? [paths[path][0], 'Преимущество: ' + faculties[paths[path][5]].toLowerCase()]
-                : creatureFacts(g)}
+                : []}
               chemistry={g.decisions()}
             >
               {view() === 'Существо'

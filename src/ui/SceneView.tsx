@@ -15,7 +15,8 @@ import { remainingTime } from '../game/stars';
 import { formatAge } from '../presentation';
 import { systemNotes, type System } from '../world';
 
-export function SceneView(props: { game: Game; creature?: boolean; system: boolean; microscope?: boolean; emergency?: boolean; children: JSX.Element }) {
+export function SceneView(props: { game: Game; creature?: boolean; stage?: number; planet: boolean; system: boolean; microscope?: boolean; emergency?: boolean; children: JSX.Element }) {
+  const age = () => props.game.episode() <= 2 ? props.game.shownAge() : props.game.age();
   let panel!: HTMLDivElement;
   const gestures = swipe(direction => {
     if (document.querySelector('dialog[open]')) return;
@@ -25,6 +26,16 @@ export function SceneView(props: { game: Game; creature?: boolean; system: boole
   });
   return (
     <>
+      <Show when={props.system || props.planet}>
+        <div class="scene-time scene-caption">
+          {props.system ? 'Возраст системы' : 'Возраст планеты'} · <b>{formatAge(age())}</b>
+        </div>
+      </Show>
+      <Show when={props.creature}>
+        <div class="scene-facts scene-caption">
+          <For each={creatureFacts(props.game, props.stage)}>{fact => <span>{fact}</span>}</For>
+        </div>
+      </Show>
       <div ref={panel} {...gestures} class="viewport" classList={{ system: props.system, microscope: props.microscope, emergency: props.emergency }}>
         {props.children}
       </div>
@@ -37,7 +48,7 @@ export function SceneView(props: { game: Game; creature?: boolean; system: boole
 
 const habitats = { water: 'Вода', land: 'Суша', air: 'Воздух' };
 
-export function creatureFacts(game: Game, stage?: number) {
+function creatureFacts(game: Game, stage?: number) {
   const home = game.origin(), choices = game.biology();
   return [specialization(home, choices) ?? bodyForm(home, choices), habitats[creatureHabitat(home, choices, stage)]];
 }
@@ -53,7 +64,6 @@ export function SceneScores(props: { labels: string[]; values: number[] }) {
 type Details = {
   facts: readonly string[];
   world: System;
-  age?: number;
   planet: boolean;
   system: boolean;
   chemistry: number[];
@@ -113,6 +123,9 @@ export function SceneDetails(props: Details) {
   const Description = () => (
     <>
       <Show when={props.system}>
+        <div class="scene-time">
+          <span classList={{ urgent: props.world.late }}>Звезда просуществует ещё <b>{time()}</b></span>
+        </div>
         <p class="scene-description">
           {{ M: 'Красная звезда слабо греет планеты.', K: 'Звезда долго светит ровно.',
              G: 'На средних орбитах вода дольше остаётся жидкой.', A: 'На мелководье ультрафиолет разрушает органику.',
@@ -145,17 +158,10 @@ export function SceneDetails(props: Details) {
   return (
     <>
       <Show when={props.planet || props.system} fallback={<>
-        <Facts />
+        <Show when={facts().length}><Facts /></Show>
         <p class="scene-description">{props.children}</p>
       </>}>
         <Show when={!slot?.()}><Facts /></Show>
-        <div class="scene-time">
-          <Show when={props.planet} fallback={
-            <span classList={{ urgent: props.world.late }}>Звезда просуществует ещё <b>{time()}</b></span>
-          }>
-            <span>Возраст планеты · <b>{formatAge(props.age ?? props.world.lifetime - props.world.remaining)}</b></span>
-          </Show>
-        </div>
       </Show>
       <Show when={props.turn}>{turn =>
         <p class="scene-decision" role="status">{decisionText(turn())}</p>

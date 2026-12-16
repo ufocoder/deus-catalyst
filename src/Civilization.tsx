@@ -15,7 +15,6 @@ import { createMemo, createSignal, For, Show, onMount, onCleanup } from 'solid-j
 import { advance, campaign, domains, founding, goals as defaultGoals, readiness, repair, repairs } from './society';
 import type { System } from './world';
 import Planet from './Planet';
-import { bodyForm, specialization } from './morphology';
 
 const explanations = [
   'Лаборатории и школы помогают проверять идеи, готовиться к катастрофам и создавать новые технологии.',
@@ -136,8 +135,8 @@ export default function Civilization(p: Props) {
         });
         return;
       }
-      if (step()?.event === 'disaster' && hazard(p.world) === 'meteor') p.game.playImpact('meteor');
       setSociety(next);
+      if (step()?.event === 'disaster' && hazard(p.world) === 'meteor') p.game.playImpact('meteor');
       setView(eventMode() ?? mode);
     } else if (!missing().length) {
       if (route() !== 'flight') {
@@ -235,7 +234,7 @@ export default function Civilization(p: Props) {
                 </For>
               </div>
             </div>
-            <SceneView game={p.game} creature={view() === 'Общины'} emergency={view() === eventMode()} system={view() === 'Система'}>
+            <SceneView game={p.game} planet={view() === 'Планета'} creature={view() === 'Общины'} emergency={view() === eventMode()} system={view() === 'Система'}>
               <Show when={view() === 'Общины'}>
                 <Specimen home={p.world} kind="creature" chemistry={p.chemistry}
                   biology={p.biology} title="Жители планеты" stage={10} phase={4}
@@ -263,8 +262,7 @@ export default function Civilization(p: Props) {
               system={view() === 'Система'}
               facts={view() === 'Города'
                 ? ['Города: ' + society().levels[2] + ' / ' + goals()[2], 'Связь: ' + society().levels[3] + ' / ' + goals()[3]]
-                : [specialization(p.world, p.biology) ?? bodyForm(p.world, p.biology),
-                   society().course ? governments[society().course!] : 'Совет общин']}
+                : [society().course ? governments[society().course!] : 'Совет общин']}
               chemistry={p.chemistry}
             >
               <Show when={view() === 'Города'} fallback={<>
