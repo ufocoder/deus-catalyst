@@ -1,4 +1,5 @@
 import ReplayEpisode from './ReplayEpisode';
+import ResultIcon from './ResultIcon';
 import { Show, type JSX } from 'solid-js';
 import type { Game } from '../game/createGame';
 import Journal from './Journal';
@@ -6,11 +7,7 @@ import Journal from './Journal';
 export default function ResultActions(props: { game: Game; children?: JSX.Element }) {
   const nova = () => props.game.screen() === 'nova';
   const won = () => props.game.screen() === 'flight';
-  function proceed() {
-    if (nova()) props.game.followDust();
-    else if (won()) props.game.restart();
-    else props.game.retryEpisode();
-  }
+  const retryIsPrimary = () => !nova() && !won();
   return (
     <>
       <div class="result-note">
@@ -31,17 +28,18 @@ export default function ResultActions(props: { game: Game; children?: JSX.Elemen
         </Show>
       </div>
       <div class="result-actions">
-        <Show when={won()}>
-          <ReplayEpisode game={props.game} />
-        </Show>
-        <button class="primary-action" onClick={proceed}>
-          {nova() ? 'К новой системе →' : won() ? 'Посеять жизнь заново' : 'Повторить эпизод'}
+        <ReplayEpisode
+          game={props.game}
+          primary={retryIsPrimary()}
+          label={nova() ? 'Повторить миссию' : retryIsPrimary() ? 'Повторить эпизод' : undefined}
+        />
+        <button
+          class={retryIsPrimary() ? 'reroll' : 'primary-action'}
+          onClick={() => (nova() ? props.game.followDust() : props.game.restart())}
+        >
+          {nova() ? 'К новой системе' : won() ? 'Посеять жизнь заново' : 'Найти новый мир'}
+          <ResultIcon name={won() ? 'sprout' : 'next'} />
         </button>
-        <Show when={!won()}>
-          <button class="reroll" onClick={() => (nova() ? props.game.retryEpisode() : props.game.restart())}>
-            {nova() ? 'Повторить миссию' : 'Найти новый мир'}
-          </button>
-        </Show>
         {props.children}
       </div>
     </>
