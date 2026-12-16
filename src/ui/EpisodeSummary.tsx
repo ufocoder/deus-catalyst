@@ -7,7 +7,7 @@ import { specialization } from '../morphology';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 import { Show, For } from 'solid-js';
-import { biologyStats, biologyMeaning, traitEffects } from '../game/indicators';
+import { biologyStats, traitEffects } from '../game/indicators';
 import { symbols, formatAge } from '../presentation';
 
 export default function EpisodeSummary(props: { game: Game }) {
@@ -117,7 +117,6 @@ export default function EpisodeSummary(props: { game: Game }) {
                     <strong>{nextStats()[stat.id]}</strong>
                   </div>
                   <Meter value={nextStats()[stat.id]} target={initialTargets[stat.id]} />
-                  <small>{biologyMeaning[stat.id]}</small>
                 </div>
               )}
             </For>

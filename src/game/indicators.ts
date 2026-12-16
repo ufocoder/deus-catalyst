@@ -1,4 +1,4 @@
-import type { Stat } from './types.ts';
+import type { Population, Stat } from './types.ts';
 export const descriptions: Record<Stat, string> = {
   energy:
     'Энергия запускает реакции. Если её слишком мало, сборка молекул останавливается. Избыток тепла может разрушить непрочные цепочки.',
@@ -33,14 +33,8 @@ export const chemistryStats: { id: Stat; label: string; short: string; color: st
   { id: 'complexity', label: 'Сложность молекул', short: 'Сложность', color: 'orange' },
   { id: 'stability', label: 'Устойчивость молекул', short: 'Устойчивость', color: 'ice' },
 ];
-export const biologyMeaning = {
-  vitality: 'Как вид переносит голод и болезни',
-  ecosystem: 'Сохранятся ли источники пищи при изменении среды',
-  intellect: 'Как хорошо особи запоминают и передают опыт',
-  mutability: 'Как быстро потомки приспосабливаются к переменам',
-};
 export const biologyStats: {
-  id: keyof typeof biologyMeaning;
+  id: keyof Population;
   label: string;
   short: string;
   color: string;

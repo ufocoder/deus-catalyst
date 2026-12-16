@@ -15,7 +15,8 @@ import { remainingTime } from '../game/stars';
 import { formatAge } from '../presentation';
 import { systemNotes, type System } from '../world';
 
-export function SceneView(props: { game: Game; creature?: boolean; stage?: number; planet: boolean; system: boolean; microscope?: boolean; emergency?: boolean; children: JSX.Element }) {
+export function SceneView(props: { game: Game; caption?: readonly string[]; creature?: boolean; stage?: number; planet: boolean; system: boolean; microscope?: boolean; emergency?: boolean; children: JSX.Element }) {
+  const caption = () => props.creature ? creatureFacts(props.game, props.stage) : props.caption;
   const age = () => props.game.episode() <= 2 ? props.game.shownAge() : props.game.age();
   let panel!: HTMLDivElement;
   const gestures = swipe(direction => {
@@ -31,9 +32,9 @@ export function SceneView(props: { game: Game; creature?: boolean; stage?: numbe
           {props.system ? 'Возраст системы' : 'Возраст планеты'} · <b>{formatAge(age())}</b>
         </div>
       </Show>
-      <Show when={props.creature}>
+      <Show when={caption()?.length}>
         <div class="scene-facts scene-caption">
-          <For each={creatureFacts(props.game, props.stage)}>{fact => <span>{fact}</span>}</For>
+          <For each={caption()}>{fact => <span>{fact}</span>}</For>
         </div>
       </Show>
       <div ref={panel} {...gestures} class="viewport" classList={{ system: props.system, microscope: props.microscope, emergency: props.emergency }}>
@@ -62,7 +63,7 @@ export function SceneScores(props: { labels: string[]; values: number[] }) {
 }
 
 type Details = {
-  facts: readonly string[];
+  facts?: readonly string[];
   world: System;
   planet: boolean;
   system: boolean;
@@ -96,7 +97,7 @@ export function SceneDetails(props: Details) {
     const w = props.world;
     if (props.system) return [w.star.name + ' звезда', 'Планет: ' + (w.bodies.length + 1)];
     if (props.planet) return [planetNames[w.kind], 'Спутники: ' + (w.moons.length || 'нет')];
-    return props.facts;
+    return props.facts ?? [];
   });
   const planetText = () => {
     const w = props.world;

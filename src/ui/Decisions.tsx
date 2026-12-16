@@ -5,7 +5,7 @@ import type { Stat } from '../game/types';
 import type { AftermathScene } from '../game/aftermath';
 import StatMeter from './StatMeter';
 import type { Game } from '../game/createGame';
-import { createMemo, createSignal, onMount, Show, For } from 'solid-js';
+import { createMemo, Show, For } from 'solid-js';
 import { descriptions } from '../game/indicators';
 import { symbols } from '../presentation';
 import { bodyForm, movementOptions } from '../morphology';
@@ -101,77 +101,54 @@ function WorldStats(props: { game: Game }) {
     if (props.game.episode() === 1) return { ...metabolismGoal, ...inheritanceGoal };
     return biologyTargets(props.game.activeSteps(), props.game.stepIndex());
   });
-  const [seen, setSeen] = createSignal(hasSeenHelp());
-  const firstTurn = () => props.game.episode() === 1 && props.game.stepIndex() === 0;
-  onMount(() => {
-    if (firstTurn() && !seen()) rememberHelp();
-  });
-  function toggle(id: Stat) {
-    setHint(hint() === id ? undefined : id);
-    setSeen(true);
-    rememberHelp();
-  }
   const atRisk = (id: Stat) => props.game.forecasts().some(next =>
     next.elapsed < props.game.planet().remaining && next.critical.includes(id),
   );
 
-  return <>
-      <div class="stats-row" aria-label="Показатели эпизода">
-        <For each={activeStats()}>
-          {(stat, i) => (
-            <StatMeter
-              hot={stat.id === 'energy' && !props.game.isNova() && stats().energy >= 80 && stats().stability < 48}
-              label={stat.short}
-              minimum={targets()[stat.id]}
-              icon={symbols[stat.id]}
-              motion={props.game.motion} index={i()}
-              atRisk={atRisk(stat.id)}
-              value={stats()[stat.id]}
-              color={stat.color}
-              critical={stats()[stat.id] <= 20}
-              open={hint() === stat.id}
-              onToggle={() => toggle(stat.id)}
-              onClose={() => setHint(undefined)}
-            />
+  return (
+    <div class="stats-row" aria-label="Показатели эпизода">
+      <For each={activeStats()}>
+        {(stat, i) => (
+          <StatMeter
+            hot={stat.id === 'energy' && !props.game.isNova() && stats().energy >= 80 && stats().stability < 48}
+            label={stat.short}
+            minimum={targets()[stat.id]}
+            icon={symbols[stat.id]}
+            motion={props.game.motion} index={i()}
+            atRisk={atRisk(stat.id)}
+            value={stats()[stat.id]}
+            color={stat.color}
+            critical={stats()[stat.id] <= 20}
+            open={hint() === stat.id}
+            onToggle={() => setHint(hint() === stat.id ? undefined : stat.id)}
+            onClose={() => setHint(undefined)}
+          />
+        )}
+      </For>
+      <div id="stat-description" aria-live="polite">
+        <Show when={hint()}>
+          {(id) => (
+            <>
+              <strong>
+                {activeStats().find((stat) => stat.id === id())?.label} · {stats()[id()]} из 100
+              </strong>
+              <Show when={!scene() && change(id())} keyed>
+                {(delta) => (
+                  <span>
+                    {' '}
+                    ({delta > 0 ? '+' : ''}
+                    {delta})
+                  </span>
+                )}
+              </Show>
+              <div>{descriptions[id()]}</div>
+              <Show when={id() === 'energy' && !props.game.isNova() && stats().energy >= 70}>
+                При энергии от 90 нужно хотя бы 48 устойчивости. Сейчас — {stats().stability}.
+              </Show>
+            </>
           )}
-        </For>
-        <div id="stat-description" aria-live="polite">
-          <Show when={hint()}>
-            {(id) => (
-              <>
-                <strong>
-                  {activeStats().find((stat) => stat.id === id())?.label} · {stats()[id()]} из 100
-                </strong>
-                <Show when={!scene() && change(id())} keyed>
-                  {(delta) => (
-                    <span>
-                      {' '}
-                      ({delta > 0 ? '+' : ''}
-                      {delta})
-                    </span>
-                  )}
-                </Show>
-                <div>{descriptions[id()]}</div>
-                <Show when={id() === 'energy' && !props.game.isNova() && stats().energy >= 70}>
-                  При энергии от 90 нужно хотя бы 48 устойчивости. Сейчас — {stats().stability}.
-                </Show>
-              </>
-            )}
-          </Show>
-        </div>
+        </Show>
       </div>
-      <p class="risk-guide" role="status">
-        {!props.game.isNova() && activeStats().some(stat => stats()[stat.id] <= 20)
-            ? 'Критически низкий запас. Если шкала опустится до нуля, история закончится.'
-            : seen() || !firstTurn() ? '' : 'Нажми на шкалу, чтобы узнать, на что она влияет.'}
-      </p>
-  </>;
-}
-
-function rememberHelp() {
-  try { localStorage.setItem('deus.meterHelp', '1'); } catch {}
-}
-
-function hasSeenHelp() {
-  try { return localStorage.getItem('deus.meterHelp') === '1'; } catch { return false; }
+    </div>
+  );
 }

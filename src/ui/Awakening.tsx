@@ -125,7 +125,15 @@ export default function Awakening({ game: g }: { game: Game }) {
                 </For>
               </div>
             </div>
-            <SceneView game={g} planet={view() === 'Планета'} creature={view() === 'Существо'} system={view() === 'Система'}>
+            <SceneView
+              game={g}
+              planet={view() === 'Планета'}
+              creature={view() === 'Существо'}
+              system={view() === 'Система'}
+              caption={view() === 'Поселение' ? [plan.place, plan.architecture]
+                : view() === 'Группа' ? [paths[path][0], 'Преимущество: ' + faculties[paths[path][5]].toLowerCase()]
+                : undefined}
+            >
               <Show when={view() === 'Планета' || view() === 'Система'}>
                 <Planet
                   world={g.planet()}
@@ -163,9 +171,6 @@ export default function Awakening({ game: g }: { game: Game }) {
               threat={step().scarcity && view() === 'Группа' ? 'сплочённость и запасы пищи' : undefined}
               planet={view() === 'Планета'}
               system={view() === 'Система'}
-              facts={view() === 'Поселение' ? [plan.place, plan.architecture]
-                : view() === 'Группа' ? [paths[path][0], 'Преимущество: ' + faculties[paths[path][5]].toLowerCase()]
-                : []}
               chemistry={g.decisions()}
             >
               {view() === 'Существо'

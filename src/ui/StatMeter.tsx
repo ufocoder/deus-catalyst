@@ -45,12 +45,8 @@ export default function StatMeter(props: Props) {
         </Show>
         <span>{props.label}</span>
         <b class="stat-value">{value()}</b>
-        <Show when={delta()} keyed>
-          {value => <small classList={{ negative: value < 0 }}>{value > 0 ? '+' : '−'}{Math.abs(value)}</small>}
-        </Show>
       </span>
       <Meter value={value()} target={target()} />
-      <span class="stat-warning">{(props.critical || props.hot || props.value < 40) && warning()}</span>
     </button>
   );
 }
