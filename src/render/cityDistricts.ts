@@ -26,9 +26,10 @@ export function cityDistricts(
   const rand = (i: number) => hash(i, seed);
   const ink = '#14132e',
     light = sea ? '#98ffe7' : '#ffda80';
-  const industrial = path[3] === 1,
+  const founding = path[3] === undefined,
+    industrial = path[3] === 1,
     scattered = path[3] === 2;
-  const scale = Math.min(1, 0.62 + city / 165) * (scattered ? 0.79 : 1);
+  const scale = Math.min(1, 0.62 + city / 165) * (founding ? 0.76 : scattered ? 0.79 : 1);
   // These are the bases of the main districts, ordered from left to right.
   const layout: Record<CityPlan['site'], District[]> = {
     water: [
@@ -128,7 +129,7 @@ export function cityDistricts(
   const hanging = ice && (style === 0 || style === 2);
   if (hanging) for (const d of districts) d[1] -= 40;
   const routes: [District, District][] = [];
-  if (path.length >= 5 || !scattered) {
+  if (!founding && (path.length >= 5 || !scattered)) {
     for (let i = 1; i < districts.length; i++) routes.push([districts[i - 1], districts[i]]);
     if (mountain || unity >= goals[1]) routes.push([districts[1], districts[3]]);
   }
@@ -154,7 +155,8 @@ export function cityDistricts(
       box(u - r, y + j, 2 * r + 1, 1, j % 4 ? '#975353' : '#ed995b');
     }
   }
-  for (const [x, y, r] of districts) {
+  // Keep the first settlements in place when the player expands the city.
+  for (const [x, y, r] of founding ? districts.slice(1, 4) : districts) {
     platform(x, y, r + (air ? 3 : 6), style);
     build(x, y, r);
   }
@@ -166,7 +168,7 @@ export function cityDistricts(
   c.fillStyle = haze;
   c.fillRect(0, 140, 320, 120);
   // New neighbourhoods extend along the seabed, lower terraces or a second flight level.
-  const count = 2 + Math.floor(city / 14) + (industrial ? 3 : 0);
+  const count = founding ? 0 : 2 + Math.floor(city / 14) + (industrial ? 3 : 0);
   for (let i = 0; i < count; i++) {
     let x = 14 + ((i * 113) % 298);
     if (land && Math.abs(x - 155) < 27) x += x < 155 ? -26 : 26;
@@ -199,7 +201,7 @@ export function cityDistricts(
       }
   }
   // The observatory and power stations use the same local materials as the houses.
-  if (science >= goals[0]) {
+  if (!founding && science >= goals[0]) {
     const [x, y, r] = districts[1];
     const top = Math.max(53, y - r * 2 - 11);
     line(x, y - r, x, top, ink, 2);

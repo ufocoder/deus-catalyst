@@ -321,7 +321,7 @@ export function cityscape(
   c.clearRect(0, 0, 320, 260);
   let animate: ((t: number) => void) | undefined;
   if (urban) skyline();
-  else if (path.length >= 4) {
+  else {
     if (path[3] === 1) {
       // Workshops behind the local housing, scaled down to the distant bank.
       c.save();
@@ -331,13 +331,12 @@ export function cityscape(
     }
     animate = cityDistricts(c, plan, seed, path, levels);
   }
-  const cityLights =
-    path.length >= 4 ? lightBuildings(c, ice || (!urban && plan.site === 'water'), urban) : undefined;
+  const cityLights = lightBuildings(c, ice || (!urban && plan.site === 'water'), urban);
   const foreground = cityForeground(c, plan, urban, ice, path.length >= 6);
   // Keep the reflection aligned with the towers as the distant horizon drifts.
   const background = skyLayer.canvas;
   const reflection = urban ? cityLayer() : undefined;
-  if (reflection && cityLights) {
+  if (reflection) {
     reflection.drawImage(background, 0, 0);
     reflection.drawImage(cityLights, 0, 0);
   }
@@ -346,7 +345,7 @@ export function cityscape(
     const shift = Math.round(sin(t * 0.14) * 3);
     c.drawImage(background, -3 - shift, 0, 326, 260);
     ambient?.(t);
-    if (cityLights) c.drawImage(cityLights, 0, 0);
+    c.drawImage(cityLights, 0, 0);
     if (reflection) traffic(t, reflection.canvas);
     animate?.(t);
     foreground(t);

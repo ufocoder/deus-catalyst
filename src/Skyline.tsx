@@ -17,7 +17,7 @@ export default function Skyline(props: {
   function description() {
     if (props.launch) return 'Отлёт экспедиции';
     const { site, place, architecture } = cityPlan(props.world, props.biology);
-    if (props.path.length < 4) return place;
+    if (props.path.length < 4) return [place, architecture].join(' · ');
     if (isHighTechCity(props.path)) return 'Город в стиле хай-тек';
     const name = {
       water: 'Подводный город',
