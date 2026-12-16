@@ -7,7 +7,7 @@ import { projects, proposals, direction, projectStory, outcome, type Horizon } f
 import { type Course, governments, chooseCourse, technology, research, repairGain } from './game/paths';
 import type { Mind } from './game/mind';
 import StoryPanel from './ui/StoryPanel';
-import { SceneView, SceneScores, SceneDetails } from './ui/SceneView';
+import { SceneView, SceneDetails } from './ui/SceneView';
 import type { LostCity } from './render/incident';
 import { crisis, hazard } from './crises';
 import StatMeter from './ui/StatMeter';
@@ -260,17 +260,17 @@ export default function Civilization(p: Props) {
                 forecasts().some(f => f.levels[k] < society().levels[k])).join(', ') || 'города' : undefined}
               planet={view() === 'Планета'}
               system={view() === 'Система'}
-              facts={view() === 'Города'
-                ? ['Города: ' + society().levels[2] + ' / ' + goals()[2], 'Связь: ' + society().levels[3] + ' / ' + goals()[3]]
-                : [society().course ? governments[society().course!] : 'Совет общин']}
+              facts={view() === 'Общины'
+                ? [society().course ? governments[society().course!] : 'Совет общин']
+                : undefined}
               chemistry={p.chemistry}
             >
-              <Show when={view() === 'Города'} fallback={<>
+              <Show when={view() === 'Общины'}>
                 {society().levels[1] < 45
                   ? 'Окраины сомневаются, что получат помощь в беде. Дай общинам голос в совете и обеспечь семьи жильём.'
                   : 'Общины поддерживают друг друга. Вместе они могут защитить города от катастроф и подготовить экспедицию.'}
-                <SceneScores labels={domains.slice(0, 2)} values={society().levels} />
-              </>}>
+              </Show>
+              <Show when={view() === 'Города'}>
                 {society().levels[2] < goals()[2]
                   ? 'Мастерские заняты повседневными нуждами жителей. Для большого проекта придётся расширить производство. '
                   : 'Города уже могут снабжать жителей и одновременно выпускать детали для проекта. '}
@@ -278,7 +278,6 @@ export default function Civilization(p: Props) {
                   ? 'Сообщения между городами запаздывают, и мастерам трудно согласовать работу.'
                   : 'По общей сети мастера сверяют чертежи и сразу сообщают об ошибках.'}
                 {society().technology !== undefined && ' Направление исследований — ' + research[society().technology!].toLowerCase() + '.'}
-                <span class="scene-note">Энергия · {society().levels[4]} / {goals()[4]}</span>
               </Show>
             </SceneDetails>
           </section>
@@ -289,12 +288,6 @@ export default function Civilization(p: Props) {
               (missing().length ? 'Чего ещё не хватает?' : 'Всё готово. Начинаем?')
             }
           >
-            <Show when={project() && !step()?.event}>
-              <div class="crisis-title">{project()?.title} · {step() ? 'Этап ' + (path().length - 9) + ' из 6' : 'Подготовка'}</div>
-            </Show>
-            <Show when={step()?.event || step()?.project}>
-              <div class="crisis-title">{step()?.title}</div>
-            </Show>
             <p class="stage-copy">
               {step()?.story ??
                 (!missing().length

@@ -31,16 +31,7 @@
   opacity: 0.48;
   cursor: default;
 }
-.mind-stage {
-  color: var(--cyan);
-  font-size: 14px;
-  letter-spacing: 0.04em;
-  margin-bottom: 6px;
-}
 .awakening .choice-risk.support { color: var(--cyan); }
-.awakening .prompt-sizes {
-  padding-top: 26px;
-}
 .awakening .stats-row {
   align-items: start;
 }
@@ -50,9 +41,5 @@
   }
   .awakening .view-switch {
     gap: 3px;
-  }
-  .awakening .mind-stage {
-    font-size: 12px;
-    margin-bottom: 4px;
   }
 }

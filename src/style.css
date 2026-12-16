@@ -1634,12 +1634,6 @@ body:has(.final-log[open]) { overflow: hidden; }
 .delegates figcaption {
   letter-spacing: 0.06em;
 }
-.crisis-title {
-  color: var(--orange);
-  font: 500 14px system-ui;
-  margin-bottom: 12px;
-  letter-spacing: 0.08em;
-}
 .emergency .skyline {
   filter: sepia(0.38) hue-rotate(-24deg) brightness(0.77);
 }
@@ -2068,7 +2062,6 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
 .story-panel, .prompt-sizes { display: grid; grid-template-columns: minmax(0, 1fr); }
 .story-panel > *, .prompt-sizes > * { grid-area: 1 / 1; }
 .prompt-sizes { visibility: hidden; pointer-events: none; user-select: none; }
-.civilization .prompt-sizes { padding-top: 42px; }
 .active-prompt { display: flex; flex-direction: column; justify-content: flex-end; }
 .play-screen .stage-copy { text-wrap: pretty; }
 .story-panel .world-risk { margin: 4px 0 0; font-size: 14px; }

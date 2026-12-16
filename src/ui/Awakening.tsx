@@ -1,4 +1,4 @@
-import { periods, periodLength, settlementStart, firstContact } from '../game/mindPeriods';
+import { settlementStart, firstContact } from '../game/mindPeriods';
 import Neighbours from './Neighbours';
 import ReplayEpisode from './ReplayEpisode';
 import { mindMode } from '../game/observation';
@@ -39,7 +39,6 @@ export default function Awakening({ game: g }: { game: Game }) {
   const options = createMemo(() =>
     [0, 1, 2, 3].map((i) => learn(mind(), step(), i, index() === steps.length - 1)),
   );
-  const period = () => periods[Math.min(periods.length - 1, Math.floor(index() / periodLength))];
   const timedOut = (i: number) => options()[i].duration >= g.planet().remaining;
   const colony = () =>
     founding(g.stats().intellect, g.stats().ecosystem, g.biology()[17] === 0, mind()).levels;
@@ -193,10 +192,7 @@ export default function Awakening({ game: g }: { game: Game }) {
               <Neighbours game={g} stage={10} contact={index() - contactStart} />
             </Show>
           </section>
-          <StoryPanel prompts={steps} question={step().question} heading={step().title}>
-            <Show when={expanded}>
-              <div class="mind-stage">{period()}</div>
-            </Show>
+          <StoryPanel prompts={steps} question={step().question}>
             <p class="stage-copy">{step().story}</p>
           </StoryPanel>
           <aside class="control-panel">
