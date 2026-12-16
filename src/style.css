@@ -458,6 +458,7 @@ a:focus-visible {
 }
 .inheritance .stat {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto 1fr;
   align-content: start;
 }
