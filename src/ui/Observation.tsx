@@ -1,3 +1,4 @@
+import Neighbours from './Neighbours';
 import { learningTarget } from '../survival';
 import { eventMode } from '../game/observation';
 import { creatureText } from './sceneText';
@@ -146,6 +147,9 @@ export default function Observation(props: { game: Game; warning?: string }) {
         </Show>
       </SceneDetails>
       <Show when={episode() === 2 && props.game.last()}>
+        <Show when={view() === 'creature' && biology().length >= 4}>
+          <Neighbours game={props.game} stage={stage()} />
+        </Show>
         <BiologyGoal game={props.game} />
       </Show>
     </section>

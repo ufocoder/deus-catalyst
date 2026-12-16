@@ -1,3 +1,4 @@
+import Neighbours from './Neighbours';
 import ReplayEpisode from './ReplayEpisode';
 import { mindMode } from '../game/observation';
 import ChoiceEffects from './ChoiceEffects';
@@ -24,7 +25,7 @@ export default function Awakening({ game: g }: { game: Game }) {
   const icons = ['M7 0h2v3H7zM3 5h10v6H3zM6 12h4v3H6z','M1 2h14v9H8l-4 4v-4H1z','M3 2h3v4H3zM10 2h3v4h-3zM1 8h14v5H1z','M1 2h6v12H1zM9 2h6v12H9z'];
   const path = mind().path;
   const plan = settlementPlan(g.origin(), g.biology());
-  const steps = curriculum(path, g.origin().kind);
+  const steps = curriculum(path, g.origin().kind, mind().isolated);
   const index = () => mind().choices.length;
   const finished = () => index() === steps.length;
   const step = () => steps[Math.min(index(), steps.length - 1)];
@@ -95,7 +96,7 @@ export default function Awakening({ game: g }: { game: Game }) {
             <h1>Первое поселение</h1>
             <p>Теперь молодые учатся у разных семей и дополняют открытия предков. {relations(mind())}</p>
             <div class="time-rule">
-              В начале следующего эпизода доверие певцов — {colony()[0]}, ткачей — {colony()[1]}. Знания
+              В начале следующего эпизода наука — {colony()[0]}, единство — {colony()[1]}. Знания
               помогут строить города, общение — наладить связь, а познание — освоить источники энергии.
             </div>
             <button class="primary-action" onClick={() => g.beginCivilization(mind())}>
@@ -174,6 +175,9 @@ export default function Awakening({ game: g }: { game: Game }) {
                 <SceneScores labels={faculties} values={mind().scores} />
               </Show>
             </SceneDetails>
+            <Show when={!mind().isolated && (index() === 3 || index() === 4) && view() === 'Группа'} keyed>
+              <Neighbours game={g} stage={10} contact={index() - 3} />
+            </Show>
           </section>
           <StoryPanel prompts={steps} question={step().question}>
             <p class="stage-copy">{step().story}</p>

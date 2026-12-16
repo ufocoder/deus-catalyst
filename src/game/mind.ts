@@ -83,7 +83,7 @@ export type Lesson = {
   question: string;
   options: Option[];
 };
-export type Mind = { scores: number[]; singers: number; weavers: number; path: MindPath; choices: number[] };
+export type Mind = { isolated?: boolean; scores: number[]; singers: number; weavers: number; path: MindPath; choices: number[] };
 export function awaken(stats: Population, path: MindPath): Mind {
   const scores = [
     22 + Math.round(stats.intellect / 8),
@@ -95,7 +95,7 @@ export function awaken(stats: Population, path: MindPath): Mind {
   return { scores, singers: 0, weavers: 0, choices: [], path };
 }
 
-export function curriculum(path: MindPath, kind: World['kind']): Lesson[] {
+export function curriculum(path: MindPath, kind: World['kind'], isolated = false): Lesson[] {
   const [, discovery, explore, tool, signal] = paths[path];
   const passage = {
     giant: 'между грозовыми вихрями',
@@ -124,7 +124,7 @@ export function curriculum(path: MindPath, kind: World['kind']): Lesson[] {
       : kind === 'icy'
         ? 'Лёд перекрыл путь к пище.'
         : 'Буря уничтожила запасы пищи.';
-  return [
+  const steps: Lesson[] = [
     {
       title: 'Любопытство',
       story: discovery,
@@ -158,7 +158,7 @@ export function curriculum(path: MindPath, kind: World['kind']): Lesson[] {
       ],
     },
     {
-      title: 'Общение',
+      title: 'Первая встреча с певцами',
       story:
         `Каждый сезон ${passage} кочует соседний вид. На каждом повороте старшие выводят новый мотив, а молодые повторяют его. Так соседи получили имя — певцы.`,
       question: 'Как ответить певцам?',
@@ -170,10 +170,10 @@ export function curriculum(path: MindPath, kind: World['kind']): Lesson[] {
     },
     {
       scarcity: true,
-      title: 'Сотрудничество',
+      title: 'Первая встреча с ткачами',
       story:
         storm +
-        ' Ткачи научились плести сети и делят улов между семьями. Чтобы сеть выдержала, её нужно держать с двух сторон.',
+        ' Уцелевшую сеть держат знакомые по плетёным ловушкам соседи. Твой вид впервые встречается с ткачами лицом к лицу. Чтобы сеть выдержала, её нужно держать с двух сторон.',
       question: 'Как разделить работу?',
       options: [
         ['Держать сеть вместе с ткачами', [0, 4, 12, 3], 0, 10],
@@ -238,6 +238,25 @@ export function curriculum(path: MindPath, kind: World['kind']): Lesson[] {
       ],
     },
   ];
+  if (!isolated) return steps;
+
+  // Keep the learning curve while removing diplomacy on solitary worlds.
+  const local: Record<number, [string, string, string, string[]]> = {
+    3: ['Первый диалог', 'Разведчики зовут группу к пище, но издалека их зов похож на сигнал тревоги.',
+      'Как различить сигналы?', [signal, 'Ввести ответный сигнал', 'Кричать громче остальных']],
+    4: ['Взаимопомощь', storm + ' У одной семьи остались припасы, другая знает путь к пище.',
+      'Как пережить голод?', ['Поделиться запасами и идти вместе', 'Отправить разведчиков', 'Забрать чужие припасы']],
+    6: ['Язык', 'Молодые собираются на опасный участок пути. Простым криком нельзя объяснить, где им грозит беда.',
+      'Как предупредить молодых?', ['Соединить знаки места и времени', 'Показать путь с помощью меток', 'Ограничиться криком тревоги']],
+    7: ['Культура', medium, 'Как сохранить открытия?', ['Хранить секреты в семье', 'Создать общий архив', 'Обучать молодых на практике']],
+    8: ['Общество', 'Несколько семей нашли одно убежище. Каждая считает его своим.',
+      'Кто установит правила?', ['Совет всех семей', 'Старейшины', 'Мастера']],
+  };
+  return steps.map((step, i) => {
+    if (!local[i]) return step;
+    const [title, story, question, labels] = local[i];
+    return { ...step, title, story, question, options: step.options.map((o, j): Option => [labels[j], o[1]]) };
+  });
 }
 
 const outcomes = ['adaptation','language','split','memory'] as const;
@@ -289,6 +308,8 @@ export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
   };
 }
 export function relations(m: Mind) {
+  if (m.isolated) return 'На планете только твой вид научился сохранять открытия поколений.';
+  if (m.choices.length < 4) return 'Другие виды пока держатся в стороне.';
   const attitude = (n: number) => (n >= 8 ? 'союзники' : n < 0 ? 'соперники' : 'нейтральны');
-  return 'Певцы — ' + attitude(m.singers) + '. Ткачи — ' + attitude(m.weavers) + '.';
+  return 'Певцы — ' + attitude(m.singers) + (m.choices.length < 5 ? '.' : '. Ткачи — ' + attitude(m.weavers) + '.');
 }

@@ -1,3 +1,4 @@
+import { isolated } from './neighbours';
 import { retryAdvice } from './retryAdvice';
 import { orbitalClimate } from './orbitalClimate';
 import { canBlendFrames, eventMode, focusAfterTurn, hasImpact, lifeStage } from './observation';
@@ -426,7 +427,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     const start = checkpoint;
     if (!start) return;
     const finished = ['legacy', 'ending', 'flight', 'stranded', 'nova'].includes(screen()) ||
-      (screen() === 'mind' && mind()?.choices.length === curriculum(initialMind().path, origin().kind).length);
+      (screen() === 'mind' && mind()?.choices.length === curriculum(initialMind().path, origin().kind, isolated(origin())).length);
     if (!deathCause() && !finished) return;
     batch(() => {
       clearEffects();
@@ -535,7 +536,7 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
       beginMind();
       if (previewEpisode === 4) {
         let m = initialMind();
-        const lessons = curriculum(m.path, origin().kind);
+        const lessons = curriculum(m.path, origin().kind, m.isolated);
         for (const [i, lesson] of lessons.entries()) {
           const result = learn(m, lesson, [1,1,1,0,0,1,0,1,0,0][i], i === lessons.length - 1);
           if (result.failure || !advanceTime(result.duration, 3, result.label)) throw new Error('Mind preview failed');
@@ -572,8 +573,8 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
     }
   }
 
-  function initialMind() {
-    return awaken(stats(), mindPath(origin(), biology()));
+  function initialMind(): Mind {
+    return { ...awaken(stats(), mindPath(origin(), biology())), isolated: isolated(origin()) };
   }
   function beginMind() {
     resetChapter();
