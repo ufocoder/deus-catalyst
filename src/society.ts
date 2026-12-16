@@ -1,5 +1,6 @@
 import { routes, type Horizon } from './game/horizons.ts';
 import { adaptCampaign, courses, repairGain, type Course } from './game/paths.ts';
+import type { CityPlan } from './game/settlements.ts';
 import { type Mind } from './game/mind.ts';
 import type { System } from './world';
 
@@ -44,16 +45,22 @@ export function founding(intellect: number, ecosystem: number, social: boolean, 
   };
 }
 
-export function campaign(w: System, _heritage?: Mind, course: Course = 'union'): Decision[] {
+export function campaign(
+  w: System,
+  _heritage?: Mind,
+  course: Course = 'union',
+  site: CityPlan['site'] = w.kind === 'icy' ? 'water' : w.kind === 'giant' ? 'air' : 'land',
+): Decision[] {
   const clouds = w.kind === 'giant',
     ice = w.kind === 'icy';
-  const place = clouds ? 'в тихом поясе облаков' : ice ? 'под ледяным сводом' : 'на берегу внутреннего моря';
-  const station = clouds ? 'плавучих платформ' : ice ? 'подлёдных куполов' : 'прибрежных поселений';
-  const source = clouds
-    ? 'Вихри вращают турбины'
-    : ice
-      ? 'Подлёдные течения вращают турбины'
-      : 'Приливы вращают турбины';
+  const [place, station, source] = {
+    air: ['в тихом поясе облаков', 'парящих платформ', 'Воздушные потоки вращают турбины'],
+    land: ['у опушки леса', 'наземных поселений', 'Ветер вращает турбины'],
+    mountain: ['на уступах над ущельем', 'горных поселений', 'Ветер на перевалах вращает турбины'],
+    water: ice
+      ? ['под ледяным сводом', 'подлёдных поселений', 'Подлёдные течения вращают турбины']
+      : ['на дне моря', 'подводных поселений', 'Морские течения вращают турбины'],
+  }[site];
   const abundant = clouds || ice || w.volcanism > 0;
   const story: Decision[] = [
     {
@@ -109,6 +116,11 @@ export function campaign(w: System, _heritage?: Mind, course: Course = 'union'):
           [9, 0, 13, 6, 3],
           'Общины обмениваются сообщениями на расстоянии.',
         ],
+        [
+          'Построить город в стиле хай-тек',
+          [8, 0, 18, 9, -7],
+          'Лаборатории в башнях обмениваются данными напрямую. На работу сети уходит больше энергии.',
+        ],
       ],
     },
     {
@@ -150,9 +162,11 @@ export function campaign(w: System, _heritage?: Mind, course: Course = 'union'):
         [
           ice
             ? 'Вывести коллекторы на поверхность льда'
-            : clouds
+            : site === 'air'
               ? 'Собирать свет над облаками'
-              : 'Построить солнечные станции',
+              : site === 'water'
+                ? 'Поднять коллекторы на поверхность моря'
+                : 'Построить солнечные станции',
           [0, 4, -3, 4, 14 + w.sunlight * 9],
           'Мощность станций зависит от света звезды.',
         ],
@@ -239,11 +253,13 @@ export function campaign(w: System, _heritage?: Mind, course: Course = 'union'):
     },
     {
       title: 'Верфь',
-      story: clouds
+      story: site === 'air'
         ? 'Над бурями можно собрать корабль на плавучей верфи.'
         : ice
           ? 'Города проложили выход сквозь лёд. На поверхности можно собрать корабль.'
-          : 'Города выбрали площадку для верфи вдали от поселений.',
+          : site === 'water'
+            ? 'Корабль можно собрать на плавучей верфи над городом.'
+            : 'Города выбрали площадку для верфи вдали от поселений.',
       question: 'Как построить корабль?',
       options: [
         ['Собирать модули во всех городах', [3, 3, 14, 5, -5], 'Города доставили на верфь готовые модули.'],

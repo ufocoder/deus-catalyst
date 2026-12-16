@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { settlementPlan } from '../src/game/settlements.ts';
+import { advance, campaign, founding } from '../src/society.ts';
+import { cityPlan, isHighTechCity, settlementPlan } from '../src/game/settlements.ts';
 import { generateWorld, systemAt } from '../src/world.ts';
 
 const world = generateWorld(() => 0.5);
@@ -39,4 +40,60 @@ test('Окраска звезды меняется при выходе на су
   assert.notDeepEqual(sea.colors, land.colors);
   assert.equal(sea.pigment, land.pigment);
   assert.deepEqual(land, appearance({ ...state, stage: 10 }));
+});
+
+test('Город сохраняет местность первого поселения и учитывает среду вида', () => {
+  const home = { ...world, kind: 'rocky', water: 1, gravity: 8, volcanism: 1 };
+  const aquatic = [1, 1, 1, 0];
+  const walker = Array(29).fill(0);
+  walker[27] = 2;
+  const glider = [...walker];
+  glider[27] = 1;
+  const seen = new Set();
+  for (let terrainSeed = 0; terrainSeed < 50; terrainSeed++) {
+    const w = { ...home, terrainSeed };
+    assert.equal(cityPlan(w, aquatic).site, 'water');
+    assert.equal(cityPlan(w, glider).site, 'air');
+    assert.equal(cityPlan({ ...w, kind: 'giant' }, walker).site, 'air');
+    assert.equal(cityPlan({ ...w, kind: 'icy' }, walker).site, 'water');
+    const { site, ...plan } = cityPlan(systemAt(w, 70), walker);
+    assert.deepEqual(plan, settlementPlan(w, walker));
+    assert.equal(site, ['Красные скалы', 'Каменные шпили'].includes(plan.place) ? 'mountain' : 'land');
+    seen.add(site);
+  }
+  assert.equal(seen.size, 2);
+});
+
+test('Место строительства меняет описание города, сохраняя эффекты решений', () => {
+  const w = systemAt({ ...world, kind: 'rocky' }, 50);
+  const effects = (story) => story.map((step) => step.options.map((option) => option[1]));
+  for (const [site, expected] of [
+    ['water', 'на дне моря'],
+    ['air', 'в тихом поясе облаков'],
+    ['mountain', 'на уступах над ущельем'],
+    ['land', 'у опушки леса'],
+  ]) {
+    const story = campaign(w, undefined, 'union', site);
+    assert.ok(story[3].story.includes(expected));
+    assert.deepEqual(effects(story), effects(campaign(w)));
+  }
+});
+
+test('Хай-тек выбирается при основании города и сохраняется после следующих решений', () => {
+  const w = systemAt(world, 50);
+  for (const site of ['land', 'air', 'water', 'mountain']) {
+    for (const course of ['union', 'partners', 'alone']) {
+      const story = campaign(w, undefined, course, site);
+      const start = { ...founding(80, 65, true), course, path: [0, 0, 0] };
+      assert.equal(isHighTechCity(start.path), false);
+      assert.match(story[3].options[3][0], /хай-тек/);
+      for (const index of [0, 1, 2, 3]) {
+        const first = advance(start, story[3], index);
+        const next = advance(first, story[4], 0);
+        assert.equal(isHighTechCity(first.path), index === 3);
+        assert.equal(isHighTechCity(next.path), index === 3);
+        assert.equal(next.failure, undefined);
+      }
+    }
+  }
 });

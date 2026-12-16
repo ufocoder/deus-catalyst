@@ -1,5 +1,6 @@
 import ChoiceEffects from './ui/ChoiceEffects';
 import GamePanels from './ui/GamePanels';
+import { cityPlan } from './game/settlements';
 import { crisisMode } from './game/observation';
 import type { Game } from './game/createGame';
 import { report } from './game/progress';
@@ -47,7 +48,7 @@ export default function Civilization(p: Props) {
   const project = () => route() && projects[route()!];
   const goals = () => project()?.goals ?? defaultGoals;
   const story = createMemo(() => {
-    const base = campaign(p.world, p.heritage, society().course);
+    const base = campaign(p.world, p.heritage, society().course, cityPlan(p.world, p.biology).site);
     return route() ? projectStory(base, route()!) : base.slice(0, 10);
   });
   const [launch, setLaunch] = createSignal(p.game.city()?.launch ?? false);

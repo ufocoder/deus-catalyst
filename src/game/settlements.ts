@@ -36,3 +36,18 @@ export function settlementPlan(w: World, b: readonly number[], env: Habitat = cr
   return { medium, seed, style, region, place, architecture } as const;
 }
 export type SettlementPlan = ReturnType<typeof settlementPlan>;
+
+export function cityPlan(w: World, biology: readonly number[]) {
+  const plan = settlementPlan(w, biology);
+  const { medium, region } = plan;
+  const highlands = medium === 'land' && (region === 0 || region === 3);
+  const site = highlands ? 'mountain' : medium === 'ice' ? 'water' : medium;
+  return { ...plan, site } as const;
+}
+
+export type CityPlan = ReturnType<typeof cityPlan>;
+
+// The fourth option was appended to «Первый город» to keep existing saves intact.
+export function isHighTechCity(path: readonly number[]) {
+  return path[3] === 3;
+}
