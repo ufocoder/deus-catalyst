@@ -30,7 +30,7 @@ export default function Lineage({ game }: { game: Game }) {
   });
 
   return <>
-    <button class="lineage-open" onClick={() => { setOpen(true); dialog.showModal(); }}>История вида</button>
+    <button class="lineage-open" aria-haspopup="dialog" onClick={() => { setOpen(true); dialog.showModal(); }}>История вида</button>
     <dialog class="lineage" ref={dialog} aria-labelledby="lineage-title" onClose={() => setOpen(false)}>
       <Show when={open()}>
         <header>
