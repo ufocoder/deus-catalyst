@@ -1,4 +1,6 @@
 import type { Impact } from './game/observation';
+import type { MindEvent } from './game/mindEvents';
+import { drawMindEvent } from './render/mindEvent';
 import { drawComet } from './render/comet';
 import { drawMoons } from './render/satellites';
 import { systemNotes, type System } from './world';
@@ -10,6 +12,7 @@ type PlanetProps = {
   live?: boolean;
   forming?: boolean;
   impact?: Impact;
+  mindEvent?: MindEvent;
   selectable?: System['candidates'];
   onHome?: () => void;
   onOrbit?: (slot: number) => void;
@@ -107,7 +110,9 @@ export default function Planet(props: PlanetProps) {
     const live = moving && props.live && !props.star;
     const encounter = live && (props.impact ?? (era === 'comet' ? 'approach' : undefined));
     // Keep moving foreground objects off the cached surface.
-    const layer = !props.star && (world.moons.length || encounter) ? document.createElement('canvas') : undefined;
+    const event = props.mindEvent;
+    const started = performance.now() / 1000;
+    const layer = !props.star && (world.moons.length || encounter || event) ? document.createElement('canvas') : undefined;
     if (layer) {
       layer.width = w;
       layer.height = h;
@@ -119,6 +124,7 @@ export default function Planet(props: PlanetProps) {
       ctx.drawImage(layer, 0, 0);
       if (encounter && transition() < 1) drawComet(ctx, radius, transition(), encounter);
       if (world.moons.length) drawMoons(ctx, world, radius, time);
+      if (event) drawMindEvent(ctx, event, radius, moving ? time - started : 1.65);
     };
     const transition = () => Math.min(1, (performance.now() - changedAt) / (props.impact ? 3000 : props.forming ? 2450 : 1500));
     const render = (time: number, update = false) =>
@@ -176,6 +182,7 @@ export default function Planet(props: PlanetProps) {
             ? 'Звезда и планеты на орбитах'
             : props.star
               ? `Звезда и планеты на орбитах. Соседей — ${props.world.bodies.length}`
+              : props.mindEvent === 'visitors' ? 'Корабль пришельцев передаёт световые сигналы над планетой'
               : props.era
                 ? 'Поверхность планеты'
                 : surfaceName(props.decisions)

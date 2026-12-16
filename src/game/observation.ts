@@ -1,3 +1,4 @@
+import { settlementStart } from './mindPeriods.ts';
 import type { Era, Step, View } from './types';
 import type { Report } from './progress';
 
@@ -61,9 +62,9 @@ export function focusAfterTurn(action: ObservationMode, next: {
   return next.stellarWarning ? 'star' : action;
 }
 
-export function mindMode(index: number, scarcity?: boolean) {
+export function mindMode(index: number, scarcity?: boolean, expanded = true) {
   if (scarcity) return 'Группа';
-  return index >= 8 ? 'Поселение' : index >= 2 ? 'Группа' : 'Существо';
+  return index >= (expanded ? settlementStart : 8) ? 'Поселение' : index >= 2 ? 'Группа' : 'Существо';
 }
 
 export function crisisMode(event?: string) {

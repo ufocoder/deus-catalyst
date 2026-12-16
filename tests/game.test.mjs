@@ -87,7 +87,7 @@ test('От остывания планеты до готовности к пол
   );
   let mind = awaken(species.stats, mindPath(origin, species.biology));
   for (const [i, lesson] of curriculum(mind.path, origin.kind).entries()) {
-    const turn = learn(mind, lesson, Number('2221121211'[i]) - 1, i === 9);
+    const turn = learn(mind, lesson, Number('2213111121211131232112211'[i]) - 1, i === 24);
     assert.equal(turn.failure, undefined);
     mind = turn.next;
   }

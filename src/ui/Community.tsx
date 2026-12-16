@@ -1,3 +1,4 @@
+import { toolsStep } from '../game/mindPeriods';
 import { drawBiome } from '../render/biomes';
 import { settlementPlan } from '../game/settlements';
 import { createEffect, onCleanup } from 'solid-js';
@@ -23,7 +24,8 @@ export default function Community(p: { game: Game; mind: Mind }) {
       sea = env === 'water',
       ice = world.kind === 'icy';
     const grounded = env === 'land' || m.path === 'swarm';
-    const showing = stage >= 3 && m.choices[2] <= 1;
+    const tool = m.expanded ? toolsStep : 2;
+    const showing = stage > tool && m.choices[tool] <= 1;
     const c = canvas.getContext('2d')!;
     const { box, dot } = pixelBrush(c);
     const sprite = document.createElement('canvas');

@@ -29,8 +29,8 @@ test('focus follows the source of a hazard', () => {
 test('later episodes associate scarcity and crises with the relevant tab', () => {
   assert.equal(mindMode(1), 'Существо');
   assert.equal(mindMode(2), 'Группа');
-  assert.equal(mindMode(8), 'Поселение');
-  assert.equal(mindMode(8, true), 'Группа');
+  assert.equal(mindMode(20), 'Поселение');
+  assert.equal(mindMode(20, true), 'Группа');
   assert.equal(crisisMode('storm'), 'Система');
   assert.equal(crisisMode('disaster'), 'Планета');
   assert.equal(crisisMode('war'), 'Города');

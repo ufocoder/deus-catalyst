@@ -1,8 +1,10 @@
+import { applyMindEvents, type Contact, type MindEvent, type MindEvents } from './mindEvents.ts';
+import { expandLessons, firstContact } from './mindPeriods.ts';
 import { bodyForm, specialization, creatureHabitat } from '../morphology.ts';
 import type { World } from '../world.ts';
 import type { Population } from './types.ts';
 
-export const faculties = ['Познание', 'Общение', 'Сплочённость', 'Знания'];
+export const faculties = ['Интеллект', 'Коммуникация', 'Сплочённость', 'Культура'];
 export const target = 50;
 export const lessons = [
   'Помогает проверять догадки и находить новые способы добыть пищу.',
@@ -77,13 +79,17 @@ export function mindPath(w: World, b: readonly number[]): MindPath {
 type Scores = [number, number, number, number];
 type Option = [string, Scores, number?, number?];
 export type Lesson = {
+  event?: MindEvent;
+  outcomes?: [string, string, string];
   scarcity?: boolean;
+  cooperation?: boolean;
   title: string;
   story: string;
   question: string;
   options: Option[];
 };
-export type Mind = { isolated?: boolean; scores: number[]; singers: number; weavers: number; path: MindPath; choices: number[] };
+// Existing saves without this flag finish their original ten lessons.
+export type Mind = { contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; path: MindPath; choices: number[] };
 export function awaken(stats: Population, path: MindPath): Mind {
   const scores = [
     22 + Math.round(stats.intellect / 8),
@@ -92,10 +98,10 @@ export function awaken(stats: Population, path: MindPath): Mind {
     21 + Math.round(stats.ecosystem / 12),
   ];
   scores[paths[path][5]] += 7;
-  return { scores, singers: 0, weavers: 0, choices: [], path };
+  return { expanded: true, scores, singers: 0, weavers: 0, choices: [], path };
 }
 
-export function curriculum(path: MindPath, kind: World['kind'], isolated = false): Lesson[] {
+export function curriculum(path: MindPath, kind: World['kind'], isolated = false, expanded = true, events?: MindEvents): Lesson[] {
   const [, discovery, explore, tool, signal] = paths[path];
   const passage = {
     giant: 'между грозовыми вихрями',
@@ -238,7 +244,7 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
       ],
     },
   ];
-  if (!isolated) return steps;
+
 
   // Keep the learning curve while removing diplomacy on solitary worlds.
   const local: Record<number, [string, string, string, string[]]> = {
@@ -252,11 +258,15 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
     8: ['Общество', 'Несколько семей нашли одно убежище. Каждая считает его своим.',
       'Кто установит правила?', ['Совет всех семей', 'Старейшины', 'Мастера']],
   };
-  return steps.map((step, i) => {
+  const core = isolated ? steps.map((step, i) => {
     if (!local[i]) return step;
     const [title, story, question, labels] = local[i];
     return { ...step, title, story, question, options: step.options.map((o, j): Option => [labels[j], o[1]]) };
-  });
+  }) : steps;
+  if (!expanded) return core;
+  const route = expandLessons(core, refuge, isolated);
+  if (events) applyMindEvents(route, kind, events);
+  return route;
 }
 
 const outcomes = ['adaptation','language','split','memory'] as const;
@@ -269,15 +279,28 @@ const losses = [
 ];
 export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
   const wait: Option = ['Не вмешиваться', [-3, -3, -4, -4]];
-  const [label, delta, singers = 0, weavers = 0] = choice === 3 ? wait : lesson.options[choice];
+  const [label, change, singers = 0, weavers = 0] = choice === 3 ? wait : lesson.options[choice];
+  let delta = change;
+  let support = '';
+  if (lesson.cooperation && !m.isolated && choice === 0) {
+    const help = (attitude: number) => attitude >= 8 ? 5 : attitude < 0 ? -4 : 0;
+    delta = [...delta];
+    delta[1] += help(m.singers);
+    delta[3] += help(m.weavers);
+    support = [m.singers >= 8 ? 'Певцы показали безопасный путь.' : m.singers < 0 ? 'Певцы скрыли свои маршруты.' : '',
+      m.weavers >= 8 ? 'Ткачи научили укреплять укрытия.' : m.weavers < 0 ? 'Ткачи отказались делиться опытом.' : ''].filter(Boolean).join(' ');
+  }
   const scores = m.scores.map((n, i) => Math.min(100, Math.max(0, n + delta[i])));
-  const next = {
+  const next: Mind = {
     ...m,
     scores,
     singers: m.singers + singers,
     weavers: m.weavers + weavers,
     choices: [...m.choices, choice],
   };
+  if (lesson.event === 'visitors') {
+    next.contact = (['exchange', 'observe', 'silence', 'missed'] as const)[choice];
+  }
   const costly = scores[0] >= 55 && scores[2] < 15 && scores[2] > 0;
   const hungry = !!lesson.scarcity && scores[2] < 20;
   const risks = scores.flatMap((n, i) =>
@@ -304,12 +327,15 @@ export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
     failure,
     risks,
     extinct: costly || hungry || scores[0] === 0,
-    duration: choice === 3 ? 0.13 : 0.1,
+    support,
+    outcome: lesson.outcomes?.[choice] ?? (lesson.event === 'visitors' ? 'Гости не дождались ответа и покинули орбиту.' : undefined),
+    duration: m.expanded ? (choice === 3 ? 0.052 : 0.04) : (choice === 3 ? 0.13 : 0.1),
   };
 }
 export function relations(m: Mind) {
   if (m.isolated) return 'На планете только твой вид научился сохранять открытия поколений.';
-  if (m.choices.length < 4) return 'Другие виды пока держатся в стороне.';
+  const contact = m.expanded ? firstContact : 3;
+  if (m.choices.length <= contact) return 'Другие виды пока держатся в стороне.';
   const attitude = (n: number) => (n >= 8 ? 'союзники' : n < 0 ? 'соперники' : 'нейтральны');
-  return 'Певцы — ' + attitude(m.singers) + (m.choices.length < 5 ? '.' : '. Ткачи — ' + attitude(m.weavers) + '.');
+  return 'Певцы — ' + attitude(m.singers) + (m.choices.length <= contact + 1 ? '.' : '. Ткачи — ' + attitude(m.weavers) + '.');
 }

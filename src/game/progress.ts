@@ -1,3 +1,4 @@
+import type { MindEvents } from './mindEvents';
 import type { Mind, MindEnding } from './mind';
 import type { Society } from '../society';
 import type { Stats } from './types';
@@ -27,6 +28,7 @@ export type Progress = Omit<Checkpoint, 'number'> & {
   screen: 'game' | 'legacy' | 'ending' | 'mind' | 'civilization' | 'stranded' | 'nova';
   goal?: Checkpoint['number'];
   run: number;
+  mindEvents?: MindEvents;
   mind?: Mind;
   heritage?: Mind;
   city?: { society: Society; reserves: number; launch: boolean };

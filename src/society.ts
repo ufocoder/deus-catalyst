@@ -28,14 +28,15 @@ export type Decision = {
 };
 
 export function founding(intellect: number, ecosystem: number, social: boolean, heritage?: Mind): Society {
-  const trust = 32 + (social ? 6 : 0);
+  const contact = heritage?.contact;
+  const trust = 32 + (social ? 6 : 0) + (contact === 'silence' ? 2 : 0);
   const bonus = (i: number) => (heritage ? Math.round((heritage.scores[i] - 50) / 5) : 0);
   return {
     levels: [
-      32 + bonus(0) + bonus(3),
+      32 + bonus(0) + bonus(3) + (contact === 'observe' ? 3 : 0),
       trust + bonus(2) + bonus(1),
       10 + Math.round(ecosystem / 8) + bonus(3),
-      Math.round(intellect / 4) + bonus(1),
+      Math.round(intellect / 4) + bonus(1) + (contact === 'exchange' ? 4 : 0),
       30 + bonus(0),
     ],
     path: [],

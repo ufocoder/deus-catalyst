@@ -1,3 +1,4 @@
+import { rollMindEvents } from './mindEvents.ts';
 import { isolated } from './neighbours';
 import { retryAdvice } from './retryAdvice';
 import { orbitalClimate } from './orbitalClimate';
@@ -85,6 +86,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     'game' | 'nova' | 'legacy' | 'ending' | 'mind' | 'civilization' | 'flight' | 'stranded'
   >('game');
   const [history, setHistory] = createSignal<string[]>([]);
+  let mindEvents = saved?.mindEvents ?? rollMindEvents();
   const [run, setRun] = createSignal(1);
   const [panel, setPanel] = createSignal<'settings' | 'about' | 'restart' | 'testing'>();
   const [scene, setScene] = createSignal<
@@ -453,7 +455,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     const start = checkpoint;
     if (!start) return;
     const finished = ['legacy', 'ending', 'flight', 'stranded', 'nova'].includes(screen()) ||
-      (screen() === 'mind' && mind()?.choices.length === curriculum(initialMind().path, origin().kind, isolated(origin())).length);
+      (screen() === 'mind' && mind()?.choices.length === curriculum(initialMind().path, origin().kind, isolated(origin()), !!mind()?.expanded).length);
     if (!deathCause() && !finished) return;
     batch(() => {
       clearEffects();
@@ -522,6 +524,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     setGoal(undefined);
     setScreen('game');
     setHistory([]);
+    mindEvents = rollMindEvents();
     setRun(run() + 1);
     setCivilTurns(0);
     setCourse(undefined);
@@ -562,9 +565,9 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
       beginMind();
       if (previewEpisode === 4) {
         let m = initialMind();
-        const lessons = curriculum(m.path, origin().kind, m.isolated);
+        const lessons = curriculum(m.path, origin().kind, m.isolated, true, mindEvents);
         for (const [i, lesson] of lessons.entries()) {
-          const result = learn(m, lesson, [1,1,1,0,0,1,0,1,0,0][i], i === lessons.length - 1);
+          const result = learn(m, lesson, Number('2213111121211131232112211'[i]) - 1, i === lessons.length - 1);
           if (result.failure || !advanceTime(result.duration, 3, result.label)) throw new Error('Mind preview failed');
           m = result.next;
         }
@@ -701,12 +704,13 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     if (!checkpoint) return;
     setSaveError(!saveProgress({
       ...snapshot(checkpoint.number), checkpoint, origin: origin(), episode: episode(), screen: page,
-      goal: goal(), run: run(), mind: mind(), heritage: heritage(), city: city(), civilTurns: civilTurns(),
+      goal: goal(), run: run(), mindEvents, mind: mind(), heritage: heritage(), city: city(), civilTurns: civilTurns(),
       last: last(), death: deathCause() ?? rupture()?.reason ?? pendingDeath(), survived: survived(),
       art: failureArt(), mindEnding: mindEnding(), lost: lostCity(), lineage: lineage(),
     }));
   });
   return {
+    mindEvents: () => mindEvents,
     last, setLast, lineage, mind, setMind, city, setCity, saveError,
     activeSteps,
     motion, choiceDeltas, forecasts,

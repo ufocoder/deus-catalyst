@@ -25,7 +25,7 @@ test('Единственный разумный вид проходит трет
     assert.doesNotMatch(JSON.stringify(steps), /певц|ткач/iu);
     let mind = { ...awaken({ intellect: 50, ecosystem: 50, vitality: 50, mutability: 40 }, 'land'), isolated: true };
     for (const [i, step] of steps.entries()) {
-      const turn = learn(mind, step, Number('2221121211'[i]) - 1, i === 9);
+      const turn = learn(mind, step, Number('2213111121211131232112211'[i]) - 1, i === 24);
       assert.equal(turn.failure, undefined);
       mind = turn.next;
     }
