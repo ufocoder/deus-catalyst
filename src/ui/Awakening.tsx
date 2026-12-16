@@ -1,6 +1,7 @@
 import { settlementStart, firstContact } from '../game/mindPeriods';
 import Neighbours from './Neighbours';
 import ReplayEpisode from './ReplayEpisode';
+import ResultIcon from './ResultIcon';
 import { mindMode } from '../game/observation';
 import ChoiceEffects from './ChoiceEffects';
 import { cognition, creatureText, groupText, shelters } from './sceneText';
@@ -96,7 +97,7 @@ export default function Awakening({ game: g }: { game: Game }) {
           <div class="mission-art">
             <Finale game={g} scene="village" />
           </div>
-          <div>
+          <div class="episode-actions">
             <div class="eyebrow">Четвёртый эпизод завершён</div>
             <h1>Первое поселение</h1>
             <p>Теперь молодые учатся у разных семей и дополняют открытия предков. {relations(mind())}</p>
@@ -105,7 +106,7 @@ export default function Awakening({ game: g }: { game: Game }) {
               поможет строить города, коммуникация — наладить связь, а интеллект — освоить источники энергии.
             </div>
             <button class="primary-action" onClick={() => g.beginCivilization(mind())}>
-              К пятому эпизоду →
+              К пятому эпизоду <ResultIcon name="next" />
             </button>
             <ReplayEpisode game={g} />
           </div>

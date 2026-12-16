@@ -2,6 +2,7 @@ import { Meter } from './StatMeter';
 import { biologyTargets } from '../survival';
 import { cellTurns } from '../scenarios/evolution';
 import ReplayEpisode from './ReplayEpisode';
+import ResultIcon from './ResultIcon';
 import Finale from './Finale';
 import { bodyForm, specialization, speciesName } from '../morphology';
 import type { Game } from '../game/createGame';
@@ -65,7 +66,7 @@ export default function EpisodeSummary(props: { game: Game }) {
                 Возраст планеты <b>{formatAge(age())}</b>
               </figcaption>
             </figure>
-            <div class="cell-summary">
+            <div class="cell-summary episode-actions">
               <div class="inheritance">
                 <For each={organism ? biologyStatsAt(route, cellTurns) : biologyStats}>
                   {(stat) => (
@@ -87,7 +88,7 @@ export default function EpisodeSummary(props: { game: Game }) {
                 </p>
               </div>
               <button class="primary-action" onClick={organism ? props.game.beginCreatures : beginMind}>
-                {organism ? 'К третьему эпизоду' : 'К четвёртому эпизоду'} <span>→</span>
+                {organism ? 'К третьему эпизоду' : 'К четвёртому эпизоду'} <ResultIcon name="next" />
               </button>
               <ReplayEpisode game={props.game} />
             </div>
@@ -116,7 +117,7 @@ export default function EpisodeSummary(props: { game: Game }) {
             Возраст планеты <b>{formatAge(age())}</b>
           </figcaption>
         </figure>
-        <div class="cell-summary">
+        <div class="cell-summary episode-actions">
           <h2>Показатели в начале второго эпизода</h2>
           <div class="inheritance">
             <For each={biologyStatsAt(route, 0)}>
@@ -141,7 +142,7 @@ export default function EpisodeSummary(props: { game: Game }) {
             </div>
           </Show>
           <button class="primary-action" onClick={beginEpisodeTwo}>
-            Ко второму эпизоду <span>→</span>
+            Ко второму эпизоду <ResultIcon name="next" />
           </button>
           <ReplayEpisode game={props.game} />
         </div>
