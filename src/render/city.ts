@@ -1,3 +1,7 @@
+import { cityPlan, isHighTechCity } from '../game/settlements';
+import { cityForeground, cityLayer, lightBuildings } from './cityDepth';
+import { cityLandscape } from './cityLandscape';
+import { cityDistricts } from './cityDistricts';
 import { scenery } from './scenery';
 import { goals } from '../society';
 import { drawDistricts } from './architecture';
@@ -17,9 +21,12 @@ export function cityscape(
   const [singers, weavers, city, , energy] = levels;
   const { sin, cos, floor, PI } = Math;
   const { box, dot, oval } = pixelBrush(c);
+  const plan = cityPlan(w, biology);
+  const highTech = isHighTechCity(path);
   const gas = w.kind === 'giant',
     ice = w.kind === 'icy';
   const seed = w.terrainSeed;
+  const { halo, sky, globe } = scenery(c, seed);
   const rand = (n: number) => {
     const a = sin(n * 173.7 + seed) * 6237;
     return a - floor(a);
@@ -34,13 +41,6 @@ export function cityscape(
   function line(x: number, y: number, px: number, py: number, color: string, size = 1) {
     const n = Math.max(Math.abs(px - x), Math.abs(py - y), 1);
     for (let i = 0; i <= n; i++) box(x + ((px - x) * i) / n, y + ((py - y) * i) / n, size, size, color);
-  }
-  function glow(x: number, y: number, r: number, color: string) {
-    const g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, color);
-    g.addColorStop(1, color.slice(0, 7) + '00');
-    c.fillStyle = g;
-    c.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
   function sunset() {
     const sky = c.createLinearGradient(0, 0, 0, 185);
@@ -61,7 +61,7 @@ export function cityscape(
       }
       box(x, y, 1, 1, i % 4 ? '#547199' : '#c0f1ff');
     }
-    glow(218, 113, 115, ice ? '#4ea9e3a8' : '#ff793aa6');
+    halo(218, 113, 115, ice ? '#4ea9e3a8' : '#ff793aa6');
     if (!ice) {
       for (let j = -38; j <= 38; j++) {
         const span = Math.round(Math.sqrt(38 ** 2 - j * j));
@@ -76,12 +76,17 @@ export function cityscape(
       }
     }
   }
-  function horizon() {
+  function highTechHorizon() {
     if (final && incident) {
-      const art = scenery(c, seed);
-      const tint = ice ? 'glacier' : incident === 'war' || incident === 'grounded' ? 'ember' : gas ? 'violet' : 'sea';
-      art.sky(tint, 320, 260, true);
-      art.globe(213, 82, 53, tint, incident === 'war');
+      const tint = ice
+        ? 'glacier'
+        : incident === 'war' || incident === 'grounded'
+          ? 'ember'
+          : gas
+            ? 'violet'
+            : 'sea';
+      sky(tint, 320, 260, true);
+      globe(213, 82, 53, tint, incident === 'war');
     } else {
       sunset();
     }
@@ -99,6 +104,10 @@ export function cityscape(
       for (let k = 0; k < 8; k++)
         box(x + rand(i * 15 + k) * 37, y + rand(k + i) * 5, 6 + rand(i + k) * 29, 1 + rand(i) * 2, shade);
       box(x + 18, y + 6, 25, 1, ice ? '#82d3de' : y < 92 ? '#73517a' : '#ffae79');
+    }
+    if (!final) {
+      halo(218, 112, 82, ice ? '#66edff70' : '#ffbd558c');
+      halo(220, 87, 49, ice ? '#8dfbff5e' : '#ffe4997d');
     }
     // Layer ridges at different scales. Lit slopes face the setting star.
     for (let k = 0; k < 4; k++) {
@@ -132,7 +141,7 @@ export function cityscape(
       mid = x + floor(b / 2);
     const body = far ? '#202545' : dark,
       side = far ? '#43416a' : '#122849';
-    if (ice || path[3] === 2) dot(mid, y, b / 2, side);
+    if (ice) dot(mid, y, b / 2, side);
     else if (i % 3 === 0) {
       box(x + 2, y - 5, b - 4, 6, side);
       box(mid, y - 12, 1, 9, body);
@@ -172,12 +181,12 @@ export function cityscape(
       oval(x, y + j, 10, 3, dark);
       box(x - 9, y + j - 1, 18, 1, cyan);
     }
-    glow(x, y - 17, 10, '#72eeff99');
+    halo(x, y - 17, 10, '#72eeff99');
     dot(x, y - 17, 1, '#eaffff');
   }
-  function district() {
-    if (path.length < 4) return;
+  function skyline() {
     for (let k = 0; k < 2; k++) {
+      if (k === 1) halo(210, 144, 122, ice ? '#4cfaff61' : '#ff9b644d');
       const count = 8 + floor(city * 0.26);
       for (let i = 0; i < count; i++) {
         const x = floor(((i * 97 + k * 41) % 319) - 4),
@@ -218,13 +227,12 @@ export function cityscape(
       tower(84, 86);
       tower(266, 110);
     }
-    if (path[3] === 0) {
+    if (highTech) {
       oval(141, 176, 25, 19, steel);
       oval(141, 177, 23, 18, dark);
       for (let j = 0; j < 6; j++) oval(141, 174, 21 - j * 3, 15, j % 2 ? dark : '#287595');
       building(116, 204, 29, 51, 3, false);
-    }
-    if (path[3] === 1) for (let i = 0; i < 3; i++) building(111 + i * 13, 204, 84 - i * 5, 12, 3 + i, false);
+    } else for (let i = 0; i < 3; i++) building(111 + i * 13, 204, 84 - i * 5, 12, 3 + i, false);
     drawDistricts(c, w, biology, city);
     if (path.length >= 5) {
       for (let x = 0; x < 320; x += 24) box(x, 185, 4, 22, steel);
@@ -243,15 +251,7 @@ export function cityscape(
     box(0, 206, 320, 1, steel);
     for (let i = 0; i < 90; i++) box(rand(i) * 320, 204, 1 + rand(i) * 4, 1, i % 3 ? amber : cyan);
   }
-  // Cache the static skyline. Reflections sample its actual lights.
-  const backdrop = document.createElement('canvas');
-  backdrop.width = 320;
-  backdrop.height = 260;
-  horizon();
-  district();
-  backdrop.getContext('2d')!.drawImage(c.canvas, 0, 0);
-  return (t: number) => {
-    c.drawImage(backdrop, 0, 0);
+  function traffic(t: number, backdrop: HTMLCanvasElement) {
     if (path.length >= 6) {
       for (let i = 0; i < 182; i++) {
         const y = 69 + (i * 24) / 182 - 32 * sin((PI * i) / 182);
@@ -310,6 +310,47 @@ export function cityscape(
       for (let i = 0; i < 170; i++)
         box(rand(i) * 320 + sin(t + i) * 2, 209 + rand(i + 82) * 50, 1 + (i % 6), 1, i % 9 ? steel : amber);
     }
+  }
+
+  const urban = highTech || (plan.site === 'land' && path[3] === 1);
+  let ambient: ((t: number) => void) | undefined;
+  if (highTech) highTechHorizon();
+  else ambient = cityLandscape(c, plan);
+  const skyLayer = cityLayer();
+  skyLayer.drawImage(c.canvas, 0, 0);
+  c.clearRect(0, 0, 320, 260);
+  let animate: ((t: number) => void) | undefined;
+  if (urban) skyline();
+  else if (path.length >= 4) {
+    if (path[3] === 1) {
+      // Workshops behind the local housing, scaled down to the distant bank.
+      c.save();
+      c.translate(0, plan.site === 'air' ? -20 : 6);
+      drawDistricts(c, w, biology, city);
+      c.restore();
+    }
+    animate = cityDistricts(c, plan, seed, path, levels);
+  }
+  const cityLights =
+    path.length >= 4 ? lightBuildings(c, ice || (!urban && plan.site === 'water'), urban) : undefined;
+  const foreground = cityForeground(c, plan, urban, ice, path.length >= 6);
+  // Keep the reflection aligned with the towers as the distant horizon drifts.
+  const background = skyLayer.canvas;
+  const reflection = urban ? cityLayer() : undefined;
+  if (reflection && cityLights) {
+    reflection.drawImage(background, 0, 0);
+    reflection.drawImage(cityLights, 0, 0);
+  }
+  c.imageSmoothingEnabled = false;
+  return (t: number) => {
+    const shift = Math.round(sin(t * 0.14) * 3);
+    c.drawImage(background, -3 - shift, 0, 326, 260);
+    ambient?.(t);
+    if (cityLights) c.drawImage(cityLights, 0, 0);
+    if (reflection) traffic(t, reflection.canvas);
+    animate?.(t);
+    foreground(t);
+    if (!highTech && final && incident) box(0, 0, 320, 260, incident === 'war' ? '#a20e193d' : '#100d323d');
     if (incident) drawIncident(c, w, incident, t);
   };
 }

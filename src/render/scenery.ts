@@ -89,15 +89,15 @@ export function scenery(c: CanvasRenderingContext2D, seed: number) {
     }
   }
 
-  function mountain(y: number, ramp: string[], height: number) {
+  function mountain(y: number, ramp: string[], height: number, base = 180) {
     // Layer alternating, fractured slopes with scree below the illuminated crest.
     for (let x = 0; x < 400; x++) {
       const profile = (u: number) => field(u / 36, y * .21) * .6 + .4 * noise(u / 69, y);
       const n = profile(x);
       const top = floor(y + (.5 - n) * height + sin(x * .5) * .7);
       const face = (n - profile(x - 3)) * 12;
-      box(x, top, 1, 180 - top, ramp[0]);
-      for (let j = 0; j < min(180 - top, 39); j++) {
+      box(x, top, 1, base - top, ramp[0]);
+      for (let j = 0; j < min(base - top, 39); j++) {
         const strata = field((x + j * .6) / 7, (y + j) / 13);
         const strength = 1.3 + face + (strata - .5) * 4 - j / 12;
         const color = shade(x, j, ramp, strength + (j < 2 ? 1.15 : 0));

@@ -1,4 +1,4 @@
-import { settlementPlan } from '../game/settlements';
+import { settlementPlan, type SettlementPlan } from '../game/settlements';
 import { biome } from './biomes';
 import type { World } from '../world';
 import { pixelBrush } from './specimen';
@@ -19,16 +19,93 @@ export function settlement(
   separate = false,
 ) {
   const plan = settlementPlan(w, biology);
-  const { medium, style, seed, region } = plan;
-  const ice = medium === 'ice',
-    sea = ice || medium === 'water',
-    air = medium === 'air';
-  const { dot, oval, box } = pixelBrush(c);
-  const { halo, shade, field } = scenery(c, w.terrainSeed);
+  const { medium, style, region } = plan;
+  const ice = medium === 'ice', sea = ice || medium === 'water', air = medium === 'air';
+  const { box, oval } = pixelBrush(c);
+  const rand = (n: number) => hash(n, plan.seed);
+  const { ledge, build, coral, shimmer } = settlementArt(c, plan, w.terrainSeed, 400, 180);
   c.save();
   c.translate(70, 0);
   biome(c, plan);
   c.restore();
+  const homes = separate
+    ? [
+        [105, 110, 18],
+        [295, 110, 18],
+      ]
+    : [
+        [200, 91, 23],
+        [150, 106, 16],
+        [250, 104, 17],
+        [114, 111, 12],
+        [283, 112, 12],
+        [177, 118, 11],
+        [228, 117, 11],
+      ].slice(0, stage >= 10 ? 7 : stage >= 9 ? 5 : 3);
+  if (!separate) {
+    for (const [x, y] of homes.slice(1, 5)) {
+      const start = x < 130 ? 150 : x > 270 ? 250 : 200;
+      const h = start === 200 ? 87 : 100;
+      for (let j = 0; j <= 60; j++) {
+        const u = j / 60,
+          px = start + (x - start) * u,
+          py = h + (y - 4 - h) * u + sin(u * PI) * 10;
+        box(px, py, 1, 2, dark);
+        box(px, py - 4, 1, 1, sea ? '#85ffdf' : '#ffc493');
+        if (j % 8 === 0) box(px, py - 4, 1, 5, dark);
+      }
+    }
+  }
+  for (const [x, y, r] of homes) {
+    // Smaller outbuildings share local materials but can serve a different purpose.
+    const variant = r <= 12 && rand(x) > 0.42 ? (style + 1 + Math.floor(rand(x + 91) * 3)) % 4 : style;
+    if (!air && (!ice || variant === 1 || variant === 3)) ledge(x, y, r + 7);
+    build(x, y, r, variant);
+  }
+  if (!separate) {
+    ledge(200, 137, 93);
+    if (air)
+      for (let i = 0; i < 32; i++) {
+        const x = 126 + rand(i) * 148;
+        const r = rand(i + 22) * 6 + 2;
+        oval(x, 144 + r, r, r, '#6f3a64');
+        oval(x - 1, 143 + r, r * 0.8, r * 0.65, '#c96177');
+      }
+    if (sea && !ice && region === 0)
+      for (const d of [-1, 1])
+        for (let i = 0; i < 5; i++) coral(200 + d * (63 + rand(i + d) * 34), 138 + i * 3, 20 + rand(i) * 38);
+    if (!sea && !air)
+      for (let j = 0; j < 21; j++) {
+        const x = 200 + sin(j * 0.37) * 5;
+        box(x - 5 - j * 0.33, 97 + j * 2, 10 + j * 0.66, 2, '#743b4c');
+        box(x - 5 - j * 0.33, 97 + j * 2, 10 + j * 0.66, 1, '#f8ab75');
+      }
+  }
+  return (t: number) => {
+    shimmer(t);
+    if (sea)
+      for (let i = 0; i < 19; i++) {
+        const [x, y] = homes[i % homes.length];
+        const v = (i * 17 + t * 7) % 73;
+        const u = x + sin(t + i) * 3 + rand(i) * 12;
+        oval(u, y - v - 10, 1, 1, '#bdfbff55');
+        box(u, y - v - 11, 1, 1, '#fff');
+      }
+  };
+}
+
+// Villages and cities share building materials, architecture and window lights.
+export function settlementArt(
+  c: CanvasRenderingContext2D,
+  plan: SettlementPlan,
+  terrainSeed: number,
+  width: number,
+  height: number,
+) {
+  const { medium, seed } = plan;
+  const ice = medium === 'ice', sea = ice || medium === 'water', air = medium === 'air';
+  const { dot, oval, box } = pixelBrush(c);
+  const { halo, shade, field } = scenery(c, terrainSeed);
   const rand = (n: number) => hash(n, seed);
   const lights: number[][] = [];
   const cliff = ice
@@ -50,11 +127,11 @@ export function settlement(
     halo(x, y, 5 * r, '#ff912a86');
     lights.push([x, y, r]);
   }
-  function ledge(x: number, y: number, r: number) {
+  function ledge(x: number, y: number, r: number, bottom = height) {
     for (let i = -r; i <= r; i++) {
       const edge = abs(i / r);
       const top = round(y + edge ** 5 * 6 + rand(i + x) * 2);
-      const depth = air ? round(4 + 10 * (1 - edge ** 2)) : 180 - top;
+      const depth = air ? round(4 + 10 * (1 - edge ** 2)) : bottom - top;
       for (let j = 0; j < depth; j++) {
         const n = field((x + i + j * 0.35) / 10, (y + j) / 13);
         box(x + i, top + j, 1, 1, shade(i, j, cliff, n * 4.5 - j / 11 + (j < 2 ? 1.6 : 0)));
@@ -80,7 +157,7 @@ export function settlement(
   }
   function reef(x: number, y: number, r: number) {
     const cy = y - r * 0.8;
-    const mirror = x > 200;
+    const mirror = x > width / 2;
     c.save();
     if (mirror) {
       c.translate(x * 2, 0);
@@ -269,8 +346,8 @@ export function settlement(
     dome(x, y, round(r * 0.68));
   }
   function chambers(x: number, y: number, r: number) {
-    ledge(x, y - r * 1.68, r);
-    for (let j = 0; j < (r > 15 ? 2 : 1); j++) {
+    ledge(x, y - r * 1.68, r, y + 3);
+    for (let j = 0; j < (r >= 28 ? 3 : r > 15 ? 2 : 1); j++) {
       const v = y - 4 - j * 14;
       for (const d of [-1, 0, 1]) {
         const u = x + r * 0.55 * d;
@@ -358,72 +435,15 @@ export function settlement(
     air: [nest, sail, pods, wings],
     ice: [cavern, spires, pods, dome],
   };
-  const homes = separate
-    ? [
-        [105, 110, 18],
-        [295, 110, 18],
-      ]
-    : [
-        [200, 91, 23],
-        [150, 106, 16],
-        [250, 104, 17],
-        [114, 111, 12],
-        [283, 112, 12],
-        [177, 118, 11],
-        [228, 117, 11],
-      ].slice(0, stage >= 10 ? 7 : stage >= 9 ? 5 : 3);
-  if (!separate) {
-    for (const [x, y] of homes.slice(1, 5)) {
-      const start = x < 130 ? 150 : x > 270 ? 250 : 200;
-      const h = start === 200 ? 87 : 100;
-      for (let j = 0; j <= 60; j++) {
-        const u = j / 60,
-          px = start + (x - start) * u,
-          py = h + (y - 4 - h) * u + sin(u * PI) * 10;
-        box(px, py, 1, 2, dark);
-        box(px, py - 4, 1, 1, sea ? '#85ffdf' : '#ffc493');
-        if (j % 8 === 0) box(px, py - 4, 1, 5, dark);
-      }
-    }
+  function build(x: number, y: number, radius: number, style = plan.style) {
+    builders[medium][style](x, y, radius);
   }
-  for (const [x, y, r] of homes) {
-    // Smaller outbuildings share local materials but can serve a different purpose.
-    const variant = r <= 12 && rand(x) > 0.42 ? (style + 1 + Math.floor(rand(x + 91) * 3)) % 4 : style;
-    if (!air && (!ice || variant === 1 || variant === 3)) ledge(x, y, r + 7);
-    builders[medium][variant](x, y, r);
-  }
-  if (!separate) {
-    ledge(200, 137, 93);
-    if (air)
-      for (let i = 0; i < 32; i++) {
-        const x = 126 + rand(i) * 148;
-        const r = rand(i + 22) * 6 + 2;
-        oval(x, 144 + r, r, r, '#6f3a64');
-        oval(x - 1, 143 + r, r * 0.8, r * 0.65, '#c96177');
-      }
-    if (sea && !ice && region === 0)
-      for (const d of [-1, 1])
-        for (let i = 0; i < 5; i++) coral(200 + d * (63 + rand(i + d) * 34), 138 + i * 3, 20 + rand(i) * 38);
-    if (!sea && !air)
-      for (let j = 0; j < 21; j++) {
-        const x = 200 + sin(j * 0.37) * 5;
-        box(x - 5 - j * 0.33, 97 + j * 2, 10 + j * 0.66, 2, '#743b4c');
-        box(x - 5 - j * 0.33, 97 + j * 2, 10 + j * 0.66, 1, '#f8ab75');
-      }
-  }
-  return (t: number) => {
+  function shimmer(t: number, power = 1) {
     lights.forEach(([x, y, r], i) => {
-      c.globalAlpha = 0.5 + 0.3 * sin(t * 2 + i);
+      c.globalAlpha = power * (0.5 + 0.3 * sin(t * 2 + i));
       halo(x, y, r * 4, '#ffbd50bd');
     });
     c.globalAlpha = 1;
-    if (sea)
-      for (let i = 0; i < 19; i++) {
-        const [x, y] = homes[i % homes.length];
-        const v = (i * 17 + t * 7) % 73;
-        const u = x + sin(t + i) * 3 + rand(i) * 12;
-        oval(u, y - v - 10, 1, 1, '#bdfbff55');
-        box(u, y - v - 11, 1, 1, '#fff');
-      }
-  };
+  }
+  return { ledge, build, coral, shimmer, lamp, line };
 }
