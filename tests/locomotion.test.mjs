@@ -8,6 +8,17 @@ import { movementNote } from '../src/game/locomotion.ts';
 
 const world = generateWorld(() => 0.5);
 
+test('на скалистом берегу разные способы ходьбы дают разные формы', () => {
+  const home = { ...world, kind: 'rocky', gravity: 8, water: 1 };
+  const path = [...Array(27).fill(0), 3];
+  const options = gaitOptions(home, path);
+  for (const [mode, form] of [['paws', 'Гребнехвост'], ['bird', 'Веерокрыл'], ['hoof', 'Хоботник']]) {
+    const selected = [...path, options.indexOf(mode)];
+    assert.equal(creatureForm(home, selected), form);
+    assert.equal(creatureHabitat(home, selected), 'land');
+  }
+});
+
 test('паучья походка меняет форму и сохраняется у потомков', () => {
   const home = { ...world, kind: 'rocky', gravity: 8, water: 1 };
   const path = [1, 0, 0, 1, ...Array(23).fill(1), 3];

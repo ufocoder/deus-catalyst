@@ -3,7 +3,7 @@ import type { Appearance } from './appearance';
 import { pixelBrush, tau } from './specimen';
 
 // Draw behind the inherited body, then leave its pose in the local coordinate system.
-export function drawLocomotion(c: CanvasRenderingContext2D, mode: Gait, t: number, look: Appearance, heavy: boolean, rays: number) {
+export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 'bird' | 'paws' | 'hoof'>, t: number, look: Appearance, heavy: boolean, rays: number) {
   const { sin, cos, PI, max } = Math;
   const { dot, oval, box } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, tip], pigment } = look;
@@ -141,7 +141,7 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Gait, t: numbe
   }
   const many = mode==='many' || mode==='winged';
   const pairs = many ? (heavy ? 20 : mode === 'winged' ? 5 : 10) : mode==='crab' ? 4
-    : mode==='bird' ? 1 : mode==='piston' || mode==='upright' ? 3 : 2;
+    : mode==='piston' || mode==='upright' ? 3 : 2;
   const jump = mode==='jump' ? max(0,sin(beat*.68)) : 0;
   c.translate(0,-23*jump);
   for (const side of [-1,1]) {
@@ -155,18 +155,12 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Gait, t: numbe
       const knee = many ? x+side*4 : reach+side*(mode==='jump'?18:9);
       const ky = mode==='crab' ? 3+i*2
         : mode==='piston' ? 20-lift*12 : 18-lift*4-jump*12;
-      const r = many ? (heavy ? 1 : 2) : mode==='bird' ? 3 : heavy ? 6 : 5;
+      const r = many ? (heavy ? 1 : 2) : heavy ? 6 : 5;
       bone(x,0,knee,ky,mode==='jump'?9:r+1,r);
       bone(knee,ky,foot,y,r,mode==='piston'?4:Math.max(1,r-2));
       dot(knee,ky,r+1,shade);
       dot(knee-1,ky-1,r-1,pigment);
-      if (mode==='hoof') {
-        box(foot-4,y-2,9,6,ink);
-        box(foot-3,y-2,3,4,light);
-      } else if (mode==='bird' || mode==='paws') {
-        oval(foot,y,6,4,skin);
-        for (let k=-1;k<=1;k++) bone(foot+k*2,y,foot+k*4+side*(mode==='bird'?6:2),y+4,2,1);
-      } else oval(foot,y,many?2:5,2,light);
+      oval(foot,y,many?2:5,2,light);
     }
     if (mode==='crab') {
       bone(side*16,0,side*52,-17,5,4);

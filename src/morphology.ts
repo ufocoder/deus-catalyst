@@ -115,6 +115,11 @@ export function gait(home: World, path: readonly number[]): Gait | undefined {
 }
 
 export function creatureForm(home: World, path: readonly number[]) {
-  if (gait(home, path) === 'spider') return 'Паукообразное';
+  switch (gait(home, path)) {
+    case 'spider': return 'Паукообразное';
+    case 'paws': return 'Гребнехвост';
+    case 'bird': return 'Веерокрыл';
+    case 'hoof': return 'Хоботник';
+  }
   return specialization(home, path) ?? bodyForm(home, path);
 }

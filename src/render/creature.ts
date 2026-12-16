@@ -1,3 +1,4 @@
+import { drawShoreForm } from './shore';
 import { drawLocomotion } from './locomotion';
 import { drawHumanoid } from './humanoid';
 import { drawSpecialist } from './winged';
@@ -41,6 +42,11 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     if (specialist) {
       if (specialist === 'Прямоход') drawHumanoid(c, t, look, heavy);
       else drawSpecialist(c, t, specialist, look);
+      c.restore();
+      return;
+    }
+    if (mode === 'bird' || mode === 'paws' || mode === 'hoof') {
+      drawShoreForm(c, mode, t, look, heavy);
       c.restore();
       return;
     }
