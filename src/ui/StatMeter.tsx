@@ -5,6 +5,7 @@ type Props = {
   label: string;
   color: string;
   value: number;
+  unlocked?: boolean;
   atRisk?: boolean;
   icon?: string;
   goal?: number;
@@ -30,6 +31,7 @@ export default function StatMeter(props: Props) {
     <button
       class={`stat stat--${props.color}`}
       classList={{ changing: !!delta(), decreasing: delta() < 0, critical: critical(), caution: !critical() && (props.hot || props.value < 40), good: !critical() && !props.hot && props.value >= (props.goal ?? 65) }}
+      data-unlocked={props.unlocked || undefined}
       data-low={!props.critical && !props.hot && props.value < 40 ? 'true' : undefined}
       aria-expanded={props.open}
       aria-controls="stat-description"

@@ -1,4 +1,4 @@
-import type { Population, Stat } from './types.ts';
+import type { Population, Stat, Step } from './types.ts';
 export const descriptions: Record<Stat, string> = {
   energy:
     'Энергия запускает реакции. Если её слишком мало, сборка молекул останавливается. Избыток тепла может разрушить непрочные цепочки.',
@@ -15,7 +15,7 @@ export const descriptions: Record<Stat, string> = {
   intellect:
     'Способность запоминать удачные приёмы и передавать их другим. Когда особи действуют вместе, молодые учатся у взрослых.',
   ecosystem:
-    'Состояние среды, от которой зависит твой вид. Чем больше связей между видами, тем устойчивее пищевая сеть.',
+    'Запасы пищи для твоего вида. Если популяция растёт быстрее, чем восстанавливаются запасы, ей грозит голод.',
 };
 
 export const traitEffects: Record<string, string> = {
@@ -24,7 +24,7 @@ export const traitEffects: Record<string, string> = {
     'Приспособленность к холоду даёт +8 к способности учиться при смене климата и при извержении супервулкана.',
   'ЛИПИДНЫЙ МАГНАТ': 'Прочная оболочка клеток даёт +20 к живучести вида во время эпидемии.',
   'УСТОЙЧИВОСТЬ К ИЗЛУЧЕНИЮ': 'Защита от излучения даёт +15 к живучести вида при всплеске радиации.',
-  ГИПЕРМУТАТОР: 'Частые мутации дают +5 к скорости адаптации и −1 к способности учиться каждый ход.',
+  ГИПЕРМУТАТОР: 'Частые мутации дают +5 к адаптации за ход. С появлением нейронов они также снижают обучение на 1 за ход.',
 };
 
 export const chemistryStats: { id: Stat; label: string; short: string; color: string }[] = [
@@ -41,8 +41,19 @@ export const biologyStats: {
 }[] = [
   { id: 'vitality', label: 'Живучесть вида', short: 'Живучесть', color: 'cyan' },
   { id: 'mutability', label: 'Скорость адаптации', short: 'Адаптация', color: 'blue' },
+  { id: 'ecosystem', label: 'Запасы пищи', short: 'Ресурсы', color: 'ice' },
   { id: 'intellect', label: 'Способность учиться', short: 'Обучение', color: 'orange' },
-  { id: 'ecosystem', label: 'Устойчивость экосистемы', short: 'Экосистема', color: 'ice' },
 ];
+
+const cellStats = biologyStats.filter(stat => stat.id !== 'ecosystem' && stat.id !== 'intellect');
+const colonyStats = biologyStats.filter(stat => stat.id !== 'intellect');
+
+export function biologyStatsAt(route: readonly Step[], index: number) {
+  const colony = route.findIndex(step => step.stage === 1 && step.phase === 1);
+  const neurons = route.findIndex(step => step.stage === 3 && step.phase === 0);
+  if (colony < 0 || index < colony) return cellStats;
+  if (neurons < 0 || index < neurons) return colonyStats;
+  return biologyStats;
+}
 
 export const planetNames = { rocky: 'Каменистая планета', icy: 'Ледяная планета', giant: 'Газовый гигант' };

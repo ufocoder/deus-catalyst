@@ -6,7 +6,7 @@ import type { AftermathScene } from '../game/aftermath';
 import StatMeter from './StatMeter';
 import type { Game } from '../game/createGame';
 import { createMemo, Show, For } from 'solid-js';
-import { descriptions } from '../game/indicators';
+import { biologyStatsAt, descriptions } from '../game/indicators';
 import { symbols } from '../presentation';
 import { bodyForm, movementOptions } from '../morphology';
 
@@ -101,6 +101,9 @@ function WorldStats(props: { game: Game }) {
     if (props.game.episode() === 1) return { ...metabolismGoal, ...inheritanceGoal };
     return biologyTargets(props.game.activeSteps(), props.game.stepIndex());
   });
+  const previousStats = createMemo(() => props.game.episode() === 2 && props.game.stepIndex() > 0
+    ? biologyStatsAt(props.game.activeSteps(), props.game.stepIndex() - 1)
+    : activeStats());
   const atRisk = (id: Stat) => props.game.forecasts().some(next =>
     next.elapsed < props.game.planet().remaining && next.critical.includes(id),
   );
@@ -112,6 +115,7 @@ function WorldStats(props: { game: Game }) {
           <StatMeter
             hot={stat.id === 'energy' && !props.game.isNova() && stats().energy >= 80 && stats().stability < 48}
             label={stat.short}
+            unlocked={!previousStats().some(previous => previous.id === stat.id)}
             minimum={targets()[stat.id]}
             icon={symbols[stat.id]}
             motion={props.game.motion} index={i()}

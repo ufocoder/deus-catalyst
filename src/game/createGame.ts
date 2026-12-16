@@ -20,7 +20,7 @@ import { splitPrompt } from '../presentation.ts';
 import { planetRoutes, steps } from '../scenarios/chemistry.ts';
 import { biologyRoutes } from '../scenarios/biology.ts';
 import type { Stat, Stats, Choice, Era, View } from './types.ts';
-import { chemistryStats, biologyStats, planetNames } from './indicators.ts';
+import { chemistryStats, biologyStatsAt, planetNames } from './indicators.ts';
 import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice, influenceFor } from './turn.ts';
 
 const flareRisk = 'При частых вспышках разреженная атмосфера плохо защищает. На глубине безопаснее.';
@@ -166,7 +166,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     setGoal(1);
     window.scrollTo(0, 0);
   }
-  const activeStats = createMemo(() => (episode() === 1 ? chemistryStats : biologyStats));
+  const activeStats = createMemo(() => (episode() === 1 ? chemistryStats : biologyStatsAt(activeSteps(), stepIndex())));
   const current = createMemo(() => {
     const step = activeSteps()[stepIndex()] ?? activeSteps()[activeSteps().length - 1];
     return episode() === 2 ? movementStep(step, origin(), biology()) : step;

@@ -2668,3 +2668,13 @@ button.replay-episode:is(:hover, :focus-visible) {
 .species-dialog .neighbour p { margin: 0; color: #b6c1cc; font: 15px/1.45 system-ui, sans-serif; }
 .species-dialog .neighbour strong { font-size: 16px; }
 .neighbour strong { color: #eef4fa; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .stats-row .stat[data-unlocked] {
+    animation: reveal-stat 480ms ease-out;
+  }
+}
+@keyframes reveal-stat {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}

@@ -1,3 +1,4 @@
+import { biologyStatsAt } from '../src/game/indicators.ts';
 import { awaken, curriculum, learn, mindPath } from '../src/game/mind.ts';
 import { selectionClimateHint } from '../src/game/orbitalClimate.ts';
 import test from 'node:test';
@@ -289,4 +290,33 @@ test('Отметки шкал меняются после обязательны
     assert.equal(biologyTargets(route, climate).mutability, 36);
     assert.equal(biologyTargets(route, climate + 1).mutability, 1);
   }
+});
+
+test('Ресурсы появляются у колонии, обучение — с первыми нейронами на всех планетах', () => {
+  for (const route of Object.values(biologyRoutes)) {
+    const ids = i => biologyStatsAt(route, i).map(stat => stat.id);
+    const cell = ['vitality', 'mutability'];
+    const colony = [...cell, 'ecosystem'];
+    const neurons = route.findIndex(step => step.title === 'Первые нейроны');
+    assert.ok(neurons > 1);
+    assert.deepEqual(ids(0), cell);
+    for (let i = 1; i < route.length; i++) {
+      assert.deepEqual(ids(i), i < neurons ? colony : [...colony, 'intellect'], route[i].title);
+    }
+  }
+});
+
+test('До открытия шкал ожидание и мутации сохраняют наследственные значения', () => {
+  const route = biologyRoutes[world.kind];
+  const chemistry = { ...initial.stats, complexity: 90, stability: 40 };
+  const stats = { ...chemistry, ...initialPopulation(chemistry) };
+  const turn = (index, choice) => resolveTurn({
+    episode: 2, world, stats, step: route[index], biology: Array(index).fill(0), chemistry: [],
+  }, choice);
+  const wait = turn(0, waitingChoice(1, 0, stats, 2));
+  assert.equal(wait.stats.ecosystem, stats.ecosystem);
+  assert.equal(wait.stats.intellect, stats.intellect);
+  const neurons = route.findIndex(step => step.title === 'Первые нейроны');
+  const learn = route[neurons].choices.find(choice => choice.effect.intellect > 0);
+  assert.equal(turn(neurons, learn).stats.intellect, stats.intellect + learn.effect.intellect - 1);
 });

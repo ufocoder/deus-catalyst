@@ -2,7 +2,8 @@ import { depletionScene, loss } from './aftermath.ts';
 import { coldStress, stellarStress } from './orbitalClimate.ts';
 import { turnDuration } from './stars.ts';
 import type { Stats, Stat, Effect, Step, Choice } from './types.ts';
-import { chemistryStats, biologyStats } from './indicators.ts';
+import { biologyRoutes } from '../scenarios/biology.ts';
+import { chemistryStats, biologyStats, biologyStatsAt } from './indicators.ts';
 import { atmosphere, orbitalEvent, type System } from '../world.ts';
 import { chemistryOutcome, biologyFailure, branchEnd } from '../survival.ts';
 import { bodyForm } from '../morphology.ts';
@@ -129,7 +130,7 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
   const option = step.choices.indexOf(choice);
   const decisions = episode === 1 ? [...chemistry, option] : chemistry;
   const population = episode === 2 ? [...biology, option] : biology;
-  const activeStats = episode === 1 ? chemistryStats : biologyStats;
+  const activeStats = episode === 1 ? chemistryStats : biologyStatsAt(biologyRoutes[world.kind], index);
 
   const next = { ...stats };
   for (const [key, delta] of Object.entries(choice.effect) as [Stat, number][])
@@ -148,6 +149,12 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
     }
   }
   const impact = orbitalChanges.length ? ' ' + event?.hint + ' ' + orbitalChanges.join(', ') + '.' : '';
+  // Keep inherited values intact until their meters unlock, including on random turns.
+  if (episode === 2) {
+    for (const { id } of biologyStats) {
+      if (!activeStats.some(stat => stat.id === id)) next[id] = stats[id];
+    }
+  }
   const dead = activeStats.find(({ id }) => next[id] <= 0);
 
   const failure = dead

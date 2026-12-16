@@ -7,7 +7,7 @@ import { specialization } from '../morphology';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 import { Show, For } from 'solid-js';
-import { biologyStats, traitEffects } from '../game/indicators';
+import { biologyStats, biologyStatsAt, traitEffects } from '../game/indicators';
 import { symbols, formatAge } from '../presentation';
 
 export default function EpisodeSummary(props: { game: Game }) {
@@ -106,7 +106,7 @@ export default function EpisodeSummary(props: { game: Game }) {
         <div class="cell-summary">
           <h2>Показатели в начале второго эпизода</h2>
           <div class="inheritance">
-            <For each={biologyStats}>
+            <For each={biologyStatsAt(route, 0)}>
               {(stat) => (
                 <div class={`stat stat--${stat.color}`}>
                   <div class="stat-top">

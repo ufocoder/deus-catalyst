@@ -196,7 +196,7 @@ export function biologyFailure(
   if (neglected(d))
     return loss(scene(), 'Среда менялась несколько поколений подряд. Популяция не успела приспособиться и исчезла.');
   if (event && choice === -1) return loss(scene(), 'Угроза настигла популяцию до того, как она нашла укрытие.');
-  if (s.ecosystem < survivalMinimum.ecosystem) {
+  if (!(stage === 1 && phase === 0) && s.ecosystem < survivalMinimum.ecosystem) {
     const reason = kind === 'giant'
       ? 'В облаках почти не осталось питательного планктона. Последние особи погибли от голода.'
       : 'Пищи становилось всё меньше. В конце концов последние особи погибли от голода.';

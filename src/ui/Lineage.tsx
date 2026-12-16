@@ -1,3 +1,4 @@
+import { biologyStatsAt } from '../game/indicators';
 import { movementStep } from '../scenarios/movement';
 import { For, Show, createSignal } from 'solid-js';
 import type { Game } from '../game/createGame';
@@ -16,7 +17,8 @@ export default function Lineage({ game }: { game: Game }) {
     const path = game.biology().slice(0, i + 1);
     const form = i < 3 ? 'Колония клеток' : specialization(game.origin(), path) ?? bodyForm(game.origin(), path);
     const medium = i < 3 ? '' : habitat[creatureHabitat(game.origin(), path, step.stage)];
-    return [{ record, step, form, medium, elapsed: record.age - all[0].age }];
+    const learning = biologyStatsAt(route, i).some(stat => stat.id === 'intellect');
+    return [{ record, step, form, medium, learning, elapsed: record.age - all[0].age }];
   });
 
   return <>
@@ -29,12 +31,12 @@ export default function Lineage({ game }: { game: Game }) {
         </header>
         <div class="lineage-entries">
           <p>С появления колонии прошло {formatAge(game.age() - game.lineage()[0].age)}</p>
-          <For each={milestones()}>{({ step, record, form, medium, elapsed }) => (
+          <For each={milestones()}>{({ step, record, form, medium, learning, elapsed }) => (
             <article>
               <small>{elapsed ? formatAge(elapsed) : 'Начало истории'}{medium && ' · ' + medium}</small>
               <h3>{form}</h3>
               <p>{step.title} · {record.choice}</p>
-              <small>Обучение {record.intellect}/100</small>
+              <Show when={learning}><small>Обучение {record.intellect}/100</small></Show>
             </article>
           )}</For>
         </div>
