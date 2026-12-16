@@ -1,5 +1,5 @@
 import type { Appearance } from './appearance';
-import { pixelBrush, deep, type SpecimenState } from './specimen';
+import { pixelBrush, deep, type SpecimenState } from './specimen.ts';
 
 export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: number, webbed: boolean, look: Appearance) {
   const { dot, oval, box } = pixelBrush(c);
@@ -8,6 +8,8 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
     ice = p.home.kind === 'icy';
   const [shade, base, skin, glint, spot] = look.colors;
   const growth = p.stage === 1 ? 0.12 : p.stage === 2 ? 0.5 : p.stage === 3 ? 0.82 : 1;
+  // Even the first body needs four free, separately visible tips on each side.
+  const armScale = 0.66 + 0.34 * growth;
   const senses = p.biology[12] >= 0;
   const h = (gas ? 34 : ice ? 24 : 29) * (0.65 + growth * 0.35) + sin(t * 2) * 1.2;
   const r = (gas ? 24 : ice ? 31 : 28) + cos(t * 2);
@@ -18,7 +20,7 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
     }
     const side = index < 4 ? -1 : 1;
     const lane = side === 1 ? index - 4 : 3 - index;
-    const a = t * 1.35 + lane * 1.7 + side * 0.6;
+    const a = t * 1.35 + lane * 0.95 + side * 0.6;
     if (look.env === 'land') {
       const stride = t * 4 + lane * Math.PI / 2 + side * Math.PI / 2;
       return {
@@ -26,12 +28,14 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
         y: 7 + u * (43 - lane * 2 - 9 * Math.max(0, sin(stride))) - 7 * sin(u * Math.PI),
       };
     }
-    const spread = 6 + lane * 6;
-    const length = (46 - lane * 6) * growth;
-    const bend = u * u * (lane * 0.58 + 0.7);
+    const root = 4 + lane * 5.5;
+    const spread = 4 + lane * 11;
+    const length = 54 - lane * lane * 2 - lane;
+    const wave = 5.5 * u - a;
+    const curl = u ** 4;
     return {
-      x: side * (spread + growth * (u * (lane * 10 + 4) + sin(u * 6 + a) * u * 6 + sin(bend * 2.7) * 7 * u)),
-      y: 7 + length * u + growth * (u * sin(a + u * 5) * 5 + u * u * 10 * cos(bend * 2.7)),
+      x: side * (root + armScale * (u * (spread + 5 * sin(wave)) + 6 * curl)),
+      y: 7 + armScale * (u * (length + 4 * cos(wave)) - (6 + lane * 2) * curl),
     };
   }
   // Draw the web behind all eight arms, leaving the tips free.
@@ -53,14 +57,17 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
       }
   }
   for (const i of [0, 7, 1, 6, 2, 5, 3, 4]) {
-    for (let j = 48; j >= 0; j--) {
-      const u = j / 48,
-        { x, y } = arm(i, u),
-        w = 1 + 5 * (1 - u);
-      dot(x, y, w + 1, shade);
-      dot(x, y, w, base);
-      dot(x - 1, y - 1, w * 0.78, skin);
-      if (growth > 0.7 && j % 6 === 0) dot(x + (i < 4 ? 1 : -1) * w * 0.62, y, 1, spot);
+    // Paint each layer along the full curve so the overlapping dots form a smooth arm.
+    const points = Array.from({ length: 49 }, (_, j) => {
+      const u = j / 48;
+      return { ...arm(i, u), w: 1 + (4 + growth) * (1 - u) };
+    });
+    for (const { x, y, w } of points) dot(x, y, w + 1, shade);
+    for (const { x, y, w } of points) dot(x, y, w, base);
+    for (const { x, y, w } of points) dot(x - 1, y - 1, w * 0.78, skin);
+    for (let j = growth > 0.7 ? 21 : 33; j <= 45; j += 6) {
+      const { x, y, w } = points[j];
+      dot(x + (i < 4 ? 1 : -1) * w * 0.5, y, 1, j === 45 ? spot : glint);
     }
   }
   oval(0, -h * 0.78, r + 1, h + 1, shade);
