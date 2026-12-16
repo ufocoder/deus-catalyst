@@ -17,8 +17,12 @@ export function createChoiceMotion() {
       setPending({ index, deltas });
     });
     const row = document.querySelector<HTMLElement>('.control-panel .stats-row');
-    if (row && row.getBoundingClientRect().bottom > innerHeight - 80)
-      row.scrollIntoView({ block: 'center', behavior: 'instant' });
+    if (row) {
+      const bar = row.closest('.game-panels')?.querySelector<HTMLElement>('.decision-bar');
+      const limit = bar?.offsetHeight ? bar.getBoundingClientRect().top : innerHeight;
+      const overflow = row.getBoundingClientRect().bottom - limit;
+      if (overflow > 1) window.scrollBy({ top: overflow, behavior: 'smooth' });
+    }
 
     const start = performance.now();
     function tick(now: number) {

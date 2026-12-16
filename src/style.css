@@ -2190,6 +2190,9 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
 .play-screen .stat { position: relative; }
 .stat-value {
   margin-left: auto;
+  min-width: 3ch;
+  text-align: right;
+  flex-shrink: 0;
   color: var(--stat);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -2458,7 +2461,7 @@ html:has(.lineage[open]) { overflow:hidden; }
 .play-screen .control-panel .stats-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 20px; margin-top:16px; padding-top:10px; }
 .play-screen .control-panel .stat-top { font-size:14px; gap:6px; }
 .play-screen .control-panel .stat-top svg { display:block; }
-.play-screen .control-panel .stat-top .stat-value + small { position:static; flex-shrink:0; }
+.play-screen .control-panel .stat-top .stat-value + small { top:auto; bottom:0; }
 .play-screen .control-panel .stat-warning { min-height:15px; }
 .play-screen .control-panel .risk-guide { min-height:0; margin:4px 0; font-size:12px; }
 .play-screen .control-panel .risk-guide:empty { display:none; }
@@ -2574,10 +2577,7 @@ html:has(.lineage[open]) { overflow:hidden; }
   .play-screen .stat-value { font-size:16px; }
   .play-screen .stat .meter { height:7px; margin-top:6px; }
   .play-screen .control-panel .stat-warning { font-size:12px; }
-  .play-screen .control-panel .stat-warning:empty,
-  .play-screen .control-panel [data-low] .stat-warning { display:none; }
-  .play-screen .control-panel .stat-top .stat-value + small { position:absolute; top:auto; bottom:0; right:0; }
-  .play-screen .stat:has(.stat-value + small) { padding-bottom:16px; }
+  .play-screen .control-panel [data-low] .stat-warning { visibility:hidden; }
   .play-screen .control-panel .risk-guide { font-size:13px; margin:6px 0 0; }
   .play-screen .prompt-sizes { display:none; }
   .play-screen .stage-copy, .story-panel .world-risk { font-size:16px; line-height:1.5; }
