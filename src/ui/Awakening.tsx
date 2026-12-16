@@ -194,7 +194,9 @@ export default function Awakening({ game: g }: { game: Game }) {
             </Show>
           </section>
           <StoryPanel prompts={steps} question={step().question} heading={step().title}>
-            <div class="mind-stage">{expanded ? period() + ' · ' : ''}Ход {index() + 1} из {steps.length}</div>
+            <Show when={expanded}>
+              <div class="mind-stage">{period()}</div>
+            </Show>
             <p class="stage-copy">{step().story}</p>
           </StoryPanel>
           <aside class="control-panel">
