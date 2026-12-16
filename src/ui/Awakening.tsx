@@ -225,11 +225,6 @@ export default function Awakening({ game: g }: { game: Game }) {
               <div id="stat-description">
                 <Show when={hint() !== undefined}>{lessons[hint()!]}</Show>
               </div>
-              <p class="risk-guide" aria-live="polite">
-                {index() >= 4
-                    ? relations(mind()) + ' Цель — по 50 на каждой шкале.'
-                    : 'К концу десятого этапа набери по 50 на каждой шкале.'}
-              </p>
             </div>
           </aside>
         </GamePanels>

@@ -1,3 +1,6 @@
+import { Meter } from './StatMeter';
+import { biologyTargets } from '../survival';
+import { biologyRoutes } from '../scenarios/biology';
 import ReplayEpisode from './ReplayEpisode';
 import Finale from './Finale';
 import { specialization } from '../morphology';
@@ -21,6 +24,9 @@ export default function EpisodeSummary(props: { game: Game }) {
     beginMind,
   } = props.game;
 
+  const route = biologyRoutes[origin().kind];
+  const initialTargets = biologyTargets(route, 0);
+  const finalTargets = biologyTargets(route, route.length);
   return (
     <section class="legacy-screen first-cell">
       <Show
@@ -56,9 +62,7 @@ export default function EpisodeSummary(props: { game: Game }) {
                         <span>{stat.label}</span>
                         <strong>{stats()[stat.id]}</strong>
                       </div>
-                      <span class="meter">
-                        <span style={{ width: stats()[stat.id] + '%' }} />
-                      </span>
+                      <Meter value={stats()[stat.id]} target={finalTargets[stat.id]} />
                     </div>
                   )}
                 </For>
@@ -112,9 +116,7 @@ export default function EpisodeSummary(props: { game: Game }) {
                     <span>{stat.label}</span>
                     <strong>{nextStats()[stat.id]}</strong>
                   </div>
-                  <span class="meter" aria-hidden="true">
-                    <span style={{ width: nextStats()[stat.id] + '%' }} />
-                  </span>
+                  <Meter value={nextStats()[stat.id]} target={initialTargets[stat.id]} />
                   <small>{biologyMeaning[stat.id]}</small>
                 </div>
               )}

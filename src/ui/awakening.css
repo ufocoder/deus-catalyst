@@ -40,19 +40,8 @@
 .awakening .prompt-sizes {
   padding-top: 26px;
 }
-.awakening .meter {
-  position: relative;
-  mask: none;
-  overflow: visible;
-}
-.awakening .risk-guide {
-  grid-column: 1/-1;
-}
 .awakening .stats-row {
   align-items: start;
-}
-.awakening .risk-guide {
-  min-height: 2lh;
 }
 @media (max-width: 560px) {
   .awakening .choice-risk {

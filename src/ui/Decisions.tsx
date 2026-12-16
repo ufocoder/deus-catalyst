@@ -1,10 +1,11 @@
 import { novaGoal } from '../game/supernova';
 import ChoiceEffects from './ChoiceEffects';
+import { biologyTargets, inheritanceGoal, metabolismGoal } from '../survival';
 import type { Stat } from '../game/types';
 import type { AftermathScene } from '../game/aftermath';
 import StatMeter from './StatMeter';
 import type { Game } from '../game/createGame';
-import { createSignal, onMount, Show, For } from 'solid-js';
+import { createMemo, createSignal, onMount, Show, For } from 'solid-js';
 import { descriptions } from '../game/indicators';
 import { symbols } from '../presentation';
 import { bodyForm, movementOptions } from '../morphology';
@@ -47,9 +48,6 @@ export default function Decisions(props: { game: Game }) {
   return (
     <aside class="control-panel">
       <section class="decision-area" aria-labelledby="decision-prompt">
-        <Show when={props.game.isNova()}>
-          <p class="intro">К взрыву нужны сложность {novaGoal.complexity}, устойчивость {novaGoal.stability} и органика {novaGoal.concentration} или выше.</p>
-        </Show>
         <div class="choices">
           <For each={current().choices}>
             {(choice, i) => (
@@ -98,6 +96,11 @@ export default function Decisions(props: { game: Game }) {
 
 function WorldStats(props: { game: Game }) {
   const { hint, setHint, stats, scene, activeStats, change } = props.game;
+  const targets = createMemo<Partial<Record<Stat, number>>>(() => {
+    if (props.game.isNova()) return novaGoal;
+    if (props.game.episode() === 1) return { ...metabolismGoal, ...inheritanceGoal };
+    return biologyTargets(props.game.activeSteps(), props.game.stepIndex());
+  });
   const [seen, setSeen] = createSignal(hasSeenHelp());
   const firstTurn = () => props.game.episode() === 1 && props.game.stepIndex() === 0;
   onMount(() => {
@@ -119,6 +122,7 @@ function WorldStats(props: { game: Game }) {
             <StatMeter
               hot={stat.id === 'energy' && !props.game.isNova() && stats().energy >= 80 && stats().stability < 48}
               label={stat.short}
+              minimum={targets()[stat.id]}
               icon={symbols[stat.id]}
               motion={props.game.motion} index={i()}
               atRisk={atRisk(stat.id)}

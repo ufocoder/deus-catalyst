@@ -206,7 +206,7 @@ test('От трёх до восьми планет доступны для вы�
   }
 });
 
-import { chemistryFailure } from '../src/survival.ts';
+import { biologyTargets, chemistryFailure } from '../src/survival.ts';
 test('Одинаковые озёра испаряются вблизи звезды и замерзают вдали', () => {
   const at = (slot) => systemAt({ ...origin, slot, kind: 'rocky', gas: 0, stellarLight: 1, water: 1 }, 2);
   const lakes = [0, 0, 2];
@@ -275,4 +275,18 @@ test('Прямоход сохраняет наземную форму до пр�
   );
   assert.equal(specialization(origin, species.biology), 'Прямоход');
   assert.equal(mindPath(origin, species.biology), 'land');
+});
+
+test('Отметки шкал меняются после обязательных проверок на всех планетах', () => {
+  for (const route of Object.values(biologyRoutes)) {
+    const at = (stage, phase) => route.findIndex(step => step.stage === stage && step.phase === phase);
+    const feeding = at(2, 4), refuge = at(5, 4), climate = at(8, 0);
+    assert.deepEqual(biologyTargets(route, 0), { vitality: 28, ecosystem: 35, mutability: 30, intellect: 65 });
+    assert.equal(biologyTargets(route, feeding).ecosystem, 35);
+    assert.equal(biologyTargets(route, feeding + 1).ecosystem, 30);
+    assert.deepEqual(biologyTargets(route, refuge), { vitality: 28, ecosystem: 30, mutability: 30, intellect: 65 });
+    assert.deepEqual(biologyTargets(route, refuge + 1), { vitality: 12, ecosystem: 14, mutability: 36, intellect: 65 });
+    assert.equal(biologyTargets(route, climate).mutability, 36);
+    assert.equal(biologyTargets(route, climate + 1).mutability, 1);
+  }
 });

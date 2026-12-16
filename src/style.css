@@ -996,7 +996,8 @@ a:focus-visible {
 .meter {
   height: 6px;
   margin-top: 8px;
-  mask: repeating-linear-gradient(90deg, black 0 calc(5% - 2px), transparent calc(5% - 2px) 5%);
+  position: relative;
+  overflow: visible;
 }
 .stat .meter span {
   background: var(--stat);
@@ -1653,16 +1654,12 @@ body:has(.final-log[open]) { overflow: hidden; }
   justify-content: flex-start;
   padding-top: 4px;
 }
-.civilization .meter {
-  position: relative;
-  overflow: visible;
-  mask: none;
-  height: 5px;
-}
-:is(.civilization, .awakening) .launch-target {
+.meter .launch-target {
   position: absolute;
+  top: -3px;
   bottom: -3px;
-  height: 11px;
+  transform: translateX(-50%);
+  pointer-events: none;
   width: 2px;
   background: #d8f6ff;
   z-index: 1;

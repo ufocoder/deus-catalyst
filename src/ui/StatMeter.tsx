@@ -8,6 +8,7 @@ type Props = {
   atRisk?: boolean;
   icon?: string;
   goal?: number;
+  minimum?: number;
   motion: ChoiceMotion;
   index: number;
   critical: boolean;
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export default function StatMeter(props: Props) {
+  const target = () => props.minimum ?? props.goal;
   const delta = () => props.motion.pending()?.deltas[props.index] ?? 0;
   const value = () => props.value + Math.round(delta() * props.motion.progress());
   const critical = () => props.critical || props.atRisk;
@@ -31,7 +33,7 @@ export default function StatMeter(props: Props) {
       data-low={!props.critical && !props.hot && props.value < 40 ? 'true' : undefined}
       aria-expanded={props.open}
       aria-controls="stat-description"
-      aria-label={`${props.label}, ${props.value} из 100, ${warning()}`}
+      aria-label={`${props.label}, ${props.value} из 100, ${warning()}${target() ? ', минимум ' + target() : ''}`}
       onClick={props.onToggle}
       onBlur={props.onClose}
     >
@@ -47,13 +49,19 @@ export default function StatMeter(props: Props) {
           {value => <small classList={{ negative: value < 0 }}>{value > 0 ? '+' : '−'}{Math.abs(value)}</small>}
         </Show>
       </span>
-      <span class="meter">
-        <span style={{ width: value() + '%' }} />
-        <Show when={props.goal}>
-          <i class="launch-target" aria-hidden="true" style={{ left: props.goal + '%' }} />
-        </Show>
-      </span>
+      <Meter value={value()} target={target()} />
       <span class="stat-warning">{(props.critical || props.hot || props.value < 40) && warning()}</span>
     </button>
+  );
+}
+
+export function Meter(props: { value: number; target?: number }) {
+  return (
+    <span class="meter" aria-hidden="true">
+      <span style={{ width: props.value + '%' }} />
+      <Show when={props.target}>
+        <i class="launch-target" style={{ left: props.target + '%' }} />
+      </Show>
+    </span>
   );
 }
