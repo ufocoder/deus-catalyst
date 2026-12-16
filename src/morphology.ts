@@ -119,7 +119,6 @@ export function creatureForm(home: World, path: readonly number[]) {
     case 'spider': return 'Паукообразное';
     case 'paws': return 'Гребнехвост';
     case 'bird': return 'Веерокрыл';
-    case 'hoof': return 'Хоботник';
   }
   return specialization(home, path) ?? bodyForm(home, path);
 }

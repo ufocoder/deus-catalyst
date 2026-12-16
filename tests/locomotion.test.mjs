@@ -12,7 +12,7 @@ test('на скалистом берегу разные способы ходь�
   const home = { ...world, kind: 'rocky', gravity: 8, water: 1 };
   const path = [...Array(27).fill(0), 3];
   const options = gaitOptions(home, path);
-  for (const [mode, form] of [['paws', 'Гребнехвост'], ['bird', 'Веерокрыл'], ['hoof', 'Хоботник']]) {
+  for (const [mode, form] of [['paws', 'Гребнехвост'], ['bird', 'Веерокрыл'], ['hoof', creatureForm(home, path)]]) {
     const selected = [...path, options.indexOf(mode)];
     assert.equal(creatureForm(home, selected), form);
     assert.equal(creatureHabitat(home, selected), 'land');

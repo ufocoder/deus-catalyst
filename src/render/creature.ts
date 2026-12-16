@@ -45,7 +45,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       c.restore();
       return;
     }
-    if (mode === 'bird' || mode === 'paws' || mode === 'hoof') {
+    if (mode === 'bird' || mode === 'paws') {
       drawShoreForm(c, mode, t, look, heavy);
       c.restore();
       return;

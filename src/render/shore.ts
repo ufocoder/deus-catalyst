@@ -1,12 +1,12 @@
 import type { Appearance } from './appearance';
 import { pixelBrush } from './specimen';
 
-export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird' | 'hoof', t: number, look: Appearance, heavy: boolean) {
+export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird', t: number, look: Appearance, heavy: boolean) {
   const { oval, dot, box } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, tip], pigment } = look;
   const { sin, cos, round } = Math;
-  const bulky = mode === 'hoof', bird = mode === 'bird';
-  const beat = t * (bulky ? 2 : bird ? 4 : 5);
+  const bird = mode === 'bird';
+  const beat = t * (bird ? 4 : 5);
   const bob = round(2 * cos(beat * 2));
   if (heavy) c.scale(1.04, .84);
 
@@ -35,16 +35,15 @@ export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird'
       const phase = beat + (sign < 0 ? Math.PI : 0) + (!bird && !near ? Math.PI : 0);
       const hip = bird ? 0 : sign*23 - 7;
       const x = hip + (near ? -10 : 10) + 5*cos(phase);
-      const y = (bird ? 57 : bulky ? 43 : 32) - 7*Math.max(0, sin(phase));
-      const knee = bird ? x-11 : bulky ? x : x-12;
+      const y = (bird ? 57 : 32) - 7*Math.max(0, sin(phase));
+      const knee = bird ? x-11 : x-12;
       const mid = bird ? 32 : 20;
-      const r = bird ? 3 : bulky ? 9 : 5;
+      const r = bird ? 3 : 5;
       const color = near ? skin : shade;
       stroke(hip, bob+4, knee, mid, r+2, r, color);
-      stroke(knee, mid, x, y, r, bulky ? 8 : 2, color);
+      stroke(knee, mid, x, y, r, 2, color);
       oval(x+2, y, r+2, 3, ink);
-      if (bulky) box(x-6, y-3, 15, 3, near ? light : skin);
-      else for (const toe of [-1, 1]) stroke(x, y-2, x+toe*9+3, y+1, 2, 1, near ? light : skin);
+      for (const toe of [-1, 1]) stroke(x, y-2, x+toe*9+3, y+1, 2, 1, near ? light : skin);
     }
   }
   feet(false);
@@ -67,28 +66,6 @@ export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird'
     stroke(39, -37, 61, -33, 2, 0, shade);
     shell(28, -41, 18, 15);
     eye(32, -43);
-  } else if (bulky) {
-    shell(-12, -9, 47, 34);
-    for (let i = 0; i < 4; i++) {
-      const x = -44+i*13, y = -30-i*2;
-      stroke(x, y, x+6, y+15, 5, 1, shade);
-      dot(x, y, 2, pigment);
-    }
-    shell(34, -13, 26, 26);
-    for (let i = 0; i < 5; i++) {
-      const x = 1+round(3*sin(t+i*.4)), y = -42+i*11;
-      stroke(27, -19, x, y, 10, 4, i%2 ? shade : skin);
-      dot(x, y, 3, pigment);
-    }
-    eye(43, -18);
-    for (let i = 0; i <= 50; i++) {
-      const x = 51+14*sin(i*.047)+i*.12*sin(t*2);
-      const y = -6+i-14*(i/50)**5;
-      dot(x, y, round(11-i*.13), shade);
-      dot(x+1, y, round(9-i*.13), i%7===0 ? light : skin);
-      if (i===50) for (const s of [-1,1]) stroke(x,y,x+s*6,y-7,3,1,pigment);
-    }
-    stroke(37, 2, 55, 17, 5, 1, tip);
   } else {
     for (let i = 0; i <= 55; i++) {
       const y = 4+10*sin(i*.08)+i*.16*sin(t*3+i*.06);

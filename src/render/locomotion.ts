@@ -3,7 +3,7 @@ import type { Appearance } from './appearance';
 import { pixelBrush, tau } from './specimen';
 
 // Draw behind the inherited body, then leave its pose in the local coordinate system.
-export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 'bird' | 'paws' | 'hoof'>, t: number, look: Appearance, heavy: boolean, rays: number) {
+export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 'bird' | 'paws'>, t: number, look: Appearance, heavy: boolean, rays: number) {
   const { sin, cos, PI, max } = Math;
   const { dot, oval, box } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, tip], pigment } = look;
@@ -160,7 +160,10 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 
       bone(knee,ky,foot,y,r,mode==='piston'?4:Math.max(1,r-2));
       dot(knee,ky,r+1,shade);
       dot(knee-1,ky-1,r-1,pigment);
-      oval(foot,y,many?2:5,2,light);
+      if (mode==='hoof') {
+        box(foot-4,y-2,9,6,ink);
+        box(foot-3,y-2,3,4,light);
+      } else oval(foot,y,many?2:5,2,light);
     }
     if (mode==='crab') {
       bone(side*16,0,side*52,-17,5,4);
