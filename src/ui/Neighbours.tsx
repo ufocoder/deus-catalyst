@@ -2,6 +2,7 @@ import { For, Show, createMemo, createSignal, useContext } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { MobileDetailsSlot } from './GamePanels';
 import { neighbours, isolated } from '../game/neighbours';
+import { speciesName } from '../morphology';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 
@@ -23,8 +24,8 @@ export default function Neighbours(p: { game: Game; stage: number; contact?: num
         <div class="neighbour">
           <Specimen home={p.game.origin()} chemistry={p.game.decisions()}
             biology={other.path.slice(0, p.game.biology().length)} stage={p.stage}
-            kind="creature" solitary phase={0} intellect={0} title={other.shape} />
-          <p><strong>{p.contact === undefined ? other.shape : other.name + ' · ' + other.shape}</strong><br/>{notes()[i()]}</p>
+            kind="creature" solitary phase={0} intellect={0} title={speciesName(other.shape)} />
+          <p><strong>{p.contact !== undefined && other.name + ' · '}{speciesName(other.shape)}</strong><br/>{notes()[i()]}</p>
         </div>
       </Show>
     }</For>

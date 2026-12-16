@@ -3,7 +3,7 @@ import { biologyTargets } from '../survival';
 import { cellTurns } from '../scenarios/evolution';
 import ReplayEpisode from './ReplayEpisode';
 import Finale from './Finale';
-import { bodyForm, specialization } from '../morphology';
+import { bodyForm, specialization, speciesName } from '../morphology';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 import { Show, For } from 'solid-js';
@@ -26,7 +26,7 @@ export default function EpisodeSummary(props: { game: Game }) {
 
   const route = props.game.biologyRoute();
   const organism = screen() === 'organism';
-  const form = bodyForm(origin(), biology());
+  const form = speciesName(bodyForm(origin(), biology()));
   const initialTargets = biologyTargets(route, 0);
   const finalTargets = biologyTargets(route, organism ? cellTurns : route.length);
   return (
@@ -53,7 +53,7 @@ export default function EpisodeSummary(props: { game: Game }) {
               <header class="cell-intro">
                 <div class="eyebrow">Второй эпизод завершён</div>
                 <h1>Первый <span>организм</span></h1>
-                <p>Клетки образовали ткани и теперь живут как единое целое. Так появился новый вид — <strong>{form}</strong>.</p>
+                <p>Клетки образовали ткани и теперь живут как единое целое. Твои решения определили облик потомков — <strong>{form}</strong>.</p>
               </header>
             </Show>
             <figure class="cell-portrait">

@@ -1,12 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../src/world.ts';
-import { creatureForm, creatureHabitat, gait, gaitOptions, specialization } from '../src/morphology.ts';
+import { creatureForm, creatureHabitat, gait, gaitOptions, specialization, speciesName } from '../src/morphology.ts';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
 import { movementStep } from '../src/scenarios/movement.ts';
 import { movementNote } from '../src/game/locomotion.ts';
 
 const world = generateWorld(() => 0.5);
+
+test('Названия из прилагательных согласуются со словом «вид»', () => {
+  assert.equal(speciesName(creatureForm(world, [1, 1, 1, 0])), 'Восьмирукий вид');
+  assert.equal(speciesName(creatureForm(world, [0, 1, 1, 0])), 'Перепончатый восьмирукий вид');
+  for (const name of ['Ветвистый полип', 'Гребнехвост', 'Медуза', 'Веерокрыл']) {
+    assert.equal(speciesName(name), name);
+  }
+});
 
 test('на скалистом берегу разные способы ходьбы дают разные формы', () => {
   const home = { ...world, kind: 'rocky', gravity: 8, water: 1 };
@@ -26,7 +34,9 @@ test('паучья походка меняет форму и сохраняет�
   const step = movementStep(biologyRoutes.rocky[28], home, path);
   const index = step.choices.findIndex(choice => choice.label.includes('восемь суставчатых ног'));
   assert.ok(index >= 0);
-  assert.equal(creatureForm(home, [...path, index, 0, 1]), 'Паукообразное');
+  const form = creatureForm(home, [...path, index, 0, 1]);
+  assert.equal(form, 'Паукообразное');
+  assert.equal(speciesName(form), 'Паукообразный вид');
 });
 
 test('Новая ниша даёт 17 способов передвижения без смены походки на поздних этапах', () => {

@@ -122,3 +122,16 @@ export function creatureForm(home: World, path: readonly number[]) {
   }
   return specialization(home, path) ?? bodyForm(home, path);
 }
+
+// Keep the underlying form stable: it also seeds the settlement and colour palette.
+export function speciesName(form: ReturnType<typeof creatureForm>) {
+  switch (form) {
+    case 'Восьмирукий':
+    case 'Перепончатый восьмирукий':
+      return form + ' вид';
+    case 'Паукообразное':
+      return 'Паукообразный вид';
+    default:
+      return form;
+  }
+}

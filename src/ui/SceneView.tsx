@@ -6,7 +6,7 @@ import type { Report } from '../game/progress';
 import { orbitalClimate } from '../game/orbitalClimate';
 import { climateWithTides, tideLabel } from '../game/satellites';
 import { planetNames } from '../game/indicators';
-import { creatureForm, creatureHabitat } from '../morphology';
+import { creatureForm, creatureHabitat, speciesName } from '../morphology';
 import Lineage from './Lineage';
 import { swipe } from './swipe';
 import type { Game } from '../game/createGame';
@@ -61,7 +61,7 @@ const habitats = { water: 'Водная среда', land: 'Наземная с�
 
 function creatureFacts(game: Game, stage?: number) {
   const home = game.origin(), choices = game.biology();
-  return [creatureForm(home, choices), habitats[creatureHabitat(home, choices, stage)]];
+  return [speciesName(creatureForm(home, choices)), habitats[creatureHabitat(home, choices, stage)]];
 }
 
 export function SceneScores(props: { labels: string[]; values: number[] }) {

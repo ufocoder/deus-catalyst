@@ -1,7 +1,7 @@
 import { governments } from '../game/paths';
 import { formatAge } from '../presentation';
 import { planetNames } from '../game/indicators';
-import { creatureForm } from '../morphology';
+import { creatureForm, speciesName } from '../morphology';
 import { projects } from '../game/horizons';
 import ResultActions from './ResultActions';
 import Skyline from '../Skyline';
@@ -49,7 +49,7 @@ export default function VoyageResult(props: { game: Game }) {
         </div>
         <div>
           <dt>Форма существа</dt>
-          <dd>{creatureForm(g.origin(), g.biology())}</dd>
+          <dd>{speciesName(creatureForm(g.origin(), g.biology()))}</dd>
         </div>
         <div>
           <dt>Управление</dt>

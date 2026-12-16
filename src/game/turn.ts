@@ -7,7 +7,7 @@ import { biologyRoutes } from '../scenarios/biology.ts';
 import { chemistryStats, biologyStats, biologyStatsAt } from './indicators.ts';
 import { atmosphere, orbitalEvent, type System } from '../world.ts';
 import { chemistryOutcome, biologyFailure, branchEnd } from '../survival.ts';
-import { bodyForm } from '../morphology.ts';
+import { bodyForm, speciesName } from '../morphology.ts';
 import { elapsedTime } from '../presentation.ts';
 
 function clamp(value: number) {
@@ -178,7 +178,7 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
   const elapsed = turnDuration(world.star, duration, option < 0, episode === 1 ? stats.complexity : stats.mutability) * (1 + cooling * 0.5);
   const shape =
     episode === 2 && step.stage === 1 && step.phase === 3 && !reason
-      ? ' Форма тела — ' + bodyForm(world, traits) + '.'
+      ? ' Форма тела — ' + speciesName(bodyForm(world, traits)) + '.'
       : '';
   const entry = `${step.title} · ${choice.label} — ${reason ?? choice.note}${stress}${impact}${shape}`;
   return {

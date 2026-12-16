@@ -8,7 +8,7 @@ import type { Game } from '../game/createGame';
 import { createMemo, Show, For } from 'solid-js';
 import { biologyStatsAt, descriptions } from '../game/indicators';
 import { symbols } from '../presentation';
-import { bodyForm, movementOptions } from '../morphology';
+import { bodyForm, movementOptions, speciesName } from '../morphology';
 
 const hazards: Partial<Record<AftermathScene, string>> = {
   heat: 'Перегрев', dilute: 'Потеря органики', fragments: 'Распад цепочек',
@@ -57,7 +57,7 @@ export default function Decisions(props: { game: Game }) {
                   {choice.label}
                   <Show when={warning(i())}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
                   <Show when={episode() === 2 && current().stage === 1 && current().phase === 3}>
-                    <small class="form-name">{bodyForm(origin(), biology(), i())}</small>
+                    <small class="form-name">{speciesName(bodyForm(origin(), biology(), i()))}</small>
                   </Show>
                   <Show
                     when={
