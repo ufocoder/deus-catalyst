@@ -52,6 +52,7 @@ export function focusAfterTurn(action: ObservationMode, next: {
   influence?: { danger: boolean };
   planetWarning?: boolean;
 }): ObservationMode {
+  if ((action === 'cell' || action === 'creature') && !next.impact) return action;
   const event = eventMode(next.era);
   if (event) return event;
   if (next.impact) return 'planet';

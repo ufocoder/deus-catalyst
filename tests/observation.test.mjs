@@ -14,16 +14,16 @@ test('a new emergency changes focus without reassigning the previous action', ()
   assert.equal(action, 'star');
   assert.equal(focusAfterTurn(action, { era: 'eruption' }), 'planet');
   assert.equal(focusAfterTurn(action, {}), 'star');
-  assert.equal(focusAfterTurn('creature', { era: 'comet', influence: { danger: true } }), 'planet');
+  assert.equal(focusAfterTurn('creature', { era: 'comet', influence: { danger: true } }), 'creature');
   assert.equal(focusAfterTurn('planet', { era: 'radiation' }), 'star');
 });
 
 test('focus follows the source of a hazard', () => {
   for (const warning of [{ impact: true }, { planetWarning: true }, { influence: { tidal: true, danger: true } }]) {
-    assert.equal(focusAfterTurn('cell', warning), 'planet');
+    assert.equal(focusAfterTurn('planet', warning), 'planet');
   }
   assert.equal(focusAfterTurn('planet', { influence: { danger: true } }), 'star');
-  assert.equal(focusAfterTurn('creature', { stellarWarning: true }), 'star');
+  assert.equal(focusAfterTurn('creature', { stellarWarning: true }), 'creature');
 });
 
 test('later episodes associate scarcity and crises with the relevant tab', () => {
@@ -80,4 +80,18 @@ test('эволюция меняет форму, а катастрофы полу
   assert.equal(animationSubject('cell', 'cell', 'comet'), 'planet');
   assert.equal(animationSubject('creature', 'creature', 'eruption'), 'planet');
   assert.equal(animationSubject('creature', 'creature', 'radiation'), undefined);
+});
+
+test('выбор места обитания и накопление жировых запасов показывают существо', () => {
+  for (const label of ['В перемешиваемой течениями воде', 'Накопление жировых запасов']) {
+    const step = biologyRoutes.rocky.find(step => step.choices.some(choice => choice.label === label));
+    assert.equal(step.view, 'creature', label);
+  }
+});
+
+test('life decisions keep focus despite the next environmental prompt', () => {
+  for (const action of ['cell', 'creature']) {
+    assert.equal(focusAfterTurn(action, { era: 'eruption', planetWarning: true }), action);
+    assert.equal(focusAfterTurn(action, { impact: true }), 'planet');
+  }
 });

@@ -576,7 +576,7 @@ const makeEvent = (era: Era, title: string, text: string, scene: Scene, choices:
 });
 export const episode2Steps: Step[] = [];
 // Environmental questions within a species stage return to the planetary view.
-const environmentQuestions = new Set(['2.4', '2.5', '5.1', '6.1', '6.5', '7.4', '8.1', '9.5']);
+const environmentQuestions = new Set(['2.5', '6.1', '6.5', '7.4', '8.1', '9.5']);
 biologyStages.forEach((stage, stageIndex) => {
   stage.prompts.forEach(([title, text, choices], promptIndex) => {
     episode2Steps.push({

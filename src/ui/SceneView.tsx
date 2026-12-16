@@ -41,7 +41,10 @@ export function SceneView(props: { game: Game; caption?: readonly string[]; crea
       </Show>
       <Show when={caption()?.length}>
         <div class="scene-facts scene-caption">
-          <For each={caption()}>{fact => <span>{fact}</span>}</For>
+          <For each={caption()}>{(fact, index) => <>
+            <Show when={props.creature && index() > 0}><span aria-hidden="true">·</span></Show>
+            <span>{fact}</span>
+          </>}</For>
         </div>
       </Show>
       <div ref={panel} {...gestures} class="viewport" classList={{ system: props.system, microscope: props.microscope, emergency: props.emergency }}>
@@ -54,7 +57,7 @@ export function SceneView(props: { game: Game; caption?: readonly string[]; crea
   );
 }
 
-const habitats = { water: 'Вода', land: 'Суша', air: 'Воздух' };
+const habitats = { water: 'Водная среда', land: 'Наземная среда', air: 'Воздушная среда' };
 
 function creatureFacts(game: Game, stage?: number) {
   const home = game.origin(), choices = game.biology();
