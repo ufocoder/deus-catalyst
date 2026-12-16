@@ -361,7 +361,7 @@ export default function Civilization(p: Props) {
                 <Show when={hint() !== undefined}>
                   <span>
                     <strong>
-                      {domains[hint()!]} · {society().levels[hint()!]} из 100
+                      {domains[hint()!]} · {society().levels[hint()!]}
                     </strong>
                     <Show when={changes()[hint()!]} keyed>
                       {(delta) => (
@@ -373,7 +373,7 @@ export default function Civilization(p: Props) {
                       )}
                     </Show>
                     <br />
-                    {explanations[hint()!]} <b>Для проекта нужно не меньше {goals()[hint()!]} из 100.</b>
+                    {explanations[hint()!]}
                   </span>
                 </Show>
               </div>

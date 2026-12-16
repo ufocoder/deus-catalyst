@@ -134,7 +134,7 @@ function WorldStats(props: { game: Game }) {
           {(id) => (
             <>
               <strong>
-                {activeStats().find((stat) => stat.id === id())?.label} · {stats()[id()]} из 100
+                {activeStats().find((stat) => stat.id === id())?.label} · {stats()[id()]}
               </strong>
               <Show when={!scene() && change(id())} keyed>
                 {(delta) => (
@@ -146,9 +146,6 @@ function WorldStats(props: { game: Game }) {
                 )}
               </Show>
               <div>{descriptions[id()]}</div>
-              <Show when={id() === 'energy' && !props.game.isNova() && stats().energy >= 70}>
-                При энергии от 90 нужно хотя бы 48 устойчивости. Сейчас — {stats().stability}.
-              </Show>
             </>
           )}
         </Show>

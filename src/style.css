@@ -711,12 +711,6 @@ a:focus-visible {
     sans-serif;
   pointer-events: none;
 }
-#stat-description b {
-  display: block;
-  margin-top: 6px;
-  color: var(--orange);
-  font-weight: 500;
-}
 
 .stat-top {
   text-align: left;
