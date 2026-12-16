@@ -1,3 +1,4 @@
+import ReplayEpisode from './ReplayEpisode';
 import Finale from './Finale';
 import { specialization } from '../morphology';
 import type { Game } from '../game/createGame';
@@ -71,6 +72,7 @@ export default function EpisodeSummary(props: { game: Game }) {
               <button class="primary-action" onClick={beginMind}>
                 К третьему эпизоду <span>→</span>
               </button>
+              <ReplayEpisode game={props.game} />
             </div>
           </>
         }
@@ -127,6 +129,7 @@ export default function EpisodeSummary(props: { game: Game }) {
           <button class="primary-action" onClick={beginEpisodeTwo}>
             Ко второму эпизоду <span>→</span>
           </button>
+          <ReplayEpisode game={props.game} />
         </div>
       </Show>
     </section>

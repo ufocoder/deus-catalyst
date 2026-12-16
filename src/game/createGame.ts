@@ -424,7 +424,10 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
   let checkpoint: ReturnType<typeof snapshot> | undefined;
   function retryEpisode() {
     const start = checkpoint;
-    if (!start || (!deathCause() && screen() !== 'stranded' && screen() !== 'nova')) return;
+    if (!start) return;
+    const finished = ['legacy', 'ending', 'flight', 'stranded', 'nova'].includes(screen()) ||
+      (screen() === 'mind' && mind()?.choices.length === curriculum(initialMind().path, origin().kind).length);
+    if (!deathCause() && !finished) return;
     batch(() => {
       clearEffects();
       resetChapter();
@@ -434,6 +437,8 @@ export function createGame(previewEpisode?: 2 | 3 | 4, saved?: Progress) {
       setHint(undefined);
       setPrevious(undefined);
       setLostCity(undefined);
+      setCourse(undefined);
+      setHorizon('flight');
       setCivilTurns(0);
       setObservation(start.number === 2 ? 'cell' : 'planet');
       setStats(start.stats);

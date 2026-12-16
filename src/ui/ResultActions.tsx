@@ -1,3 +1,4 @@
+import ReplayEpisode from './ReplayEpisode';
 import { Show } from 'solid-js';
 import type { Game } from '../game/createGame';
 import Journal from './Journal';
@@ -27,7 +28,7 @@ export default function ResultActions(props: { game: Game }) {
       <button class="primary-action" onClick={proceed}>
         {nova() ? 'К новой системе →' : won() ? 'Посеять жизнь' : 'Повторить эпизод'}
       </button>
-      <Show when={!won()}>
+      <Show when={!won()} fallback={<ReplayEpisode game={props.game} />}>
         <button class="reroll" onClick={() => nova() ? props.game.retryEpisode() : props.game.restart()}>
           {nova() ? 'Повторить миссию' : 'Найти новый мир'}
         </button>

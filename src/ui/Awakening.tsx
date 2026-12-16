@@ -1,3 +1,4 @@
+import ReplayEpisode from './ReplayEpisode';
 import { mindMode } from '../game/observation';
 import ChoiceEffects from './ChoiceEffects';
 import { cognition, creatureText, groupText, shelters } from './sceneText';
@@ -100,6 +101,7 @@ export default function Awakening({ game: g }: { game: Game }) {
             <button class="primary-action" onClick={() => g.beginCivilization(mind())}>
               К четвёртому эпизоду →
             </button>
+            <ReplayEpisode game={g} />
           </div>
         </section>
       }
