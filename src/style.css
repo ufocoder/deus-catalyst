@@ -647,11 +647,6 @@ a:focus-visible {
     18px 'VT323',
     monospace;
 }
-.choice--wait {
-  background: transparent;
-  border-color: transparent;
-  color: #a4b4c3;
-}
 @media (max-width: 820px) {
   .game-panels {
     grid-template-columns: 1fr;
@@ -1286,10 +1281,6 @@ html:has(.game-menu[open]) { overflow:hidden; }
   display: inline-block;
   margin-bottom: 4px;
   color: var(--cyan);
-}
-.choice--wait {
-  margin-top: 12px;
-  border: 0;
 }
 .choice--wait .choice-index {
   color: inherit;
@@ -2107,8 +2098,6 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
 .play-screen .choice--wait {
   --choice-accent: var(--neutral);
   --choice-hover: var(--neutral-hover);
-  --choice-border: var(--neutral-border);
-  margin-top: 2px;
   color: var(--neutral);
 }
 .choice.hazardous .choice-risk::before { content:'⚠ '; }
