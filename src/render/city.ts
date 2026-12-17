@@ -1,5 +1,5 @@
 import { cityPlan, isHighTechCity } from '../game/settlements';
-import { cityForeground, cityLayer, lightBuildings } from './cityDepth';
+import { cityForeground, cityLayer, districtOutage, lightBuildings } from './cityDepth';
 import { cityLandscape } from './cityLandscape';
 import { cityDistricts } from './cityDistricts';
 import { scenery } from './scenery';
@@ -332,6 +332,7 @@ export function cityscape(
     animate = cityDistricts(c, plan, seed, path, levels);
   }
   const cityLights = lightBuildings(c, ice || (!urban && plan.site === 'water'), urban);
+  const outage = incident === 'blackout' && !final ? districtOutage(c, cityLights, urban) : undefined;
   const foreground = cityForeground(c, plan, urban, ice, path.length >= 6);
   // Keep the reflection aligned with the towers as the distant horizon drifts.
   const background = skyLayer.canvas;
@@ -350,6 +351,7 @@ export function cityscape(
     animate?.(t);
     foreground(t);
     if (!highTech && final && incident) box(0, 0, 320, 260, incident === 'war' ? '#a20e193d' : '#100d323d');
-    if (incident) drawIncident(c, w, incident, t);
+    outage?.(t);
+    if (incident && !outage) drawIncident(c, w, incident, t);
   };
 }

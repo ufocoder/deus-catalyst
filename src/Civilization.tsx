@@ -205,8 +205,8 @@ export default function Civilization(p: Props) {
   const city = () => (
     <Skyline
       biology={p.biology}
-      incident={eruption() || step()?.event === 'storm' ? undefined
-        : step()?.event ?? (path().length === 9 ? 'blackout' : undefined)}
+      incident={eruption() || eventMode() === 'Общины' || step()?.event === 'storm' ? undefined
+        : step()?.event ?? (path().length === 7 || path().length === 9 ? 'blackout' : undefined)}
       world={p.world}
       levels={society().levels}
       path={path()}
@@ -236,10 +236,11 @@ export default function Civilization(p: Props) {
               detail={eventMode() && 'Под угрозой ' + (domains.filter((_, k) =>
                 forecasts().some(f => f.levels[k] < society().levels[k])).join(', ').toLowerCase() || 'города')}
             />
-            <SceneView game={p.game} planet={view() === 'Планета'} creature={view() === 'Общины'} emergency={view() === eventMode() && !eruption() && step()?.event !== 'storm'} system={view() === 'Система'}
+            <SceneView game={p.game} planet={view() === 'Планета'} creature={view() === 'Общины'} emergency={view() === eventMode() && eventMode() !== 'Общины' && !eruption() && step()?.event !== 'storm'} system={view() === 'Система'}
               caption={view() === 'Города' ? [cityName(cityPlan(p.world, p.biology).site, path())] : undefined}>
               <Show when={view() === 'Общины'}>
                 <Specimen home={p.world} kind="creature" chemistry={p.chemistry}
+                  hazard={eventMode() === 'Общины' ? 'split' : undefined}
                   biology={p.biology} title="Жители планеты" stage={10} phase={4}
                   intellect={p.stats.intellect} />
               </Show>

@@ -19,7 +19,8 @@ export default function Skyline(props: {
     if (props.launch) return 'Отлёт экспедиции';
     const { site, place, architecture } = cityPlan(props.world, props.biology);
     const name = cityName(site, props.path);
-    return isHighTechCity(props.path) ? name : [name, place, architecture].join(' · ');
+    const scene = isHighTechCity(props.path) ? name : [name, place, architecture].join(' · ');
+    return props.incident === 'blackout' ? scene + ' · В районах гаснет свет' : scene;
   }
   let canvas!: HTMLCanvasElement;
   createEffect(() => {
@@ -38,7 +39,7 @@ export default function Skyline(props: {
       ? shipyard(c, paint, w.terrainSeed, afloat, w.kind === 'icy', ready, !!launch)
       : paint;
     const start = performance.now();
-    draw(0);
+    draw(reduced && props.incident === 'blackout' ? 2 : 0);
     if (reduced) {
       launch?.();
       return;

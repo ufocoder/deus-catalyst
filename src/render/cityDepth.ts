@@ -1,3 +1,4 @@
+import { ease, light } from './hazardLight';
 import type { CityPlan } from '../game/settlements';
 import { hash, noise } from './noise';
 import { scenery } from './scenery';
@@ -180,5 +181,59 @@ export function cityForeground(
         pixel(x, y - 1, air ? 3 : 1, 1, sea ? '#dcffff' : '#fff4b1');
       }
     c.globalAlpha = 1;
+  };
+}
+
+// Reuse the silhouette of the built districts. The outage never dims the sky or the sun.
+export function districtOutage(c: CanvasRenderingContext2D, buildings: HTMLCanvasElement, urban: boolean) {
+  const shadow = cityLayer();
+  shadow.drawImage(buildings, 0, 0);
+  const pixels = shadow.getImageData(0, 0, 320, 260);
+  const beacons: { x: number; y: number }[] = [];
+  const d = pixels.data;
+  for (let x = 0; x < 320; x += 40) {
+    let best = 0;
+    for (let j = x; j < x + 40; j++)
+      for (let y = 0; y < 260; y++) {
+        const i = (y * 320 + j) * 4;
+        if (!d[i + 3]) continue;
+        const brightness = Math.max(d[i], d[i + 1], d[i + 2]);
+        if (d[i + 3] > 185 && brightness > 140 && brightness - y * 0.4 > best) {
+          best = brightness - y * 0.4;
+          beacons[x / 40] = { x: j, y };
+        }
+        d[i] = 4;
+        d[i + 1] = 12;
+        d[i + 2] = 30;
+        d[i + 3] *= brightness > 118 ? 0.98 : 0.56;
+      }
+  }
+  shadow.putImageData(pixels, 0, 0);
+  if (urban) {
+    shadow.fillStyle = '#06102abd';
+    shadow.fillRect(0, 208, 320, 52);
+  }
+  const { dot } = pixelBrush(c);
+  return (t: number) => {
+    c.save();
+    const phase = (t / 8 + 0.15) % 1;
+    // Sweep from district to district without drawing hard cuts through domes and towers.
+    const dimming = (x: number) => {
+      const a = phase - 0.02 - x * 0.00145;
+      const flicker = a < 0.14 ? 0.84 + 0.16 * cos(a * 80) : 1;
+      return ease(a * 10) * (1 - ease((a - 0.4) * 10)) * flicker;
+    };
+    for (let x = 0; x < 320; x += 2) {
+      c.globalAlpha = dimming(x);
+      if (c.globalAlpha) c.drawImage(shadow.canvas, x, 0, 2, 260, x, 0, 2, 260);
+    }
+    for (const beacon of beacons) {
+      if (!beacon) continue;
+      const { x, y } = beacon;
+      c.globalAlpha = dimming(x) * (0.7 + 0.3 * sin(t * 4 + x));
+      light(c, x, y, 11, '#ff401d');
+      dot(x, y, 1, '#ff6849');
+    }
+    c.restore();
   };
 }

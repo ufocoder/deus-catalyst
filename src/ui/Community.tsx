@@ -1,3 +1,4 @@
+import { drawScarcity } from '../render/groupHazards';
 import { toolsStep } from '../game/mindPeriods';
 import { drawBiome } from '../render/biomes';
 import { settlementPlan } from '../game/settlements';
@@ -12,7 +13,7 @@ import { hash } from '../render/noise';
 import type { Game } from '../game/createGame';
 import type { Mind } from '../game/mind';
 
-export default function Community(p: { game: Game; mind: Mind }) {
+export default function Community(p: { game: Game; mind: Mind; scarcity?: boolean }) {
   let canvas!: HTMLCanvasElement;
   createEffect(() => {
     const world = p.game.origin(),
@@ -25,7 +26,8 @@ export default function Community(p: { game: Game; mind: Mind }) {
       ice = world.kind === 'icy';
     const grounded = env === 'land' || m.path === 'swarm';
     const tool = m.expanded ? toolsStep : 2;
-    const showing = stage > tool && m.choices[tool] <= 1;
+    const scarcity = p.scarcity;
+    const showing = !scarcity && stage > tool && m.choices[tool] <= 1;
     const c = canvas.getContext('2d')!;
     const { box, dot } = pixelBrush(c);
     const sprite = document.createElement('canvas');
@@ -74,6 +76,7 @@ export default function Community(p: { game: Game; mind: Mind }) {
       habitat(c, sea, clouds, t);
       drawBiome(c, plan);
       paint(creature, state, t, true);
+      const hunger = scarcity ? drawScarcity(c, env, t) : 0;
       const positions = [
         [73, 87, 92],
         [167, 87, 92],
@@ -83,6 +86,8 @@ export default function Community(p: { game: Game; mind: Mind }) {
       ].slice(0, stage >= 4 ? 5 : 3);
       const edge = silhouette(creature);
       const contacts = positions.map(([x, cy, size], i) => {
+        x += (x - 120) * .17 * hunger;
+        cy += (i < 2 ? 10 : 4) * hunger;
         const scale = size / 180;
         const floor = cy + Math.round(size * 0.24);
         const y = grounded
@@ -107,7 +112,7 @@ export default function Community(p: { game: Game; mind: Mind }) {
       c.fillRect(0, 0, 240, 168);
       c.restore();
     }
-    frame(0);
+    frame(scarcity ? 1.4 : 0);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const id = window.setInterval(() => {
         if (!document.hidden) frame(performance.now() / 1000);
@@ -122,7 +127,7 @@ export default function Community(p: { game: Game; mind: Mind }) {
       height="168"
       ref={canvas}
       role="img"
-      aria-label="Группа сородичей"
+      aria-label={p.scarcity ? 'Группа сородичей остаётся без пищи' : 'Группа сородичей'}
     />
   );
 }

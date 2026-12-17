@@ -159,7 +159,7 @@ export default function Awakening({ game: g }: { game: Game }) {
                 />
               </Show>
               <Show when={view() === 'Группа'}>
-                <Community game={g} mind={mind()} />
+                <Community game={g} mind={mind()} scarcity={step().scarcity} />
               </Show>
               <Show when={view() === 'Поселение' && index()} keyed>
                 {(stage) => <Finale game={g} scene="village" stage={expanded ? 8 + Math.floor((stage - villageStart) / 2) : stage} />}
