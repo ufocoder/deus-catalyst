@@ -1,8 +1,7 @@
 import { mindDisaster } from '../game/journal';
 import { settlementStart, firstContact } from '../game/mindPeriods';
 import Neighbours from './Neighbours';
-import ReplayEpisode from './ReplayEpisode';
-import ResultIcon from './ResultIcon';
+import { ChapterSummary } from './EpisodeSummary';
 import { mindMode } from '../game/observation';
 import ChoiceEffects from './ChoiceEffects';
 import { cognition, creatureText, groupText, shelters } from './sceneText';
@@ -14,7 +13,6 @@ import Finale from './Finale';
 import { createMemo, createSignal, For, Show, onCleanup, onMount } from 'solid-js';
 import { curriculum, faculties, learn, lessons, paths, relations, target } from '../game/mind';
 import type { Game } from '../game/createGame';
-import { founding } from '../society';
 import Planet from '../Planet';
 import Specimen from '../Specimen';
 import { SceneView, SceneScores, SceneDetails } from './SceneView';
@@ -43,8 +41,6 @@ export default function Awakening({ game: g }: { game: Game }) {
     [0, 1, 2, 3].map((i) => learn(mind(), step(), i, index() === steps.length - 1)),
   );
   const timedOut = (i: number) => options()[i].duration >= g.planet().remaining;
-  const colony = () =>
-    founding(g.stats().intellect, g.stats().ecosystem, g.biology()[17] === 0, mind()).levels;
   const views = ['Система', 'Планета', 'Существо', 'Группа', 'Поселение'];
   function deltas(i: number) {
     return mind().scores.map((v, j) => timedOut(i) ? 0 : options()[i].next.scores[j] - v);
@@ -96,24 +92,13 @@ export default function Awakening({ game: g }: { game: Game }) {
     <Show
       when={!finished()}
       fallback={
-        <section class="mission">
-          <div class="mission-art">
-            <Finale game={g} scene="village" />
-          </div>
-          <div class="episode-actions">
-            <div class="eyebrow">Четвёртый эпизод завершён</div>
-            <h1>Первое поселение</h1>
-            <p>Теперь молодые учатся у разных семей и дополняют открытия предков. {relations(mind())}</p>
-            <div class="time-rule">
-              В начале следующего эпизода наука — {colony()[0]}, единство — {colony()[1]}, связь — {colony()[3]}. Культура
-              поможет строить города, коммуникация — наладить связь, а интеллект — освоить источники энергии.
-            </div>
-            <button class="primary-action" onClick={() => g.beginCivilization(mind())}>
-              К пятому эпизоду <ResultIcon name="next" />
-            </button>
-            <ReplayEpisode game={g} />
-          </div>
-        </section>
+        <ChapterSummary game={g} label="Четвёртый эпизод завершён" title="Первое поселение"
+          description={<>Теперь молодые учатся у разных семей и дополняют открытия предков. {relations(mind())}</>}
+          artwork={<Finale game={g} scene="village" />}
+          next="К пятому эпизоду" advance={() => g.beginCivilization(mind())}>
+          <p>{plan.place} · {plan.architecture}</p>
+          <p>Общий язык для обмена знаниями и опыт строительства первых домов.</p>
+        </ChapterSummary>
       }
     >
       <section class="play-screen awakening">

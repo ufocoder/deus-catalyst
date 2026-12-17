@@ -825,7 +825,6 @@ export function createGame(preview: Preview, saved?: Progress) {
     findSystem: () => startSystem(origin().organicBonus, true),
     followDust: () => startSystem(novaOutcome(stats()).bonus),
     retryEpisode, changePlanet,
-    nextStats,
     beginEpisodeTwo, beginCreatures,
     initialMind,
     mindEnding,

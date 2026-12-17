@@ -46,14 +46,6 @@ export default function StatMeter(props: Props) {
   );
 }
 
-export function SummaryStat(props: Reading) {
-  return (
-    <div class="stat" data-status={statStatus(props.value, props.target)}>
-      <ReadingContent {...props} />
-    </div>
-  );
-}
-
 function ReadingContent(props: Reading) {
   return (
     <>
