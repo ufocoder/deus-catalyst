@@ -1,3 +1,4 @@
+import { drawImpurities, pullCell } from './cellHazards';
 import { cellStage } from '../game/cellProfile';
 import { type SpecimenState, pixelBrush, ice, fire, deep, tau } from './specimen';
 
@@ -24,9 +25,10 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
   const mineral = membrane === 1;
   const sealed = exchange === 1;
   const open = n === 15 || (membrane === 2 && n === 16);
+  const turn = p.hazard === 'tear' ? .08 + .08 * sin(t * .56) : t * .05;
   for (let j = 0; j < count; j++) {
     const core = j < inner;
-    const angle = (tau * (core ? j : j - inner)) / (core ? inner : count - inner) + t * 0.05;
+    const angle = (tau * (core ? j : j - inner)) / (core ? inner : count - inner) + turn;
     let orbit = colony
       ? p.moment === 'colony' ? 62 - 34 * progress : 28
       : (count === 1 ? 0 : count === 2 ? 40 : 43) * (p.moment === 'division' ? progress : 1);
@@ -35,7 +37,7 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
       if (layout.ring === 3) orbit += 5 * sin(t + j);
       if (p.moment === 'colony') orbit += 23 * (1 - progress);
     }
-    const x = 90 + cos(angle) * orbit,
+    let x = 90 + cos(angle) * orbit,
       y = 90 + sin(angle) * orbit + sin(t + j) * 2;
     const r = core ? (inner === 1 ? 22 : 13) : layout?.radius ?? (colony
       ? 22 - p.phase * 2
@@ -46,6 +48,7 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
           : division === 1
             ? 46
             : 56);
+    if (p.hazard === 'tear' && j === inner) [x, y] = pullCell(c, x, y, r, t);
     const variant = selection === 1 ? j + 1 : 0;
     const rim = core ? '#ffd178' : inner && j % 3 === 0 ? '#62d1ae' : mineral ? '#ffbc69' : variant % 2 ? '#c79aff' : ice;
     const lobes = mutation === 2 ? 9 : mutation === 0 ? 5 : 3;
@@ -92,6 +95,7 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
       const flow = dist + 10 - ((t * 12 + i * 7) % 20);
       dot(x + flow * cos(a), y + flow * sin(a), 2, exchange === 2 ? '#fbd678' : ice);
     }
+    if (p.hazard === 'impurities') drawImpurities(c, x, y, edge, t);
     if (n === 16 || (cargo === 1 && n < 21)) continue;
     const proteins =
       (d[13] === 2 ? 0 : 3) + (cargo === 2 ? 9 : 0) + ([6, 2, 12][catalysis] ?? 0) + (finish === 2 ? 10 : 0);

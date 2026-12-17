@@ -1,6 +1,6 @@
 import Neighbours from './Neighbours';
 import { ObservationTabs } from './Feedback';
-import { eventSource, observationEra } from '../game/observation';
+import { eventSource, observationEra, observationHazard } from '../game/observation';
 import { creatureText } from './sceneText';
 import { SceneView, SceneDetails } from './SceneView';
 import type { Game } from '../game/createGame';
@@ -53,9 +53,21 @@ export default function Observation(props: { game: Game }) {
   const stage = () => episode() === 1 ? 0 : (current().stage ?? 0);
   const cometStart = createMemo(() => planetEra() === 'comet' ? performance.now() / 1000 : undefined);
   const tidal = () => 'tidal' in (influence() ?? {});
-  const source = () => eventSource(planetWarning()?.flare ? 'radiation' : current().era, influence(), !!planetWarning());
+  const hazard = createMemo(() => observationHazard(current(), influence(), planetWarning()));
+  const activeEffect = () => hazard()?.tab === view() ? hazard()?.effect : undefined;
+  const orbitalEffect = () => {
+    const effect = activeEffect();
+    if (effect === 'debris' || effect === 'escape' || effect === 'freeze') return effect;
+  };
+  const specimenHazard = () => {
+    const effect = activeEffect();
+    if (effect === 'impurities' || effect === 'tear' || effect === 'epidemic') return effect;
+  };
+  const source = () => hazard()?.tab ??
+    eventSource(planetWarning()?.flare ? 'radiation' : current().era, influence(), !!planetWarning());
   const eventTitle = () => {
     if (!source()) return;
+    if (hazard()) return hazard()?.title;
     if (current().era === 'radiation') return 'Вспышка звезды';
     if (current().era) return current().title.replace(/^Событие: (.)/, (_, first: string) => first.toUpperCase());
     if (influence()?.danger) return influence()?.title;
@@ -64,10 +76,10 @@ export default function Observation(props: { game: Game }) {
   const news = () => [
     view() === 'star' && planet().events.join(' '),
     view() === (planetWarning()?.flare ? 'star' : 'planet') && planetWarning()?.hint,
-    view() === (current().era === 'comet' || tidal() ? 'planet' : 'star') && influence()?.hint,
+    view() === (current().era === 'comet' || current().hazard === 'freeze' || tidal() ? 'planet' : 'star') && influence()?.hint,
   ].filter(Boolean).join(' ');
   const threat = () => {
-    if (!current().era) return influence()?.danger ? influence()?.summary : undefined;
+    if (!current().era && !current().hazard) return influence()?.danger ? influence()?.summary : undefined;
     const risks = props.game.activeStats().filter(({id}) =>
       props.game.forecasts().some(f => f.stats[id] < stats()[id]));
     return 'Под угрозой ' + (risks.map(stat => stat.short.toLowerCase()).join(', ') || 'среда обитания');
@@ -95,6 +107,7 @@ export default function Observation(props: { game: Game }) {
             <Specimen
               home={origin()}
               kind={lifeView()}
+              hazard={specimenHazard()}
               title={current().era ? 'Представитель вида' : current().title}
               chemistry={decisions()}
               biology={biology()}
@@ -107,6 +120,7 @@ export default function Observation(props: { game: Game }) {
         >
           <Planet
             world={planet()}
+            effect={orbitalEffect()}
             decisions={decisions()}
             stats={stats()}
             era={planetWarning()?.flare && view() === 'star' ? 'radiation' : observationEra(planetEra(), view())}

@@ -573,6 +573,7 @@ biologyStages.forEach((stage, stageIndex) => {
     episode2Steps.push({
       stage: stageIndex + 1,
       phase: promptIndex,
+      hazard: stageIndex !== 7 ? undefined : promptIndex === 0 ? 'freeze' : promptIndex === 3 ? 'epidemic' : undefined,
       view:
         stageIndex === 0 && promptIndex < 3
           ? 'cell'

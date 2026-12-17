@@ -45,6 +45,7 @@ export function draw(
   update = false,
   large = false,
   selectable?: System['candidates'],
+  iceFront?: number,
 ) {
   const { floor, abs, sqrt, sin } = Math;
   const early = era === 'origins';
@@ -198,13 +199,20 @@ export function draw(
         else if (early && d[8] === 1) palette = colors.stone;
         else if (terrain > 0.73) palette = colors.peaks;
         if (
-          abs(y) + terrain * 0.24 > (era === 'ice' ? 0.46 : world.kind === 'icy' ? 0.68 : 1.02) ||
+          abs(y) + terrain * 0.24 > (era === 'ice' && iceFront === undefined ? 0.46 : world.kind === 'icy' ? 0.68 : 1.02) ||
           (terrain > 0.84 && elevation > 0.2)
         )
           palette = colors.ice;
         if (era === 'city' && elevation >= 0 && shade >= 3 && hash(i, j) > 0.89) {
           pixel(cx + i, cy + j, '#ffb74c');
           continue;
+        }
+      }
+      if (iceFront !== undefined) {
+        const frost = abs(y) + terrain * .21 + noise(14*u, 16*v)*.06 - iceFront;
+        if (frost > 0) {
+          palette = frost < .025 ? colors.mist : colors.ice;
+          shade = tone(slope * 10 + (frost < .025 ? .9 : .2));
         }
       }
       const wind = u + 0.12 * sin(angle * 2);

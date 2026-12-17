@@ -174,6 +174,7 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
   if (chemistryStep === 0)
     return {
       danger: giant > 0,
+      debris: giant > 0,
       title: giant < 0 ? 'Гравитационный щит' : 'Поток обломков',
       summary: giant < 0 ? 'Меньше столкновений' : 'Выше риск столкновений',
       hint: giant < 0

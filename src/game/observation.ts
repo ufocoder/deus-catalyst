@@ -20,6 +20,29 @@ export function impactFor(kind: World['kind'], episode: 1 | 2, step: number, era
 
 type ObservationMode = View | 'star';
 
+const hazards = {
+  debris: { tab: 'star', title: 'Поток обломков' },
+  escape: { tab: 'planet', title: 'Потеря атмосферы' },
+  freeze: { tab: 'planet', title: 'Похолодание' },
+  impurities: { tab: 'cell', title: 'Вредные примеси' },
+  tear: { tab: 'cell', title: 'Разрыв колонии' },
+  epidemic: { tab: 'creature', title: 'Эпидемия' },
+} as const;
+
+// Use the same event for the warning, navigation link and animation, even if
+// a neighbouring planet also affects the current decision.
+export function observationHazard(
+  step: Step,
+  influence?: { danger: boolean; debris?: boolean },
+  warning?: { title: string; escape?: boolean; freeze?: boolean },
+) {
+  const effect = step.hazard ?? (warning?.escape ? 'escape' : warning?.freeze ? 'freeze'
+    : influence?.debris ? 'debris' : undefined);
+  if (!effect) return;
+  const {tab,title} = hazards[effect];
+  return {effect, tab, title: step.hazard === 'freeze' ? step.title : title};
+}
+
 export function lifeStage(steps: readonly Step[], index: number) {
   // Environmental events temporarily change the subject, not the organism.
   for (let i = index; i >= 0; i--) {

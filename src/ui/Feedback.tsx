@@ -2,6 +2,7 @@ import { createEffect, For, Show } from 'solid-js';
 
 const destinations: Record<string, string> = {
   Система: 'в системе', Планета: 'на планете', Группа: 'в группе',
+  Клетка: 'клетку', Существо: 'существо',
   Общины: 'в общинах', Города: 'в городах',
 };
 

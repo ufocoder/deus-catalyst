@@ -1,4 +1,5 @@
 import type { SpecimenState } from './render/specimen';
+import { groupScene } from './render/groupHazards';
 import { paint } from './render/paint';
 import { rupture } from './render/rupture';
 import { createEffect, onCleanup } from 'solid-js';
@@ -23,19 +24,28 @@ export default function Specimen(props: SpecimenState) {
       onCleanup(() => cancelAnimationFrame(id));
       return;
     }
+    const group = state.hazard === 'epidemic' || state.hazard === 'split' ? groupScene(ctx, state) : undefined;
     let frame = 0;
     const render = () => {
-      if (!document.hidden || !frame) paint(ctx, state, frame++ * (state.moment === 'change' ? 0.05 : state.moment ? 0.028 : 1 / 6));
+      if (document.hidden && frame) return;
+      const t = state.hazard ? reduced ? 2.8 : performance.now() / 1000
+        : frame * (state.moment === 'change' ? 0.05 : state.moment ? 0.028 : 1 / 6);
+      if (group) group(t);
+      else paint(ctx, state, t);
+      frame++;
     };
     render();
     if (!reduced) {
-      const timer = window.setInterval(render, state.moment ? 50 : 160);
+      const timer = window.setInterval(render, state.moment ? 50 : state.hazard ? 80 : 160);
       onCleanup(() => clearInterval(timer));
     }
   });
   return (
     <div class="landscape specimen">
-      <canvas ref={canvas} width="180" height="180" role="img" aria-label={props.title} />
+      <canvas ref={canvas} width="180" height="180" role="img" aria-label={props.hazard === 'epidemic' ? 'Болезнь передаётся от особи к особи'
+        : props.hazard === 'split' ? 'Общины расходятся на два лагеря'
+        : props.hazard === 'impurities' ? 'Вредные примеси оседают на границе клетки'
+        : props.hazard === 'tear' ? 'Клетка отделяется от колонии' : props.title} />
     </div>
   );
 }

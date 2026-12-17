@@ -195,12 +195,12 @@ export function createGame(preview: Preview, saved?: Progress) {
     if (stepIndex() === 2) {
       const climate = orbitalClimate(world, decisions());
       if (!climate.risk) return;
-      return { title: climate.risk === 'freeze' ? 'Похолодание' : 'Перегрев', hint: climate.hint };
+      return { freeze: climate.risk === 'freeze', title: climate.risk === 'freeze' ? 'Похолодание' : 'Перегрев', hint: climate.hint };
     }
     if (world.kind !== 'rocky') return;
     if (stepIndex() === 1) {
       const hint = atmosphereRisk(world);
-      if (hint) return { title: 'Атмосфера планеты', hint };
+      if (hint) return { escape: world.gravity < 6, title: 'Атмосфера планеты', hint };
     }
     if (stepIndex() === 4 && world.flares === 2 && air().pressure < 1)
       return { title: 'Вспышки звезды', hint: flareRisk, flare: true };

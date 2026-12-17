@@ -1,3 +1,4 @@
+import { drawDebris, drawEscape } from './render/orbitalHazards';
 import { drawPlume } from './render/hazards';
 import type { Impact } from './game/observation';
 import type { MindEvent } from './game/mindEvents';
@@ -11,6 +12,7 @@ import { planetNames } from './game/indicators';
 import { Show, For, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
 type PlanetProps = {
   live?: boolean;
+  effect?: 'debris' | 'escape' | 'freeze';
   forming?: boolean;
   impact?: Impact;
   cometStart?: number;
@@ -116,7 +118,10 @@ export default function Planet(props: PlanetProps) {
     const eruption = !props.star && era === 'eruption' && props.live;
     const event = eruption && world.kind === 'giant' ? 'vortex' : props.mindEvent;
     const started = performance.now() / 1000;
-    const cache = frozenAt !== undefined || (!props.star && (world.moons.length || encounter || event || eruption));
+    const giant = props.star && props.effect === 'debris' ? world.bodies.find(body => body.kind === 'giant') : undefined;
+    const escape = !props.star && props.effect === 'escape';
+    const freeze = !props.star && props.effect === 'freeze';
+    const cache = escape || frozenAt !== undefined || (!props.star && (world.moons.length || encounter || event || eruption));
     const layer = cache ? document.createElement('canvas') : undefined;
     if (layer) {
       layer.width = w;
@@ -125,9 +130,11 @@ export default function Planet(props: PlanetProps) {
     const surface = layer?.getContext('2d') ?? ctx;
     const radius = planetRadius(world, w, h, !!props.live, era);
     const composite = (time: number) => {
+      if (giant) drawDebris(ctx, positions[giant.slot], positions[world.home], time);
       if (!layer) return;
       ctx.drawImage(layer, 0, 0);
       if (encounter && transition() < 1) drawComet(ctx, radius, transition(), encounter);
+      if (escape) drawEscape(ctx, radius, time);
       if (eruption && world.kind !== 'giant') drawPlume(ctx, radius, time, world.kind === 'icy');
       if (world.moons.length) drawMoons(ctx, world, radius, time);
       if (event) drawMindEvent(ctx, event, radius, moving ? time - started : 1.65);
@@ -149,6 +156,7 @@ export default function Planet(props: PlanetProps) {
         update,
         !!props.live,
         props.selectable,
+        freeze ? moving ? .72 + .26 * Math.cos(time * Math.PI * 2 / 10) : .54 : undefined,
       );
     const now = performance.now() / 1000;
     if (frozenAt !== undefined && layer) {
@@ -202,7 +210,10 @@ export default function Planet(props: PlanetProps) {
         ref={canvas}
         role="img"
         aria-label={
-          approaching()
+          props.effect === 'debris' ? 'Поток обломков от газового гиганта к планете'
+            : props.effect === 'escape' ? 'Атмосферные газы уносит в космос'
+            : props.effect === 'freeze' ? 'Лёд распространяется от полюсов к экватору'
+            : approaching()
             ? 'Комета летит к планете'
             : props.star && props.era === 'radiation' ? 'Вспышка звезды направляет волну излучения к планете'
             : !props.star && props.era === 'eruption' ? (props.world.kind === 'giant' ? 'Буря в облаках планеты' : 'Облако над местом извержения')
