@@ -1,3 +1,4 @@
+import { mindDisaster } from '../game/journal';
 import { settlementStart, firstContact } from '../game/mindPeriods';
 import Neighbours from './Neighbours';
 import ReplayEpisode from './ReplayEpisode';
@@ -54,7 +55,15 @@ export default function Awakening({ game: g }: { game: Game }) {
   }
   function applyChoice(i: number) {
     const result = options()[i];
-    if (!result || !g.spendMindTime(result.duration, result.label)) return;
+    if (!result) return;
+    const delta = result.next.scores.map((n, j) => n - mind().scores[j]);
+    const note = delta.flatMap((n, j) => (n ? [faculties[j] + ' ' + (n > 0 ? '+' : '') + n] : [])).join(', ');
+    const contact = result.next.singers !== mind().singers || result.next.weavers !== mind().weavers;
+    g.log(
+      step().title + ' · ' + result.label + ' — ' + note + (result.outcome ? '. ' + result.outcome : '') + (result.support ? '. ' + result.support : '') + (contact ? '. ' + relations(result.next) : ''),
+      mindDisaster(step()),
+    );
+    if (!g.spendMindTime(result.duration, result.label)) return;
     const best = faculties.map((_, j) => result.next.scores[j] - mind().scores[j]);
     const lead = best.indexOf(Math.max(...best));
     const mode = step().event ? 'Планета' : mindMode(index(), step().scarcity, expanded);
@@ -63,12 +72,6 @@ export default function Awakening({ game: g }: { game: Game }) {
       result.extinct && result.risks.includes(2) ? 'Поддерживай сплочённость на уровне 20 или выше, чтобы группа могла добывать пищу.' :
       'Развивай ' + ['интеллект', 'коммуникацию', 'сплочённость', 'культуру'][result.risks[0] ?? lead] + ' заранее, чтобы к концу эпизода набрать хотя бы 50 по каждой шкале.', step().title),
       mode });
-    const delta = result.next.scores.map((n, j) => n - mind().scores[j]);
-    const note = delta.flatMap((n, j) => (n ? [faculties[j] + ' ' + (n > 0 ? '+' : '') + n] : [])).join(', ');
-    const contact = result.next.singers !== mind().singers || result.next.weavers !== mind().weavers;
-    g.log(
-      step().title + ' · ' + result.label + ' — ' + note + (result.outcome ? '. ' + result.outcome : '') + (result.support ? '. ' + result.support : '') + (contact ? '. ' + relations(result.next) : ''),
-    );
     if (result.failure && result.ending) return g.loseMind(result.failure, result.extinct, result.ending);
     setHint(undefined);
 

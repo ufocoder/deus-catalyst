@@ -85,7 +85,6 @@ function GameScreen(props: { saved?: ReturnType<typeof readProgress>; preview: P
                 chemistry={game.decisions()}
                 stats={game.stats()}
                 paused={!!game.panel()}
-                log={game.log}
                 spendTime={game.spendCivilizationTime}
                 end={game.finishCivilization}
               />

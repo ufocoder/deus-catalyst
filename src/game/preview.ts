@@ -1,3 +1,4 @@
+import { cityDisaster, type JournalRecord } from './journal.ts';
 import { advance, campaign, founding, nextCityDecision, readiness, repair, repairs } from '../society.ts';
 import type { System } from '../world.ts';
 import { projects, projectStory, routes, type Horizon } from './horizons.ts';
@@ -27,13 +28,13 @@ export function previewVictory(world: System, stats: Stats, biology: readonly nu
   const proposal = routes[field].findIndex(route => route === horizon);
   const story = projectStory(campaign(world, mind, 'union', cityPlan(world, biology).site), horizon);
   let society = founding(stats.intellect, stats.ecosystem, biology[17] === 0, mind);
-  const entries: string[] = [];
+  const entries: JournalRecord[] = [];
   while (true) {
     const step = nextCityDecision(world, society, story);
     if (!step) break;
     const index = step.project === 'direction' ? field : step.project === 'horizon' ? proposal : 0;
     const [label, , note] = step.options[index];
-    entries.push(step.title + ' · ' + label + ' — ' + note);
+    entries.push({ text: step.title + ' · ' + label + ' — ' + note, disaster: cityDisaster(step.event) });
     society = advance(society, step, index);
     if (society.failure) throw new Error(society.failure);
   }
@@ -41,10 +42,10 @@ export function previewVictory(world: System, stats: Stats, biology: readonly nu
   for (let n = 0; n < 2; n++) {
     const [missing] = readiness(society.levels, project.goals);
     if (missing === undefined) break;
-    entries.push('Подготовка · ' + repairs[missing]);
+    entries.push({ text: 'Подготовка · ' + repairs[missing] });
     society = repair(society, missing);
   }
   if (readiness(society.levels, project.goals).length) throw new Error('Unfinished preview: ' + horizon);
-  entries.push('Финал · ' + project.action + ' — ' + project.caption);
+  entries.push({ text: 'Финал · ' + project.action + ' — ' + project.caption });
   return { society, entries };
 }

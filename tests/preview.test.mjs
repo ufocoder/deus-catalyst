@@ -42,8 +42,8 @@ test('Каждая тестовая победа достижима после �
         const { society, entries } = previewVictory(world, stats, biology, mind, route);
         assert.equal(society.horizon, route);
         assert.deepEqual(readiness(society.levels, projects[route].goals), []);
-        assert.ok(entries.at(-1).includes(projects[route].action));
-        assert.doesNotMatch(entries.join(' '), /undefined/);
+        assert.ok(entries.at(-1).text.includes(projects[route].action));
+        assert.doesNotMatch(entries.map(e => e.text).join(' '), /undefined/);
       }
     }
   }

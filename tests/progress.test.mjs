@@ -39,3 +39,23 @@ test('Старые сохранения сохраняют порядок реш
     }
   } finally { delete globalThis.localStorage; }
 });
+
+test('Журнал сохраняет даты и катастрофы, старым записям не приписывает возраст', () => {
+  let stored;
+  globalThis.localStorage = { setItem: (_, v) => { stored = v; }, getItem: () => stored };
+  try {
+    const recorded = { age: 1732.552, text: 'Звёздная буря · Подключить резервы — Связь восстановлена.', disaster: 'Катастрофа' };
+    const legacy = 'Выбор мира · Ледяная планета';
+    const data = {
+      screen: 'civilization', episode: 2, splitBiology: true, stats: {}, lineage: [], age: 1732.562,
+      decisions: [], biology: [], origin: { star: {}, forecast: { planets: new Map() } },
+      history: [legacy, recorded], checkpoint: { number: 5, stats: {}, history: [legacy] },
+    };
+    saveProgress(data);
+    const loaded = readProgress();
+    assert.deepEqual(loaded.history, [{ text: legacy }, recorded]);
+    assert.deepEqual(loaded.checkpoint.history, [{ text: legacy }]);
+    saveProgress(loaded);
+    assert.deepEqual(readProgress(), loaded);
+  } finally { delete globalThis.localStorage; }
+});

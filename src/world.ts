@@ -68,6 +68,8 @@ export function generateWorld(random: () => number = Math.random) {
   };
 }
 
+export const orbitalCollision = 'Две каменистые планеты столкнулись и слились.';
+
 export function systemAt(origin: World, age: number, years = origin.initialAge) {
   const phase = (age * 2 * Math.PI) / origin.cycle;
   const flares = Math.max(0, Math.min(2, origin.flares + Math.round(Math.sin(phase))));
@@ -103,7 +105,7 @@ export function systemAt(origin: World, age: number, years = origin.initialAge) 
     if (o.end === age)
       events.push(
         o.kind === 'rocky'
-          ? 'Две каменистые планеты столкнулись и слились.'
+          ? orbitalCollision
           : 'После сближения с гигантом ледяная планета покинула систему.',
       );
   }

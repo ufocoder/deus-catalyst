@@ -313,8 +313,20 @@ a:focus-visible {
   font-size: 18px;
   line-height: 1.2;
 }
-.log-list p span {
-  color: var(--orange);
+.log-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.log-time b { color: #ff996d; font-weight: 600; }
+.log-list .log-disaster {
+  background: linear-gradient(90deg, #ff783014, transparent);
+  border-left: 2px solid var(--orange);
 }
 .empty-log {
   color: #9caaba;
@@ -1420,24 +1432,64 @@ body:has(.final-log[open]) { overflow: hidden; }
 .final-log header button { font-size: 24px; color: var(--muted); width: 44px; }
 .final-log h2 { font-size: 22px; font-weight: 550; margin: 0; }
 .journal-content { overflow-y: auto; overscroll-behavior: contain; padding: 16px 18px; }
-.final-log svg,
-.final-log summary {
-  color: var(--cyan);
-}
-.final-log summary {
+.final-log svg { color: var(--cyan); }
+.journal-planet summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: -8px;
+  color: #e4f2ff;
+  font-weight: 600;
+  list-style: none;
   cursor: pointer;
 }
+.journal-planet summary::-webkit-details-marker { display: none; }
+.journal-planet summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border: solid var(--cyan);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.journal-planet[open] summary::after { transform: rotate(225deg); }
+.journal-planet .planet-profile {
+  display: block;
+  margin: 0;
+  border-bottom: 1px solid #283749;
+}
+.journal-planet .planet-profile > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 5px;
+  border-top: 1px solid #172532;
+}
+.journal-planet .planet-profile dt { font-size: 14px; line-height: 1.4; }
+.journal-planet .planet-profile dd {
+  margin: 0;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
 .final-log .log-list {
-  margin-top: 14px;
+  margin-top: 6px;
   max-height: none;
   overflow: visible;
 }
 .final-log .log-list strong { color:#e4f2ff; font-weight:600; }
 .final-log .log-list p {
+  max-width: none;
   font: inherit;
   line-height:1.55;
   padding: 14px 0;
 }
+.final-log .log-list .log-disaster { padding-left: 12px; }
 .failure-screen {
   min-height: 0;
 }

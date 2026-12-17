@@ -1,3 +1,4 @@
+import { evolutionDisaster, mindDisaster, type JournalRecord } from './journal.ts';
 import { rollMindEvents } from './mindEvents.ts';
 import { isolated } from './neighbours';
 import { retryAdvice } from './retryAdvice';
@@ -17,7 +18,7 @@ import { movementStep } from '../scenarios/movement.ts';
 import type { LostCity } from '../render/incident';
 import { saveProgress, report, type Progress, type Report } from './progress.ts';
 import { batch, createEffect, createSignal, createMemo, onCleanup, onMount } from 'solid-js';
-import { type System, generateWorld, systemAt, startingConditions, atmosphere } from '../world.ts';
+import { type System, generateWorld, systemAt, startingConditions, atmosphere, orbitalCollision } from '../world.ts';
 import { splitPrompt } from '../presentation.ts';
 import { planetRoutes, steps } from '../scenarios/chemistry.ts';
 import { cellStrategy, creatureStrategy } from './flightCheck.ts';
@@ -89,7 +90,10 @@ export function createGame(preview: Preview, saved?: Progress) {
   const [screen, setScreen] = createSignal<
     'game' | 'nova' | 'legacy' | 'organism' | 'ending' | 'mind' | 'civilization' | 'flight' | 'stranded'
   >('game');
-  const [history, setHistory] = createSignal<string[]>([]);
+  const [history, setHistory] = createSignal<JournalRecord[]>([]);
+  function log(text: string, disaster?: string) {
+    setHistory(items => [...items, { text, age: age(), disaster }]);
+  }
   let mindEvents = saved?.mindEvents ?? rollMindEvents();
   const [run, setRun] = createSignal(1);
   const [panel, setPanel] = createSignal<'settings' | 'about' | 'restart' | 'testing'>();
@@ -167,11 +171,13 @@ export function createGame(preview: Preview, saved?: Progress) {
     setStats(startingConditions(planet()));
   }
   function beginChemistry() {
-    setHistory([origin().star.name + ' звезда · Запас времени — ' + remainingTime(planet().remaining), 'Выбор мира · ' + planetNames[origin().kind] + ' · Орбита ' + orbitNumber()]);
-    if (origin().organicBonus) setHistory(items => [...items, 'Наследие сверхновой · Органика +' + origin().organicBonus]);
-    setSelection(null);
+    setHistory([]);
+    log(origin().star.name + ' звезда · Запас времени — ' + remainingTime(planet().remaining));
+    log('Выбор мира · ' + planetNames[origin().kind] + ' · Орбита ' + orbitNumber());
+    if (origin().organicBonus) log('Наследие сверхновой · Органика +' + origin().organicBonus);
     checkpoint = snapshot(1);
     setGoal(1);
+    setSelection(null);
     window.scrollTo(0, 0);
   }
   const activeStats = createMemo(() => (episode() === 1 ? chemistryStats : biologyStatsAt(activeSteps(), stepIndex())));
@@ -274,13 +280,13 @@ export function createGame(preview: Preview, saved?: Progress) {
     if (next >= world.lifetime) {
       setLast({label, event: 'Угасание звезды', note: '', duration: world.remaining, changes: [], advice: 'Выбирай короткие действия и проверяй запас времени во вкладке «Система».'});
       const ending = stellarEnding(world.star, chapter);
-      setHistory(items => [...items, 'Угасание звезды · ' + label + ' — ' + ending]);
+      log('Угасание звезды · ' + ending, 'Катастрофа');
       setDeathCause(ending);
       window.scrollTo(0, 0);
       return false;
     }
     if (!world.late && planet().late)
-      setHistory(items => [...items, 'Звезда стала ярче. Нагрев планеты усилился.']);
+      log('Звезда стала ярче. Нагрев планеты усилился.');
     return true;
   }
 
@@ -291,11 +297,11 @@ export function createGame(preview: Preview, saved?: Progress) {
     const action = record(choice.label, choice.note, result.timely ? result.duration : planet().remaining, result.stats);
     setPrevious(stats());
     setStats(result.stats);
-    setHistory(items => [...items, entry]);
+    log(entry);
     if (result.timely) setDecisions(items => [...items, option]);
     if (!result.timely || stepIndex() + 1 === novaSteps.length) {
       setAge(origin().lifetime);
-      setHistory(items => [...items, 'Сверхновая · ' + novaOutcome(result.stats).message]);
+      log('Сверхновая · ' + novaOutcome(result.stats).message, 'Катастрофа');
       setScreen('nova');
       window.scrollTo(0, 0);
       return;
@@ -360,6 +366,7 @@ export function createGame(preview: Preview, saved?: Progress) {
       ? forecasts().findIndex(next => !next.reason && next.elapsed < planet().remaining)
       : -1;
     const alternative = safeIndex < 0 ? undefined : current().choices[safeIndex]?.label ?? 'Не вмешиваться';
+    log(result.entry, evolutionDisaster(current(), collision));
     if (!advanceTime(result.elapsed, current().chapter ?? episode(), choice.label)) return;
     const { reason } = result;
     const action = record(choice.label, choice.note, result.elapsed, result.stats,
@@ -370,7 +377,6 @@ export function createGame(preview: Preview, saved?: Progress) {
     setBiology(result.biology);
     setPrevious(stats());
     setStats(result.stats);
-    setHistory((items) => [...items, result.entry]);
     if (reason) {
       setFailureArt(result.art);
       setSurvived(result.survived);
@@ -432,8 +438,7 @@ export function createGame(preview: Preview, saved?: Progress) {
 
   function recordSystemEvents() {
     const events = planet().events;
-    if (events.length)
-      setHistory((items) => [...items, ...events.map((text) => 'Звёздная система · ' + text)]);
+    for (const text of events) log('Звёздная система · ' + text, text === orbitalCollision ? 'Катастрофа' : undefined);
   }
 
   function wait() {
@@ -552,6 +557,7 @@ export function createGame(preview: Preview, saved?: Progress) {
     const inherited = nextStats();
     setStats({ ...stats(), ...inherited });
     setEpisode(2);
+    log('Второй эпизод · От клетки к организму');
     setGoal(2);
     setStepIndex(0);
     recordSystemEvents();
@@ -566,7 +572,7 @@ export function createGame(preview: Preview, saved?: Progress) {
     setPrevious(undefined);
     setStepIndex(cellTurns);
     setObservation('creature');
-    setHistory(items => [...items, 'Третий эпизод · Эволюция существ']);
+    log('Третий эпизод · Эволюция существ');
     recordSystemEvents();
     checkpoint = snapshot(3);
     setGoal(3);
@@ -602,8 +608,8 @@ export function createGame(preview: Preview, saved?: Progress) {
     const lessons = curriculum(m.path, origin().kind, m.isolated, true, mindEvents);
     for (const [i, lesson] of lessons.entries()) {
       const result = learn(m, lesson, Number(mindStrategy[i]) - 1, i === lessons.length - 1);
+      log(lesson.title + ' · ' + result.label + ' — ' + result.outcome, mindDisaster(lesson));
       if (result.failure || !advanceTime(result.duration, 4, result.label)) throw new Error('Mind preview failed');
-      setHistory(items => [...items, lesson.title + ' · ' + result.label + ' — ' + result.outcome]);
       m = result.next;
     }
     if (previewEpisode === 4) {
@@ -615,8 +621,10 @@ export function createGame(preview: Preview, saved?: Progress) {
     if (!previewResult || previewResult === 'complete') return;
     const { society, entries } = previewVictory(planet(), stats(), biology(), m, previewResult);
     setCivilTurns(entries.length);
-    advanceTime(entries.length * 0.01, 5, previewResult);
-    setHistory(items => [...items, ...entries]);
+    for (const entry of entries) {
+      log(entry.text, entry.disaster);
+      if (!advanceTime(0.01, 5, previewResult)) throw new Error('Civilization preview failed');
+    }
     setGoal(undefined);
     finishCivilization(true, outcome(society), undefined, society.horizon, society.course);
   }
@@ -649,9 +657,10 @@ export function createGame(preview: Preview, saved?: Progress) {
       setDecisions(result.chemistry);
       setBiology(result.biology);
       setStats(result.stats);
-      setAge((value) => value + result.elapsed);
+      const impact = impactFor(origin().kind, episode(), index, step.era, Number(keys[offset]) - 1);
+      log(result.entry, evolutionDisaster(step, impact));
+      if (!advanceTime(result.elapsed, step.chapter ?? episode(), step.title)) throw new Error('Evolution preview failed');
       if (episode() === 2) setLineage(items => [...items, {age: age(), intellect: result.stats.intellect, choice: step.choices[Number(keys[offset])-1].label}]);
-      setHistory((items) => [...items, result.entry]);
     }
   }
 
@@ -661,7 +670,7 @@ export function createGame(preview: Preview, saved?: Progress) {
   function beginMind() {
     resetChapter();
     clearEffects();
-    setHistory(items => [...items, 'Четвёртый эпизод · Пробуждение разума']);
+    log('Четвёртый эпизод · Пробуждение разума');
     setScreen('mind');
     checkpoint = snapshot(4);
     setGoal(4);
@@ -672,7 +681,7 @@ export function createGame(preview: Preview, saved?: Progress) {
     setSurvived(!extinct);
     setFailureArt(extinct ? 'famine' : 'extinction');
     setDeathCause(reason);
-    setHistory(items => [...items, reason]);
+    log(reason);
     window.scrollTo(0, 0);
   }
   function beginCivilization(m: Mind) {
@@ -680,7 +689,8 @@ export function createGame(preview: Preview, saved?: Progress) {
     setHeritage(m);
     setLostCity(undefined);
     clearEffects();
-    setHistory((items) => [...items, relations(m), 'Пятый эпизод · Путь к звёздам']);
+    log(relations(m));
+    log('Пятый эпизод · Путь к звёздам');
     setScreen('civilization');
     checkpoint = snapshot(5);
     setGoal(5);
@@ -690,7 +700,7 @@ export function createGame(preview: Preview, saved?: Progress) {
     setCourse(policy ?? lost?.society.course);
     setHorizon(route ?? lost?.society.horizon ?? 'flight');
     setLostCity(lost);
-    setHistory((items) => [...items, reason]);
+    log(reason);
     setScreen(success ? 'flight' : 'stranded');
     window.scrollTo(0, 0);
   }
@@ -837,7 +847,7 @@ export function createGame(preview: Preview, saved?: Progress) {
     lifeView,
     view,
     planetEra,
-    log: (entry: string) => setHistory((items) => [...items, entry]),
+    log,
   };
 }
 export type Game = ReturnType<typeof createGame>;

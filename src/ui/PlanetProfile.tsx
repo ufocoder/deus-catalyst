@@ -1,12 +1,21 @@
+import { atmosphere, startingConditions, systemAt } from '../world';
+import { chemistryStats } from '../game/indicators';
+import { journalAge } from '../game/journal';
 import { tideLabel } from '../game/satellites';
 import StableText from './StableText';
-import { Show } from 'solid-js';
+import { For, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
 
-export default function PlanetProfile({ game }: { game: Game }) {
-  const { planet, air } = game;
+export default function PlanetProfile({ game, initial }: { game: Game; initial?: boolean }) {
+  const start = initial ? systemAt(game.origin(), 0) : undefined;
+  const planet = () => start ?? game.planet();
+  const air = () => start ? atmosphere(start, []) : game.air();
+  const initialStats = start && startingConditions(start);
   return (
     <dl class="planet-profile">
+      <Show when={start}>{world =>
+        <div><dt>Возраст планеты</dt><dd>{journalAge(world().initialAge)}</dd></div>
+      }</Show>
       <div>
         <dt>Запас воды</dt>
         <dd>{['Малый', 'Средний', 'Большой'][planet().water]}</dd>
@@ -15,7 +24,7 @@ export default function PlanetProfile({ game }: { game: Game }) {
         <dt>Притяжение</dt>
         <dd>{planet().gravity < 6 ? 'Слабое' : planet().gravity >= 10 ? 'Сильное' : 'Умеренное'}</dd>
       </div>
-      <Show when={game.isNova()} fallback={
+      <Show when={game.isNova() && !initial} fallback={
         <>
           <div>
             <dt>Расстояние до звезды</dt>
@@ -68,6 +77,11 @@ export default function PlanetProfile({ game }: { game: Game }) {
         <dt>Приливы от спутников</dt>
         <dd>{tideLabel(planet().tide)}</dd>
       </div>
+      <Show when={initialStats}>{stats =>
+        <For each={chemistryStats}>{stat =>
+          <div><dt>{stat.label}</dt><dd>{stats()[stat.id]} / 100</dd></div>
+        }</For>
+      }</Show>
     </dl>
   );
 }

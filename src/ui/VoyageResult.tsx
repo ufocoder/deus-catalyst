@@ -63,7 +63,7 @@ export default function VoyageResult(props: { game: Game }) {
         <span>.</span>
       </h1>
       <p>
-        {history().at(-1)}
+        {history().at(-1)?.text}
         {screen() === 'stranded' && g.last()?.advice && ' ' + g.last()!.advice}
       </p>
       <Show

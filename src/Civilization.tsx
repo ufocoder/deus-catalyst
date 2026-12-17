@@ -1,3 +1,4 @@
+import { cityDisaster } from './game/journal';
 import ChoiceEffects from './ui/ChoiceEffects';
 import GamePanels from './ui/GamePanels';
 import { cityName, cityPlan } from './game/settlements';
@@ -44,7 +45,6 @@ type Props = {
   stats: Record<'intellect' | 'ecosystem' | 'energy' | 'concentration' | 'complexity' | 'stability', number>;
   paused: boolean;
   spendTime: (label: string) => boolean;
-  log: (text: string) => void;
   end: (success: boolean, reason: string, lost?: LostCity, route?: Horizon, course?: Course) => void;
 };
 export default function Civilization(p: Props) {
@@ -109,14 +109,20 @@ export default function Civilization(p: Props) {
     p.game.motion.play(i, deltas(i), () => applyChoice(i));
   }
   function applyChoice(i: number) {
-    if (!p.spendTime(actions()[i])) return;
     const before = society();
     const decision = step();
-    const labelBefore = actions()[i];
+    const label = actions()[i];
+    const next = forecasts()[i];
+    const note = decision?.options[i][2] ?? '';
     if (decision) {
-      const next = advance(before, decision, i);
-      const [label, , note] = decision.options[i];
-      p.log(decision.title + ' · ' + label + ' — ' + (note || impact(next.levels, before.levels)));
+      p.game.log(decision.title + ' · ' + label + ' — ' + (note || impact(next.levels, before.levels)), cityDisaster(decision.event));
+    } else if (missing().length && reserves()) {
+      p.game.log('Подготовка · ' + repairs[missing()[i]]);
+    } else {
+      p.game.log('Финал · ' + label + ' — ' + project()!.title);
+    }
+    if (!p.spendTime(label)) return;
+    if (decision) {
       const lost = next.levels.findIndex((v,k) => !v && k !== 3);
       const mode = crisisMode(decision.event) ?? (before.path.length < 3 || decision.project === 'course' ? 'Общины' : 'Города');
       p.game.setLast({ ...report(label, note, .01, domains, before.levels, next.levels,
@@ -147,7 +153,7 @@ export default function Civilization(p: Props) {
       }
       setLaunch(true);
     } else if (!reserves()) {
-      p.game.setLast(report(labelBefore, '', .01, domains, before.levels, before.levels,
+      p.game.setLast(report(label, '', .01, domains, before.levels, before.levels,
         'Заранее выдели ресурсы на отстающие направления, пока ещё есть время на подготовку.', project()?.title));
       p.end(
         false,
@@ -168,9 +174,8 @@ export default function Civilization(p: Props) {
       return;
     } else {
       const k = missing()[i];
-      p.log('Подготовка · ' + repairs[k]);
       setSociety(repair(before, k));
-      p.game.setLast({ ...report(labelBefore, repairStories[k], .01, domains, before.levels, society().levels), mode: 'Города' });
+      p.game.setLast({ ...report(label, repairStories[k], .01, domains, before.levels, society().levels), mode: 'Города' });
       setView(eventMode() ?? 'Города');
       setReserves((v) => v - 1);
     }

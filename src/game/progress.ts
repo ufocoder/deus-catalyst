@@ -1,3 +1,4 @@
+import type { JournalRecord } from './journal';
 import type { MindEvents } from './mindEvents';
 import type { Mind, MindEnding } from './mind';
 import type { Society } from '../society';
@@ -16,7 +17,7 @@ type Checkpoint = {
   number: 1 | 2 | 3 | 4 | 5;
   stats: Stats;
   age: number;
-  history: string[];
+  history: JournalRecord[];
   decisions: number[];
   biology: number[];
   index: number;
@@ -61,6 +62,10 @@ export function readProgress(): Progress | undefined {
         data.origin.star && data.stats && Array.isArray(data.lineage) && Array.isArray(data.history) &&
         Array.isArray(data.biology) && Array.isArray(data.decisions) && Number.isFinite(data.age) &&
         ['game','legacy','organism','ending','mind','civilization','stranded','nova'].includes(data.screen)) {
+      for (const snapshot of [data, data.checkpoint]) {
+        if (snapshot.history) snapshot.history = snapshot.history.map(entry =>
+          typeof entry === 'string' ? { text: entry } : entry);
+      }
       // Keep the original route for saves that already made biological choices.
       if (data.splitBiology === undefined) {
         data.splitBiology = data.episode === 1;
