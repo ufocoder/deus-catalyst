@@ -12,7 +12,7 @@ export function viewTransition(panels: HTMLElement) {
 
   function switchView(event: MouseEvent) {
     if (!(event.target instanceof Element)) return;
-    const button = event.target.closest('.view-switch button[aria-pressed="false"], .home-world, .event-link');
+    const button = event.target.closest('.view-switch button[aria-pressed="false"], .home-world');
     if (!button) return;
     cancel();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

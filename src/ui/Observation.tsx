@@ -133,7 +133,7 @@ export default function Observation(props: { game: Game }) {
         </Show>
       </SceneView>
       <SceneDetails cell={cell()} world={planet()} planet={view() === 'planet'} system={view() === 'star'}
-        news={news()} tidalEvent={tidal()} turn={props.game.last()}
+        news={news()} tidalEvent={tidal()} mode={view()} turn={props.game.last()}
         danger={view() === source() || (view() === 'planet' && !!planetWarning())}
         chemistry={decisions()}>
         <Show when={view() === 'cell'} fallback={creatureText(origin(), biology(), stage())}>

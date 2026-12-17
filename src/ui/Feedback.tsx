@@ -1,11 +1,5 @@
 import { createEffect, For, Show } from 'solid-js';
 
-const destinations: Record<string, string> = {
-  Система: 'в системе', Планета: 'на планете', Группа: 'в группе',
-  Клетка: 'клетку', Существо: 'существо',
-  Общины: 'в общинах', Города: 'в городах',
-};
-
 export function ObservationTabs<T extends string>(props: {
   tabs: readonly T[];
   selected: T;
@@ -17,20 +11,16 @@ export function ObservationTabs<T extends string>(props: {
   detail?: string;
 }) {
   const name = (tab: T) => props.labels?.[tab] ?? tab;
-  let group!: HTMLDivElement;
   createEffect(() => {
     if (props.title) document.dispatchEvent(new Event('deus-alert'));
   });
-  function reveal(tab: T) {
-    props.select(tab);
-    group.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
-  }
   return (
     <>
       <div class="world-head">
-        <div ref={group} class="view-switch" role="group" aria-label="Объект наблюдения">
+        <div class="view-switch" role="group" aria-label="Объект наблюдения">
           <For each={props.tabs}>{tab =>
             <button disabled={props.disabled?.(tab)} aria-pressed={props.selected === tab}
+              aria-description={props.source === tab ? 'Есть угроза' : undefined}
               classList={{ 'event-source': props.source === tab }} onClick={() => props.select(tab)}>
               <Show when={props.source === tab}><span aria-hidden="true">⚠</span></Show>
               {name(tab)}
@@ -38,19 +28,12 @@ export function ObservationTabs<T extends string>(props: {
           }</For>
         </div>
       </div>
-      <Show when={props.source}>{source =>
-        <div class="threat">
-          <div role="alert">
-            <strong>⚠ {props.title}</strong>
-            <Show when={props.detail}>{text => <span> · {text()}</span>}</Show>
-          </div>
-          <Show when={source() !== props.selected}>
-            <button class="event-link" onClick={() => reveal(source())}>
-              Показать {destinations[name(source())]} <span aria-hidden="true">→</span>
-            </button>
-          </Show>
+      <Show when={props.source === props.selected}>
+        <div class="threat" role="alert">
+          <strong>⚠ {props.title}</strong>
+          <Show when={props.detail}>{text => <span> · {text()}</span>}</Show>
         </div>
-      }</Show>
+      </Show>
     </>
   );
 }

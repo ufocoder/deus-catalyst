@@ -167,6 +167,7 @@ export default function Awakening({ game: g }: { game: Game }) {
             </SceneView>
             <SceneDetails
               world={g.planet()}
+              mode={view()}
               turn={g.last()}
               news={view() === 'Планета' && step().event ? step().title + '. ' + step().story : undefined}
               planet={view() === 'Планета'}

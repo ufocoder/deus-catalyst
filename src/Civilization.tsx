@@ -260,6 +260,7 @@ export default function Civilization(p: Props) {
             </SceneView>
             <SceneDetails
               world={p.world}
+              mode={view()}
               turn={p.game.last()}
               planet={view() === 'Планета'}
               system={view() === 'Система'}

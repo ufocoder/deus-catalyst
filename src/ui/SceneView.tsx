@@ -81,6 +81,7 @@ type Details = {
   chemistry: number[];
   children: JSX.Element;
   news?: string;
+  mode: string;
   turn?: Report;
   tidalEvent?: boolean;
   danger?: boolean;
@@ -173,7 +174,7 @@ export function SceneDetails(props: Details) {
       </>}>
         <Show when={!slot?.()}><Facts /></Show>
       </Show>
-      <Show when={props.turn && decisionText(props.turn)}>{text =>
+      <Show when={props.turn?.mode === props.mode && decisionText(props.turn)}>{text =>
         <p class="scene-decision" role="status">{text()}</p>
       }</Show>
       <Show when={alert()}>
