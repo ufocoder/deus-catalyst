@@ -93,6 +93,62 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
     mountain(y, [color, ramp[offset], ramp[offset + 1], rim ?? ramp[offset + 2]], y < 120 ? 79 : 53);
   }
 
+  function snapshot() {
+    const layer = document.createElement('canvas');
+    layer.width = c.canvas.width;
+    layer.height = c.canvas.height;
+    layer.getContext('2d')!.drawImage(c.canvas, 0, 0);
+    return layer;
+  }
+
+  if (art === 'impact') {
+    sky('ember', 400, 180, true);
+    const horizon = snapshot();
+    c.clearRect(0, 0, 400, 180);
+    ridge(109, '#772439');
+    ridge(134, '#49152a');
+    ridge(151, '#160d20');
+    const mountains = snapshot();
+
+    return (time: number) => {
+      c.drawImage(horizon, 0, 0);
+      c.save();
+      // The comet passes behind the ridge. Its incandescent trail lingers in the sky.
+      const t = time - 1.2;
+      const x = 181 - 144 * Math.min(t, 0), y = 116 + 111 * Math.min(t, 0);
+      const age = max(0, t);
+      const trail = Math.exp(-age * 1.35);
+      c.globalAlpha = trail;
+      glow(x, y, 46, '#ff6526df');
+      for (let i = 0; i < 145 && trail > .004; i++) {
+        const f = i / 145;
+        const u = x + i, v = y - i * 111 / 144;
+        const width = 4 + f * (6 + 4 * rand(i));
+        c.globalAlpha = (1 - f) * trail;
+        box(u, v - width, 1, 2 * width, '#ff551c99');
+        box(u, v - width * .5, 1, width, '#ffac43');
+        box(u, v - 2, 1, 4, white);
+      }
+      if (t < 0) {
+        c.globalAlpha = 1;
+        dot(x, y, 5, gold);
+        dot(x, y, 3, white);
+      }
+      // A single flash spreads along the horizon, then subsides to a low glow.
+      const flash = Math.exp(-abs(t) * (t < 0 ? 9 : 2.8));
+      c.globalAlpha = flash;
+      glow(181, 111, 130 + Math.min(age, 2) * 45, '#ff9a37');
+      glow(181, 106, 71, '#fff0b0');
+      c.globalAlpha = .46 + .08 * sin(time * 2) + .04 * sin(time * 5);
+      glow(181, 124, 95, '#ff5919');
+      c.globalAlpha = 1;
+      c.drawImage(mountains, 0, 0);
+      c.globalAlpha = flash / 3;
+      glow(181, 101, 88, '#ff8b38');
+      c.restore();
+    };
+  }
+
   const warm = art === 'heat' || art === 'rupture' || art === 'infection' || art === 'escape';
   sky(warm ? 'ember' : 'sea');
   glow(200, 90, 150, warm ? '#ce413955' : '#1e64985a');
@@ -426,17 +482,13 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
       }
       ridge(136,'#080919',art === 'nova' ? ice : coral);
       break;
-    case 'impact':
     case 'eruption':
     case 'radiation':
     case 'ice':
     case 'extinction': {
       const cold = art === 'ice';
       sky(cold ? 'glacier' : art === 'radiation' ? 'violet' : 'ember', 400, 180, true);
-      if (art === 'impact') {
-        for (let i = 0; i < 95; i++) line(180,116 + i / 5,320 + i % 3,12 + rand(i) * 14,'#ff8b353e');
-        burst(180,120,65,'#ff8432');
-      } else if (art === 'radiation') {
+      if (art === 'radiation') {
         burst(205,71,107,'#ffa6ff');
         globe(205,71,40,'violet',true);
       } else if (art !== 'eruption') {
@@ -480,12 +532,9 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
   }
 
   // Keep the expensive terrain and sky rasterized while the foreground evolves.
-  const background = document.createElement('canvas');
-  background.width = c.canvas.width;
-  background.height = c.canvas.height;
-  background.getContext('2d')!.drawImage(c.canvas, 0, 0);
+  const background = snapshot();
   const snow = ['ice', 'frost', 'climate'].includes(art);
-  const fire = ['eruption', 'impact', 'greenhouse', 'heat', 'drought', 'expansion'].includes(art);
+  const fire = ['eruption', 'greenhouse', 'heat', 'drought', 'expansion'].includes(art);
   const wind = art === 'escape' || art === 'storm' || art === 'dilute';
 
   return (time: number) => {

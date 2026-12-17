@@ -12,7 +12,7 @@ export default function Aftermath({ game }: { game: Game }) {
     : world.kind === 'giant' ? cloudScene(cause) : cause;
   onMount(() => {
     const draw = drawAftermath(canvas.getContext('2d')!, art, world.terrainSeed);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return draw(4);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return draw(art === 'impact' ? .85 : 4);
     draw(0);
     const start = performance.now();
     const id = window.setInterval(() => {
