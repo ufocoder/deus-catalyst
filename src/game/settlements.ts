@@ -51,3 +51,9 @@ export type CityPlan = ReturnType<typeof cityPlan>;
 export function isHighTechCity(path: readonly number[]) {
   return path[3] === 3;
 }
+
+export function cityName(site: CityPlan['site'], path: readonly number[]) {
+  if (isHighTechCity(path)) return 'Города в стиле хай-тек';
+  const habitat = { water: 'Подводные', land: 'Наземные', air: 'Воздушные', mountain: 'Горные' }[site];
+  return habitat + (path[3] === 1 ? ' промышленные города' : ' города');
+}

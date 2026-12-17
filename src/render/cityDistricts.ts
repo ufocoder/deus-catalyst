@@ -218,9 +218,18 @@ export function cityDistricts(
       line(u, y, u, y - 32, ink, 2);
       if (path[6] === 1) {
         if (sea) {
-          line(u, y - 32, u, 0, '#80e5ee7a');
-          oval(u, y - 32, 4, 6, ink);
-          lamp(u, y - 32, 2);
+          // Receiving petals gather light above the submerged power station.
+          for (const side of [-1, 1]) {
+            for (let j = 0; j < 15; j++) {
+              const h = round(5 * sin((j * PI) / 15));
+              const v = y - 31 - j * 0.62;
+              box(u + side * j, v - h, 1, h + 2, ink);
+              box(u + side * j, v - h, 1, h, j % 4 ? '#297997' : '#67d7cf');
+              box(u + side * j, v - h, 1, 1, light);
+            }
+          }
+          oval(u, y - 31, 5, 4, ink);
+          lamp(u, y - 33, 2);
         } else {
           for (let j = 0; j < 10; j++) box(u - 10 + j / 2, y - 34 + j, 16, 1, j % 4 ? '#315e8a' : light);
         }

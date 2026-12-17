@@ -1,6 +1,6 @@
 import ChoiceEffects from './ui/ChoiceEffects';
 import GamePanels from './ui/GamePanels';
-import { cityPlan } from './game/settlements';
+import { cityName, cityPlan } from './game/settlements';
 import { crisisMode } from './game/observation';
 import type { Game } from './game/createGame';
 import { report } from './game/progress';
@@ -235,7 +235,8 @@ export default function Civilization(p: Props) {
                 </For>
               </div>
             </div>
-            <SceneView game={p.game} planet={view() === 'Планета'} creature={view() === 'Общины'} emergency={view() === eventMode()} system={view() === 'Система'}>
+            <SceneView game={p.game} planet={view() === 'Планета'} creature={view() === 'Общины'} emergency={view() === eventMode()} system={view() === 'Система'}
+              caption={view() === 'Города' ? [cityName(cityPlan(p.world, p.biology).site, path())] : undefined}>
               <Show when={view() === 'Общины'}>
                 <Specimen home={p.world} kind="creature" chemistry={p.chemistry}
                   biology={p.biology} title="Жители планеты" stage={10} phase={4}

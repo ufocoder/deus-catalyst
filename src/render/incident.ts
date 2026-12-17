@@ -2,6 +2,7 @@ import { hazard } from '../crises';
 import type { World } from '../world';
 import type { Crisis, Society } from '../society';
 import { pixelBrush } from './specimen';
+import { scenery } from './scenery';
 export type Incident = Crisis | 'blackout' | 'grounded' | 'signal';
 export type LostCity = { society: Society; incident: Incident };
 export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incident, t: number) {
@@ -131,9 +132,42 @@ export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incid
     box(136, 81, 1, 37, '#e6904b');
     box(128, 117, 15, 4, '#e6904b');
     for (let x = 58; x < 264; x += 12) box(x, 191, 8, 6, '#ffad49');
+  } else if (event === 'blackout') {
+    const { halo } = scenery(c, w.terrainSeed);
+    for (const [x, y] of [[38, 182], [121, 177], [210, 192], [280, 181]]) {
+      if (sin(t * 3 + x) < -0.5) continue;
+      halo(x, y, 13, '#ff713a88');
+      dot(x, y, 1, '#ffd887');
+    }
   } else {
-    const split = event === 'coalition' || event === 'council';
-    for (let x = 0; x < 320; x += 17) box(x, 186, 6, 2, '#fc5d47');
-    if (split) for (let y = 0; y < 180; y++) box(160 + sin(y * 0.17) * 5 + y * 0.16, 38 + y, 3, 1, '#ff7053');
+    // Two convoys stop short of one another while the cities dispute supplies.
+    const { halo } = scenery(c, w.terrainSeed);
+    for (const dir of [-1, 1]) {
+      const light = dir === 1 ? '#ffb358' : '#7efaff';
+      const trim = dir === 1 ? '#c06447' : '#3c88bd';
+      const advance = (1 - cos(t * 0.6)) * (event === 'council' ? 12 : 6);
+      for (let i = 3; i >= 0; i--) {
+        const x = 160 - dir * (58 + i * 22 - advance);
+        const y = 96 + dir * 4 + [0, -22, 14, -8][i] + 2 * sin(t + i + dir);
+        const scale = i ? 0.46 : 1;
+        const tail = x - dir * 17 * scale;
+        halo(tail, y, 19 * scale, light + '98');
+        for (let j = 0; j < 17 * scale; j++) {
+          const h = (1 - j / (17 * scale)) * 3 * scale;
+          box(tail - j * dir, y - h, 1, 2 * h, light + '73');
+        }
+        oval(x - dir * 4 * scale, y - 4 * scale, 9 * scale, 5 * scale, '#10213d');
+        oval(x - dir * scale, y - 5 * scale, 6 * scale, 3 * scale, trim);
+        oval(x, y - 6 * scale, 5 * scale, scale, light);
+        oval(x, y, 18 * scale, 6 * scale, '#08122d');
+        oval(x, y - 2 * scale, 17 * scale, 4 * scale, '#284163');
+        oval(x, y - 3 * scale, 15 * scale, 2 * scale, '#4f7090');
+        box(x - 14 * scale, y - 4 * scale, 28 * scale, 1, light);
+        for (let j = -2; j <= 2; j++) box(x + j * 5 * scale, y, scale * 2, 1, light);
+        const nose = x + dir * 16 * scale;
+        halo(nose, y, scale * (13 + 4 * sin(t * 2 + i)), light + 'af');
+        dot(nose, y, i ? 0 : 1, '#fffde2');
+      }
+    }
   }
 }

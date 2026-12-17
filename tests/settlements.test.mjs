@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advance, campaign, founding } from '../src/society.ts';
-import { cityPlan, isHighTechCity, settlementPlan } from '../src/game/settlements.ts';
+import { cityName, cityPlan, isHighTechCity, settlementPlan } from '../src/game/settlements.ts';
 import { generateWorld, systemAt } from '../src/world.ts';
 
 const world = generateWorld(() => 0.5);
@@ -95,5 +95,13 @@ test('Хай-тек выбирается при основании города 
         assert.equal(next.failure, undefined);
       }
     }
+  }
+});
+
+test('Подпись города учитывает среду и выбранную застройку', () => {
+  for (const [site, expected] of Object.entries({ water: 'Подводные', land: 'Наземные', air: 'Воздушные', mountain: 'Горные' })) {
+    assert.equal(cityName(site, []), expected + ' города');
+    assert.equal(cityName(site, [0, 0, 0, 1]), expected + ' промышленные города');
+    assert.equal(cityName(site, [0, 0, 0, 3]), 'Города в стиле хай-тек');
   }
 });

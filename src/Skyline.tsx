@@ -1,6 +1,6 @@
 import { launchDuration, shipyard } from './render/shipyard';
 import type { Incident } from './render/incident';
-import { cityPlan, isHighTechCity } from './game/settlements';
+import { cityName, cityPlan, isHighTechCity } from './game/settlements';
 import { cityscape } from './render/city';
 import { createEffect, onCleanup } from 'solid-js';
 import type { System } from './world';
@@ -18,16 +18,8 @@ export default function Skyline(props: {
   function description() {
     if (props.launch) return 'Отлёт экспедиции';
     const { site, place, architecture } = cityPlan(props.world, props.biology);
-    if (props.path.length < 4) return [place, architecture].join(' · ');
-    if (isHighTechCity(props.path)) return 'Город в стиле хай-тек';
-    const name = {
-      water: 'Подводный город',
-      air: 'Воздушный город',
-      land: 'Наземный город',
-      mountain: 'Горный город',
-    };
-    if (site === 'land' && props.path[3] === 1) return 'Промышленный город · ' + place;
-    return [name[site], place, architecture].join(' · ');
+    const name = cityName(site, props.path);
+    return isHighTechCity(props.path) ? name : [name, place, architecture].join(' · ');
   }
   let canvas!: HTMLCanvasElement;
   createEffect(() => {
