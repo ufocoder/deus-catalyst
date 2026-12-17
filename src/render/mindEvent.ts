@@ -3,7 +3,7 @@ import { drawComet } from './comet';
 import { pixelBrush, tau } from './specimen';
 
 // The globe and its moons are already drawn. Keep this layer in planet coordinates.
-export function drawMindEvent(c: CanvasRenderingContext2D, event: MindEvent, radius: number, t: number) {
+export function drawMindEvent(c: CanvasRenderingContext2D, event: Exclude<MindEvent, 'freeze'>, radius: number, t: number) {
   if (event === 'meteor') {
     drawComet(c, radius, (t % 4) / 4, 'fragments');
     return;
@@ -78,18 +78,15 @@ export function drawMindEvent(c: CanvasRenderingContext2D, event: MindEvent, rad
       }
       dot(0, 0, 5, '#533474');
     } else {
-      const ice = event === 'freeze';
       for (let x = -r; x <= r; x++) {
         const edge = round(r*(.35+.12*sin(t)) + 2*sin(x*.32+t*2) + sin(x*1.6));
-        for (const side of ice ? [-1,1] : [1]) {
-          const y = side * (ice ? edge : edge - r*.48);
-          box(x, side < 0 ? -r : y, 1, r-side*y, ice ? '#a9efffc0' : '#067cdcaa');
-          box(x, y, 1, 2, ice ? '#eaffff' : '#75faff');
-        }
+        const y = edge - r*.48;
+        box(x, y, 1, r-y, '#067cdcaa');
+        box(x, y, 1, 2, '#75faff');
       }
       for (let i = 0; i < 80; i++) {
         const y = ((i*37 + t*14) % (2*r))-r;
-        if (ice || y > 3) box(r*sin(i*7)+3*sin(i+t), y, ice ? 1 : 4, 1, '#dcffffac');
+        if (y > 3) box(r*sin(i*7)+3*sin(i+t), y, 4, 1, '#dcffffac');
       }
     }
   }

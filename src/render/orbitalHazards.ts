@@ -3,6 +3,11 @@ import { hash } from './noise.ts';
 import { ease, light } from './hazardLight.ts';
 const { cos, sin, atan2, hypot, min } = Math;
 
+// The ice caps advance once and stay in place until the event ends.
+export function iceFront(elapsed: number) {
+  return .98 - .52 * ease(elapsed / 4);
+}
+
 // Bend the stream around the star between the current positions of the two planets.
 export function debrisPoint(
   cx: number,

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { observationHazard } from '../src/game/observation.ts';
 import { evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { generateWorld, orbitalEvent, systemAt } from '../src/world.ts';
-import { debrisPoint, drawDebris, drawEscape } from '../src/render/orbitalHazards.ts';
+import { debrisPoint, drawDebris, drawEscape, iceFront } from '../src/render/orbitalHazards.ts';
 import { drawImpurities, pullCell } from '../src/render/cellHazards.ts';
 
 test('эффекты привязаны к событиям на всех маршрутах эволюции', () => {
@@ -91,4 +91,10 @@ test('эффекты сохраняют контекст рисования на
       assert.equal(stack.length, 0);
     }
   }
+});
+
+test('лёд нарастает от полюсов один раз и сохраняется до конца события', () => {
+  assert.ok(iceFront(0) > iceFront(2));
+  assert.ok(iceFront(2) > iceFront(4));
+  for (const t of [5, 10, 30, Infinity]) assert.equal(iceFront(t), iceFront(4));
 });

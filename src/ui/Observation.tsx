@@ -36,7 +36,7 @@ export default function Observation(props: { game: Game }) {
   });
   const cellStory = [
     'Клетка поглощает питательные вещества через оболочку и делится, когда накопит достаточно энергии.',
-    'Соседние клетки улавливают химические сигналы друг друга. Они могут обмениваться веществами или конкурировать за пищу.',
+    undefined,
     'После деления клетки остаются вместе. Внутри колонии они защищены от внешней среды, но получают меньше пищи.',
     'Разные части колонии выполняют свою работу. Одни клетки защищают соседей, другие передают им питательные вещества.',
     'Слои клеток растут с разной скоростью. От направления роста зависит форма будущего организма.',
@@ -54,10 +54,11 @@ export default function Observation(props: { game: Game }) {
   const cometStart = createMemo(() => planetEra() === 'comet' ? performance.now() / 1000 : undefined);
   const tidal = () => 'tidal' in (influence() ?? {});
   const hazard = createMemo(() => observationHazard(current(), influence(), planetWarning()));
+  const freezeStart = createMemo(() => hazard()?.effect === 'freeze' ? performance.now() / 1000 : undefined);
   const activeEffect = () => hazard()?.tab === view() ? hazard()?.effect : undefined;
   const orbitalEffect = () => {
     const effect = activeEffect();
-    if (effect === 'debris' || effect === 'escape' || effect === 'freeze') return effect;
+    if (effect === 'debris' || effect === 'escape') return effect;
   };
   const specimenHazard = () => {
     const effect = activeEffect();
@@ -127,6 +128,7 @@ export default function Observation(props: { game: Game }) {
           <Planet
             world={planet()}
             effect={orbitalEffect()}
+            freezeStart={freezeStart()}
             decisions={decisions()}
             stats={stats()}
             era={planetWarning()?.flare && view() === 'star' ? 'radiation' : observationEra(planetEra(), view())}

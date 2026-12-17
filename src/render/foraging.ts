@@ -102,6 +102,49 @@ export function forage(
     box(x + 3, y - 1, 1, 1, ink);
     return;
   }
+  if (path === 'land') {
+    // The stone strikes once, then comes to rest beside the split shell.
+    const impact = .85;
+    const flight = Math.min(1, t / impact);
+    const bounce = Math.min(1, Math.max(0, (t - impact) / .55));
+    const split = Math.min(1, bounce * 2);
+    const x = 122, y = 105;
+    oval(120, 110, 22, 5, '#48263b');
+    oval(120, 108, 22, 4, '#a35542');
+    oval(120, 107, 21, 3, '#e58d58');
+    oval(120, 107, 18, 2, '#77373a');
+    // A golden kernel between two dark, jagged halves.
+    oval(x, y-3, 5, 5, '#632833');
+    oval(x, y-4, 4, 4, '#ffd365');
+    oval(x-1, y-5, 2, 2, '#fff3b0');
+    for (const side of [-1, 1]) {
+      for (let row = -7; row <= 6; row++) {
+        const width = Math.round(Math.sqrt(56 - row*row));
+        const seam = Math.round(1.3 * sin(row * 1.4));
+        const h = y-4 + row + split * (1 - row * .25);
+        for (let i = 0; i <= width; i++) {
+          const u = x + seam + side * (i + split * (7 - row * .45));
+          const color = i === width || row === 6 ? '#381e36' : i === 0 ? (split ? '#ffe4a3' : '#79382b')
+            : i < width * split * .65 ? '#964437' : row < -3 ? '#f49a53' : row < 2 ? '#b54e2e' : '#652839';
+          box(u, h, 2, 2, color);
+        }
+      }
+    }
+    const sx = left.x + (x - 3 - left.x) * flight - 16 * bounce;
+    const sy = left.y + (90 - left.y) * flight - 62 * flight * (1-flight)
+      + 15 * bounce - 33 * bounce * (1-bounce);
+    oval(sx, sy, 5, 5, ink);
+    oval(sx, sy-1, 4, 4, '#535170');
+    oval(sx-1, sy-2, 3, 2, '#92899b');
+    box(sx-2, sy-4, 3, 1, '#f5bc93');
+    if (bounce > 0 && bounce < 1) {
+      for (const side of [-1,1]) {
+        for (let i = 0; i < 3; i++)
+          box(x + side * (6+i*5) * bounce, 95+11*bounce-(48+i*12)*bounce*(1-bounce), 2, 2, '#ffcf7e');
+      }
+    }
+    return;
+  }
   if (air) {
     oval(118, 109, 21, 5, '#632e54');
     for (let i = 0; i < 9; i++) dot(102 + i * 4, 107 + sin(i) * 2, 4, '#ce7883');
@@ -121,18 +164,6 @@ export function forage(
       const a = (i + t * 3) % 10;
       box(120 + sin(i * 8) * a, 101 - a * 1.6, 1, 1, '#97eeff');
     }
-    return;
-  }
-  if (path === 'land') {
-    for (const d of [-1, 1]) {
-      const x = 119 + d * (4 + lift * 2);
-      oval(x, 101, 5, 5, ink);
-      oval(x, 100, 4, 4, '#bc633a');
-      oval(x - d, 99, 3, 3, '#ffcc7b');
-    }
-    // Roll the stone down a ledge toward the shell.
-    for (let i = 0; i < 19; i++) box(91 + i, 86 + i * 0.85, 1, 25 - i * 0.8, '#35436a');
-    stone(116 - 19 * lift, 92 - 10 * lift, 8);
     return;
   }
   // Both valves pivot around the right edge. The arm follows the lip.

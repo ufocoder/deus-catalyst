@@ -15,7 +15,7 @@ import { curriculum, faculties, learn, lessons, paths, relations, target } from 
 import type { Game } from '../game/createGame';
 import Planet from '../Planet';
 import Specimen from '../Specimen';
-import { SceneView, SceneScores, SceneDetails } from './SceneView';
+import { SceneView, SceneDetails } from './SceneView';
 import StoryPanel from './StoryPanel';
 import StatMeter from './StatMeter';
 import Community from './Community';
@@ -34,6 +34,7 @@ export default function Awakening({ game: g }: { game: Game }) {
   const index = () => mind().choices.length;
   const finished = () => index() === steps.length;
   const step = () => steps[Math.min(index(), steps.length - 1)];
+  const freezeStart = createMemo(() => step().event === 'freeze' ? performance.now() / 1000 : undefined);
   const source = () => step().event ? 'Планета' : step().scarcity ? 'Группа' : undefined;
   const [view, setView] = createSignal<string>(source() ?? mindMode(index(), step().scarcity, expanded));
   const options = createMemo(() =>
@@ -122,6 +123,7 @@ export default function Awakening({ game: g }: { game: Game }) {
                   decisions={g.decisions()}
                   stats={g.stats()}
                   mindEvent={step().event}
+                  freezeStart={freezeStart()}
                   era={step().event === 'freeze' ? 'ice' : 'biosphere'}
                   onHome={() => setView('Планета')} star={view() === 'Система'}
                   live
@@ -160,9 +162,6 @@ export default function Awakening({ game: g }: { game: Game }) {
               {view() === 'Существо'
                 ? creatureText(g.origin(), g.biology()) + ' ' + cognition[path]
                 : view() === 'Поселение' ? shelters[plan.medium] + ' ' + relations(mind()) : groupText(mind())}
-              <Show when={view() === 'Группа'}>
-                <SceneScores labels={faculties} values={mind().scores} />
-              </Show>
             </SceneDetails>
             <Show when={!mind().isolated && (index() === contactStart || index() === contactStart + 1) && view() === 'Группа'} keyed>
               <Neighbours game={g} stage={10} contact={index() - contactStart} />

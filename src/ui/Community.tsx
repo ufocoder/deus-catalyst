@@ -28,6 +28,9 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     const tool = m.expanded ? toolsStep : 2;
     const scarcity = p.scarcity;
     const showing = !scarcity && stage > tool && m.choices[tool] <= 1;
+    const moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const strike = moving && stage === tool + 1;
+    const start = performance.now() / 1000;
     const c = canvas.getContext('2d')!;
     const { box, dot } = pixelBrush(c);
     const sprite = document.createElement('canvas');
@@ -105,7 +108,10 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
         c.restore();
         return { x: x + (edge.x - 90) * scale * (x > 120 ? -1 : 1), y: y + (edge.y - 90) * scale };
       });
-      if (showing) forage(c, m.path, t, contacts[0], contacts[1], clouds);
+      if (showing) {
+        const elapsed = m.path === 'land' ? (strike ? Math.max(0, t - start) : 2) : t;
+        forage(c, m.path, elapsed, contacts[0], contacts[1], clouds);
+      }
       c.save();
       c.globalCompositeOperation = 'destination-in';
       c.fillStyle = fade;
@@ -113,7 +119,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       c.restore();
     }
     frame(scarcity ? 1.4 : 0);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (moving) {
       const id = window.setInterval(() => {
         if (!document.hidden) frame(performance.now() / 1000);
       }, 90);

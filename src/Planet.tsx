@@ -1,4 +1,4 @@
-import { drawDebris, drawEscape } from './render/orbitalHazards';
+import { drawDebris, drawEscape, iceFront } from './render/orbitalHazards';
 import { drawPlume } from './render/hazards';
 import type { Impact } from './game/observation';
 import type { MindEvent } from './game/mindEvents';
@@ -12,7 +12,8 @@ import { planetNames } from './game/indicators';
 import { Show, For, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
 type PlanetProps = {
   live?: boolean;
-  effect?: 'debris' | 'escape' | 'freeze';
+  effect?: 'debris' | 'escape';
+  freezeStart?: number;
   forming?: boolean;
   impact?: Impact;
   cometStart?: number;
@@ -116,11 +117,11 @@ export default function Planet(props: PlanetProps) {
     const frozenAt = approaching() ? props.cometStart : undefined;
     // Keep moving foreground objects off the cached surface.
     const eruption = !props.star && era === 'eruption' && props.live;
-    const event = eruption && world.kind === 'giant' ? 'vortex' : props.mindEvent;
+    const event = eruption && world.kind === 'giant' ? 'vortex' : props.mindEvent === 'freeze' ? undefined : props.mindEvent;
     const started = performance.now() / 1000;
     const giant = props.star && props.effect === 'debris' ? world.bodies.find(body => body.kind === 'giant') : undefined;
     const escape = !props.star && props.effect === 'escape';
-    const freeze = !props.star && props.effect === 'freeze';
+    const freezeStart = props.star ? undefined : props.freezeStart;
     const cache = escape || frozenAt !== undefined || (!props.star && (world.moons.length || encounter || event || eruption));
     const layer = cache ? document.createElement('canvas') : undefined;
     if (layer) {
@@ -156,7 +157,7 @@ export default function Planet(props: PlanetProps) {
         update,
         !!props.live,
         props.selectable,
-        freeze ? moving ? .72 + .26 * Math.cos(time * Math.PI * 2 / 10) : .54 : undefined,
+        freezeStart === undefined ? undefined : iceFront(moving ? time - freezeStart : Infinity),
       );
     const now = performance.now() / 1000;
     if (frozenAt !== undefined && layer) {
@@ -212,7 +213,7 @@ export default function Planet(props: PlanetProps) {
         aria-label={
           props.effect === 'debris' ? 'Поток обломков от газового гиганта к планете'
             : props.effect === 'escape' ? 'Атмосферные газы уносит в космос'
-            : props.effect === 'freeze' ? 'Лёд распространяется от полюсов к экватору'
+            : !props.star && props.freezeStart !== undefined ? 'Лёд распространяется от полюсов к экватору'
             : approaching()
             ? 'Комета летит к планете'
             : props.star && props.era === 'radiation' ? 'Вспышка звезды направляет волну излучения к планете'

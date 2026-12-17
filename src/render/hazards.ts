@@ -49,10 +49,11 @@ export function drawPlume(c: CanvasRenderingContext2D, radius: number, time: num
   c.translate(floor(c.canvas.width / 2), floor(c.canvas.height / 2));
   c.scale(radius / 50, radius / 50);
   c.translate(-15, -29);
-  for (let i = 0; i < 88; i++) {
+  c.scale(.55, .55);
+  for (let i = 0; i < 58; i++) {
     const age = (time * .17 + hash(i, 1)) % 1;
     const spread = age ** 2;
-    const x = 46 * spread + (hash(i, 3) - .5) * 34 * age + 2 * sin(age * 11);
+    const x = 38 * spread + (hash(i, 3) - .5) * 34 * age + 2 * sin(age * 11);
     const y = -29 * Math.sin(age * 2) + (hash(i, 4) - .5) * 15 * age;
     const r = 2 + age * (5 + hash(i, 5) * 8);
     c.globalAlpha = .83 * (1 - spread);
@@ -61,9 +62,9 @@ export function drawPlume(c: CanvasRenderingContext2D, radius: number, time: num
     oval(x - 2, y - r * .55, r * .59, r * .21, icy ? '#afe6ef' : '#ad8990');
   }
   c.globalCompositeOperation = 'lighter';
-  c.globalAlpha = .74 + .15 * cos(time * 5);
+  c.globalAlpha = .58 + .12 * cos(time * 5);
   glow(c, 0, -2, 15, '#ff5021');
-  for (let i = 0; i < 44; i++) {
+  for (let i = 0; i < 25; i++) {
     const t = (time * .68 + hash(i, 2)) % 1;
     const x = (hash(i, 4) - .5) * 25 * t;
     const y = -4 * t * (1 - t) * (4 + 10 * hash(i, 7));

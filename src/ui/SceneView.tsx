@@ -64,14 +64,6 @@ function creatureFacts(game: Game, stage?: number) {
   return [speciesName(creatureForm(home, choices)), habitats[creatureHabitat(home, choices, stage)]];
 }
 
-export function SceneScores(props: { labels: string[]; values: number[] }) {
-  return (
-    <span class="scene-note scene-scores">
-      <For each={props.labels}>{(label, i) => <span>{label} · {props.values[i()]}/100</span>}</For>
-    </span>
-  );
-}
-
 type Details = {
   cell?: CellProfile;
   facts?: readonly string[];
