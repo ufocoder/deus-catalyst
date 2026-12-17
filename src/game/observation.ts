@@ -1,5 +1,5 @@
 import { settlementStart } from './mindPeriods.ts';
-import type { Era, Step, View } from './types';
+import type { Era, Step, View, Stats, Stat } from './types';
 import type { Report } from './progress';
 
 import type { World } from '../world';
@@ -77,12 +77,33 @@ export function crisisMode(event?: string) {
   }
 }
 
-export function decisionText(turn: Pick<Report, 'label' | 'note'>) {
-  const label = turn.label.trim();
-  if (/^(Ожидать|Не вмешиваться)/i.test(label)) return 'На этот раз всё шло своим чередом.';
-  const sentence = turn.note.match(/^[^.!?]+[.!?]/)?.[0];
-  if (/\d/.test(label)) return sentence && !/\d/.test(sentence) ? sentence : 'Решение принято.';
-  const action = 'Твой выбор — «' + label.replace(/\.+$/, '') + '».';
-  return sentence && !/\d/.test(sentence) && action.length + sentence.length < 82
-    ? action + ' ' + sentence : action;
+// A skipped turn has no authored outcome. Describe the largest actual change,
+// including the effects of the environment and limits on each stat.
+const drift: Record<Stat, [string, string]> = {
+  energy: ['Реакциям стало не хватать энергии.', 'Появилось больше энергии для реакций.'],
+  concentration: ['Органические вещества рассеялись.', 'В одном месте скопилось больше органики.'],
+  complexity: ['Часть сложных молекул распалась.', 'Молекулы соединились в более длинные цепочки.'],
+  stability: ['Молекулярные связи стали хрупче.', 'Уцелели самые прочные связи.'],
+  vitality: ['Популяция ослабла.', 'Потомки оказались выносливее предков.'],
+  mutability: ['Виду всё труднее приспособиться к переменам.', 'Потомки быстрее привыкают к новым условиям.'],
+  ecosystem: ['Корма осталось меньше.', 'Запасы пищи успели восстановиться.'],
+  intellect: ['Часть привычных навыков забылась.', 'Молодые переняли опыт старших.'],
+};
+
+export function driftText(before: Stats, after: Stats, visible: readonly { id: Stat }[]) {
+  let largest = 0;
+  let text = 'За это время мало что изменилось.';
+  for (const { id } of visible) {
+    const delta = after[id] - before[id];
+    if (Math.abs(delta) <= largest) continue;
+    largest = Math.abs(delta);
+    text = drift[id][delta > 0 ? 1 : 0];
+  }
+  return text;
+}
+
+export function decisionText(turn: Pick<Report, 'note'>) {
+  // Older saves can include numerical bonuses after the narrative.
+  const sentences = turn.note.match(/[^.!?]+[.!?]*/g) ?? [];
+  return sentences.filter(sentence => !/\d/.test(sentence)).join('').trim();
 }

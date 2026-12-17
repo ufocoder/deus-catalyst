@@ -17,6 +17,14 @@ import { advance, campaign, domains, founding, goals as defaultGoals, readiness,
 import type { System } from './world';
 import Planet from './Planet';
 
+const repairStories = [
+  'В новых школах исследователи готовят помощников для лабораторий.',
+  'Представители общин собрались за одним столом и согласовали расходы.',
+  'После расширения мастерских городу хватает деталей и для домов, и для проекта.',
+  'Когда основная линия замолчала, резервные передатчики подхватили сигнал.',
+  'В накопителях снова есть запас на случай перебоев.',
+];
+
 const explanations = [
   'Лаборатории и школы помогают проверять идеи, готовиться к катастрофам и создавать новые технологии.',
   'Общины охотнее делятся ресурсами, когда их интересы учитывают. Если единство исчезнет, города разорвут соглашение.',
@@ -169,7 +177,7 @@ export default function Civilization(p: Props) {
       const k = missing()[i];
       p.log('Подготовка · ' + repairs[k]);
       setSociety(repair(before, k));
-      p.game.setLast({ ...report(labelBefore, 'Подготовка продвинулась.', .01, domains, before.levels, society().levels), mode: 'Города' });
+      p.game.setLast({ ...report(labelBefore, repairStories[k], .01, domains, before.levels, society().levels), mode: 'Города' });
       setView(eventMode() ?? 'Города');
       setReserves((v) => v - 1);
     }

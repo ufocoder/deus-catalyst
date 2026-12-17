@@ -2,7 +2,7 @@ import { settlementStart, firstContact } from '../game/mindPeriods';
 import Neighbours from './Neighbours';
 import ReplayEpisode from './ReplayEpisode';
 import ResultIcon from './ResultIcon';
-import { mindMode } from '../game/observation';
+import { decisionText, mindMode } from '../game/observation';
 import ChoiceEffects from './ChoiceEffects';
 import { cognition, creatureText, groupText, shelters } from './sceneText';
 import GamePanels from './GamePanels';
@@ -58,8 +58,7 @@ export default function Awakening({ game: g }: { game: Game }) {
     const best = faculties.map((_, j) => result.next.scores[j] - mind().scores[j]);
     const lead = best.indexOf(Math.max(...best));
     const mode = step().event ? 'Планета' : mindMode(index(), step().scarcity, expanded);
-    g.setLast({ ...report(result.label, result.outcome ?? (i === 3 ? 'Без практики навыки ослабли.' :
-      result.support || ['Группа проверила новую догадку.', 'Вид научился лучше общаться.', 'Группа стала сплочённее.', 'Молодые переняли опыт старших.'][lead]),
+    g.setLast({ ...report(result.label, result.support || result.outcome || 'Без практики навыки ослабли.',
       result.duration, faculties, mind().scores, result.next.scores,
       result.extinct && result.risks.includes(2) ? 'Поддерживай сплочённость на уровне 20 или выше, чтобы группа могла добывать пищу.' :
       'Развивай ' + ['интеллект', 'коммуникацию', 'сплочённость', 'культуру'][result.risks[0] ?? lead] + ' заранее, чтобы к концу эпизода набрать хотя бы 50 по каждой шкале.', step().title),
@@ -175,7 +174,7 @@ export default function Awakening({ game: g }: { game: Game }) {
               world={g.planet()}
               turn={view() === g.last()?.mode && !previousEvent() ? g.last() : undefined}
               news={view() !== 'Планета' ? undefined : step().event ? step().title + '. ' + step().story
-                : previousEvent() ? g.last()?.note : undefined}
+                : previousEvent() && g.last() ? decisionText(g.last()!) : undefined}
               eventTitle="Нехватка пищи"
               threat={step().scarcity && view() === 'Группа' ? 'выживание группы. Сохрани хотя бы 20 сплочённости.' : undefined}
               planet={view() === 'Планета'}

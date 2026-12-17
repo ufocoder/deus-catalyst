@@ -167,8 +167,8 @@ export function SceneDetails(props: Details) {
       </>}>
         <Show when={!slot?.()}><Facts /></Show>
       </Show>
-      <Show when={props.turn}>{turn =>
-        <p class="scene-decision" role="status">{decisionText(turn())}</p>
+      <Show when={props.turn && decisionText(props.turn)}>{text =>
+        <p class="scene-decision" role="status">{text()}</p>
       }</Show>
       <Show when={props.threat}>{text =>
         <Alert threat={text()} title={props.eventTitle} />

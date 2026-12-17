@@ -41,7 +41,7 @@ export const biologyStats: {
 }[] = [
   { id: 'vitality', label: 'Живучесть вида', short: 'Живучесть', color: 'cyan' },
   { id: 'mutability', label: 'Скорость адаптации', short: 'Адаптация', color: 'blue' },
-  { id: 'ecosystem', label: 'Запасы пищи', short: 'Ресурсы', color: 'ice' },
+  { id: 'ecosystem', label: 'Запасы пищи', short: 'Запасы пищи', color: 'ice' },
   { id: 'intellect', label: 'Способность учиться', short: 'Обучение', color: 'orange' },
 ];
 

@@ -2,7 +2,7 @@ import { rollMindEvents } from './mindEvents.ts';
 import { isolated } from './neighbours';
 import { retryAdvice } from './retryAdvice';
 import { orbitalClimate } from './orbitalClimate';
-import { canBlendFrames, eventMode, focusAfterTurn, impactFor, type Impact, lifeStage } from './observation';
+import { canBlendFrames, driftText, eventMode, focusAfterTurn, impactFor, type Impact, lifeStage } from './observation';
 import { visualChange, type AppearanceFrame } from '../render/visualChange';
 import { createChoiceMotion } from './choiceMotion.ts';
 import type { Course } from './paths';
@@ -54,6 +54,7 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
   function record(label: string, note: string, duration: number, next: Stats, advice?: string) {
     const list = activeStats();
     const mode = isNova() ? 'star' : eventMode(current().era) ?? subject();
+    if (label === 'Ожидать') note = driftText(stats(), next, list);
     setLast({ ...report(label, note, duration, list.map(s => s.short), list.map(s => stats()[s.id]), list.map(s => next[s.id]), advice, current().title),
       mode });
     return mode;
