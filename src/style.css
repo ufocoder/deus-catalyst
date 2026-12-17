@@ -1,4 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap');
+@import '@fontsource/silkscreen/latin-400.css';
+@import '@fontsource/silkscreen/latin-700.css';
+@import '@fontsource/vt323/latin-400.css';
+
 
 :root {
   touch-action: pan-x pan-y;
@@ -1566,7 +1569,7 @@ body:has(.final-log[open]) { overflow: hidden; }
 .episode-goal .primary-action { width:100%; min-height:50px; margin:0; font:550 16px/1.4 system-ui; }
 @media (max-width:820px) {
   .mission.episode-goal { grid-template-rows:auto 1fr auto; }
-  .episode-goal > footer { grid-column:1; }
+  .episode-goal > footer { grid-column:1; position:static; }
   .episode-goal > .mission-art { margin-bottom:12px; }
   .episode-goal > div:nth-child(2) { align-self:start; }
 }
