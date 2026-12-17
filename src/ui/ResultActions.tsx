@@ -4,25 +4,16 @@ import { Show, type JSX } from 'solid-js';
 import type { Game } from '../game/createGame';
 import Journal from './Journal';
 
+function canChangePlanet(game: Game) {
+  return game.screen() !== 'nova' && game.screen() !== 'flight' && game.candidates().length > 1;
+}
+
 export function ResultNote(props: { game: Game }) {
-  const nova = () => props.game.screen() === 'nova';
-  const won = () => props.game.screen() === 'flight';
   return (
     <div class="result-note">
       Все решения сохранились в <Journal game={props.game} />.
-      <Show when={!won()}>
-        <div>
-          <Show
-            when={!nova() && props.game.candidates().length > 1}
-            fallback="В новой системе можно выбрать другую планету."
-          >
-            Можно{' '}
-            <button type="button" onClick={props.game.changePlanet}>
-              сменить планету
-            </button>{' '}
-            в этой системе или найти новый мир.
-          </Show>
-        </div>
+      <Show when={props.game.screen() !== 'flight' && !canChangePlanet(props.game)}>
+        <div>В новой системе можно выбрать другую планету.</div>
       </Show>
     </div>
   );
@@ -41,6 +32,11 @@ export default function ResultActions(props: { game: Game; hideNote?: boolean; c
           primary={retryIsPrimary()}
           label={nova() ? 'Повторить миссию' : retryIsPrimary() ? 'Повторить эпизод' : undefined}
         />
+        <Show when={canChangePlanet(props.game)}>
+          <button type="button" class="reroll" onClick={props.game.changePlanet}>
+            Сменить планету <ResultIcon name="planet" />
+          </button>
+        </Show>
         <button
           class={retryIsPrimary() ? 'reroll' : 'primary-action'}
           onClick={() => (nova() ? props.game.followDust() : props.game.restart())}

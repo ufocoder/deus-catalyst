@@ -2224,11 +2224,11 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
 }
 .threat strong { font-weight:600; }
 .result-note { max-width:620px; font:14px/1.55 system-ui; color:#b6c1cc; text-wrap:balance; }
-.result-note > a, .result-note > div > button {
+.result-note > a {
   display:inline; padding:0; border:0; background:none; color:#89def2;
   font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer;
 }
-.result-note > a:hover, .result-note > div > button:hover { color:white; }
+.result-note > a:hover { color:white; }
 .result-note + .result-actions { margin-top:16px; }
 @media (max-width: 800px) {
   .game-shell:has(.evolution-failure) {
