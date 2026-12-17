@@ -31,8 +31,8 @@ export function lifeStage(steps: readonly Step[], index: number) {
 
 // The next prompt may concern a different subject even though nothing happened to it.
 export function animationSubject(completed: View, life: 'cell' | 'creature', era: Era): View | undefined {
-  if (era === 'comet' || era === 'eruption') return 'planet';
-  if (era === 'radiation') return undefined;
+  // A new hazard belongs to its observation tab, never to the preceding choice's cutscene.
+  if (era === 'comet' || era === 'eruption' || era === 'radiation') return undefined;
   return completed === 'planet' ? 'planet' : life;
 }
 
@@ -46,20 +46,19 @@ export function eventMode(era?: Era): ObservationMode | undefined {
   if (era) return 'planet';
 }
 
-export function focusAfterTurn(action: ObservationMode, next: {
-  era?: Era;
-  impact?: boolean;
-  stellarWarning?: boolean;
-  influence?: { danger: boolean };
-  planetWarning?: boolean;
-}): ObservationMode {
-  if ((action === 'cell' || action === 'creature') && !next.impact) return action;
-  const event = eventMode(next.era);
+export function observationEra(era: Era, view: ObservationMode): Era {
+  if (era === 'comet' || era === 'eruption' || era === 'radiation') {
+    return view === eventMode(era) ? era : 'biosphere';
+  }
+  return era;
+}
+
+// A hazard points to its source. Only an explicit navigation action changes the selected tab.
+export function eventSource(era?: Era, influence?: { danger: boolean }, planetWarning?: boolean) {
+  const event = eventMode(era);
   if (event) return event;
-  if (next.impact) return 'planet';
-  if (next.influence?.danger) return 'tidal' in next.influence ? 'planet' : 'star';
-  if (next.planetWarning) return 'planet';
-  return next.stellarWarning ? 'star' : action;
+  if (influence?.danger) return 'tidal' in influence ? 'planet' : 'star';
+  if (planetWarning) return 'planet';
 }
 
 export function mindMode(index: number, scarcity?: boolean, expanded = true) {

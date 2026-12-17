@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { impactFor } from '../src/game/observation.ts';
-import { trajectory, drawComet } from '../src/render/comet.ts';
+import { approachPath, drawApproach, trajectory, drawComet } from '../src/render/comet.ts';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
 
 test('пролёт, ледяное тело и метеоритный дождь различаются на всех планетах', () => {
@@ -19,14 +19,26 @@ test('пролёт, ледяное тело и метеоритный дождь
   }
 });
 
-test('приближение останавливается вне диска, а точки удара остаются на поверхности', () => {
+test('до решения комета приближается к родной планете, оставаясь за пределами диска', () => {
+  for (const [width, height] of [[160, 160], [280, 160], [160, 220], [516, 600]]) {
+    const cx = width / 2, cy = height / 2;
+    let previous = Infinity;
+    for (const time of [0, 1, 3, 10, 60, 3600]) {
+      const { x, y } = approachPath(width, height, 38, time);
+      const distance = Math.hypot(x - cx, y - cy);
+      assert.ok(distance < previous && distance > 38);
+      assert.ok(Math.hypot((x - cx) / cx, (y - cy) / cy) < 1);
+      previous = distance;
+    }
+  }
+});
+
+test('точки удара остаются на поверхности', () => {
   for (const r of [36, 54, 68]) {
-    const pending = trajectory(r, 1, 'approach', 0);
-    assert.ok(Math.hypot(pending.x, pending.y) > r);
     const points = new Set();
     for (let i = 0; i < 5; i++) {
-      const hit = trajectory(r, .7, 'fragments', i);
-      const end = trajectory(r, 1, 'fragments', i);
+      const hit = trajectory(r, .7, i);
+      const end = trajectory(r, 1, i);
       assert.ok(Math.hypot(hit.x, hit.y) < r);
       assert.deepEqual([hit.x, hit.y], [end.x, end.y]);
       points.add(hit.x);
@@ -47,7 +59,10 @@ test('отрисовка всех фаз не выходит за пределы
       if (this.globalAlpha > 0) painted++;
     },
   };
-  for (const kind of ['approach', 'meteor', 'comet', 'fragments']) {
+  painted = 0;
+  drawApproach(ctx, 38, 60);
+  assert.ok(painted > 0);
+  for (const kind of ['meteor', 'comet', 'fragments']) {
     for (let i = 0; i <= 60; i++) {
       painted = 0;
       drawComet(ctx, 55, i / 60, kind);

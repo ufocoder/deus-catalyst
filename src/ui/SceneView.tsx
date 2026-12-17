@@ -1,6 +1,5 @@
 import { Portal } from 'solid-js/web';
 import { MobileDetailsSlot } from './GamePanels';
-import { Alert } from './Feedback';
 import { decisionText } from '../game/observation';
 import type { CellProfile } from '../game/cellProfile';
 import type { Report } from '../game/progress';
@@ -83,8 +82,6 @@ type Details = {
   children: JSX.Element;
   news?: string;
   turn?: Report;
-  threat?: string;
-  eventTitle?: string;
   tidalEvent?: boolean;
   danger?: boolean;
 };
@@ -178,9 +175,6 @@ export function SceneDetails(props: Details) {
       </Show>
       <Show when={props.turn && decisionText(props.turn)}>{text =>
         <p class="scene-decision" role="status">{text()}</p>
-      }</Show>
-      <Show when={props.threat}>{text =>
-        <Alert threat={text()} title={props.eventTitle} />
       }</Show>
       <Show when={alert()}>
         <p class="scene-alert" classList={{ advisory: !props.danger && !props.world.late }} role="status">{alert()}</p>

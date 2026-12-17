@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { curriculum, paths } from '../src/game/mind.ts';
 import { projects } from '../src/game/horizons.ts';
-import { evolutionRoutes } from '../src/scenarios/evolution.ts';
+import { cellTurns, evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { decisionText, driftText } from '../src/game/observation.ts';
 import { splitPrompt } from '../src/presentation.ts';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
@@ -20,6 +20,17 @@ test('У каждой сцены есть описание и отдельный
         assert.ok(choice.label.trim() && choice.note.trim(), step.title);
         assert.doesNotMatch(decisionText(choice), /\d|undefined/, step.title);
       }
+    }
+  }
+});
+
+test('Вопросы первых двух эпизодов не повторяются за одно прохождение', () => {
+  for (const [kind, steps] of Object.entries(planetRoutes)) {
+    const questions = new Set();
+    for (const step of [...steps, ...evolutionRoutes[kind].slice(0, cellTurns)]) {
+      const { question } = splitPrompt(step.text);
+      assert.ok(!questions.has(question), `${kind} — ${question}`);
+      questions.add(question);
     }
   }
 });

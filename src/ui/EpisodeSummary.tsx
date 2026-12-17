@@ -1,5 +1,4 @@
 import { SummaryStat } from './StatMeter';
-import { biologyTargets } from '../survival';
 import { cellTurns } from '../scenarios/evolution';
 import ReplayEpisode from './ReplayEpisode';
 import ResultIcon from './ResultIcon';
@@ -28,8 +27,6 @@ export default function EpisodeSummary(props: { game: Game }) {
   const route = props.game.biologyRoute();
   const organism = screen() === 'organism';
   const form = speciesName(bodyForm(origin(), biology()));
-  const initialTargets = biologyTargets(route, 0);
-  const finalTargets = biologyTargets(route, organism ? cellTurns : route.length);
   return (
     <section class="legacy-screen first-cell">
       <Show
@@ -70,7 +67,7 @@ export default function EpisodeSummary(props: { game: Game }) {
               <div class="inheritance">
                 <For each={organism ? biologyStatsAt(route, cellTurns) : biologyStats}>
                   {(stat) => (
-                    <SummaryStat label={stat.label} icon={symbols[stat.id]} value={stats()[stat.id]} target={finalTargets[stat.id]} />
+                    <SummaryStat label={stat.label} icon={symbols[stat.id]} value={stats()[stat.id]} />
                   )}
                 </For>
               </div>
@@ -116,14 +113,19 @@ export default function EpisodeSummary(props: { game: Game }) {
           <div class="inheritance">
             <For each={biologyStatsAt(route, 0)}>
               {(stat) => (
-                <SummaryStat label={stat.label} icon={symbols[stat.id]} value={nextStats()[stat.id]} target={initialTargets[stat.id]} />
+                <SummaryStat label={stat.label} icon={symbols[stat.id]} value={nextStats()[stat.id]} />
               )}
             </For>
           </div>
           <Show when={unlocked().length}>
             <div class="inherited-effects">
               <h2>Что унаследуют потомки</h2>
-              <For each={unlocked()}>{(trait) => <p>{traitEffects[trait]}</p>}</For>
+              <For each={traitEffects(unlocked(), origin().kind)}>{([amount, description]) =>
+                <p class="trait-effect">
+                  <b classList={{ penalty: amount < 0 }}>{amount > 0 ? '+' : '−'}{Math.abs(amount)}</b>
+                  <span>{description}</span>
+                </p>
+              }</For>
             </div>
           </Show>
           <button class="primary-action" onClick={beginEpisodeTwo}>

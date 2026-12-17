@@ -18,14 +18,19 @@ export const descriptions: Record<Stat, string> = {
     'Запасы пищи для твоего вида. Если популяция растёт быстрее, чем восстанавливаются запасы, ей грозит голод.',
 };
 
-export const traitEffects: Record<string, string> = {
-  ТЕРМОФИЛ: 'Устойчивость к жаре даёт +10 к скорости адаптации при смене климата.',
-  КРИОФИЛ:
-    'Приспособленность к холоду даёт +8 к способности учиться при смене климата и при извержении супервулкана.',
-  'ЛИПИДНЫЙ МАГНАТ': 'Прочная оболочка клеток даёт +20 к живучести вида во время эпидемии.',
-  'УСТОЙЧИВОСТЬ К ИЗЛУЧЕНИЮ': 'Защита от излучения даёт +15 к живучести вида при всплеске радиации.',
-  ГИПЕРМУТАТОР: 'Частые мутации дают +5 к адаптации за ход. С появлением нейронов они также снижают обучение на 1 за ход.',
-};
+export function traitEffects(traits: readonly string[], kind: keyof typeof planetNames) {
+  const effects: [number, string][] = [];
+  if (traits.includes('ТЕРМОФИЛ')) effects.push([10, 'к адаптации при смене климата']);
+  if (traits.includes('КРИОФИЛ')) effects.push([8, kind === 'giant'
+    ? 'к обучению при смене климата'
+    : 'к обучению при смене климата и при извержении супервулкана']);
+  if (traits.includes('ЛИПИДНЫЙ МАГНАТ')) effects.push([20, 'к живучести во время эпидемии']);
+  if (traits.includes('УСТОЙЧИВОСТЬ К ИЗЛУЧЕНИЮ')) effects.push([15, 'к живучести при всплеске радиации']);
+  if (traits.includes('ГИПЕРМУТАТОР')) {
+    effects.push([5, 'к адаптации каждый ход'], [-1, 'к обучению каждый ход после появления нейронов']);
+  }
+  return effects;
+}
 
 // Only the current reading and its own marker determine the meter colour.
 // Forecasts describe the individual choices, not the current reading.

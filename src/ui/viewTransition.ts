@@ -1,5 +1,5 @@
 // Only animate the incoming scene after a manual mode switch.
-// Returning from a decision and automatic focus changes never trigger a click here.
+// Returning from a decision never triggers a click here.
 export function viewTransition(panels: HTMLElement) {
   let pending = 0;
   let entrance: Animation | undefined;
@@ -12,7 +12,7 @@ export function viewTransition(panels: HTMLElement) {
 
   function switchView(event: MouseEvent) {
     if (!(event.target instanceof Element)) return;
-    const button = event.target.closest('.view-switch button[aria-pressed="false"], .home-world');
+    const button = event.target.closest('.view-switch button[aria-pressed="false"], .home-world, .event-link');
     if (!button) return;
     cancel();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

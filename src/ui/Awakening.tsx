@@ -6,6 +6,7 @@ import ResultIcon from './ResultIcon';
 import { mindMode } from '../game/observation';
 import ChoiceEffects from './ChoiceEffects';
 import { cognition, creatureText, groupText, shelters } from './sceneText';
+import { ObservationTabs } from './Feedback';
 import GamePanels from './GamePanels';
 import { report } from '../game/progress';
 import { settlementPlan } from '../game/settlements';
@@ -77,7 +78,7 @@ export default function Awakening({ game: g }: { game: Game }) {
 
     g.setMind(result.next);
     setMind(result.next);
-    setView(step().event || step().scarcity || previousEvent() ? focus() : mode);
+
     if (finished()) window.scrollTo(0, 0);
   }
   onMount(() => {
@@ -118,21 +119,12 @@ export default function Awakening({ game: g }: { game: Game }) {
       <section class="play-screen awakening">
         <GamePanels turn={g.last()}>
           <section class="world-panel">
-            <div class="world-head">
-              <div class="view-switch" role="group" aria-label="Объект наблюдения">
-                <For each={views}>
-                  {(name, i) => (
-                    <button
-                      disabled={i() === 4 && index() < villageStart}
-                      aria-pressed={view() === name}
-                      onClick={() => setView(name)}
-                    >
-                      {name}
-                    </button>
-                  )}
-                </For>
-              </div>
-            </div>
+            <ObservationTabs tabs={views} selected={view()} select={setView}
+              disabled={tab => tab === 'Поселение' && index() < villageStart}
+              source={step().event ? 'Планета' : step().scarcity ? 'Группа' : undefined}
+              title={step().event ? step().title : step().scarcity ? 'Нехватка пищи' : undefined}
+              detail={step().scarcity ? 'Для выживания группы нужно хотя бы 20 сплочённости.' : undefined}
+            />
             <SceneView
               game={g}
               planet={view() === 'Планета'}
@@ -175,10 +167,8 @@ export default function Awakening({ game: g }: { game: Game }) {
             </SceneView>
             <SceneDetails
               world={g.planet()}
-              turn={view() === g.last()?.mode ? g.last() : undefined}
+              turn={g.last()}
               news={view() === 'Планета' && step().event ? step().title + '. ' + step().story : undefined}
-              eventTitle="Нехватка пищи"
-              threat={step().scarcity && view() === 'Группа' ? 'выживание группы. Сохрани хотя бы 20 сплочённости.' : undefined}
               planet={view() === 'Планета'}
               system={view() === 'Система'}
               chemistry={g.decisions()}

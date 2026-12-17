@@ -1,5 +1,6 @@
 import Neighbours from './Neighbours';
-import { eventMode } from '../game/observation';
+import { ObservationTabs } from './Feedback';
+import { eventSource, observationEra } from '../game/observation';
 import { creatureText } from './sceneText';
 import { SceneView, SceneDetails } from './SceneView';
 import type { Game } from '../game/createGame';
@@ -8,7 +9,7 @@ import Planet from '../Planet';
 import { createMemo, Show } from 'solid-js';
 import { cellProfile, cellStage } from '../game/cellProfile';
 
-export default function Observation(props: { game: Game; warning?: string }) {
+export default function Observation(props: { game: Game }) {
   const {
     biology,
     decisions,
@@ -23,6 +24,7 @@ export default function Observation(props: { game: Game; warning?: string }) {
     setObservation,
     view,
     planetEra,
+    planetWarning,
   } = props.game;
   const cell = createMemo(() => {
     if (view() !== 'cell') return;
@@ -49,17 +51,26 @@ export default function Observation(props: { game: Game; warning?: string }) {
     }
   };
   const stage = () => episode() === 1 ? 0 : (current().stage ?? 0);
+  const cometStart = createMemo(() => planetEra() === 'comet' ? performance.now() / 1000 : undefined);
   const tidal = () => 'tidal' in (influence() ?? {});
+  const source = () => eventSource(planetWarning()?.flare ? 'radiation' : current().era, influence(), !!planetWarning());
+  const eventTitle = () => {
+    if (!source()) return;
+    if (current().era === 'radiation') return 'Вспышка звезды';
+    if (current().era) return current().title.replace(/^Событие: (.)/, (_, first: string) => first.toUpperCase());
+    if (influence()?.danger) return influence()?.title;
+    return planetWarning()?.title;
+  };
   const news = () => [
     view() === 'star' && planet().events.join(' '),
-    view() === 'planet' && props.warning,
-    view() === (tidal() ? 'planet' : 'star') && influence()?.hint,
+    view() === (planetWarning()?.flare ? 'star' : 'planet') && planetWarning()?.hint,
+    view() === (current().era === 'comet' || tidal() ? 'planet' : 'star') && influence()?.hint,
   ].filter(Boolean).join(' ');
   const threat = () => {
-    if (!current().era || view() !== eventMode(current().era)) return;
+    if (!current().era) return influence()?.danger ? influence()?.summary : undefined;
     const risks = props.game.activeStats().filter(({id}) =>
       props.game.forecasts().some(f => f.stats[id] < stats()[id]));
-    return risks.map(stat => stat.short.toLowerCase()).join(', ') || 'среда обитания';
+    return 'Под угрозой ' + (risks.map(stat => stat.short.toLowerCase()).join(', ') || 'среда обитания');
   };
   const headings = {
     star: 'Звёздная система',
@@ -70,25 +81,13 @@ export default function Observation(props: { game: Game; warning?: string }) {
 
   return (
     <section class="world-panel" aria-label={headings[view()]}>
-      <div class="world-head">
-        <div class="view-switch" role="group" aria-label="Объект наблюдения">
-          <button aria-pressed={view() === 'star'} onClick={() => setObservation('star')}>
-            Система
-          </button>
-          <button
-            aria-pressed={view() === 'planet'}
-            onClick={() => setObservation('planet')}
-          >
-            Планета
-          </button>
-          <Show when={episode() === 2 || subject() === 'cell'}>
-            <button aria-pressed={view() === lifeView()} onClick={() => setObservation(lifeView())}>
-              {lifeView() === 'cell' ? 'Клетка' : 'Существо'}
-            </button>
-          </Show>
-        </div>
-      </div>
-      <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} emergency={!!threat()} system={view() === 'star'}
+      <ObservationTabs
+        tabs={episode() === 2 || subject() === 'cell' ? ['star', 'planet', lifeView()] : ['star', 'planet']}
+        selected={view()} select={setObservation}
+        labels={{star: 'Система', planet: 'Планета', cell: 'Клетка', creature: 'Существо'}}
+        source={source()} title={eventTitle()} detail={threat()}
+      />
+      <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} system={view() === 'star'}
         cell={cell()}>
         <Show
           when={view() === 'planet' || view() === 'star'}
@@ -96,7 +95,7 @@ export default function Observation(props: { game: Game; warning?: string }) {
             <Specimen
               home={origin()}
               kind={lifeView()}
-              title={current().title}
+              title={current().era ? 'Представитель вида' : current().title}
               chemistry={decisions()}
               biology={biology()}
               intellect={stats().intellect}
@@ -110,7 +109,9 @@ export default function Observation(props: { game: Game; warning?: string }) {
             world={planet()}
             decisions={decisions()}
             stats={stats()}
-            era={planetEra()}
+            era={planetWarning()?.flare && view() === 'star' ? 'radiation' : observationEra(planetEra(), view())}
+            cometStart={view() === 'planet' ? cometStart() : undefined}
+            impact={view() === 'planet' && !props.game.scene() ? props.game.impact() : undefined}
             live
             star={view() === 'star'}
             onHome={() => setObservation('planet')}
@@ -118,11 +119,8 @@ export default function Observation(props: { game: Game; warning?: string }) {
         </Show>
       </SceneView>
       <SceneDetails cell={cell()} world={planet()} planet={view() === 'planet'} system={view() === 'star'}
-        news={news()} tidalEvent={tidal()} threat={threat()}
-        eventTitle={current().title.replace(/^Событие: /, '')}
-        turn={props.game.last()?.mode === view() ||
-          (view() === 'creature' && props.game.last()?.mode === 'cell') ? props.game.last() : undefined}
-        danger={view() === 'star' ? !tidal() && influence()?.danger : !!props.warning || (tidal() && influence()?.danger)}
+        news={news()} tidalEvent={tidal()} turn={props.game.last()}
+        danger={view() === source() || (view() === 'planet' && !!planetWarning())}
         chemistry={decisions()}>
         <Show when={view() === 'cell'} fallback={creatureText(origin(), biology(), stage())}>
           {cellDescription()}

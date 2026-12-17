@@ -1,29 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
-import { animationSubject, canBlendFrames, crisisMode, eventMode, focusAfterTurn, lifeStage, mindMode } from '../src/game/observation.ts';
+import { animationSubject, canBlendFrames, crisisMode, eventMode, eventSource, observationEra, lifeStage, mindMode } from '../src/game/observation.ts';
 
-test('ordinary turns return to the subject of the completed decision', () => {
-  for (const mode of ['star', 'planet', 'cell', 'creature']) {
-    assert.equal(focusAfterTurn(mode, { influence: { danger: false } }), mode);
-  }
-});
-
-test('a new emergency changes focus without reassigning the previous action', () => {
-  const action = eventMode('radiation');
-  assert.equal(action, 'star');
-  assert.equal(focusAfterTurn(action, { era: 'eruption' }), 'planet');
-  assert.equal(focusAfterTurn(action, {}), 'star');
-  assert.equal(focusAfterTurn('creature', { era: 'comet', influence: { danger: true } }), 'creature');
-  assert.equal(focusAfterTurn('planet', { era: 'radiation' }), 'star');
-});
-
-test('focus follows the source of a hazard', () => {
-  for (const warning of [{ impact: true }, { planetWarning: true }, { influence: { tidal: true, danger: true } }]) {
-    assert.equal(focusAfterTurn('planet', warning), 'planet');
-  }
-  assert.equal(focusAfterTurn('planet', { influence: { danger: true } }), 'star');
-  assert.equal(focusAfterTurn('creature', { stellarWarning: true }), 'creature');
+test('предупреждение указывает на источник события независимо от предыдущего действия', () => {
+  assert.equal(eventMode('radiation'), 'star');
+  assert.equal(eventSource('radiation', undefined, true), 'star');
+  assert.equal(eventSource('comet', { danger: true }), 'planet');
+  assert.equal(eventSource('eruption'), 'planet');
+  assert.equal(eventSource(undefined, { danger: true }), 'star');
+  assert.equal(eventSource(undefined, { danger: true, tidal: true }), 'planet');
+  assert.equal(eventSource(undefined, undefined, true), 'planet');
+  assert.equal(eventSource(undefined, { danger: false }), undefined);
 });
 
 test('later episodes associate scarcity and crises with the relevant tab', () => {
@@ -75,10 +63,10 @@ test('обычный вопрос о планете не меняет объек
   }
 });
 
-test('эволюция меняет форму, а катастрофы получают собственный приоритет', () => {
+test('катастрофа не запускает полноэкранную анимацию после предыдущего решения', () => {
   assert.equal(animationSubject('cell', 'creature', 'biosphere'), 'creature');
-  assert.equal(animationSubject('cell', 'cell', 'comet'), 'planet');
-  assert.equal(animationSubject('creature', 'creature', 'eruption'), 'planet');
+  assert.equal(animationSubject('cell', 'cell', 'comet'), undefined);
+  assert.equal(animationSubject('creature', 'creature', 'eruption'), undefined);
   assert.equal(animationSubject('creature', 'creature', 'radiation'), undefined);
 });
 
@@ -89,9 +77,10 @@ test('выбор места обитания и накопление жиров�
   }
 });
 
-test('life decisions keep focus despite the next environmental prompt', () => {
-  for (const action of ['cell', 'creature']) {
-    assert.equal(focusAfterTurn(action, { era: 'eruption', planetWarning: true }), action);
-    assert.equal(focusAfterTurn(action, { impact: true }), 'planet');
-  }
-});
+for (const [event, tab] of [['comet', 'planet'], ['eruption', 'planet'], ['radiation', 'star']]) {
+  test(`эффект ${event} виден только на вкладке ${tab}`, () => {
+    for (const view of ['star', 'planet', 'creature', 'cell']) {
+      assert.equal(observationEra(event, view), view === tab ? event : 'biosphere');
+    }
+  });
+}

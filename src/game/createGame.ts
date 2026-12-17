@@ -3,7 +3,7 @@ import { rollMindEvents } from './mindEvents.ts';
 import { isolated } from './neighbours';
 import { retryAdvice } from './retryAdvice';
 import { orbitalClimate } from './orbitalClimate';
-import { canBlendFrames, driftText, eventMode, focusAfterTurn, impactFor, type Impact, lifeStage } from './observation';
+import { canBlendFrames, driftText, eventMode, impactFor, type Impact, lifeStage } from './observation';
 import { visualChange, type AppearanceFrame } from '../render/visualChange';
 import { createChoiceMotion } from './choiceMotion.ts';
 import type { Course } from './paths';
@@ -57,7 +57,6 @@ export function createGame(preview: Preview, saved?: Progress) {
     if (label === 'Ожидать') note = driftText(stats(), next, list);
     setLast({ ...report(label, note, duration, list.map(s => s.short), list.map(s => stats()[s.id]), list.map(s => next[s.id]), advice, current().title),
       mode });
-    return mode;
   }
   const [mindEnding, setMindEnding] = createSignal<MindEnding>();
   const [heritage, setHeritage] = createSignal<Mind>();
@@ -195,11 +194,16 @@ export function createGame(preview: Preview, saved?: Progress) {
     const world = planet();
     if (stepIndex() === 2) {
       const climate = orbitalClimate(world, decisions());
-      return climate.risk && climate.hint;
+      if (!climate.risk) return;
+      return { title: climate.risk === 'freeze' ? 'Похолодание' : 'Перегрев', hint: climate.hint };
     }
     if (world.kind !== 'rocky') return;
-    if (stepIndex() === 1) return atmosphereRisk(world);
-    if (stepIndex() === 4 && world.flares === 2 && air().pressure < 1) return flareRisk;
+    if (stepIndex() === 1) {
+      const hint = atmosphereRisk(world);
+      if (hint) return { title: 'Атмосфера планеты', hint };
+    }
+    if (stepIndex() === 4 && world.flares === 2 && air().pressure < 1)
+      return { title: 'Вспышки звезды', hint: flareRisk, flare: true };
   });
 
   function showChanges() {
@@ -294,7 +298,7 @@ export function createGame(preview: Preview, saved?: Progress) {
     const option = current().choices.indexOf(choice);
     const result = novaTurn(planet(), stats(), choice, option < 0);
     const entry = current().title + ' · ' + choice.label + ' — ' + (result.timely ? choice.note : 'Вспышка опередила действие.');
-    const action = record(choice.label, choice.note, result.timely ? result.duration : planet().remaining, result.stats);
+    record(choice.label, choice.note, result.timely ? result.duration : planet().remaining, result.stats);
     setPrevious(stats());
     setStats(result.stats);
     log(entry);
@@ -308,7 +312,6 @@ export function createGame(preview: Preview, saved?: Progress) {
     }
     setAge(age() + result.duration);
     setStepIndex(stepIndex() + 1);
-    setObservation(action);
     playChange(before);
   }
 
@@ -369,7 +372,7 @@ export function createGame(preview: Preview, saved?: Progress) {
     log(result.entry, evolutionDisaster(current(), collision));
     if (!advanceTime(result.elapsed, current().chapter ?? episode(), choice.label)) return;
     const { reason } = result;
-    const action = record(choice.label, choice.note, result.elapsed, result.stats,
+    record(choice.label, choice.note, result.elapsed, result.stats,
       reason ? retryAdvice(result.art, episode(), indexBefore, alternative) : undefined);
     if (episode() === 2 && !reason)
       setLineage(items => [...items, {age: age(), intellect: result.stats.intellect, choice: choice.label}]);
@@ -377,10 +380,11 @@ export function createGame(preview: Preview, saved?: Progress) {
     setBiology(result.biology);
     setPrevious(stats());
     setStats(result.stats);
+    const cometImpact = collision === 'comet' || (collision === 'fragments' && before.era === 'comet');
     if (reason) {
       setFailureArt(result.art);
       setSurvived(result.survived);
-      if (collision && !reduced()) {
+      if (collision && !cometImpact && !reduced()) {
         setPendingDeath(reason);
         playImpact(collision);
       } else if (cell && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -409,13 +413,6 @@ export function createGame(preview: Preview, saved?: Progress) {
     } else {
       setStepIndex(stepIndex() + 1);
       recordSystemEvents();
-      setObservation(focusAfterTurn(action, {
-        era: current().era,
-        impact: !!collision,
-        stellarWarning: !before.world.late && planet().late,
-        influence: influence(),
-        planetWarning: !!planetWarning(),
-      }));
       const moment =
         episode() === 2
           ? indexBefore === (splitBiology() ? colonyTurn : 0)
@@ -430,8 +427,13 @@ export function createGame(preview: Preview, saved?: Progress) {
                 : indexBefore === 18 && [0, 2].includes(decisions()[18])
                   ? 'division'
                   : undefined;
-      if (collision && !reduced()) playImpact(collision);
-      else if (before.era === 'comet') showChanges();
+      if (cometImpact) {
+        if (view() === 'planet' && !reduced()) {
+          setImpact(collision);
+          sceneTimer = window.setTimeout(() => setImpact(undefined), 3000);
+        }
+        showChanges();
+      } else if (collision && !reduced()) playImpact(collision);
       else playChange(before, moment);
     }
   }

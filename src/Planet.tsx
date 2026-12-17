@@ -1,7 +1,8 @@
+import { drawPlume } from './render/hazards';
 import type { Impact } from './game/observation';
 import type { MindEvent } from './game/mindEvents';
 import { drawMindEvent } from './render/mindEvent';
-import { drawComet } from './render/comet';
+import { drawApproach, drawComet } from './render/comet';
 import { drawMoons } from './render/satellites';
 import { systemNotes, type System } from './world';
 import type { Era, Chemistry } from './game/types';
@@ -12,6 +13,7 @@ type PlanetProps = {
   live?: boolean;
   forming?: boolean;
   impact?: Impact;
+  cometStart?: number;
   mindEvent?: MindEvent;
   selectable?: System['candidates'];
   onHome?: () => void;
@@ -35,6 +37,7 @@ export function surfaceName(d: readonly number[]) {
 }
 
 export default function Planet(props: PlanetProps) {
+  const approaching = () => !props.star && props.cometStart !== undefined && !props.impact;
   const [neighbor, setNeighbor] = createSignal<number>();
   const orbitNumber = (slot: number) => 1 + Number(props.world.home < slot) + props.world.bodies.filter(b => b.slot < slot).length;
   const inspected = () => props.world.bodies.find(body => body.slot === neighbor());
@@ -104,25 +107,28 @@ export default function Planet(props: PlanetProps) {
       era = props.era ?? 'origins';
     const moving = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (previousAge >= 0 && (world.age !== previousAge || previousEra !== era)) changedAt = performance.now();
-    if (previousAge < 0 && era === 'comet') changedAt = performance.now();
     previousAge = world.age;
     previousEra = era;
     const live = moving && props.live && !props.star;
-    const encounter = live && (props.impact ?? (era === 'comet' ? 'approach' : undefined));
+    const encounter = live && props.impact;
+    const frozenAt = approaching() ? props.cometStart : undefined;
     // Keep moving foreground objects off the cached surface.
-    const event = props.mindEvent;
+    const eruption = !props.star && era === 'eruption' && props.live;
+    const event = eruption && world.kind === 'giant' ? 'vortex' : props.mindEvent;
     const started = performance.now() / 1000;
-    const layer = !props.star && (world.moons.length || encounter || event) ? document.createElement('canvas') : undefined;
+    const cache = frozenAt !== undefined || (!props.star && (world.moons.length || encounter || event || eruption));
+    const layer = cache ? document.createElement('canvas') : undefined;
     if (layer) {
       layer.width = w;
       layer.height = h;
     }
     const surface = layer?.getContext('2d') ?? ctx;
-    const radius = planetRadius(world, w, h, !!props.live);
+    const radius = planetRadius(world, w, h, !!props.live, era);
     const composite = (time: number) => {
       if (!layer) return;
       ctx.drawImage(layer, 0, 0);
       if (encounter && transition() < 1) drawComet(ctx, radius, transition(), encounter);
+      if (eruption && world.kind !== 'giant') drawPlume(ctx, radius, time, world.kind === 'icy');
       if (world.moons.length) drawMoons(ctx, world, radius, time);
       if (event) drawMindEvent(ctx, event, radius, moving ? time - started : 1.65);
     };
@@ -145,6 +151,23 @@ export default function Planet(props: PlanetProps) {
         props.selectable,
       );
     const now = performance.now() / 1000;
+    if (frozenAt !== undefined && layer) {
+      // Freeze the planet and its moons while the comet approaches.
+      render(frozenAt);
+      drawMoons(surface, world, radius, frozenAt);
+      const paint = () => {
+        ctx.drawImage(layer, 0, 0);
+        drawApproach(ctx, radius, moving ? performance.now() / 1000 - frozenAt : 6);
+      };
+      paint();
+      if (moving) {
+        const timer = window.setInterval(() => {
+          if (!document.hidden && canvas.offsetWidth && !canvas.closest('[inert]')) paint();
+        }, 40);
+        onCleanup(() => window.clearInterval(timer));
+      }
+      return;
+    }
     const animate = render(now);
     composite(moving ? now : 0);
     if (encounter && transition() < 1) {
@@ -173,12 +196,17 @@ export default function Planet(props: PlanetProps) {
   return (
     <div class="landscape planet" classList={{
       'system-map': observing(),
+      'comet-approach': approaching(),
     }}>
       <canvas
         ref={canvas}
         role="img"
         aria-label={
-          props.star === 'overview'
+          approaching()
+            ? 'Комета летит к планете'
+            : props.star && props.era === 'radiation' ? 'Вспышка звезды направляет волну излучения к планете'
+            : !props.star && props.era === 'eruption' ? (props.world.kind === 'giant' ? 'Буря в облаках планеты' : 'Облако над местом извержения')
+            : props.star === 'overview'
             ? 'Звезда и планеты на орбитах'
             : props.star
               ? `Звезда и планеты на орбитах. Соседей — ${props.world.bodies.length}`

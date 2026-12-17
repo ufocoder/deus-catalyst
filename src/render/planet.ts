@@ -1,3 +1,4 @@
+import { drawFlare } from './hazards';
 import { drawRings } from './satellites';
 import { orbitalDistances, atmosphere as getAir, type System } from '../world';
 import type { Era, Chemistry } from '../game/types';
@@ -22,9 +23,10 @@ function displayRadius(world: System) {
   return world.kind === 'giant' ? 34 : Math.round(23 + (world.radius - 4000) / 350);
 }
 
-export function planetRadius(world: System, width: number, height: number, large: boolean) {
+export function planetRadius(world: System, width: number, height: number, large: boolean, era?: Era) {
   const scale = Math.min(width, height) >= 160 ? 2 : 1;
-  const limit = world.rings ? 21 : world.moons.length ? 30 - 2.5 * world.moons.length : 34;
+  // Leave room between the limb and the vignette for the approaching comet.
+  const limit = large && era === 'comet' ? 19 : world.rings ? 21 : world.moons.length ? 30 - 2.5 * world.moons.length : 34;
   return Math.round(Math.min(limit, displayRadius(world) * (large ? 1.17 : 1)) * scale);
 }
 
@@ -61,7 +63,7 @@ export function draw(
   const scale = Math.min(w, h) >= 160 ? 2 : 1;
   const cx = floor(w / 2),
     cy = floor(h * 0.5),
-    radius = planetRadius(world, w, h, large);
+    radius = planetRadius(world, w, h, large, era);
   function pixel(x: number, y: number, color: string, size = 1) {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, size, size);
@@ -121,13 +123,11 @@ export function draw(
     const halo = ctx.createRadialGradient(cx, cy, radius - 1, cx, cy, radius + 14);
     halo.addColorStop(
       0,
-      era === 'radiation'
-        ? '#cf79ff88'
-        : molten && world.kind === 'rocky'
-          ? '#ff602b75'
-          : atmosphere
-            ? '#59cdff77'
-            : '#bddcff30',
+      molten && world.kind === 'rocky'
+        ? '#ff602b75'
+        : atmosphere
+          ? '#59cdff77'
+          : '#bddcff30',
     );
     halo.addColorStop(1, 'transparent');
     ctx.fillStyle = halo;
@@ -222,7 +222,7 @@ export function draw(
       if (d[4] === 0 && early && clouds > 0.98 && abs(sin(j * 0.45) * 3 - i - 9 * scale) < 0.9)
         color = '#f4faff';
       if (z < 0.26 && light > 0) {
-        if (era === 'radiation' || d[4] === 1) color = '#d899ff';
+        if (d[4] === 1) color = '#d899ff';
         else if (atmosphere) color = molten ? '#ff965b' : '#9aeaff';
       }
       pixel(cx + i, cy + j, color);
@@ -292,6 +292,7 @@ function drawStar(
       ctx.fillRect(x, y, 1, 1);
     }
   }
+  return radius;
 }
 
 export const orbits = orbitalDistances.map((distance) => Math.round(distance * 76));
@@ -338,7 +339,7 @@ function drawSystem(
       );
     }
   });
-  drawStar(ctx, cx, cy, 1.3, world, era === 'radiation');
+  const starRadius = drawStar(ctx, cx, cy, 1.3, world, era === 'radiation');
   function neighbor(index: number, radius: number, palette: string[]) {
     const [px, py] = bodies[index];
     const planet = world.candidates.find(body => body.slot === index);
@@ -388,6 +389,7 @@ function drawSystem(
     }
     if (overview) return;
     position(world.home, world.orbits.find((o) => o.slot === world.home)!.phase, time);
+    if (era === 'radiation') drawFlare(ctx, cx, cy, starRadius, bodies[world.home], time);
     const [px, py] = bodies[world.home];
     if (world.kind === 'giant') neighbor(world.home, 14, colors.sand);
     else {

@@ -7,13 +7,13 @@ import Observation from './Observation';
 import Decisions from './Decisions';
 
 export default function Evolution(props: { game: Game }) {
-  const { prompt, planetWarning } = props.game;
+  const { prompt } = props.game;
   const prompts = createMemo(() => props.game.activeSteps().map(step => splitPrompt(step.text)));
 
   return (
     <section class="play-screen">
       <GamePanels turn={props.game.last()}>
-        <Observation game={props.game} warning={planetWarning() || undefined} />
+        <Observation game={props.game} />
         <StoryPanel prompts={prompts()} question={prompt().question}>
           <Show when={prompt().story}>
             <p class="stage-copy">{prompt().story}</p>
