@@ -2,6 +2,7 @@ import { Portal } from 'solid-js/web';
 import { MobileDetailsSlot } from './GamePanels';
 import { Alert } from './Feedback';
 import { decisionText } from '../game/observation';
+import type { CellProfile } from '../game/cellProfile';
 import type { Report } from '../game/progress';
 import { orbitalClimate } from '../game/orbitalClimate';
 import { climateWithTides, tideLabel } from '../game/satellites';
@@ -20,8 +21,8 @@ function starLifetime(world: System) {
   return left >= 10000 && !world.late ? 'около ' + Math.round(left / 1000) + ' млрд лет' : remainingTime(left);
 }
 
-export function SceneView(props: { game: Game; caption?: readonly string[]; creature?: boolean; stage?: number; planet: boolean; system: boolean; emergency?: boolean; children: JSX.Element }) {
-  const caption = () => props.creature ? creatureFacts(props.game, props.stage) : props.caption;
+export function SceneView(props: { game: Game; caption?: readonly string[]; cell?: CellProfile; creature?: boolean; stage?: number; planet: boolean; system: boolean; emergency?: boolean; children: JSX.Element }) {
+  const caption = () => props.creature ? creatureFacts(props.game, props.stage) : props.cell?.caption ?? props.caption;
   const age = () => props.game.screen() === 'game' ? props.game.shownAge() : props.game.age();
   let panel!: HTMLDivElement;
   const gestures = swipe(direction => {
@@ -42,7 +43,7 @@ export function SceneView(props: { game: Game; caption?: readonly string[]; crea
       <Show when={caption()?.length}>
         <div class="scene-facts scene-caption">
           <For each={caption()}>{(fact, index) => <>
-            <Show when={props.creature && index() > 0}><span aria-hidden="true">·</span></Show>
+            <Show when={(props.creature || props.cell) && index() > 0}><span aria-hidden="true">·</span></Show>
             <span>{fact}</span>
           </>}</For>
         </div>
@@ -73,6 +74,7 @@ export function SceneScores(props: { labels: string[]; values: number[] }) {
 }
 
 type Details = {
+  cell?: CellProfile;
   facts?: readonly string[];
   world: System;
   planet: boolean;
@@ -91,7 +93,7 @@ export function SceneDetails(props: Details) {
   const count = (kind: System['kind']) => props.world.bodies.filter(b => b.kind === kind).length;
   const orbit = () => props.world.bodies.filter(b => b.slot < props.world.home).length + 1;
   let dialog!: HTMLDialogElement;
-  const title = () => props.planet ? 'О планете' : 'О системе';
+  const title = () => props.cell ? 'О клетке' : props.planet ? 'О планете' : 'О системе';
   const slot = useContext(MobileDetailsSlot);
   const DetailsButton = () => (
     <button class="scene-details-button" aria-haspopup="dialog" onClick={() => dialog.showModal()}>
@@ -107,7 +109,7 @@ export function SceneDetails(props: Details) {
     const w = props.world;
     if (props.system) return [w.star.name + ' звезда', 'Планет: ' + (w.bodies.length + 1)];
     if (props.planet) return [planetNames[w.kind], 'Спутники: ' + (w.moons.length || 'нет')];
-    return props.facts ?? [];
+    return props.cell?.caption ?? props.facts ?? [];
   });
   const planetText = () => {
     const w = props.world;
@@ -129,6 +131,13 @@ export function SceneDetails(props: Details) {
 
   const Description = () => (
     <>
+      <Show when={props.cell}>{profile =>
+        <dl class="scene-attributes cell-attributes" aria-label="Характеристики клетки">
+          <For each={profile().attributes}>{([label, value]) =>
+            <div><dt>{label}</dt><dd>{value}</dd></div>
+          }</For>
+        </dl>
+      }</Show>
       <Show when={props.system}>
         <p class="scene-description">
           {{ M: 'Красная звезда слабо греет планеты.', K: 'Звезда долго светит ровно.',
@@ -162,7 +171,7 @@ export function SceneDetails(props: Details) {
   return (
     <>
       <Show when={props.planet || props.system} fallback={<>
-        <Show when={facts().length}><Facts /></Show>
+        <Show when={!props.cell && facts().length}><Facts /></Show>
         <p class="scene-description">{props.children}</p>
       </>}>
         <Show when={!slot?.()}><Facts /></Show>
@@ -176,7 +185,7 @@ export function SceneDetails(props: Details) {
       <Show when={alert()}>
         <p class="scene-alert" classList={{ advisory: !props.danger && !props.world.late }} role="status">{alert()}</p>
       </Show>
-      <Show when={props.planet || props.system}>
+      <Show when={props.planet || props.system || props.cell}>
         <Show when={slot?.()} keyed fallback={<Description />}>
           {target => <>
             <Portal mount={target}><DetailsButton /></Portal>

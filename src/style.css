@@ -2467,6 +2467,31 @@ html:has(.lineage[open]) { overflow:hidden; }
 .scene-dialog .scene-attributes { gap:14px 18px; }
 .scene-dialog .scene-attributes > div { display:block; }
 .scene-dialog .system-key p { margin:6px 0; }
+.world-panel > .cell-attributes {
+  flex-shrink:0;
+  padding-top:10px;
+  border-top:1px solid #203044;
+}
+@container (max-width: 495px) {
+  .world-panel > .cell-attributes { grid-template-columns:1fr; gap:4px; }
+  .world-panel > .cell-attributes > div { justify-content:space-between; }
+}
+.world-panel .scene-dialog .cell-attributes {
+  grid-template-columns:1fr;
+  gap:0;
+}
+.scene-dialog .cell-attributes > div {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:2px 12px;
+  padding:10px 0;
+  border-top:1px solid #203044;
+}
+.scene-dialog .cell-attributes dt { font-size:14px; }
+.scene-dialog .cell-attributes dd { margin:0; font-size:15px; }
+
 
 .play-screen .story-panel .decision-heading {
   min-height: 0;

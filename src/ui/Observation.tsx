@@ -5,7 +5,8 @@ import { SceneView, SceneDetails } from './SceneView';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 import Planet from '../Planet';
-import { Show } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
+import { cellProfile, cellStage } from '../game/cellProfile';
 
 export default function Observation(props: { game: Game; warning?: string }) {
   const {
@@ -23,17 +24,31 @@ export default function Observation(props: { game: Game; warning?: string }) {
     view,
     planetEra,
   } = props.game;
-  const cellStory = () => {
-    const turn = props.game.stepIndex();
-    if (turn < 5) return 'Клетка поглощает питательные вещества через оболочку и делится, когда накопит достаточно энергии.';
-    if (turn <= 10) return 'Соседние клетки улавливают химические сигналы друг друга. Они могут обмениваться веществами или конкурировать за пищу.';
-    if (turn <= 15) return 'После деления клетки остаются вместе. Внутри колонии они защищены от внешней среды, но получают меньше пищи.';
-    if (turn < 20) return 'Разные части колонии выполняют свою работу. Одни клетки защищают соседей, другие передают им питательные вещества.';
-    return 'Слои клеток растут с разной скоростью. От направления роста зависит форма будущего организма.';
+  const cell = createMemo(() => {
+    if (view() !== 'cell') return;
+    return cellProfile(decisions(), episode() === 2 ? {
+      choices: props.game.biologyChoices(),
+      traits: props.game.unlocked(),
+      legacy: !current().chapter,
+    } : undefined);
+  });
+  const cellStory = [
+    'Клетка поглощает питательные вещества через оболочку и делится, когда накопит достаточно энергии.',
+    'Соседние клетки улавливают химические сигналы друг друга. Они могут обмениваться веществами или конкурировать за пищу.',
+    'После деления клетки остаются вместе. Внутри колонии они защищены от внешней среды, но получают меньше пищи.',
+    'Разные части колонии выполняют свою работу. Одни клетки защищают соседей, другие передают им питательные вещества.',
+    'Слои клеток растут с разной скоростью. От направления роста зависит форма будущего организма.',
+  ];
+  const cellDescription = () => {
+    if (current().chapter === 2) return cellStory[cellStage(props.game.stepIndex())];
+    switch (decisions()[15]) {
+      case 0: return 'Гибкая мембрана удерживает крупные молекулы внутри клетки. Здесь они чаще встречаются и вступают в реакции.';
+      case 1: return 'Кристаллы образуют жёсткий каркас вокруг клетки. Через промежутки между ними внутрь проникают мелкие молекулы.';
+      case 2: return 'Цепочки остаются в растворе. Без оболочки течение легко разносит их в разные стороны.';
+      default: return 'Молекулы собираются на границе капли. Пока оболочка не замкнулась, часть продуктов реакций уходит наружу.';
+    }
   };
   const stage = () => episode() === 1 ? 0 : (current().stage ?? 0);
-  const membrane = () => decisions().length < 16 ? 'Оболочка формируется'
-    : decisions()[15] === 1 ? 'Кристаллическая оболочка' : 'Мембрана';
   const tidal = () => 'tidal' in (influence() ?? {});
   const news = () => [
     view() === 'star' && planet().events.join(' '),
@@ -74,7 +89,7 @@ export default function Observation(props: { game: Game; warning?: string }) {
         </div>
       </div>
       <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} emergency={!!threat()} system={view() === 'star'}
-        caption={view() === 'cell' ? [membrane()] : undefined}>
+        cell={cell()}>
         <Show
           when={view() === 'planet' || view() === 'star'}
           fallback={
@@ -102,7 +117,7 @@ export default function Observation(props: { game: Game; warning?: string }) {
           />
         </Show>
       </SceneView>
-      <SceneDetails world={planet()} planet={view() === 'planet'} system={view() === 'star'}
+      <SceneDetails cell={cell()} world={planet()} planet={view() === 'planet'} system={view() === 'star'}
         news={news()} tidalEvent={tidal()} threat={threat()}
         eventTitle={current().title.replace(/^Событие: /, '')}
         turn={props.game.last()?.mode === view() ||
@@ -110,8 +125,7 @@ export default function Observation(props: { game: Game; warning?: string }) {
         danger={view() === 'star' ? !tidal() && influence()?.danger : !!props.warning || (tidal() && influence()?.danger)}
         chemistry={decisions()}>
         <Show when={view() === 'cell'} fallback={creatureText(origin(), biology(), stage())}>
-          {current().chapter === 2 ? cellStory() : decisions().length < 16 ? 'Молекулы собираются на границе капли. Пока оболочка не замкнулась, часть продуктов реакций уходит наружу.' : decisions()[15] === 1
-            ? 'Кристаллы образуют жёсткий каркас вокруг клетки. Через промежутки между ними внутрь проникают мелкие молекулы.' : 'Гибкая мембрана удерживает крупные молекулы внутри клетки. Здесь они чаще встречаются и вступают в реакции.'}
+          {cellDescription()}
           {episode() === 2 && !current().chapter && ' После деления соседние клетки могут обмениваться веществами и делить работу.'}
         </Show>
       </SceneDetails>

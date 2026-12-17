@@ -1,12 +1,13 @@
+import { cellStage } from '../game/cellProfile';
 import { type SpecimenState, pixelBrush, ice, fire, deep, tau } from './specimen';
 
-function cellLayout(turn: number) {
-  if (turn < 5) return { ring: 1, inner: 0, orbit: 0, radius: 52 };
-  if (turn <= 10) return { ring: 3, inner: 0, orbit: 42, radius: 25 };
-  if (turn < 16) return { ring: 6, inner: 0, orbit: 36, radius: 18 };
-  if (turn < 20) return { ring: 8, inner: 1, orbit: 43, radius: 16 };
-  return { ring: 10, inner: 4, orbit: 50, radius: 15 };
-}
+const cellLayouts = [
+  { ring: 1, inner: 0, orbit: 0, radius: 52 },
+  { ring: 3, inner: 0, orbit: 42, radius: 25 },
+  { ring: 6, inner: 0, orbit: 36, radius: 18 },
+  { ring: 8, inner: 1, orbit: 43, radius: 16 },
+  { ring: 10, inner: 4, orbit: 50, radius: 15 },
+];
 
 export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: number) {
   const { sin, cos, round, PI } = Math;
@@ -17,7 +18,7 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
   const colony = p.stage === 1;
   const [, membrane, cargo, exchange, division, selection, catalysis, memory, energy, mutation, finish] =
     d.slice(14);
-  const layout = p.cellTurn === undefined ? undefined : cellLayout(p.cellTurn);
+  const layout = p.cellTurn === undefined ? undefined : cellLayouts[cellStage(p.cellTurn)];
   const inner = layout?.inner ?? 0;
   const count = layout ? layout.ring + inner : colony ? 3 + p.phase : division === 0 ? 2 : division === 2 ? 4 : 1;
   const mineral = membrane === 1;
