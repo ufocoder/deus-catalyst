@@ -10,10 +10,10 @@ import type { Mind } from './game/mind';
 import StoryPanel from './ui/StoryPanel';
 import { SceneView, SceneDetails } from './ui/SceneView';
 import type { LostCity } from './render/incident';
-import { crisis, hazard } from './crises';
+import { hazard } from './crises';
 import StatMeter from './ui/StatMeter';
 import { createMemo, createSignal, For, Show, onMount, onCleanup } from 'solid-js';
-import { advance, campaign, domains, founding, goals as defaultGoals, readiness, repair, repairs } from './society';
+import { advance, campaign, domains, founding, goals as defaultGoals, nextCityDecision, readiness, repair, repairs } from './society';
 import type { System } from './world';
 import Planet from './Planet';
 
@@ -65,15 +65,7 @@ export default function Civilization(p: Props) {
   const [hint, setHint] = createSignal<number>();
   let timer = 0;
   const path = () => society().path;
-  const step = createMemo(() => {
-    if (!society().course) return opening;
-    if (path().length === 4 && society().technology === undefined) return technology;
-    if (path().length === 10 && !route()) {
-      const field = society().direction;
-      return field === undefined ? direction : proposals[field];
-    }
-    return crisis(p.world, society()) ?? story()[path().length];
-  });
+  const step = createMemo(() => nextCityDecision(p.world, society(), story()));
   const eventMode = () => crisisMode(step()?.event);
   const [view, setView] = createSignal<string>(eventMode() ?? (path().length >= 3 ? 'Города' : 'Общины'));
   const missing = createMemo(() => readiness(society().levels, goals()));
@@ -85,7 +77,8 @@ export default function Civilization(p: Props) {
     'M8 0h6L9 6h5L3 16l3-7H2z',
   ];
   const actions = createMemo(() => {
-    if (step()) return step().options.map((o) => o[0]);
+    const decision = step();
+    if (decision) return decision.options.map((o) => o[0]);
     if (!missing().length) return [project()!.action];
     if (!reserves()) return ['Завершить проект'];
     return missing().map((i) => repairs[i] + ' (+' + repairGain(society(), i) + ')');

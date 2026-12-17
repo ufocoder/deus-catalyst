@@ -4,7 +4,8 @@ import NovaResult from './ui/NovaResult';
 import EpisodeGoal from './ui/EpisodeGoal';
 import Prologue from './ui/Prologue';
 import { createSignal, lazy, Show, Switch, Match } from 'solid-js';
-import { createGame, episodeNumbers, type EpisodeNumber } from './game/createGame';
+import { createGame } from './game/createGame';
+import { readPreview, type Preview } from './game/preview';
 import TopBar from './ui/TopBar';
 import Transitions from './ui/Transitions';
 import PlanetSelection from './ui/PlanetSelection';
@@ -16,8 +17,8 @@ import VoyageResult from './ui/VoyageResult';
 const Civilization = lazy(() => import('./Civilization'));
 
 export default function App() {
-  const preview = new URLSearchParams(location.search).get('episode');
-  const episode = episodeNumbers.find(n => String(n) === preview);
+  const preview = readPreview(new URLSearchParams(location.search));
+  const { episode } = preview;
   const saved = episode ? undefined : readProgress();
   const [resume, setResume] = createSignal(false);
   const [started, setStarted] = createSignal(!!episode);
@@ -38,21 +39,21 @@ export default function App() {
     <>
       <Prologue resume={saved && (() => {setResume(true); setStarted(true)})} started={started()} searching={searching()} onArrival={arrive} />
       <Show when={started()}>
-        <GameScreen saved={resume() ? saved : undefined} episode={episode} searching={searching()} search={search} />
+        <GameScreen saved={resume() ? saved : undefined} preview={preview} searching={searching()} search={search} />
       </Show>
     </>
   );
 }
 
-function GameScreen(props: { saved?: ReturnType<typeof readProgress>; episode?: EpisodeNumber; searching: boolean; search: (next: () => void) => void }) {
-  const game = createGame(props.episode, props.saved);
+function GameScreen(props: { saved?: ReturnType<typeof readProgress>; preview: Preview; searching: boolean; search: (next: () => void) => void }) {
+  const game = createGame(props.preview, props.saved);
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
   return (
     <main class="game-shell" inert={props.searching || !!game.motion.pending()} classList={{ departing: props.searching }}>
       <Transitions game={game} />
       <Show when={!game.rupture()}>
         <div inert={!!game.scene()}>
-          <TopBar game={game} testing={!!props.episode} />
+          <TopBar game={game} testing={!!props.preview.episode} />
           <Show when={game.saveError()}><p role="alert">Браузер не смог сохранить историю.</p></Show>
           <Switch>
             <Match when={game.selecting()}>

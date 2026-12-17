@@ -1225,6 +1225,15 @@ a:focus-visible {
 .game-menu button:is(:hover,:focus-visible) { color:white; }
 .game-menu button.restart-game { color:var(--action); }
 .game-menu button.restart-game:is(:hover,:focus-visible) { background:var(--action-hover); }
+.preview-groups { display: flex; justify-content: space-between; gap: 6px; }
+.preview-groups button {
+  width: auto;
+  min-height: 44px;
+  font-size: clamp(13px, 4vw, 15px);
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+.preview-groups button[aria-pressed="true"] { color: var(--cyan); border-color: currentColor; }
 html:has(.game-menu[open]) { overflow:hidden; }
 .play-screen .prompt-title {
   margin: 0 0 14px;

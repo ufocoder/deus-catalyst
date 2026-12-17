@@ -6,7 +6,8 @@ import { canBlendFrames, driftText, eventMode, focusAfterTurn, impactFor, type I
 import { visualChange, type AppearanceFrame } from '../render/visualChange';
 import { createChoiceMotion } from './choiceMotion.ts';
 import type { Course } from './paths';
-import type { Horizon } from './horizons';
+import { outcome, type Horizon } from './horizons';
+import { mindStrategy, previewVictory, type EpisodeNumber, type Preview } from './preview';
 import { awaken, curriculum, learn, mindPath, relations, type Mind, type MindEnding } from './mind.ts';
 import type { AftermathScene } from './aftermath.ts';
 import { playableSystem } from './lifeChance.ts';
@@ -35,10 +36,8 @@ function atmosphereRisk(world: System) {
   ].filter(Boolean).join(' ');
 }
 
-export const episodeNumbers = [1, 2, 3, 4, 5] as const;
-export type EpisodeNumber = typeof episodeNumbers[number];
-
-export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
+export function createGame(preview: Preview, saved?: Progress) {
+  const { episode: previewEpisode, result: previewResult } = preview;
   const motion = createChoiceMotion();
   const [pendingDeath, setPendingDeath] = createSignal<string | null>(null);
   const [last, setLast] = createSignal<Report>();
@@ -575,34 +574,57 @@ export function createGame(previewEpisode?: EpisodeNumber, saved?: Progress) {
     window.scrollTo(0, 0);
   }
 
-  // Replay the successful chemistry route from the game test without animations.
+  // Stop the replay at the selected goal, episode summary or victory.
   function startPreview() {
     setHint(undefined);
     setAge(origin().initialAge);
     setShownAge(age());
     setStats(startingConditions(planet()));
     beginChemistry();
-    if (previewEpisode === 1) return;
+    if (previewEpisode === 1 && !previewResult) return;
     replay('1121111111111112131111111');
+    if (previewEpisode === 1) return showSummary('legacy');
+
     beginEpisodeTwo();
-    if (previewEpisode === 2) return;
+    if (previewEpisode === 2 && !previewResult) return;
     replay(cellStrategy);
+    if (previewEpisode === 2) return showSummary('organism');
+
     beginCreatures();
-    if (previewEpisode === 4 || previewEpisode === 5) {
-      replay(creatureStrategy);
-      setShownAge(age());
-      beginMind();
-      if (previewEpisode === 5) {
-        let m = initialMind();
-        const lessons = curriculum(m.path, origin().kind, m.isolated, true, mindEvents);
-        for (const [i, lesson] of lessons.entries()) {
-          const result = learn(m, lesson, Number('2213111121211131232112211'[i]) - 1, i === lessons.length - 1);
-          if (result.failure || !advanceTime(result.duration, 4, result.label)) throw new Error('Mind preview failed');
-          m = result.next;
-        }
-        beginCivilization(m);
-      }
+    if (previewEpisode === 3 && !previewResult) return;
+    replay(creatureStrategy);
+    if (previewEpisode === 3) return showSummary('ending');
+
+    setShownAge(age());
+    beginMind();
+    if (previewEpisode === 4 && !previewResult) return;
+    let m = initialMind();
+    const lessons = curriculum(m.path, origin().kind, m.isolated, true, mindEvents);
+    for (const [i, lesson] of lessons.entries()) {
+      const result = learn(m, lesson, Number(mindStrategy[i]) - 1, i === lessons.length - 1);
+      if (result.failure || !advanceTime(result.duration, 4, result.label)) throw new Error('Mind preview failed');
+      setHistory(items => [...items, lesson.title + ' · ' + result.label + ' — ' + result.outcome]);
+      m = result.next;
     }
+    if (previewEpisode === 4) {
+      setMind(m);
+      return showSummary('mind');
+    }
+
+    beginCivilization(m);
+    if (!previewResult || previewResult === 'complete') return;
+    const { society, entries } = previewVictory(planet(), stats(), biology(), m, previewResult);
+    setCivilTurns(entries.length);
+    advanceTime(entries.length * 0.01, 5, previewResult);
+    setHistory(items => [...items, ...entries]);
+    setGoal(undefined);
+    finishCivilization(true, outcome(society), undefined, society.horizon, society.course);
+  }
+
+  function showSummary(page: 'legacy' | 'organism' | 'ending' | 'mind') {
+    setGoal(undefined);
+    setShownAge(age());
+    setScreen(page);
   }
 
   function replay(keys: string) {

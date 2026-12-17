@@ -1,17 +1,24 @@
-import { episodeNumbers, type Game, type EpisodeNumber } from '../game/createGame';
+import type { Game } from '../game/createGame';
+import { projects, routes } from '../game/horizons';
+import { episodeNumbers, type EpisodeNumber, type PreviewResult } from '../game/preview';
 import Music from '../Music';
 import { missions } from './EpisodeGoal';
-import { For, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
+
+const previewGroups = ['Начало', 'Завершение', 'Победы'] as const;
 
 export default function TopBar(props: { game: Game; testing: boolean }) {
   const { panel, setPanel, restart, musicTheme } = props.game;
   let dialog!: HTMLDialogElement;
   let title!: HTMLHeadingElement;
   const titles = { settings: 'Меню', restart: 'Начать заново?', about: 'О проекте', testing: 'Тестирование' };
-  function navigate(episode?: EpisodeNumber) {
+  const [group, setGroup] = createSignal<typeof previewGroups[number]>('Начало');
+  function navigate(episode?: EpisodeNumber, result?: PreviewResult) {
     const url = new URL(location.href);
     if (episode) url.searchParams.set('episode', String(episode));
     else url.searchParams.delete('episode');
+    if (result) url.searchParams.set('result', result);
+    else url.searchParams.delete('result');
     location.assign(url.href);
   }
   function show(page: keyof typeof titles) {
@@ -46,10 +53,27 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
             <button onClick={() => show('about')}>О проекте</button>
           </div>
           <Show when={panel() === 'testing'}>
-            <p>Выбери эпизод с готовыми условиями. Тестовая игра не сохраняется и не влияет на основную историю.</p>
-            <For each={episodeNumbers}>{n =>
-              <button onClick={() => navigate(n)}>{n}. {missions[n].title}</button>
-            }</For>
+            <p>Тестовая игра не сохраняется и не влияет на основную историю.</p>
+            <div class="preview-groups" role="group" aria-label="Экраны игры">
+              <For each={previewGroups}>{name =>
+                <button aria-pressed={group() === name} onClick={() => setGroup(name)}>{name}</button>
+              }</For>
+            </div>
+            <Show when={group() !== 'Победы'} fallback={
+              <For each={routes.flat()}>{route =>
+                <button onClick={() => navigate(5, route)}>{projects[route].title}</button>
+              }</For>
+            }>
+              <For each={episodeNumbers}>{n =>
+                <Show when={n !== 5 || group() === 'Начало'} fallback={
+                  <button onClick={() => setGroup('Победы')}>5. Выбрать победу →</button>
+                }>
+                  <button onClick={() => navigate(n, group() === 'Начало' ? undefined : 'complete')}>
+                    {n}. {missions[n].title}
+                  </button>
+                </Show>
+              }</For>
+            </Show>
             <button onClick={() => show('settings')}>← Назад в меню</button>
           </Show>
           <Show when={panel() === 'about'}>

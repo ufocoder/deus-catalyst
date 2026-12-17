@@ -1,5 +1,6 @@
-import { routes, type Horizon } from './game/horizons.ts';
-import { adaptCampaign, courses, repairGain, type Course } from './game/paths.ts';
+import { direction, proposals, routes, type Horizon } from './game/horizons.ts';
+import { adaptCampaign, chooseCourse, courses, repairGain, technology, type Course } from './game/paths.ts';
+import { crisis } from './crises.ts';
 import type { CityPlan } from './game/settlements.ts';
 import { type Mind } from './game/mind.ts';
 import type { System } from './world';
@@ -293,6 +294,14 @@ export function campaign(
     },
   ];
   return adaptCampaign(story, course, w);
+}
+
+export function nextCityDecision(world: System, s: Society, story: Decision[]): Decision | undefined {
+  if (!s.course) return chooseCourse();
+  if (s.path.length === 4 && s.technology === undefined) return technology;
+  if (s.path.length === 10 && !s.horizon)
+    return s.direction === undefined ? direction : proposals[s.direction];
+  return crisis(world, s) ?? story[s.path.length];
 }
 
 export function advance(s: Society, decision: Decision, index: number): Society {
