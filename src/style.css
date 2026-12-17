@@ -2267,26 +2267,6 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
 
 
 
-.voyage-stats {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  width: min(100%, 760px);
-  margin: 12px auto 0;
-  padding-top: 16px;
-  border-top: 1px solid #253344;
-  gap: 16px 12px;
-}
-.voyage-stats > div { grid-column: span 2; }
-.voyage-stats > div:nth-child(4) { grid-column: 2 / span 2; }
-.voyage-stats dt { font-size: 13px; color: #a4afbd; }
-.voyage-stats dd { margin: 4px 0 0; color: var(--cyan); font-size: 16px; }
-@media (max-width: 620px) {
-  .voyage-stats { grid-template-columns: 1fr 1fr; }
-  .voyage-stats > div, .voyage-stats > div:nth-child(4) { grid-column: auto; }
-  .voyage-stats > div:last-child { grid-column: 1 / -1; }
-  .voyage-stats dd { font-size: 14px; }
-}
-
 .start-actions { display:grid; gap:8px; align-self:start; margin-top:min(3svh, 20px); }
 .start-actions .primary-action { width:100%; }
 .turn, .threat { font: 14px/1.45 system-ui; color:var(--muted); }
@@ -2672,9 +2652,27 @@ button.replay-episode:is(:hover, :focus-visible) {
 }
 .voyage:has(.victory) { padding-block: 20px 0; }
 .voyage:has(.victory) .finale { width: min(100%, 78svh, 800px); }
+.voyage > .voyage-stats {
+  margin: 0;
+  font: 15px/1.35 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  width: min(100%, 768px);
+  display: grid;
+  grid-auto-flow: column;
+  margin-top: 12px;
+  padding-block: 16px;
+  border-block: 1px solid #253344;
+}
+.voyage-stats dt { color: #a4afbd; font-size: 14px; }
+.voyage-stats dd { margin: 0; color: var(--cyan); }
+.voyage > .voyage-stats > div { padding-inline: 10px; }
+.voyage > .voyage-stats > div + div { border-left: 1px solid #253344; }
+.voyage > .voyage-stats dt { font-size: 13px; white-space: nowrap; }
+.voyage > .voyage-stats dd { margin-top: 4px; font-weight: 500; text-wrap: balance; }
+.voyage > .voyage-stats > div:nth-child(4) dd { white-space: nowrap; }
 .voyage-stats + .result-note { margin-top: 16px; }
 .voyage-dialog { width: min(94vw, 430px); }
-.voyage-dialog .voyage-stats { display: block; margin: 0; padding: 0; border: 0; }
+.voyage-dialog .voyage-stats { margin: 0; }
 .voyage-dialog .voyage-stats > div {
   display: flex;
   flex-wrap: wrap;
@@ -2684,9 +2682,22 @@ button.replay-episode:is(:hover, :focus-visible) {
   padding-block: 10px;
   border-bottom: 1px solid #253344;
 }
-.voyage-dialog .voyage-stats dt { font-size: 14px; }
-.voyage-dialog .voyage-stats dd { margin: 0; font-size: 15px; }
 .voyage-dialog .result-note { text-align: center; }
+@media (min-width: 801px) and (max-width: 856px) {
+  .game-shell:has(.voyage > .voyage-stats) { padding-inline: 16px; }
+}
+@media (max-width: 800px) {
+  .voyage > .voyage-stats { width: min(100%, 380px); grid-auto-flow: row; padding-block: 4px; }
+  .voyage > .voyage-stats > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 8px 0;
+  }
+  .voyage > .voyage-stats > div + div { border-left: 0; }
+  .voyage > .voyage-stats dd { margin-top: 0; text-align: right; }
+}
 @media (max-width: 680px) {
   .game-shell:has(.voyage-summary) { overflow: visible; }
   .voyage:has(.victory) {

@@ -1,3 +1,4 @@
+import { buildArk } from './ark';
 import type { Horizon } from '../game/horizons';
 import type { System } from '../world';
 import { pixelBrush, tau } from './specimen';
@@ -37,10 +38,7 @@ export function animateHorizon(c: CanvasRenderingContext2D, route: Exclude<Horiz
       box(x, 165 - h, 4, 1, blue);
       for (let k = 3; k < h; k += 4) if (rand(i * 51 + k) > 0.4) box(x + 1, 166 - h + k, 2, 1, '#93e4ff');
     }
-  } else if (route === 'ark') {
-    halo(149, 90, 110, '#5599ff90');
-    globe(207, 89, 57, tint);
-  } else {
+  } else if (route !== 'ark') {
     globe(76, 158, 95, tint);
     halo(160, 83, 68, '#70dbff55');
     if (route === 'seeds') globe(320, 52, 23, 'ember');
@@ -49,6 +47,7 @@ export function animateHorizon(c: CanvasRenderingContext2D, route: Exclude<Horiz
   background.width = 400;
   background.height = 180;
   background.getContext('2d')!.drawImage(c.canvas, 0, 0);
+  const animateArk = route === 'ark' ? buildArk(c, tint, w.terrainSeed) : undefined;
   function beacon(x: number, y: number, r: number, color: string) {
     halo(x, y, r, color + 'ac');
     box(x - 2, y, 5, 1, color);
@@ -87,9 +86,9 @@ export function animateHorizon(c: CanvasRenderingContext2D, route: Exclude<Horiz
     for (let i = 0; i < 70; i++) {
       const x = (rand(i) * 400 - t * (route === 'ark' ? 19 : 3) + 40000) % 400,
         y = rand(201 + i) * 180;
-      if (route === 'ark' && Math.hypot(x - 207, y - 89) < 60) continue;
       box(x, y, route === 'ark' ? 4 : 1, 1, i % 4 ? '#a4deff88' : pearl);
     }
+    if (animateArk) return animateArk(t);
     switch (route) {
       case 'wanderers':
         for (const [x, y, size] of [
@@ -158,29 +157,6 @@ export function animateHorizon(c: CanvasRenderingContext2D, route: Exclude<Horiz
               box(x + d * (157 * f - r * (1 - cos(a))), y - d * f * 11 + r * sin(a), 2, 1, color);
             }
           }
-        }
-        break;
-      case 'ark':
-        for (let i = 0; i < 5; i++) {
-          const y = 51 + i * 19,
-            x = round(148 + abs(i - 2) ** 2 * 4);
-          const length = 75 + sin(t * 6 + i) * 8;
-          halo(x - 13, y, 31, '#4abaffbd');
-          for (let j = -6; j <= 6; j++) {
-            const l = length * (1 - abs(j) / 7);
-            box(x - l, y + j, l, 1, abs(j) < 2 ? cyan : '#327ddfa0');
-          }
-          box(x - 2, y - 7, 10, 14, ink);
-          box(x, y - 6, 3, 12, pearl);
-          box(x + 6, y - 4, 9, 8, '#7c85a7');
-        }
-        for (let j = 0; j <= 220; j++) {
-          const a = (j * PI) / 220,
-            x = 207 + 74 * cos(a),
-            y = 89 + 24 * sin(a) - 15 * cos(a);
-          box(x, y, 2, 5, ink);
-          box(x, y, 2, 1, cyan);
-          if ((j + Math.floor(t * 22)) % 22 === 0) beacon(x, y + 2, 9, gold);
         }
         break;
     }

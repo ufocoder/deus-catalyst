@@ -240,6 +240,15 @@ export function finale(
   background.width = c.canvas.width;
   background.height = 180;
   background.getContext('2d')!.drawImage(c.canvas, 0, 0);
+  if (ship) {
+    // Orbital flight has its own star field, independent of the species' habitat.
+    return (t: number) => {
+      c.drawImage(background, offset, 0);
+      const x = round(244 + sin(t * 0.38) * 12);
+      const y = round(83 + cos(t * 0.65) * 5);
+      ship(x, y, t, 1, true);
+    };
+  }
   const sprite = document.createElement('canvas');
   sprite.width = sprite.height = 180;
   const ctx = sprite.getContext('2d', { willReadFrequently: true })!;
@@ -261,12 +270,6 @@ export function finale(
       const v = (rand(i + 268) * 180 + t * (3 + (i % 5))) % 180;
       const x = scene === 'scarcity' ? (rand(i) * 400 + t * 70) % 400 : rand(i) * 400 + sin(i + t) * 3;
       box(x, water ? 180 - v : v, scene === 'scarcity' ? 7 : 1, 1, i % 3 ? '#cbfaff99' : '#ffd78b');
-    }
-    if (ship) {
-      const x = round(244 + sin(t * 0.38) * 12);
-      const y = round(83 + cos(t * 0.65) * 5);
-      ship(x, y, t, 1, true);
-      return;
     }
     if (scene === 'memory') {
       for (let i = 0; i < 12; i++) {
