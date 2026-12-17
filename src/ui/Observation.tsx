@@ -5,7 +5,7 @@ import { SceneView, SceneDetails } from './SceneView';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 import Planet from '../Planet';
-import { createMemo, on, Show } from 'solid-js';
+import { Show } from 'solid-js';
 
 export default function Observation(props: { game: Game; warning?: string }) {
   const {
@@ -23,9 +23,6 @@ export default function Observation(props: { game: Game; warning?: string }) {
     view,
     planetEra,
   } = props.game;
-  const zoomFromPlanet = createMemo(on(view, (next, previous) =>
-    previous === 'planet' && next === 'cell'
-  ));
   const cellStory = () => {
     const turn = props.game.stepIndex();
     if (turn < 5) return 'Клетка поглощает питательные вещества через оболочку и делится, когда накопит достаточно энергии.';
@@ -37,7 +34,6 @@ export default function Observation(props: { game: Game; warning?: string }) {
   const stage = () => episode() === 1 ? 0 : (current().stage ?? 0);
   const membrane = () => decisions().length < 16 ? 'Оболочка формируется'
     : decisions()[15] === 1 ? 'Кристаллическая оболочка' : 'Мембрана';
-  const world = () => <Planet world={planet()} decisions={decisions()} stats={stats()} era={planetEra()} />;
   const tidal = () => 'tidal' in (influence() ?? {});
   const news = () => [
     view() === 'star' && planet().events.join(' '),
@@ -77,29 +73,22 @@ export default function Observation(props: { game: Game; warning?: string }) {
           </Show>
         </div>
       </div>
-      <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} emergency={!!threat()} microscope={view() === 'cell'} system={view() === 'star'}
+      <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} emergency={!!threat()} system={view() === 'star'}
         caption={view() === 'cell' ? [membrane()] : undefined}>
         <Show
           when={view() === 'planet' || view() === 'star'}
           fallback={
-            <>
-              <Show when={zoomFromPlanet()}>
-                <div class="zoom-origin" aria-hidden="true">
-                  {world()}
-                </div>
-              </Show>
-              <Specimen
-                home={origin()}
-                kind={lifeView()}
-                title={current().title}
-                chemistry={decisions()}
-                biology={biology()}
-                intellect={stats().intellect}
-                stage={stage()}
-                cellTurn={current().chapter === 2 ? props.game.stepIndex() : undefined}
-                phase={current().phase ?? 0}
-              />
-            </>
+            <Specimen
+              home={origin()}
+              kind={lifeView()}
+              title={current().title}
+              chemistry={decisions()}
+              biology={biology()}
+              intellect={stats().intellect}
+              stage={stage()}
+              cellTurn={current().chapter === 2 ? props.game.stepIndex() : undefined}
+              phase={current().phase ?? 0}
+            />
           }
         >
           <Planet

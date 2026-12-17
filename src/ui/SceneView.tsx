@@ -20,7 +20,7 @@ function starLifetime(world: System) {
   return left >= 10000 && !world.late ? 'около ' + Math.round(left / 1000) + ' млрд лет' : remainingTime(left);
 }
 
-export function SceneView(props: { game: Game; caption?: readonly string[]; creature?: boolean; stage?: number; planet: boolean; system: boolean; microscope?: boolean; emergency?: boolean; children: JSX.Element }) {
+export function SceneView(props: { game: Game; caption?: readonly string[]; creature?: boolean; stage?: number; planet: boolean; system: boolean; emergency?: boolean; children: JSX.Element }) {
   const caption = () => props.creature ? creatureFacts(props.game, props.stage) : props.caption;
   const age = () => props.game.screen() === 'game' ? props.game.shownAge() : props.game.age();
   let panel!: HTMLDivElement;
@@ -47,7 +47,7 @@ export function SceneView(props: { game: Game; caption?: readonly string[]; crea
           </>}</For>
         </div>
       </Show>
-      <div ref={panel} {...gestures} class="viewport" classList={{ system: props.system, microscope: props.microscope, emergency: props.emergency }}>
+      <div ref={panel} {...gestures} class="viewport" classList={{ system: props.system, emergency: props.emergency }}>
         {props.children}
       </div>
       <Show when={props.creature && props.game.lineage().length}>

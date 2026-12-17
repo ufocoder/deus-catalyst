@@ -1018,68 +1018,6 @@ a:focus-visible {
     gap: 10px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .meter span {
-    transition:
-      width 0.65s ease-out,
-      background 0.3s;
-  }
-  .viewport.system > .planet {
-    animation: pull-back 620ms ease-out;
-  }
-  .viewport:not(.system) > .planet,
-  .viewport:not(.microscope) > .specimen,
-  .viewport > .delegates,
-  .viewport > .skyline {
-    animation: approach 560ms cubic-bezier(.2,.7,.25,1);
-  }
-  @keyframes pull-back {
-    from { opacity: 0; transform: scale(1.55); }
-  }
-  @keyframes approach {
-    from { opacity: 0; transform: scale(.74); }
-  }
-  .viewport.microscope .specimen {
-    animation: microscope 0.85s ease-out both;
-  }
-}
-@keyframes microscope {
-  from {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-.zoom-origin {
-  display: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .viewport .zoom-origin {
-    display: block;
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    animation: zoom-origin 0.8s ease-in both;
-  }
-  .zoom-origin .planet {
-    height: 100%;
-    margin: 0;
-    mask-image: radial-gradient(ellipse closest-side, #000 76%, transparent 100%);
-  }
-  @keyframes zoom-origin {
-    0% {
-      opacity: 1;
-    }
-    100% {
-      transform: scale(3.2);
-      opacity: 0;
-      visibility: hidden;
-    }
-  }
-}
 
 .rupture {
   position: fixed;

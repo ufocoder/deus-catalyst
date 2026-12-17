@@ -1,4 +1,5 @@
-import { createContext, createEffect, createSignal, on, onCleanup, type JSX } from 'solid-js';
+import { createContext, createEffect, createSignal, on, onCleanup, onMount, type JSX } from 'solid-js';
+import { viewTransition } from './viewTransition';
 import type { Report } from '../game/progress';
 
 export const MobileDetailsSlot = createContext<(slot?: 'details' | 'lineage') => HTMLDivElement | undefined>();
@@ -12,7 +13,14 @@ export default function GamePanels(props: { turn?: Report; children: JSX.Element
   let panels!: HTMLDivElement;
   let next!: HTMLButtonElement;
 
+  let transition: ReturnType<typeof viewTransition>;
+  onMount(() => {
+    transition = viewTransition(panels);
+    onCleanup(transition.dispose);
+  });
+
   function switchPanel(showQuestion: boolean) {
+    transition.cancel();
     setDeciding(showQuestion);
     window.scrollTo(0, 0);
     const target = showQuestion ? panels.querySelector<HTMLElement>('.story-panel') : next;
@@ -22,9 +30,11 @@ export default function GamePanels(props: { turn?: Report; children: JSX.Element
   // A new report marks a completed choice, including repairs in the last episode.
   createEffect(on(() => props.turn, () => {
     if (mobile.matches && deciding()) switchPanel(false);
+    else transition.cancel();
   }, { defer: true }));
 
   const reset = () => {
+    transition.cancel();
     setCompact(mobile.matches);
     setDeciding(false);
   };
