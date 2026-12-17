@@ -1,4 +1,4 @@
-import { Meter } from './StatMeter';
+import { SummaryStat } from './StatMeter';
 import { biologyTargets } from '../survival';
 import { cellTurns } from '../scenarios/evolution';
 import ReplayEpisode from './ReplayEpisode';
@@ -70,13 +70,7 @@ export default function EpisodeSummary(props: { game: Game }) {
               <div class="inheritance">
                 <For each={organism ? biologyStatsAt(route, cellTurns) : biologyStats}>
                   {(stat) => (
-                    <div class={'stat stat--' + stat.color}>
-                      <div class="stat-top">
-                        <span>{stat.label}</span>
-                        <strong>{stats()[stat.id]}</strong>
-                      </div>
-                      <Meter value={stats()[stat.id]} target={finalTargets[stat.id]} />
-                    </div>
+                    <SummaryStat label={stat.label} icon={symbols[stat.id]} value={stats()[stat.id]} target={finalTargets[stat.id]} />
                   )}
                 </For>
               </div>
@@ -122,16 +116,7 @@ export default function EpisodeSummary(props: { game: Game }) {
           <div class="inheritance">
             <For each={biologyStatsAt(route, 0)}>
               {(stat) => (
-                <div class={`stat stat--${stat.color}`}>
-                  <div class="stat-top">
-                    <svg viewBox="0 0 16 16" aria-hidden="true">
-                      <path d={symbols[stat.id]} fill="currentColor" fill-rule="evenodd" />
-                    </svg>
-                    <span>{stat.label}</span>
-                    <strong>{nextStats()[stat.id]}</strong>
-                  </div>
-                  <Meter value={nextStats()[stat.id]} target={initialTargets[stat.id]} />
-                </div>
+                <SummaryStat label={stat.label} icon={symbols[stat.id]} value={nextStats()[stat.id]} target={initialTargets[stat.id]} />
               )}
             </For>
           </div>

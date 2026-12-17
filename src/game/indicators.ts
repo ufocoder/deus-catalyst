@@ -27,22 +27,29 @@ export const traitEffects: Record<string, string> = {
   ГИПЕРМУТАТОР: 'Частые мутации дают +5 к адаптации за ход. С появлением нейронов они также снижают обучение на 1 за ход.',
 };
 
-export const chemistryStats: { id: Stat; label: string; short: string; color: string }[] = [
-  { id: 'energy', label: 'Энергия для реакций', short: 'Энергия', color: 'cyan' },
-  { id: 'concentration', label: 'Концентрация органики', short: 'Органика', color: 'blue' },
-  { id: 'complexity', label: 'Сложность молекул', short: 'Сложность', color: 'orange' },
-  { id: 'stability', label: 'Устойчивость молекул', short: 'Устойчивость', color: 'ice' },
+// Only the current reading and its own marker determine the meter colour.
+// Forecasts describe the individual choices, not the current reading.
+export function statStatus(value: number, target?: number, hot = false) {
+  if (hot) return 'hot';
+  if (target === undefined) return 'neutral';
+  return value >= target ? 'reached' : 'below';
+}
+
+export const chemistryStats: { id: Stat; label: string; short: string }[] = [
+  { id: 'energy', label: 'Энергия для реакций', short: 'Энергия' },
+  { id: 'concentration', label: 'Концентрация органики', short: 'Органика' },
+  { id: 'complexity', label: 'Сложность молекул', short: 'Сложность' },
+  { id: 'stability', label: 'Устойчивость молекул', short: 'Устойчивость' },
 ];
 export const biologyStats: {
   id: keyof Population;
   label: string;
   short: string;
-  color: string;
 }[] = [
-  { id: 'vitality', label: 'Живучесть вида', short: 'Живучесть', color: 'cyan' },
-  { id: 'mutability', label: 'Скорость адаптации', short: 'Адаптация', color: 'blue' },
-  { id: 'ecosystem', label: 'Запасы пищи', short: 'Запасы пищи', color: 'ice' },
-  { id: 'intellect', label: 'Способность учиться', short: 'Обучение', color: 'orange' },
+  { id: 'vitality', label: 'Живучесть вида', short: 'Живучесть' },
+  { id: 'mutability', label: 'Скорость адаптации', short: 'Адаптация' },
+  { id: 'ecosystem', label: 'Запасы пищи', short: 'Запасы пищи' },
+  { id: 'intellect', label: 'Способность учиться', short: 'Обучение' },
 ];
 
 const cellStats = biologyStats.filter(stat => stat.id !== 'ecosystem' && stat.id !== 'intellect');

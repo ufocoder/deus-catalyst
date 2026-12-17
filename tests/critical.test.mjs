@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { statStatus } from '../src/game/indicators.ts';
 import { chemistryOutcome, biologyFailure } from '../src/survival.ts';
 import { generateWorld, systemAt } from '../src/world.ts';
 
@@ -31,4 +32,20 @@ test('Голод на газовом гиганте не подменяется 
   assert.equal(cloudScene(failure.art), 'cloudFamine');
   assert.match(failure.reason, /голода/);
   assert.equal(cloudScene('climate'), 'storm');
+});
+
+test('Цвет шкалы зависит от цели конкретного показателя', () => {
+  assert.equal(statStatus(19, 28), 'below');
+  assert.equal(statStatus(36, 30), 'reached');
+  assert.equal(statStatus(38, 55), 'below');
+  assert.equal(statStatus(52, 32), 'reached');
+  assert.equal(statStatus(12, 12), 'reached');
+  assert.equal(statStatus(70, 75), 'below');
+});
+
+test('Перегрев важнее достижения цели, шкалы без отметки нейтральны', () => {
+  assert.equal(statStatus(81, 28, true), 'hot');
+  assert.equal(statStatus(81, 28, false), 'reached');
+  assert.equal(statStatus(10), 'neutral');
+  assert.equal(statStatus(90), 'neutral');
 });

@@ -3,7 +3,7 @@ import { settlementStart, firstContact } from '../game/mindPeriods';
 import Neighbours from './Neighbours';
 import ReplayEpisode from './ReplayEpisode';
 import ResultIcon from './ResultIcon';
-import { decisionText, mindMode } from '../game/observation';
+import { mindMode } from '../game/observation';
 import ChoiceEffects from './ChoiceEffects';
 import { cognition, creatureText, groupText, shelters } from './sceneText';
 import GamePanels from './GamePanels';
@@ -175,9 +175,8 @@ export default function Awakening({ game: g }: { game: Game }) {
             </SceneView>
             <SceneDetails
               world={g.planet()}
-              turn={view() === g.last()?.mode && !previousEvent() ? g.last() : undefined}
-              news={view() !== 'Планета' ? undefined : step().event ? step().title + '. ' + step().story
-                : previousEvent() && g.last() ? decisionText(g.last()!) : undefined}
+              turn={view() === g.last()?.mode ? g.last() : undefined}
+              news={view() === 'Планета' && step().event ? step().title + '. ' + step().story : undefined}
               eventTitle="Нехватка пищи"
               threat={step().scarcity && view() === 'Группа' ? 'выживание группы. Сохрани хотя бы 20 сплочённости.' : undefined}
               planet={view() === 'Планета'}
@@ -226,10 +225,8 @@ export default function Awakening({ game: g }: { game: Game }) {
                   <StatMeter
                     icon={icons[i()]}
                     label={name}
-                    goal={target}
+                    target={target}
                     value={mind().scores[i()]}
-                    color={['cyan', 'blue', 'orange', 'ice'][i()]}
-                    critical={mind().scores[i()] < 15}
                     motion={g.motion} index={i()}
                     open={hint() === i()}
                     onToggle={() => setHint(hint() === i() ? undefined : i())}

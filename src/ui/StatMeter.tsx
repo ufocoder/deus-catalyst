@@ -1,44 +1,62 @@
-import type { ChoiceMotion } from '../game/choiceMotion';
 import { Show } from 'solid-js';
+import type { ChoiceMotion } from '../game/choiceMotion';
+import { statStatus } from '../game/indicators';
 
-type Props = {
+type Reading = {
   label: string;
-  color: string;
   value: number;
-  unlocked?: boolean;
-  atRisk?: boolean;
   icon?: string;
-  goal?: number;
-  minimum?: number;
+  target?: number;
+};
+
+type Props = Reading & {
+  unlocked?: boolean;
   motion: ChoiceMotion;
   index: number;
-  critical: boolean;
   hot?: boolean;
   open: boolean;
   onToggle: () => void;
   onClose: () => void;
 };
 
+const statusLabels = {
+  neutral: 'Без целевого значения',
+  below: 'Ниже цели',
+  reached: 'Цель достигнута',
+  hot: 'Риск перегрева',
+};
+
 export default function StatMeter(props: Props) {
-  const target = () => props.minimum ?? props.goal;
   const delta = () => props.motion.pending()?.deltas[props.index] ?? 0;
   const value = () => props.value + Math.round(delta() * props.motion.progress());
-  const critical = () => props.critical || props.atRisk;
-  const warning = () =>
-    props.critical ? 'Критично' : props.hot ? 'Перегрев' : props.value < 40 ? 'Мало' :
-    props.goal && props.value >= props.goal ? 'Цель достигнута' : props.value >= (props.goal ?? 65) ? 'Хорошо' : 'В норме';
+  const status = () => statStatus(value(), props.target, props.hot);
   return (
     <button
-      class={`stat stat--${props.color}`}
-      classList={{ changing: !!delta(), decreasing: delta() < 0, critical: critical(), caution: !critical() && (props.hot || props.value < 40), good: !critical() && !props.hot && props.value >= (props.goal ?? 65) }}
+      class="stat"
+      data-status={status()}
       data-unlocked={props.unlocked || undefined}
-      data-low={!props.critical && !props.hot && props.value < 40 ? 'true' : undefined}
       aria-expanded={props.open}
       aria-controls="stat-description"
-      aria-label={`${props.label}, ${props.value} из 100, ${warning()}${target() ? ', минимум ' + target() : ''}`}
+      aria-label={`${props.label}, ${value()} из 100, ${statusLabels[status()]}${props.target === undefined ? '' : ', минимум ' + props.target}`}
       onClick={props.onToggle}
       onBlur={props.onClose}
     >
+      <ReadingContent label={props.label} icon={props.icon} value={value()} target={props.target} />
+    </button>
+  );
+}
+
+export function SummaryStat(props: Reading) {
+  return (
+    <div class="stat" data-status={statStatus(props.value, props.target)}>
+      <ReadingContent {...props} />
+    </div>
+  );
+}
+
+function ReadingContent(props: Reading) {
+  return (
+    <>
       <span class="stat-top">
         <Show when={props.icon}>
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -46,20 +64,14 @@ export default function StatMeter(props: Props) {
           </svg>
         </Show>
         <span>{props.label}</span>
-        <b class="stat-value">{value()}</b>
+        <b class="stat-value">{props.value}</b>
       </span>
-      <Meter value={value()} target={target()} />
-    </button>
-  );
-}
-
-export function Meter(props: { value: number; target?: number }) {
-  return (
-    <span class="meter" aria-hidden="true">
-      <span style={{ width: props.value + '%' }} />
-      <Show when={props.target}>
-        <i class="launch-target" style={{ left: props.target + '%' }} />
-      </Show>
-    </span>
+      <span class="meter" aria-hidden="true">
+        <span style={{ width: props.value + '%' }} />
+        <Show when={props.target !== undefined}>
+          <i class="launch-target" style={{ left: props.target + '%' }} />
+        </Show>
+      </span>
+    </>
   );
 }

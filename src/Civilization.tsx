@@ -353,11 +353,8 @@ export default function Civilization(p: Props) {
                     motion={p.game.motion} index={i()}
                     label={domain}
                     icon={icons[i()]}
-                    goal={goals()[i()]}
-                    color={['cyan', 'orange', 'ice', 'blue', 'cyan'][i()]}
+                    target={goals()[i()]}
                     value={society().levels[i()]}
-                    atRisk={risks(i()).length > 0}
-                    critical={society().levels[i()] < 15}
                     open={hint() === i()}
                     onToggle={() => setHint(hint() === i() ? undefined : i())}
                     onClose={() => setHint(undefined)}

@@ -38,7 +38,10 @@ export default function Decisions(props: { game: Game }) {
     const next = props.game.forecasts()[i];
     if (!next) return;
     if (next.elapsed >= props.game.planet().remaining) return 'Не хватит времени';
-    if (next.critical.length) return;
+    if (next.critical.length) {
+      const risks = activeStats().filter(stat => next.critical.includes(stat.id));
+      return ['Риск поражения', ...risks.map(stat => stat.short)].join(' · ');
+    }
     if (!next.reason || episode() === 2) return;
     if (next.art === 'dilute' && next.chemistry.slice(-3).every(value => value === -1))
       return 'Слишком долгое ожидание';
@@ -104,9 +107,6 @@ function WorldStats(props: { game: Game }) {
   const previousStats = createMemo(() => props.game.episode() === 2 && props.game.stepIndex() > 0
     ? biologyStatsAt(props.game.activeSteps(), props.game.stepIndex() - 1)
     : activeStats());
-  const atRisk = (id: Stat) => props.game.forecasts().some(next =>
-    next.elapsed < props.game.planet().remaining && next.critical.includes(id),
-  );
 
   return (
     <div class="stats-row" aria-label="Показатели эпизода">
@@ -116,13 +116,10 @@ function WorldStats(props: { game: Game }) {
             hot={stat.id === 'energy' && !props.game.isNova() && stats().energy >= 80 && stats().stability < 48}
             label={stat.short}
             unlocked={!previousStats().some(previous => previous.id === stat.id)}
-            minimum={targets()[stat.id]}
+            target={targets()[stat.id]}
             icon={symbols[stat.id]}
             motion={props.game.motion} index={i()}
-            atRisk={atRisk(stat.id)}
             value={stats()[stat.id]}
-            color={stat.color}
-            critical={stats()[stat.id] <= 20}
             open={hint() === stat.id}
             onToggle={() => setHint(hint() === stat.id ? undefined : stat.id)}
             onClose={() => setHint(undefined)}
