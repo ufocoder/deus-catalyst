@@ -67,7 +67,9 @@ export default function Civilization(p: Props) {
   let timer = 0;
   const path = () => society().path;
   const step = createMemo(() => nextCityDecision(p.world, society(), story()));
-  const eventMode = () => crisisMode(step()?.event);
+  const incident = () => step()?.event ?? (step()?.blackout ? 'blackout' : undefined);
+  const eventMode = () => crisisMode(incident());
+  const eventTitle = () => step()?.blackout ?? step()?.title;
   const eruption = () => step()?.event === 'disaster' && hazard(p.world) === 'eruption';
   const [view, setView] = createSignal<string>(eventMode() ?? (path().length >= 3 ? 'Города' : 'Общины'));
   const missing = createMemo(() => readiness(society().levels, goals()));
@@ -206,7 +208,7 @@ export default function Civilization(p: Props) {
     <Skyline
       biology={p.biology}
       incident={eruption() || eventMode() === 'Общины' || step()?.event === 'storm' ? undefined
-        : step()?.event ?? (path().length === 7 || path().length === 9 ? 'blackout' : undefined)}
+        : incident()}
       world={p.world}
       levels={society().levels}
       path={path()}
@@ -232,11 +234,10 @@ export default function Civilization(p: Props) {
         <GamePanels turn={p.game.last()}>
           <section class="world-panel">
             <ObservationTabs tabs={['Система', 'Планета', 'Общины', 'Города']} selected={view()} select={setView}
-              source={eventMode()} title={eventMode() && step()?.title}
-              detail={eventMode() && 'Под угрозой ' + (domains.filter((_, k) =>
-                forecasts().some(f => f.levels[k] < society().levels[k])).join(', ').toLowerCase() || 'города')}
+              source={eventMode()} turn={p.game.last()}
             />
-            <SceneView game={p.game} planet={view() === 'Планета'} creature={view() === 'Общины'} emergency={view() === eventMode() && eventMode() !== 'Общины' && !eruption() && step()?.event !== 'storm'} system={view() === 'Система'}
+            <SceneView game={p.game} planet={view() === 'Планета'} creature={view() === 'Общины'} system={view() === 'Система'}
+              emergency={view() === eventMode() && (step()?.event === 'war' || (step()?.event === 'disaster' && !eruption()))}
               caption={view() === 'Города' ? [cityName(cityPlan(p.world, p.biology).site, path())] : undefined}>
               <Show when={view() === 'Общины'}>
                 <Specimen home={p.world} kind="creature" chemistry={p.chemistry}
@@ -262,6 +263,9 @@ export default function Civilization(p: Props) {
               world={p.world}
               mode={view()}
               turn={p.game.last()}
+              threat={view() === eventMode() ? eventTitle() : undefined}
+              detail={eventMode() && 'Под угрозой ' + (domains.filter((_, k) =>
+                forecasts().some(f => f.levels[k] < society().levels[k])).join(', ').toLowerCase() || 'города')}
               planet={view() === 'Планета'}
               system={view() === 'Система'}
               facts={view() === 'Общины'

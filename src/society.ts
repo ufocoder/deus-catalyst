@@ -23,6 +23,7 @@ type Option = [string, Levels, string];
 export type Decision = {
   project?: 'course' | 'technology' | 'direction' | 'horizon';
   event?: Crisis;
+  blackout?: string;
   title: string;
   story: string;
   question: string;
@@ -180,6 +181,7 @@ export function campaign(
     },
     {
       title: 'Накопители',
+      blackout: 'Перебои с электричеством',
       story:
         'В часы пик гаснут огни и замолкают передатчики. В другое время станции производят больше энергии, чем нужно.',
       question: 'Как сохранить излишки?',
@@ -213,6 +215,7 @@ export function campaign(
     },
     {
       title: 'Разрыв сети',
+      blackout: 'Дальние города потеряли связь',
       story:
         w.flares === 2
           ? 'Вспышка звезды нарушила связь. Дальние города не отвечают.'

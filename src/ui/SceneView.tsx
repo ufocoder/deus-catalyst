@@ -84,7 +84,8 @@ type Details = {
   mode: string;
   turn?: Report;
   tidalEvent?: boolean;
-  danger?: boolean;
+  threat?: string;
+  detail?: string;
 };
 
 export function SceneDetails(props: Details) {
@@ -168,6 +169,12 @@ export function SceneDetails(props: Details) {
 
   return (
     <>
+      <Show when={props.threat}>
+        <div class="threat" role="alert">
+          <strong>⚠ {props.threat}</strong>
+          <Show when={props.detail}>{text => <span> · {text()}</span>}</Show>
+        </div>
+      </Show>
       <Show when={props.planet || props.system} fallback={<>
         <Show when={!props.cell && facts().length}><Facts /></Show>
         <p class="scene-description">{props.children}</p>
@@ -177,8 +184,8 @@ export function SceneDetails(props: Details) {
       <Show when={props.turn?.mode === props.mode && decisionText(props.turn)}>{text =>
         <p class="scene-decision" role="status">{text()}</p>
       }</Show>
-      <Show when={alert()}>
-        <p class="scene-alert" classList={{ advisory: !props.danger && !props.world.late }} role="status">{alert()}</p>
+      <Show when={!props.threat && alert()}>
+        <p class="scene-alert" classList={{ advisory: !props.world.late }} role="status">{alert()}</p>
       </Show>
       <Show when={props.planet || props.system || props.cell}>
         <Show when={slot?.()} keyed fallback={<Description />}>

@@ -22,6 +22,9 @@ test('later episodes associate scarcity and crises with the relevant tab', () =>
   assert.equal(crisisMode('storm'), 'Система');
   assert.equal(crisisMode('disaster'), 'Планета');
   assert.equal(crisisMode('war'), 'Города');
+  assert.equal(crisisMode('blackout'), 'Города');
+  assert.equal(crisisMode('coalition'), 'Общины');
+  assert.equal(crisisMode(), undefined);
   assert.equal(crisisMode('council'), 'Общины');
 });
 

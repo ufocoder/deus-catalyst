@@ -34,9 +34,8 @@ export default function Awakening({ game: g }: { game: Game }) {
   const index = () => mind().choices.length;
   const finished = () => index() === steps.length;
   const step = () => steps[Math.min(index(), steps.length - 1)];
-  const previousEvent = () => steps[index() - 1]?.event;
-  const focus = () => step().event || previousEvent() ? 'Планета' : mindMode(index(), step().scarcity, expanded);
-  const [view, setView] = createSignal<string>(focus());
+  const source = () => step().event ? 'Планета' : step().scarcity ? 'Группа' : undefined;
+  const [view, setView] = createSignal<string>(source() ?? mindMode(index(), step().scarcity, expanded));
   const options = createMemo(() =>
     [0, 1, 2, 3].map((i) => learn(mind(), step(), i, index() === steps.length - 1)),
   );
@@ -106,9 +105,7 @@ export default function Awakening({ game: g }: { game: Game }) {
           <section class="world-panel">
             <ObservationTabs tabs={views} selected={view()} select={setView}
               disabled={tab => tab === 'Поселение' && index() < villageStart}
-              source={step().event ? 'Планета' : step().scarcity ? 'Группа' : undefined}
-              title={step().event ? step().title : step().scarcity ? 'Нехватка пищи' : undefined}
-              detail={step().scarcity ? 'Для выживания группы нужно хотя бы 20 сплочённости.' : undefined}
+              source={source()} turn={g.last()}
             />
             <SceneView
               game={g}
@@ -154,7 +151,8 @@ export default function Awakening({ game: g }: { game: Game }) {
               world={g.planet()}
               mode={view()}
               turn={g.last()}
-              news={view() === 'Планета' && step().event ? step().title + '. ' + step().story : undefined}
+              threat={view() === source() ? (step().event ? step().title : 'Нехватка пищи') : undefined}
+              detail={step().scarcity ? 'Для выживания группы нужно хотя бы 20 сплочённости.' : undefined}
               planet={view() === 'Планета'}
               system={view() === 'Система'}
               chemistry={g.decisions()}

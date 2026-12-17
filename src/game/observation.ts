@@ -29,7 +29,7 @@ const hazards = {
   epidemic: { tab: 'creature', title: 'Эпидемия' },
 } as const;
 
-// Use the same event for the warning, navigation link and animation, even if
+// Use the same event for the warning, focus and animation, even if
 // a neighbouring planet also affects the current decision.
 export function observationHazard(
   step: Step,
@@ -76,7 +76,6 @@ export function observationEra(era: Era, view: ObservationMode): Era {
   return era;
 }
 
-// A hazard points to its source. Only an explicit navigation action changes the selected tab.
 export function eventSource(era?: Era, influence?: { danger: boolean }, planetWarning?: boolean) {
   const event = eventMode(era);
   if (event) return event;
@@ -95,7 +94,8 @@ export function crisisMode(event?: string) {
     case 'storm': return 'Система';
     case 'coalition':
     case 'council': return 'Общины';
-    case 'war': return 'Города';
+    case 'war':
+    case 'blackout': return 'Города';
   }
 }
 

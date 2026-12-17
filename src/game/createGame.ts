@@ -18,7 +18,7 @@ import { movementStep } from '../scenarios/movement.ts';
 import type { LostCity } from '../render/incident';
 import { saveProgress, report, type Progress, type Report } from './progress.ts';
 import { batch, createEffect, createSignal, createMemo, onCleanup, onMount } from 'solid-js';
-import { type System, generateWorld, systemAt, startingConditions, atmosphere, orbitalCollision } from '../world.ts';
+import { generateWorld, systemAt, startingConditions, atmosphere, orbitalCollision } from '../world.ts';
 import { splitPrompt } from '../presentation.ts';
 import { planetRoutes, steps } from '../scenarios/chemistry.ts';
 import { cellStrategy, creatureStrategy } from './flightCheck.ts';
@@ -27,15 +27,6 @@ import { biologyRoutes } from '../scenarios/biology.ts';
 import type { Stat, Stats, Choice, Era, View } from './types.ts';
 import { chemistryStats, biologyStatsAt, planetNames } from './indicators.ts';
 import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice, influenceFor } from './turn.ts';
-
-const flareRisk = 'При частых вспышках разреженная атмосфера плохо защищает. На глубине безопаснее.';
-
-function atmosphereRisk(world: System) {
-  return [
-    world.gravity < 6 && 'Слабое притяжение мешает удержать газы после ударов.',
-    world.volcanism === 2 && world.sunlight === 2 && 'При ярком свете выбросы вулканов могут перегреть планету.',
-  ].filter(Boolean).join(' ');
-}
 
 export function createGame(preview: Preview, saved?: Progress) {
   const { episode: previewEpisode, result: previewResult } = preview;
@@ -195,15 +186,15 @@ export function createGame(preview: Preview, saved?: Progress) {
     if (stepIndex() === 2) {
       const climate = orbitalClimate(world, decisions());
       if (!climate.risk) return;
-      return { freeze: climate.risk === 'freeze', title: climate.risk === 'freeze' ? 'Похолодание' : 'Перегрев', hint: climate.hint };
+      return { freeze: climate.risk === 'freeze', title: climate.risk === 'freeze' ? 'Похолодание' : 'Перегрев' };
     }
     if (world.kind !== 'rocky') return;
     if (stepIndex() === 1) {
-      const hint = atmosphereRisk(world);
-      if (hint) return { escape: world.gravity < 6, title: 'Атмосфера планеты', hint };
+      if (world.gravity < 6) return { escape: true, title: 'Потеря атмосферы' };
+      if (world.volcanism === 2 && world.sunlight === 2) return { title: 'Риск перегрева атмосферы' };
     }
     if (stepIndex() === 4 && world.flares === 2 && air().pressure < 1)
-      return { title: 'Вспышки звезды', hint: flareRisk, flare: true };
+      return { title: 'Вспышки звезды', flare: true };
   });
 
   function showChanges() {

@@ -73,13 +73,19 @@ export default function Observation(props: { game: Game }) {
     if (influence()?.danger) return influence()?.title;
     return planetWarning()?.title;
   };
+  const advisory = () => {
+    const event = influence();
+    if (event && !event.danger) return tidal() ? 'planet' : 'star';
+  };
   const news = () => [
     view() === 'star' && planet().events.join(' '),
-    view() === (planetWarning()?.flare ? 'star' : 'planet') && planetWarning()?.hint,
-    view() === (current().era === 'comet' || current().hazard === 'freeze' || tidal() ? 'planet' : 'star') && influence()?.hint,
+    view() === advisory() && influence()?.hint,
   ].filter(Boolean).join(' ');
   const threat = () => {
-    if (!current().era && !current().hazard) return influence()?.danger ? influence()?.summary : undefined;
+    if (!current().era && !current().hazard) {
+      if (hazard()?.effect === 'freeze' || hazard()?.effect === 'escape') return;
+      return influence()?.danger ? influence()?.summary : undefined;
+    }
     const risks = props.game.activeStats().filter(({id}) =>
       props.game.forecasts().some(f => f.stats[id] < stats()[id]));
     return 'Под угрозой ' + (risks.map(stat => stat.short.toLowerCase()).join(', ') || 'среда обитания');
@@ -97,7 +103,7 @@ export default function Observation(props: { game: Game }) {
         tabs={episode() === 2 || subject() === 'cell' ? ['star', 'planet', lifeView()] : ['star', 'planet']}
         selected={view()} select={setObservation}
         labels={{star: 'Система', planet: 'Планета', cell: 'Клетка', creature: 'Существо'}}
-        source={source()} title={eventTitle()} detail={threat()}
+        source={source()} advisory={advisory() ?? (planet().events.length ? 'star' : undefined)} turn={props.game.last()}
       />
       <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} system={view() === 'star'}
         cell={cell()}>
@@ -134,7 +140,7 @@ export default function Observation(props: { game: Game }) {
       </SceneView>
       <SceneDetails cell={cell()} world={planet()} planet={view() === 'planet'} system={view() === 'star'}
         news={news()} tidalEvent={tidal()} mode={view()} turn={props.game.last()}
-        danger={view() === source() || (view() === 'planet' && !!planetWarning())}
+        threat={view() === source() ? eventTitle() : undefined} detail={threat()}
         chemistry={decisions()}>
         <Show when={view() === 'cell'} fallback={creatureText(origin(), biology(), stage())}>
           {cellDescription()}
