@@ -1,7 +1,3 @@
-import { drawMembrane } from './cellMembrane';
-import { drawStrands } from './cellStrands';
-import { scenery } from './scenery';
-import { hash } from './noise';
 import { type SpecimenState, pixelBrush, ice, fire, deep, tau } from './specimen';
 
 function cellLayout(turn: number) {
@@ -14,8 +10,7 @@ function cellLayout(turn: number) {
 
 export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: number) {
   const { sin, cos, round, PI } = Math;
-  const { dot } = pixelBrush(c);
-  const { halo } = scenery(c, 0);
+  const { box, dot } = pixelBrush(c);
   const progress = Math.min(1, t / 1.2);
   const d = p.chemistry,
     n = d.length;
@@ -24,15 +19,7 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
     d.slice(14);
   const layout = p.cellTurn === undefined ? undefined : cellLayout(p.cellTurn);
   const inner = layout?.inner ?? 0;
-  const count = layout
-    ? layout.ring + inner
-    : colony
-      ? 3 + p.phase
-      : division === 0
-        ? 2
-        : division === 2
-          ? 4
-          : 1;
+  const count = layout ? layout.ring + inner : colony ? 3 + p.phase : division === 0 ? 2 : division === 2 ? 4 : 1;
   const mineral = membrane === 1;
   const sealed = exchange === 1;
   const open = n === 15 || (membrane === 2 && n === 16);
@@ -40,9 +27,7 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
     const core = j < inner;
     const angle = (tau * (core ? j : j - inner)) / (core ? inner : count - inner) + t * 0.05;
     let orbit = colony
-      ? p.moment === 'colony'
-        ? 62 - 34 * progress
-        : 28
+      ? p.moment === 'colony' ? 62 - 34 * progress : 28
       : (count === 1 ? 0 : count === 2 ? 40 : 43) * (p.moment === 'division' ? progress : 1);
     if (layout) {
       orbit = core ? (inner === 1 ? 0 : 19) : layout.orbit;
@@ -51,30 +36,17 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
     }
     const x = 90 + cos(angle) * orbit,
       y = 90 + sin(angle) * orbit + sin(t + j) * 2;
-    const r = core
-      ? inner === 1
-        ? 22
-        : 13
-      : layout?.radius ??
-        (colony
-          ? 22 - p.phase * 2
-          : count === 2
-            ? 33
-            : count === 4
-              ? [31, 18, 26, 15][j]
-              : division === 1
-                ? 46
-                : 56);
+    const r = core ? (inner === 1 ? 22 : 13) : layout?.radius ?? (colony
+      ? 22 - p.phase * 2
+      : count === 2
+        ? 33
+        : count === 4
+          ? [31, 18, 26, 15][j]
+          : division === 1
+            ? 46
+            : 56);
     const variant = selection === 1 ? j + 1 : 0;
-    const rim = core
-      ? '#ffd178'
-      : inner && j % 3 === 0
-        ? '#62d1ae'
-        : mineral
-          ? '#ffbc69'
-          : variant % 2
-            ? '#c79aff'
-            : ice;
+    const rim = core ? '#ffd178' : inner && j % 3 === 0 ? '#62d1ae' : mineral ? '#ffbc69' : variant % 2 ? '#c79aff' : ice;
     const lobes = mutation === 2 ? 9 : mutation === 0 ? 5 : 3;
     function edge(a: number) {
       if (mineral) return (r * 0.94) / cos(((a + PI / 6) % (PI / 3)) - PI / 6);
@@ -85,69 +57,61 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
         (1 + amplitude * sin(a * lobes + t + variant) + 0.04 * cos(a * 2))
       );
     }
+    // Build the contour from the inherited shell and the current transport mode.
     if (!open) {
-      drawMembrane(
-        c,
-        x,
-        y,
-        r,
-        t,
-        edge,
-        rim,
-        selection === 0 ? '#62d1ae' : rim,
-        sealed,
-        mineral,
-        energy === 2,
-      );
+      c.beginPath();
+      for (let i = 0; i < 120; i++) {
+        const a = (tau * i) / 120;
+        c.lineTo(round(x + edge(a) * cos(a)), round(y + edge(a) * sin(a)));
+      }
+      c.closePath();
+      c.fillStyle = mineral ? '#492946' : energy === 2 ? '#122039' : '#0d435e';
+      c.fill();
+      c.lineJoin = 'round';
+      c.strokeStyle = selection === 0 ? '#62d1ae' : deep;
+      c.lineWidth = sealed ? 10 : 6;
+      c.stroke();
+      c.strokeStyle = rim;
+      c.lineWidth = mineral || sealed ? 4 : 2;
+      c.stroke();
     }
-    const beads = r > 30 && !open ? 60 : 24;
+    const beads = open ? 24 : 60;
     for (let i = 0; i < beads; i++) {
       const a = (tau * i) / beads;
-      const dist = edge(a) + (open ? sin(i * 4 + t) * 11 : 0);
+      const dist = edge(a) + (open ? sin(i * 4 + t) * 11 : sealed ? -5 : 0);
       if (open && i % 5 < 2) continue;
-      if (open) {
-        dot(x + cos(a) * dist, y + sin(a) * dist, 2, '#4595bd');
-        dot(x + cos(a) * dist, y + sin(a) * dist - 1, 1, ice);
-      }
-      if (energy === 0 && i % 2 === 0) {
-        const d = dist + r * (0.11 + 0.025 * sin(t * 2 + i));
-        const px = x + cos(a) * d,
-          py = y + sin(a) * d;
-        if (r > 30) halo(px, py, 5, '#ff762387');
-        if (r > 30) dot(px, py, 1, fire);
-        dot(px, py, 0, '#fff3ae');
-      }
+      dot(x + cos(a) * dist, y + sin(a) * dist, open ? 2 : 1, open ? '#4595bd' : rim);
+      if (energy === 0 && i % 2 === 0) dot(x + cos(a) * (dist + 6), y + sin(a) * (dist + 6), 1, fire);
     }
     const pores = exchange === 0 ? 10 : exchange === 2 ? 3 : 0;
     for (let i = 0; i < pores; i++) {
       const a = (tau * i) / pores,
         dist = edge(a);
-      const size = Math.max(1, round(r * 0.05));
-      dot(x + dist * cos(a), y + dist * sin(a), size + 1, rim);
-      dot(x + dist * cos(a), y + dist * sin(a), size, deep);
-      const flow = dist + r * (0.2 - ((t * 0.22 + i * 0.14) % 0.4));
-      dot(x + flow * cos(a), y + flow * sin(a), size - 1, exchange === 2 ? '#fbd678' : ice);
+      dot(x + dist * cos(a), y + dist * sin(a), 3, deep);
+      const flow = dist + 10 - ((t * 12 + i * 7) % 20);
+      dot(x + flow * cos(a), y + flow * sin(a), 2, exchange === 2 ? '#fbd678' : ice);
     }
     if (n === 16 || (cargo === 1 && n < 21)) continue;
     const proteins =
       (d[13] === 2 ? 0 : 3) + (cargo === 2 ? 9 : 0) + ([6, 2, 12][catalysis] ?? 0) + (finish === 2 ? 10 : 0);
     for (let i = 0; i < proteins; i++) {
-      const a = i * 2.4 + t * (catalysis === 2 ? 0.56 : 0.12);
-      const dist = r * (0.54 + 0.18 * sin(i * 7 + t * 0.38) ** 2);
+      const a = i * 2.4 + t * (catalysis === 2 ? 1 : 0.18),
+        dist = r * (0.48 + 0.21 * sin(i * 7) ** 2);
       const px = x + dist * cos(a),
         py = y + dist * sin(a);
-      const size = Math.max(1, round(r * (0.035 + 0.054 * hash(i, 12))));
-      const glow = energy === 1 ? '#ffc355' : catalysis === 2 ? fire : '#52eddb';
-      if (r > 30) halo(px, py, size * 3, glow + '7a');
-      dot(px, py, size + 1, '#07193e99');
-      dot(px, py, size, glow + '99');
-      dot(px, py - 1, size - 1, glow);
-      dot(px - size / 3, py - size / 2, size > 3 ? 1 : 0, '#e1ffff');
-      if (catalysis === 0) dot(px + size, py + 1, round(size * 0.43), fire);
+      const size = r > 40 ? 4 : 2;
+      dot(px, py, size, energy === 1 ? '#ffc355' : catalysis === 2 ? fire : '#52d6cd');
+      dot(px - 1, py - 1, 1, '#e1ffff');
+      if (catalysis === 0) dot(px + size, py + 1, 2, fire);
     }
     if ((cargo === 2 || (cargo !== 0 && d[13] === 1)) && n < 21) continue;
     const dna = memory === 0;
     const length = r * (memory === 2 ? 0.35 : d[14] === 1 ? 0.46 : d[10] === 1 ? 0.58 : 0.74);
-    drawStrands(c, x, y, r, t + j, length, dna, mutation === 2);
+    for (let k = -length; k <= length; k++) {
+      const v = sin((k / r) * (mutation === 2 ? 16 : 9) + t) * r * 0.23;
+      if (dna && round(k) % 4 === 0) box(x + k, y - Math.abs(v), 1, 2 * Math.abs(v), '#62aaca');
+      box(x + k, y + v, 2, 2, fire);
+      if (dna) box(x + k, y - v, 2, 2, ice);
+    }
   }
 }
