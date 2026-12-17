@@ -35,6 +35,8 @@ export default function Observation(props: { game: Game; warning?: string }) {
     return 'Слои клеток растут с разной скоростью. От направления роста зависит форма будущего организма.';
   };
   const stage = () => episode() === 1 ? 0 : (current().stage ?? 0);
+  const membrane = () => decisions().length < 16 ? 'Оболочка формируется'
+    : decisions()[15] === 1 ? 'Кристаллическая оболочка' : 'Мембрана';
   const world = () => <Planet world={planet()} decisions={decisions()} stats={stats()} era={planetEra()} />;
   const tidal = () => 'tidal' in (influence() ?? {});
   const news = () => [
@@ -75,7 +77,8 @@ export default function Observation(props: { game: Game; warning?: string }) {
           </Show>
         </div>
       </div>
-      <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} emergency={!!threat()} microscope={view() === 'cell'} system={view() === 'star'}>
+      <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} emergency={!!threat()} microscope={view() === 'cell'} system={view() === 'star'}
+        caption={view() === 'cell' ? [membrane()] : undefined}>
         <Show
           when={view() === 'planet' || view() === 'star'}
           fallback={
@@ -111,9 +114,6 @@ export default function Observation(props: { game: Game; warning?: string }) {
         </Show>
       </SceneView>
       <SceneDetails world={planet()} planet={view() === 'planet'} system={view() === 'star'}
-        facts={view() === 'cell'
-          ? [decisions().length < 16 ? 'Оболочка формируется' : decisions()[15] === 1 ? 'Кристаллическая оболочка' : 'Мембрана']
-          : []}
         news={news()} tidalEvent={tidal()} threat={threat()}
         eventTitle={current().title.replace(/^Событие: /, '')}
         turn={props.game.last()?.mode === view() ||
