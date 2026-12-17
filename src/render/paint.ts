@@ -3,12 +3,14 @@ import { settlementPlan } from '../game/settlements';
 import { silhouette, backdrop, foothold } from './habitat';
 import { pixelBrush, type SpecimenState } from './specimen';
 import { drawMolecule } from './molecule';
+import { drawMedium } from './cellLight';
 import { drawCell } from './cell';
 import { drawCreature } from './creature';
 export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, isolated = false) {
   const { box } = pixelBrush(c);
   c.clearRect(0, 0, 180, 180);
-  if (!isolated && p.kind !== 'creature')
+  if (!isolated && p.kind === 'cell' && p.moment !== 'organic') drawMedium(c, t);
+  if (!isolated && p.kind === 'cell' && p.moment === 'organic')
     for (let i = 0; i < 115; i++) {
       box(
         (i * 71) % 180,
