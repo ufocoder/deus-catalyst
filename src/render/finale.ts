@@ -1,4 +1,11 @@
-import { spacecraft } from './spacecraft';
+import { firstContact } from './contact';
+import { firstWord } from './firstWord';
+import { rhythm, secondVoice, twoWorlds } from './contactSignals';
+import { machineShots } from './machineShots';
+import { seedShots } from './seedShots';
+import { flightShots } from './flightShots';
+import { renderPixels } from './pixelScene';
+import { launchBay } from './launchBay';
 import { projects, type Horizon } from '../game/horizons';
 import { animateHorizon } from './horizons';
 import { settlement } from './settlement';
@@ -11,7 +18,6 @@ import { hash } from './noise';
 import { pixelBrush } from './specimen';
 import { paint } from './paint';
 import { silhouette } from './habitat';
-import { draw } from './planet';
 
 export type Ending = MindEnding | 'single' | 'reflex' | 'lineage' | 'teaching' | 'village' | Horizon;
 export const captions: Record<Ending, string> = {
@@ -30,11 +36,43 @@ export const captions: Record<Ending, string> = {
   contact: projects.contact.caption,
   digital: projects.digital.caption,
   seeds: projects.seeds.caption,
-  ark: projects.ark.caption,
+  machines: projects.machines.caption,
   wanderers: projects.wanderers.caption,
 };
 
-const { sin, cos, round, abs } = Math;
+const contactShots = [
+  { name: 'Ответ с неба', caption: captions.contact, stillTime: 6, paint: firstContact },
+  {
+    name: 'Первое слово',
+    caption: 'Восьмирукое существо на берегу и светящийся образ лучевого над водой вместе рисуют созвездие.',
+    stillTime: 11, paint: firstWord,
+  },
+  {
+    name: 'Общий ритм',
+    caption: 'Орбитальная антенна посылает два коротких импульса и один длинный. Далёкая звезда повторяет сигнал.',
+    stillTime: 10.5, paint: rhythm,
+  },
+  {
+    name: 'Второй голос',
+    caption: 'Радиотелескоп поворачивается к звезде. Над заливом к бирюзовому сиянию присоединяется золотое, и в городе загораются окна.',
+    stillTime: 12, paint: secondVoice,
+  },
+  {
+    name: 'Два мира',
+    caption: 'Вышка на ледяной планете посылает три импульса. На другой планете отвечают в том же ритме.',
+    stillTime: 9.3, paint: twoWorlds,
+  },
+];
+
+export function shotsFor(scene: Ending, world: System) {
+  if (scene === 'flight') return flightShots(world);
+  if (scene === 'contact') return contactShots;
+  if (scene === 'seeds') return seedShots;
+  if (scene === 'machines') return machineShots;
+  return [];
+}
+
+const { sin, round, abs } = Math;
 export function finale(
   c: CanvasRenderingContext2D,
   scene: Ending,
@@ -44,9 +82,13 @@ export function finale(
   stats: Chemistry & Population,
   extinct: boolean,
   stage = 10,
+  shotIndex = 0,
 ) {
-  if (scene === 'contact' || scene === 'digital' || scene === 'seeds' || scene === 'ark' || scene === 'wanderers')
-    return animateHorizon(c, scene, w);
+  const shot = shotsFor(scene, w)[shotIndex];
+  if (shot?.paint) return renderPixels(c, shot.paint);
+  if (scene === 'flight') return launchBay(c, w);
+  if (scene === 'digital' || scene === 'seeds' || scene === 'wanderers')
+    return animateHorizon(c, scene, w, biology);
   const env =
       (scene === 'single' || scene === 'reflex') && w.kind === 'rocky'
         ? 'water'
@@ -120,135 +162,117 @@ export function finale(
       }
     }
   }
-  const ship = scene === 'flight' ? spacecraft(c) : undefined;
   let animateHomes: ((t: number) => void) | undefined;
-  if (scene === 'flight') {
-    c.save();
-    c.translate(-132, 0);
-    draw(c, 532, 180, chemistry, stats, 'city', w, false, [], 0, 1, false, true);
-    c.restore();
-    halo(290, 63, 94, '#6651b07f');
-  } else {
-    sky(tint, 400, 180, true);
-    if (water) {
-      for (let j = 0; j < 120; j++)
-        for (let i = 0; i < 10; i++) {
-          const u = 55 + rand(i) * 300 - j * 0.41;
-          box(u, j, 5 + rand(i + 55) * 14 + j * 0.13, 1, '#93fdff11');
-        }
-      if (w.kind === 'icy') for (let i = 0; i < 400; i++) box(i, 0, 1, field(i / 40, 2) * 41, '#8bdced');
-    } else globe(260, 61, 32, air ? 'glacier' : 'violet');
-    halo(187, 79, 115, abandoned ? '#fe592985' : water ? '#15e1e965' : '#ffb25580');
-    if (!air)
-      mountain(
-        103,
-        water ? ['#103052', '#124067', '#346e96', '#51b5b4'] : ['#372045', '#713654', '#ad4d58', '#fb9868'],
-        60,
-      );
-    mist(111, tint, air ? 31 : 14);
-    if (split) {
-      floor(83, 116, 94);
-      floor(317, 116, 94);
-      halo(200, 148, 42, '#ff644389');
-    } else if (scene !== 'village') floor(200, 122, 163);
-    if (!air)
-      for (let i = 0; i < 36; i++) {
-        const x = 38 + rand(i) * 320;
-        if (abs(x - 200) > 95) grove(x, 138 + rand(i + 123) * 21, 17 + rand(i + 456) * 64);
+  sky(tint, 400, 180, true);
+  if (water) {
+    for (let j = 0; j < 120; j++)
+      for (let i = 0; i < 10; i++) {
+        const u = 55 + rand(i) * 300 - j * 0.41;
+        box(u, j, 5 + rand(i + 55) * 14 + j * 0.13, 1, '#93fdff11');
       }
-    if (scene === 'village' || scene === 'language')
-      animateHomes = settlement(c, w, biology, stage, scene === 'language');
-    if (scene === 'memory') {
-      // The halves of the archive have slipped apart along a jagged fault.
-      for (let j = 0; j < 69; j++) {
-        const crack = round(4 * sin(j * 0.19) + j * 0.16);
-        for (let i = -32; i < 33; i++) {
-          const right = i > crack,
-            x = 200 + i + (right ? 4 : -4),
-            y = 56 + j + (right ? 10 : 0);
-          if (j < abs(i) * 0.27 + rand(i) * 4) continue;
-          const rim = abs(i - crack) < 2 || i === -32 || j < abs(i) * 0.27 + 5;
-          box(
-            x,
-            y,
-            1,
-            1,
-            shade(
-              i,
-              j,
-              ['#151632', '#303258', '#46507e', '#738ca1', '#b5e3dc'],
-              field(x / 12, y / 11) * 3 - j / 55 + (rim ? 2 : 0),
-            ),
-          );
-        }
-      }
-      for (let i = 0; i < 18; i++)
-        oval(
-          160 + rand(i) * 80,
-          126 + rand(i + 90) * 9,
-          3 + rand(i + 76) * 5,
-          3,
-          i % 2 ? '#34496a' : '#202143',
+    if (w.kind === 'icy') for (let i = 0; i < 400; i++) box(i, 0, 1, field(i / 40, 2) * 41, '#8bdced');
+  } else globe(260, 61, 32, air ? 'glacier' : 'violet');
+  halo(187, 79, 115, abandoned ? '#fe592985' : water ? '#15e1e965' : '#ffb25580');
+  if (!air)
+    mountain(
+      103,
+      water ? ['#103052', '#124067', '#346e96', '#51b5b4'] : ['#372045', '#713654', '#ad4d58', '#fb9868'],
+      60,
+    );
+  mist(111, tint, air ? 31 : 14);
+  if (split) {
+    floor(83, 116, 94);
+    floor(317, 116, 94);
+    halo(200, 148, 42, '#ff644389');
+  } else if (scene !== 'village') floor(200, 122, 163);
+  if (!air)
+    for (let i = 0; i < 36; i++) {
+      const x = 38 + rand(i) * 320;
+      if (abs(x - 200) > 95) grove(x, 138 + rand(i + 123) * 21, 17 + rand(i + 456) * 64);
+    }
+  if (scene === 'village' || scene === 'language')
+    animateHomes = settlement(c, w, biology, stage, scene === 'language');
+  if (scene === 'memory') {
+    // The halves of the archive have slipped apart along a jagged fault.
+    for (let j = 0; j < 69; j++) {
+      const crack = round(4 * sin(j * 0.19) + j * 0.16);
+      for (let i = -32; i < 33; i++) {
+        const right = i > crack,
+          x = 200 + i + (right ? 4 : -4),
+          y = 56 + j + (right ? 10 : 0);
+        if (j < abs(i) * 0.27 + rand(i) * 4) continue;
+        const rim = abs(i - crack) < 2 || i === -32 || j < abs(i) * 0.27 + 5;
+        box(
+          x,
+          y,
+          1,
+          1,
+          shade(
+            i,
+            j,
+            ['#151632', '#303258', '#46507e', '#738ca1', '#b5e3dc'],
+            field(x / 12, y / 11) * 3 - j / 55 + (rim ? 2 : 0),
+          ),
         );
+      }
     }
-    if (scene === 'adaptation') {
-      for (const x of [154, 246]) {
-        strand(x, 123, x + (x - 200) * 0.18, 63, ink, 5);
-        strand(x, 122, x + (x - 200) * 0.18, 63, '#e6905b', 2);
-      }
-      // Two ragged edges of the broken net.
-      for (const d of [-1, 1])
-        for (let i = 0; i < 45; i++) {
-          const x = 200 + d * (53 - i),
-            top = 71 + i * i * 0.021;
-          const length = round(43 - i * 0.65 + rand(i) * 6);
-          box(x, top, 1, 2, gold);
-          for (let j = 2; j < length; j++)
-            if ((i + j) % 9 === 0 || (i - j) % 9 === 0) box(x, top + j, 1, 1, '#e7aa7a');
-        }
+    for (let i = 0; i < 18; i++)
+      oval(
+        160 + rand(i) * 80,
+        126 + rand(i + 90) * 9,
+        3 + rand(i + 76) * 5,
+        3,
+        i % 2 ? '#34496a' : '#202143',
+      );
+  }
+  if (scene === 'adaptation') {
+    for (const x of [154, 246]) {
+      strand(x, 123, x + (x - 200) * 0.18, 63, ink, 5);
+      strand(x, 122, x + (x - 200) * 0.18, 63, '#e6905b', 2);
     }
-    if (scene === 'scarcity') {
-      for (let i = 0; i < 4; i++) {
-        let x = 171 + i * 5;
-        for (let j = 0; j < 82; j++) {
-          x += rand(i * 123 + j) * 4 - 1.6;
-          box(x, 31 + j, 2, 1, '#dcfaff');
-          if (j % 8 === 0) halo(x, 31 + j, 18, '#8df1ff6a');
-        }
+    // Two ragged edges of the broken net.
+    for (const d of [-1, 1])
+      for (let i = 0; i < 45; i++) {
+        const x = 200 + d * (53 - i),
+          top = 71 + i * i * 0.021;
+        const length = round(43 - i * 0.65 + rand(i) * 6);
+        box(x, top, 1, 2, gold);
+        for (let j = 2; j < length; j++)
+          if ((i + j) % 9 === 0 || (i - j) % 9 === 0) box(x, top + j, 1, 1, '#e7aa7a');
       }
-      for (let i = 0; i < 39; i++) strand(172 + i, 124, 187 + i, 96 + i * 0.36, i % 3 ? '#8f4851' : gold);
-      oval(205, 102, 20, 6, ink);
+  }
+  if (scene === 'scarcity') {
+    for (let i = 0; i < 4; i++) {
+      let x = 171 + i * 5;
+      for (let j = 0; j < 82; j++) {
+        x += rand(i * 123 + j) * 4 - 1.6;
+        box(x, 31 + j, 2, 1, '#dcfaff');
+        if (j % 8 === 0) halo(x, 31 + j, 18, '#8df1ff6a');
+      }
     }
-    if (scene === 'exhaustion') {
-      for (const x of [147, 202, 257]) {
-        oval(x, 117, 26, 10, ink);
-        for (let i = 0; i < 48; i++) {
-          const u = rand(i) * 34 - 17,
-            v = rand(i + 17) * 9;
-          strand(x + u, 113 + v, x + u + 12, 115 + v + sin(i) * 5, i % 3 ? '#a35041' : '#ffaf62');
-        }
-        oval(x, 113, 18, 5, '#30132d');
+    for (let i = 0; i < 39; i++) strand(172 + i, 124, 187 + i, 96 + i * 0.36, i % 3 ? '#8f4851' : gold);
+    oval(205, 102, 20, 6, ink);
+  }
+  if (scene === 'exhaustion') {
+    for (const x of [147, 202, 257]) {
+      oval(x, 117, 26, 10, ink);
+      for (let i = 0; i < 48; i++) {
+        const u = rand(i) * 34 - 17,
+          v = rand(i + 17) * 9;
+        strand(x + u, 113 + v, x + u + 12, 115 + v + sin(i) * 5, i % 3 ? '#a35041' : '#ffaf62');
       }
-      for (let i = 0; i < 14; i++) {
-        const x = 125 + rand(i) * 150;
-        strand(x, 110, x - 5, 84 - rand(i) * 32, '#38172c', 2);
-        strand(x - 5, 84 - rand(i) * 32, x + 3, 91 - rand(i) * 32, '#572239', 2);
-      }
+      oval(x, 113, 18, 5, '#30132d');
+    }
+    for (let i = 0; i < 14; i++) {
+      const x = 125 + rand(i) * 150;
+      strand(x, 110, x - 5, 84 - rand(i) * 32, '#38172c', 2);
+      strand(x - 5, 84 - rand(i) * 32, x + 3, 91 - rand(i) * 32, '#572239', 2);
     }
   }
   const background = document.createElement('canvas');
   background.width = c.canvas.width;
   background.height = 180;
   background.getContext('2d')!.drawImage(c.canvas, 0, 0);
-  if (ship) {
-    // Orbital flight has its own star field, independent of the species' habitat.
-    return (t: number) => {
-      c.drawImage(background, offset, 0);
-      const x = round(244 + sin(t * 0.38) * 12);
-      const y = round(83 + cos(t * 0.65) * 5);
-      ship(x, y, t, 1, true);
-    };
-  }
   const sprite = document.createElement('canvas');
   sprite.width = sprite.height = 180;
   const ctx = sprite.getContext('2d', { willReadFrequently: true })!;

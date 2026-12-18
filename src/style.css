@@ -1621,6 +1621,25 @@ body:has(.final-log[open]) { overflow: hidden; }
   max-height: 54svh;
   object-fit: contain;
 }
+.finale-views {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  max-width: 332px;
+  margin: 0 auto;
+  align-items: center;
+  font-size: 14px;
+  color: var(--neutral);
+}
+.finale-views button {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cyan);
+  font-size: 26px;
+  cursor: pointer;
+}
+.finale-views button:hover { color: white; }
 .divided {
   background: radial-gradient(ellipse, #511d2e, transparent 70%);
 }

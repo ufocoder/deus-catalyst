@@ -6,11 +6,99 @@ import { advance, founding, campaign, readiness, repair } from '../src/society.t
 import { chooseCourse, courses, technology } from '../src/game/paths.ts';
 import { crisis } from '../src/crises.ts';
 import { projects, routes, proposals, direction, outcome, projectStory } from '../src/game/horizons.ts';
+import { digitalScene } from '../src/render/digital.ts';
+import { wandererScene, sails } from '../src/render/wanderers.ts';
+import { rhythm, secondVoice, twoWorlds } from '../src/render/contactSignals.ts';
+import { firstWord } from '../src/render/firstWord.ts';
+import { firstContact } from '../src/render/contact.ts';
+import { renderPixels } from '../src/render/pixelScene.ts';
+import { flightMoons } from '../src/render/flightMoons.ts';
+import { machineShots } from '../src/render/machineShots.ts';
+import { seedShots } from '../src/render/seedShots.ts';
+import { flightShots } from '../src/render/flightShots.ts';
 
 const world = systemAt(
   generateWorld(() => 0.5),
   0,
 );
+
+test('У звёздных странников форма паруса зависит от итогового вида', () => {
+  const home = { ...world, kind: 'rocky', gravity: 8, water: 1 };
+  for (const path of [[1, 1, 1, 0], [0, 1, 1, 0]]) assert.equal(wandererScene(home, path), 'octopus');
+  assert.equal(wandererScene(home, [0, 0, 0, 0]), 'wanderers');
+  for (const path of [[0, 0, 0, 2], [0, 0, 1, 3]]) assert.equal(wandererScene(home, path), 'thread');
+  const spider = [0, 0, 0, 1];
+  assert.equal(wandererScene(home, spider), 'rosette');
+  spider[27] = 3;
+  spider[28] = 3;
+  assert.equal(wandererScene(home, spider), 'wanderers');
+});
+
+test('Четыре ракурса полёта учитывают спутники родной планеты', () => {
+  for (let count = 0; count <= 5; count++) {
+    const moons = Array.from({ length: count }, (_, i) => ({ mass: 1, ice: i % 2 === 0 }));
+    const home = { ...world, moons, sunlight: 0 };
+    const shots = flightShots(home);
+    assert.deepEqual(shots.map(s => s.name), [
+      'Взлёт над заливом', ['Старт над горами', 'На фоне луны', 'На фоне лун'][Math.min(count, 2)],
+      'Разделение ступеней', 'Первый виток',
+    ]);
+    if (!count) assert.doesNotMatch(shots.map(s => s.caption).join(' '), /лун|спутник/i);
+    for (const view of ['bay', 'transit', 'orbit']) {
+      const visible = flightMoons(home, view);
+      assert.deepEqual(visible.map(m => m.icy), moons.map(m => m.ice));
+      for (const [i, moon] of visible.entries()) {
+        for (const other of visible.slice(0, i))
+          assert.ok(Math.hypot(moon.x - other.x, moon.y - other.y) > moon.radius + other.radius);
+      }
+    }
+  }
+});
+
+test('Машинная жизнь заменяет ковчег и завершается запуском самовоспроизводящегося зонда', () => {
+  assert.deepEqual(routes[0], ['flight', 'machines']);
+  assert.match(projects.machines.action, /фон Неймана/);
+  assert.deepEqual(machineShots.map(s => s.name), ['Проводы', 'Первая копия', 'Новое поколение']);
+  assert.equal(new Set(machineShots.map(s => s.paint)).size, 3);
+});
+
+test('Семена жизни начинаются с запуска капсул и дают выбор трёх видов нового мира', () => {
+  assert.deepEqual(seedShots.map(s => s.name), ['Запуск капсул', 'Светящийся прилив', 'Воздушный сад', 'Зелёная планета']);
+  assert.equal(seedShots[0].caption, projects.seeds.caption);
+  for (const shot of seedShots.slice(1)) assert.equal(typeof shot.paint, 'function');
+});
+
+test('Каждая сцена движется и воспроизводит исходный кадр при возврате', () => {
+  let pixels;
+  const canvas = {
+    createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData: frame => { pixels = frame.data.slice(); },
+  };
+  for (const paint of [firstContact, firstWord, rhythm, secondVoice, twoWorlds, ...Object.values(sails), ...[...flightShots(world), ...seedShots, ...machineShots].map(shot => shot.paint).filter(Boolean)]) {
+    const draw = renderPixels(canvas, paint);
+    draw(0);
+    const first = pixels;
+    draw(6);
+    assert.ok(!pixels.every((v, i) => v === first[i]), paint.name);
+    draw(0);
+    assert.deepEqual(pixels, first);
+  }
+});
+
+test('Цифровой финал зависит от итогового вида, включая позднюю специализацию', () => {
+  const home = { ...world, kind: 'rocky', gravity: 8, water: 1 };
+  assert.equal(digitalScene(home, [0, 0, 0, 0]), 'network');
+  for (const path of [[0, 0, 0, 1], [0, 0, 0, 2], [0, 0, 0, 3], [0, 0, 1, 3]])
+    assert.equal(digitalScene(home, path), 'tree');
+
+  for (const path of [[1, 1, 1, 0], [0, 1, 1, 0]]) assert.equal(digitalScene(home, path), 'dialogue');
+
+  const spider = [0, 0, 0, 1];
+  spider[27] = 3;
+  spider[28] = 3;
+  assert.equal(digitalScene(home, spider), 'network');
+});
+
 for (const [field, pair] of routes.entries())
   for (const [option, route] of pair.entries()) {
     const project = projects[route];
@@ -57,7 +145,7 @@ test('Текст победы содержит время, вид и дости�
   const details = { elapsed: '1,721 млрд лет', species: 'Восьмирукий вид' };
   const expected = {
     flight: 'на орбиту',
-    ark: 'целую планету',
+    machines: 'зонд фон Неймана',
     seeds: 'зародить жизнь',
     digital: 'цифровой мир',
     contact: 'диалог',
@@ -76,7 +164,7 @@ test('Текст победы содержит время, вид и дости�
       assert.ok(message.includes(part), horizon);
     assert.ok(message.length <= 280);
   }
-  const short = victoryMessage({ horizon: 'ark', elapsed: '860 млн лет', species: 'Веерокрыл' }, link);
+  const short = victoryMessage({ horizon: 'machines', elapsed: '860 млн лет', species: 'Веерокрыл' }, link);
   assert.match(short, /860 млн лет.+\n\nВеерокрыл/);
 });
 

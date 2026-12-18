@@ -56,7 +56,9 @@ export function saveProgress(data?: Progress) {
 
 export function readProgress(): Progress | undefined {
   try {
-    const data: Progress = JSON.parse(localStorage.getItem(key) || 'null', (_, v) =>
+    const data: Progress = JSON.parse(localStorage.getItem(key) || 'null', (field, v) =>
+      // Both projects have six stages with the same effects and requirements.
+      field === 'horizon' && v === 'ark' ? 'machines' :
       v?.infinite === true ? Infinity : Array.isArray(v?.entriesMap) ? new Map(v.entriesMap) : v);
     if (data?.origin?.forecast?.planets instanceof Map && data.checkpoint?.stats &&
         data.origin.star && data.stats && Array.isArray(data.lineage) && Array.isArray(data.history) &&

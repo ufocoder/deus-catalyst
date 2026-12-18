@@ -59,3 +59,21 @@ test('Журнал сохраняет даты и катастрофы, стар
     assert.deepEqual(readProgress(), loaded);
   } finally { delete globalThis.localStorage; }
 });
+
+test('Сохранённый проект ковчега продолжает ветку машин с того же хода', () => {
+  let stored;
+  globalThis.localStorage = { setItem: (_, v) => { stored = v; }, getItem: () => stored };
+  try {
+    const society = { horizon: 'ark', path: Array(13).fill(1), levels: [60, 65, 75, 60, 70] };
+    saveProgress({
+      screen: 'civilization', episode: 2, splitBiology: true, stats: {}, lineage: [], age: 12,
+      decisions: [], biology: [], origin: { star: {}, forecast: { planets: new Map() } },
+      history: [{ text: 'ark' }], checkpoint: { number: 5, stats: {} },
+      city: { society, reserves: 2, launch: false }, lost: { society },
+    });
+    const data = readProgress();
+    assert.deepEqual(data.city.society, { ...society, horizon: 'machines' });
+    assert.deepEqual(data.lost.society, data.city.society);
+    assert.equal(data.history[0].text, 'ark');
+  } finally { delete globalThis.localStorage; }
+});

@@ -4,7 +4,7 @@ export type Victory = { horizon: Horizon; elapsed: string; species: string };
 
 const achievements: Record<Horizon, string> = {
   flight: 'вывести первый корабль на орбиту родной планеты',
-  ark: 'отправить целую планету к другой звезде',
+  machines: 'создать искусственную жизнь и запустить зонд фон Неймана',
   wanderers: 'научить свой вид жить в открытом космосе без кораблей',
   seeds: 'зародить жизнь в другой звёздной системе',
   digital: 'перенести сознание целого вида в цифровой мир',
