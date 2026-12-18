@@ -1,0 +1,71 @@
+@import '@fontsource/silkscreen/latin-400.css';
+@import '@fontsource/silkscreen/latin-700.css';
+@import '@fontsource/vt323/latin-400.css';
+
+
+:root {
+  touch-action: pan-x pan-y;
+  font-family: 'VT323', monospace;
+  color: #f3f5f8;
+  background: #030609;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  --cyan: #86dff6;
+  --action: #80e6ac;
+  --action-bg: #0a2018;
+  --action-border: #39765a;
+  --action-hover: #123b2b;
+  --neutral: #c1c6ce;
+  --neutral-bg: #101216;
+  --neutral-border: #494e56;
+  --neutral-hover: #24282e;
+  --orange: #ff7651;
+  --muted: #9aa8b8;
+  --dim: #455668;
+  --panel: #080d14;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: #030609;
+}
+button,
+a {
+  color: inherit;
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--neutral);
+  outline-offset: 4px;
+}
+
+.primary-action {
+  position: relative;
+  z-index: 2;
+  margin-top: 18px;
+  padding: 10px 15px;
+  border: 1px solid var(--action);
+  color: var(--action);
+  background: var(--action-bg);
+  font-size: 20px;
+}
+.primary-action:is(:hover, :focus-visible, :active) {
+  color: #030609;
+  background: var(--action);
+}
+.primary-action span {
+  margin-left: 12px;
+}

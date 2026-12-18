@@ -1,9 +1,17 @@
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import type { Difficulty } from '../game/types';
 import { drawStars, drawUniverse, galaxyFlight } from '../render/universe';
+import newWorldBanner from './new-world.webp';
 import './prologue.css';
 
-export default function Prologue(props: { resume?: () => void; started: boolean; searching: boolean; onArrival: (difficulty?: Difficulty) => void }) {
+export default function Prologue(props: {
+  ready: boolean;
+  failed: boolean;
+  resume?: () => void;
+  started: boolean;
+  searching: boolean;
+  onArrival: (difficulty?: Difficulty) => void;
+}) {
   let sky!: HTMLCanvasElement;
   let intro!: HTMLElement;
   const [choosing, setChoosing] = createSignal(false);
@@ -89,7 +97,7 @@ export default function Prologue(props: { resume?: () => void; started: boolean;
     observer.observe(sky);
     function advance(event: KeyboardEvent) {
       if (
-        props.started || choosing() || flying() || event.defaultPrevented ||
+        !props.ready || props.started || choosing() || flying() || event.defaultPrevented ||
         event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey ||
         ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(event.key)
       ) return;
@@ -122,23 +130,33 @@ export default function Prologue(props: { resume?: () => void; started: boolean;
               <h1 lang="en">Deus <span>Catalyst</span></h1>
               <p>Создай жизнь и помоги ей покинуть дом</p>
             </header>
-            <Show when={props.resume} fallback={
-              <button class="press-key" lang="en" onClick={showIntro}>Press any key</button>
-            }>
-              <div class="start-actions">
-                <button class="primary-action" onClick={() => props.resume?.()}>Продолжить историю</button>
-                <button class="primary-action" onClick={showIntro}>Начать заново</button>
+            <Show when={props.failed}>
+              <div class="start-actions" role="alert">
+                <p>Не удалось загрузить игру.</p>
+                <button class="primary-action" onClick={() => location.reload()}>Повторить</button>
               </div>
+            </Show>
+            <Show when={props.ready}>
+              <Show when={props.resume} fallback={
+                <button class="press-key" lang="en" onClick={showIntro}>Press any key</button>
+              }>
+                <div class="start-actions">
+                  <button class="primary-action" onClick={() => props.resume?.()}>Продолжить историю</button>
+                  <button class="primary-action" onClick={showIntro}>Начать заново</button>
+                </div>
+              </Show>
             </Show>
           </section>
         }>
           <section class="game-intro" ref={intro} tabIndex={-1} aria-label="Вступление" classList={{ flying: flying() }}>
+            <img class="intro-banner" src={newWorldBanner} width="1350" height="450" alt="" />
             <p><strong lang="en">Deus <span>Catalyst</span></strong> — пошаговая научно-фантастическая игра об эволюции. Вы — незримая сила, которая направляет развитие целой планеты. Посейте на ней жизнь, помогите первым клеткам выжить и попробуйте провести их далёких потомков к звёздам.</p>
             <p>У каждой планеты своя история. От ваших решений зависит, какой будет первая клетка, какие существа обретут разум и какие города они построят. Когда настанет время делить мир с другими видами, вам предстоит решить, с кем заключить союз и как помочь цивилизации пережить катастрофы и войны.</p>
             <h2 id="difficulty-title">Выберите сложность</h2>
             <div class="difficulty-options" role="group" aria-labelledby="difficulty-title">
               <button class="primary-action" disabled={flying()} onClick={() => startFlight('normal')}>
-                Обычный <small>С подсказками о последствиях</small>
+                Обычный <span class="recommended">(рекомендуемый)</span>
+                <small>С подсказками о последствиях</small>
               </button>
               <button class="primary-action" disabled={flying()} onClick={() => startFlight('hard')}>
                 Сложный <small>Без подсказок о последствиях</small>

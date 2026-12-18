@@ -7,9 +7,44 @@
     <meta name="description" content="DEUS: CATALYST — симулятор эволюции от рождения планеты до первого межпланетного полёта" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
     <title>DEUS: CATALYST</title>
+    <style>
+      /* First paint, even before the game scripts arrive. */
+      html, body { margin: 0; background: #030609; }
+      #root:empty, .prologue:not(.transit) {
+        min-height: 100svh;
+        background:
+          radial-gradient(1px 1px at 14px 31px, #82bad6 90%, transparent) 0 0 / 179px 157px,
+          radial-gradient(1px 1px at 76px 13px, #426293 90%, transparent) 0 0 / 117px 133px,
+          radial-gradient(1px 1px at 34px 63px, #243658 90%, transparent) 0 0 / 83px 97px,
+          radial-gradient(1px 1px at 112px 86px, #ffd1ab 90%, transparent) 0 0 / 261px 223px;
+      }
+      #startup {
+        position: fixed;
+        top: calc(50svh + min(27.5vw, 25svh) + 32px);
+        left: calc(50% - 72px);
+        width: 144px;
+        height: 4px;
+        background: #243658;
+        mask-image: repeating-linear-gradient(90deg, black 0 6px, transparent 6px 8px);
+        animation: show-loader 0s 2s backwards;
+      }
+      #startup::after {
+        content: '';
+        display: block;
+        width: 40px;
+        height: 100%;
+        background: #86dff6;
+      }
+      @keyframes show-loader { from { visibility: hidden; } }
+      @media (prefers-reduced-motion: no-preference) {
+        #startup::after { animation: loading 1.2s steps(13) infinite alternate; }
+        @keyframes loading { to { transform: translateX(104px); } }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="startup" role="progressbar" aria-label="Загрузка игры"></div>
     <script type="module" src="/src/index.tsx"></script>
   </body>
 </html>
