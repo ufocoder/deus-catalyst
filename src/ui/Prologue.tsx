@@ -150,16 +150,16 @@ export default function Prologue(props: {
         }>
           <section class="game-intro" ref={intro} tabIndex={-1} aria-label="Вступление" classList={{ flying: flying() }}>
             <img class="intro-banner" src={newWorldBanner} width="1350" height="450" alt="" />
-            <p><strong lang="en">Deus <span>Catalyst</span></strong> — пошаговая научно-фантастическая игра об эволюции. Вы — незримая сила, которая направляет развитие целой планеты. Посейте на ней жизнь, помогите первым клеткам выжить и попробуйте провести их далёких потомков к звёздам.</p>
-            <p>У каждой планеты своя история. От ваших решений зависит, какой будет первая клетка, какие существа обретут разум и какие города они построят. Когда настанет время делить мир с другими видами, вам предстоит решить, с кем заключить союз и как помочь цивилизации пережить катастрофы и войны.</p>
+            <h1>В ваших руках — миллиарды лет эволюции</h1>
+            <p>Сегодня вы решаете, какой будет первая клетка. Миллионы лет спустя — с кем её потомки заключат союз.</p>
+            <p>Помогите им покинуть родную планету и достичь звёзд.</p>
             <h2 id="difficulty-title">Выберите сложность</h2>
             <div class="difficulty-options" role="group" aria-labelledby="difficulty-title">
               <button class="primary-action" disabled={flying()} onClick={() => startFlight('normal')}>
-                Обычный <span class="recommended">(рекомендуемый)</span>
-                <small>С подсказками о последствиях</small>
+                Эволюция <small>(С подсказками)</small>
               </button>
               <button class="primary-action" disabled={flying()} onClick={() => startFlight('hard')}>
-                Сложный <small>Без подсказок о последствиях</small>
+                Сложный
               </button>
             </div>
           </section>
