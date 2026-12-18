@@ -2,18 +2,32 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
 import { planetRoutes } from '../src/scenarios/chemistry.ts';
+import { evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { animationSubject, canBlendFrames, crisisMode, eventMode, eventSource, evolutionFocus, observationEra, lifeStage, mindMode } from '../src/game/observation.ts';
 
-test('клетка получает фокус только при открытии на каждой планете, даже при событии в системе', () => {
+test('первое открытие клетки имеет приоритет даже перед угрозой в системе', () => {
   for (const steps of Object.values(planetRoutes)) {
     const turn = steps.findIndex(step => step.choices.some(c => c.label === 'Закрепить цепочки на минералах'));
     assert.ok(turn >= 0);
     for (const index of steps.keys()) {
       const unlock = index === turn + 1;
-      assert.equal(evolutionFocus(1, steps, index), unlock ? 'cell' : undefined);
+      assert.equal(evolutionFocus(1, steps, index), index > turn ? 'cell' : undefined);
+      assert.equal(evolutionFocus(1, steps, index, undefined, 'planet'), index > turn ? 'cell' : 'planet');
       assert.equal(evolutionFocus(1, steps, index, 'star'), unlock ? 'cell' : 'star');
     }
     assert.equal(evolutionFocus(2, steps, turn + 1, 'planet'), 'planet');
+  }
+});
+
+test('новость об уходе планеты не отвлекает от вопроса о размере колонии', () => {
+  for (const steps of Object.values(evolutionRoutes)) {
+    const index = steps.findIndex(step => step.title === 'Размер колонии');
+    assert.ok(index > 0);
+    assert.equal(evolutionFocus(2, steps, index, undefined, 'star'), 'cell');
+    assert.equal(evolutionFocus(2, steps, index, undefined, 'planet'), 'cell');
+    assert.equal(evolutionFocus(2, steps, index, 'star'), 'star');
+    assert.equal(evolutionFocus(2, steps, index, 'planet', 'star'), 'planet');
+    assert.equal(evolutionFocus(2, steps, index + 1), 'cell');
   }
 });
 

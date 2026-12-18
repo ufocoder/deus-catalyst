@@ -24,10 +24,14 @@ export function hasCellScene(step?: Step) {
   return step?.scene === 'cell' || step?.scene === 'lineage';
 }
 
-export function evolutionFocus(episode: 1 | 2, steps: readonly Step[], index: number, event?: ObservationMode): ObservationMode | undefined {
+export function evolutionFocus(
+  episode: 1 | 2, steps: readonly Step[], index: number,
+  threat?: ObservationMode, news?: ObservationMode,
+): ObservationMode | undefined {
   // The new tab takes priority even when a system event occurs on the same turn.
-  if (episode === 1 && hasCellScene(steps[index]) && !hasCellScene(steps[index - 1])) return 'cell';
-  return event;
+  const cell = episode === 1 ? hasCellScene(steps[index]) : steps[index]?.view === 'cell';
+  if (episode === 1 && cell && !hasCellScene(steps[index - 1])) return 'cell';
+  return threat ?? (cell ? 'cell' : news);
 }
 
 const hazards = {
