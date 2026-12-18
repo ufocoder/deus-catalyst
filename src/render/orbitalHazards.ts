@@ -32,26 +32,26 @@ export function drawDebris(c: CanvasRenderingContext2D, giant: number[], home: n
   const cx = c.canvas.width / 2,
     cy = c.canvas.height / 2;
   c.save();
-  for (let i = 0; i < 24; i++) {
-    const p = (t / (4 + hash(i, 5) * 1.8) + hash(i, 14)) % 1;
+  const count = 6;
+  for (let i = 0; i < count; i++) {
+    // Stagger the fragments without letting faster ones pile up behind slower ones.
+    const p = (t / 9 + (i + 0.25 + 0.5 * hash(i, 14)) / count) % 1;
     const point = (v: number) => debrisPoint(cx, cy, giant, home, v, hash(i, 8) - 0.5);
     const [u, v] = point(p);
-    const large = i % 4 === 0;
+    const bright = i % 3 === 0;
     c.globalAlpha =
       ease((hypot(u - giant[0], v - giant[1]) - 13) / 14) * ease((hypot(u - home[0], v - home[1]) - 10) / 12);
-    for (let j = 12; j > 0; j--) {
+    if (!c.globalAlpha) continue;
+    for (let j = 5; j > 0; j--) {
       const [a, b] = point(Math.max(0, p - j * 0.004));
-      box(a, b, large ? 3 : 2, 2, 'rgba(255,154,83,' + (0.45 - 0.035 * j) + ')');
+      box(a, b, 1, 1, 'rgba(255,154,83,' + (0.35 - 0.055 * j) + ')');
     }
-    if (large) {
-      light(c, u, v, 13, '#ff6326', 0.47);
-      dot(u, v, 4, '#692e27');
-      dot(u - 0.7, v + 0.4, 3, '#daa066');
-      dot(u + cos(t * 3 + i), v - 1, 2, '#56414d');
-      box(u - 2, v + 1, 2, 1, '#ffeda1');
+    if (bright) {
+      light(c, u, v, 6, '#ff803d', 0.25);
+      dot(u, v, 1, '#f19858');
+      box(u, v, 1, 1, '#ffe2a2');
     } else {
-      box(u, v, 3, 3, '#fe9853');
-      box(u, v + 1, 2, 1, '#fff6b8');
+      box(u, v, 2, 2, '#e6955b');
     }
   }
   c.restore();
