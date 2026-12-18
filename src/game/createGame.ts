@@ -403,7 +403,6 @@ export function createGame(preview: Preview, saved?: Progress) {
       window.scrollTo(0, 0);
     } else {
       setStepIndex(stepIndex() + 1);
-      if (episode() === 1 && before.subject !== 'cell' && subject() === 'cell') setObservation('cell');
       recordSystemEvents();
       const moment =
         episode() === 2

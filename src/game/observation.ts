@@ -20,6 +20,12 @@ export function impactFor(kind: World['kind'], episode: 1 | 2, step: number, era
 
 type ObservationMode = View | 'star';
 
+// The report records the subject of the action, independent of the tab the player was viewing.
+export function evolutionFocus(episode: 1 | 2, subject: View, lastMode?: string, event?: ObservationMode): ObservationMode | undefined {
+  if (episode === 1 && subject === 'cell' && lastMode === 'planet') return 'cell';
+  return event;
+}
+
 const hazards = {
   debris: { tab: 'star', title: 'Поток обломков' },
   escape: { tab: 'planet', title: 'Потеря атмосферы' },

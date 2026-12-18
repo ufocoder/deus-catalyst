@@ -7,13 +7,13 @@ export function ObservationTabs<T extends string>(props: {
   select: (tab: T) => void;
   labels?: Record<T, string>;
   source?: T;
-  advisory?: T;
+  focus?: T;
   turn?: Report;
 }) {
   const name = (tab: T) => props.labels?.[tab] ?? tab;
   // Focus the event once per turn, so players can still explore other tabs.
   createEffect(on(() => props.turn, () => {
-    const target = props.source ?? props.advisory;
+    const target = props.focus ?? props.source;
     if (target) props.select(target);
     if (props.source) document.dispatchEvent(new Event('deus-alert'));
   }));

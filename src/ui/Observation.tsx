@@ -1,6 +1,6 @@
 import Neighbours from './Neighbours';
 import { ObservationTabs } from './Feedback';
-import { eventSource, observationEra, observationHazard } from '../game/observation';
+import { eventSource, evolutionFocus, observationEra, observationHazard } from '../game/observation';
 import { creatureText } from './sceneText';
 import { SceneView, SceneDetails } from './SceneView';
 import type { Game } from '../game/createGame';
@@ -78,6 +78,8 @@ export default function Observation(props: { game: Game }) {
     const event = influence();
     if (event && !event.danger) return tidal() ? 'planet' : 'star';
   };
+  const focus = () => evolutionFocus(episode(), subject(), props.game.last()?.mode,
+    source() ?? advisory() ?? (planet().events.length ? 'star' : undefined));
   const news = () => [
     view() === 'star' && planet().events.join(' '),
     view() === advisory() && influence()?.hint,
@@ -104,7 +106,7 @@ export default function Observation(props: { game: Game }) {
         tabs={episode() === 2 || subject() === 'cell' ? ['star', 'planet', lifeView()] : ['star', 'planet']}
         selected={view()} select={setObservation}
         labels={{star: 'Система', planet: 'Планета', cell: 'Клетка', creature: 'Существо'}}
-        source={source()} advisory={advisory() ?? (planet().events.length ? 'star' : undefined)} turn={props.game.last()}
+        source={source()} focus={focus()} turn={props.game.last()}
       />
       <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} system={view() === 'star'}
         news={news()}

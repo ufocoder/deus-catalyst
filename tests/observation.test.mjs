@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
-import { animationSubject, canBlendFrames, crisisMode, eventMode, eventSource, observationEra, lifeStage, mindMode } from '../src/game/observation.ts';
+import { animationSubject, canBlendFrames, crisisMode, eventMode, eventSource, evolutionFocus, observationEra, lifeStage, mindMode } from '../src/game/observation.ts';
+
+test('при открытии клетки она получает фокус даже при одновременном событии в системе', () => {
+  assert.equal(evolutionFocus(1, 'cell', 'planet'), 'cell');
+  assert.equal(evolutionFocus(1, 'cell', 'planet', 'star'), 'cell');
+  assert.equal(evolutionFocus(1, 'cell', 'cell'), undefined);
+  assert.equal(evolutionFocus(1, 'cell', 'cell', 'star'), 'star');
+  assert.equal(evolutionFocus(2, 'cell', 'planet', 'star'), 'star');
+});
 
 test('предупреждение указывает на источник события независимо от предыдущего действия', () => {
   assert.equal(eventMode('radiation'), 'star');
