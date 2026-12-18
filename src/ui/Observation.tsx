@@ -66,8 +66,10 @@ export default function Observation(props: { game: Game }) {
   };
   const source = () => hazard()?.tab ??
     eventSource(planetWarning()?.flare ? 'radiation' : current().era, influence(), !!planetWarning());
+  const cellDanger = () => hazard()?.effect === 'competition' || hazard()?.effect === 'predator';
   const eventTitle = () => {
     if (!source()) return;
+    if (cellDanger()) return 'Опасное событие';
     if (hazard()) return hazard()?.title;
     if (current().era === 'radiation') return 'Вспышка звезды';
     if (current().era) return current().title.replace(/^Событие: (.)/, (_, first: string) => first.toUpperCase());
@@ -85,6 +87,7 @@ export default function Observation(props: { game: Game }) {
     view() === advisory() && influence()?.hint,
   ].filter(Boolean).join(' ');
   const threat = () => {
+    if (cellDanger()) return hazard()?.title;
     if (!current().era && !current().hazard) {
       if (hazard()?.effect === 'freeze' || hazard()?.effect === 'escape') return;
       return influence()?.danger ? influence()?.summary : undefined;

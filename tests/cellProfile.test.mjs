@@ -11,6 +11,7 @@ test('конкуренция начинается при появлении со
   for (const route of Object.values(evolutionRoutes)) {
     assert.equal(route[competitionTurn].title, 'Соседняя линия');
     assert.equal(route[competitionTurn].chapter, 2);
+    assert.equal(route[competitionTurn].hazard, 'competition');
     assert.equal(cellStage(competitionTurn - 1), 0);
     assert.equal(cellStage(competitionTurn), 1);
   }
@@ -25,18 +26,18 @@ test('поглощение показывается на вопросе о си�
 test('сцены клеток совпадают с вопросами на всех типах планет', () => {
   const scenes = [
     [divisionTurn, 'Ритм деления'],
-    [attackTurn, 'Общая граница'],
+    [attackTurn, 'Общая граница', 'predator'],
     [impulseTurn, 'Передача импульса'],
     [cavityTurn, 'Внутренняя полость'],
     [heartbeatTurn, 'Общий ритм'],
   ];
   for (const route of Object.values(evolutionRoutes)) {
-    for (const [turn, title] of scenes) {
+    for (const [turn, title, hazard] of scenes) {
       const step = route[turn];
       assert.equal(step.chapter, 2);
       assert.equal(step.view, 'cell');
       assert.equal(step.title, title);
-      assert.equal(step.hazard, undefined);
+      assert.equal(step.hazard, hazard);
     }
   }
 });

@@ -1,6 +1,8 @@
 import { drawImpurities, pullCell } from './cellHazards';
 import { cellStage } from '../game/cellProfile';
 import { drawCellBody, membrane } from './cellBody';
+import { bell } from './cellMotion';
+import { light } from './hazardLight';
 import { type SpecimenState, tau } from './specimen';
 
 const cellLayouts = [
@@ -11,8 +13,9 @@ const cellLayouts = [
   { ring: 10, inner: 4, orbit: 52, radius: 14 },
 ];
 
-export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: number, isolated: boolean) {
+export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: number, mode: 'normal' | 'isolated' | 'impulse') {
   const { sin, cos } = Math;
+  const isolated = mode === 'isolated';
   const progress = Math.min(1, t / 1.2);
   const colony = p.stage === 1;
   const division = p.chemistry[18];
@@ -58,11 +61,16 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
             : 56);
     if (p.hazard === 'tear' && j === inner) [x, y] = pullCell(c, x, y, r, t);
     const phase = t + j;
-    const radius = p.moment === 'shell' ? r * (.35 + .65 * progress) : r;
+    // The signal travels across the existing colony. Each cell contracts just after it lights up.
+    const delay = t % 6 - 2.7 - (x - 90) / 30;
+    const pulse = mode === 'impulse' ? bell(delay, .42) : 0;
+    const squeeze = mode === 'impulse' ? bell(delay - .24, .38) : 0;
+    const radius = p.moment === 'shell' ? r * (.35 + .65 * progress) : r * (1 - .1 * squeeze);
     const edge = membrane(p.chemistry, radius, phase, dense);
     drawCellBody(c, { x, y, r: radius, edge }, p.chemistry, phase, {
       core, dense, isolated, variant: p.chemistry[19] === 1 && j % 2 === 0,
     });
+    if (pulse > .005) light(c, x, y, r * 1.65, '#7cefff', pulse * .85);
     if (p.hazard === 'impurities') drawImpurities(c, x, y, edge, t);
   }
 }

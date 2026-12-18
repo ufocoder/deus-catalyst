@@ -1,10 +1,9 @@
 import { aqua, blue, membrane, mineral, shell } from './cellBody';
-import { bell, gate, mix, motionBrush, step, type Point } from './cellMotion';
+import { bell, mix, motionBrush, step, type Point } from './cellMotion';
 import { light } from './hazardLight';
 import { pixelBrush, tau } from './specimen';
 
-const { abs, atan2, cos, exp, floor, max, min, PI, round, sin } = Math;
-const clamp = (x: number) => max(0, min(1, x));
+const { abs, atan2, cos, floor, max, PI, round, sin } = Math;
 
 function tissue(c: CanvasRenderingContext2D, chemistry: readonly number[]) {
   const { dot, box } = pixelBrush(c);
@@ -36,65 +35,6 @@ function tissue(c: CanvasRenderingContext2D, chemistry: readonly number[]) {
     if (pulse > 0.005) light(c, x, y, r * 1.95, '#65deff', pulse * 0.94);
   }
   return { cell, primary, ...motionBrush(c) };
-}
-
-export function drawImpulse(c: CanvasRenderingContext2D, chemistry: readonly number[], time: number) {
-  const { cell, primary, link, line, dot, mote } = tissue(c, chemistry);
-  const t = time % 6,
-    b = (t * tau) / 6;
-  const wave = gate(t, 0.78, 1.17, 4.37, 5.18),
-    pos = (t - 1.16) / 0.49;
-  const incoming = gate(t, 0.12, 1.13, 1.32, 2.62);
-  // The mechanical contraction trails the signal by a fraction of a cell.
-  const grid = Array.from({ length: 7 }, (_, i) => {
-    const z = i - 3,
-      offset = bell(pos - i - 0.46, 0.69),
-      signal = bell(pos - i, 0.6);
-    const x = 40 + i * 26.7 - 5 * offset + 3 * sin(b + i * 0.55);
-    const y = 122 + 20 * sin(z * 0.74) + 5 * sin(b * 2 + i * 0.68) - 11 * offset;
-    const a = 0.43 * cos(z * 0.74) - 0.04;
-    const pair = [-1, 1].map((s): Point => [x - s * 14 * sin(a), y + s * 14 * cos(a) * (1 - 0.18 * offset)]);
-    const center: Point = [x, y];
-    return { center, pair, a, signal, offset };
-  });
-  grid.forEach(({ pair }, i) => {
-    link(pair[0], pair[1], blue, 4);
-    if (i) for (let j = 0; j < 2; j++) link(grid[i - 1].pair[j], pair[j], primary, 4);
-  });
-  grid.forEach(({ pair, a, signal, offset }, i) => {
-    for (let k = 0; k < 2; k++)
-      cell(pair[k], 13.2, k === 0 ? primary : blue, 2 * b + i * 0.9 + k, a, 1 - 0.095 * offset, signal);
-  });
-  const between = (i: number): Point => {
-    const f = clamp(pos - i),
-      a = grid[i].center,
-      d = grid[i + 1].center;
-    return [mix(a[0], d[0], f), mix(a[1], d[1], f)];
-  };
-  for (let i = 0; i < 6; i++) {
-    const a = grid[i].center,
-      d = grid[i + 1].center;
-    line(a, d, '#174063', 2);
-    line(a, d, '#58abcf');
-    if (i < pos) line(a, between(i), '#aaffff', 1.2, wave * exp(-max(0, pos - i - 1) * 1.29));
-  }
-  for (const { center, signal } of grid) {
-    dot(...center, 3, blue[1]);
-    dot(...center, 1.6, '#a0eafe');
-    if (signal > 0.005) light(c, ...center, 26, '#6eeaff', signal * 0.6);
-  }
-  if (wave > 0) {
-    const p = between(max(0, min(5, floor(pos))));
-    light(c, ...p, 18, '#c7faff', 0.92 * wave);
-    dot(...p, 3 * wave, '#fffddd');
-    dot(...p, 1.4 * wave, '#ffffff');
-  }
-  mote(
-    34 + mix(-8, 1, incoming),
-    114 + 20 * sin(-2.2) + 4 * sin(b * 2) - mix(35, 0, incoming),
-    4.1,
-    gate(t, 0, 0.62, 1.45, 2.8),
-  );
 }
 
 export function drawCavity(c: CanvasRenderingContext2D, chemistry: readonly number[], time: number) {

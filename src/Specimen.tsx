@@ -11,7 +11,7 @@ export default function Specimen(props: SpecimenState) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const state = { ...props };
     const encounter = cellEncounter(state);
-    const size = encounter ? encounterSize : 180;
+    const size = encounter && encounter.draw !== 'impulse' ? encounterSize : 180;
     if (canvas.width !== size) canvas.width = canvas.height = size;
     if (state.onRuptureEnd) {
       onCleanup(rupture(ctx, state, state.onRuptureEnd));

@@ -23,7 +23,7 @@ export type Scene = 'space' | 'magma' | 'ocean' | 'clay' | 'polymer' | 'cell' | 
 export type View = 'planet' | 'cell' | 'creature';
 export type Step = {
   chapter?: 2 | 3;
-  hazard?: 'impurities' | 'tear' | 'freeze' | 'epidemic';
+  hazard?: 'impurities' | 'competition' | 'predator' | 'tear' | 'freeze' | 'epidemic';
   period?: string;
   duration?: number;
   era?: Era;

@@ -150,9 +150,8 @@ export default function Prologue(props: {
         }>
           <section class="game-intro" ref={intro} tabIndex={-1} aria-label="Вступление" classList={{ flying: flying() }}>
             <img class="intro-banner" src={newWorldBanner} width="1350" height="450" alt="" />
-            <h1>В ваших руках — миллиарды лет эволюции</h1>
-            <p>Сегодня вы решаете, какой будет первая клетка. Миллионы лет спустя — с кем её потомки заключат союз.</p>
-            <p>Помогите им покинуть родную планету и достичь звёзд.</p>
+            <p>Вы — незримая сила, которая направляет развитие целой планеты. Посейте на ней жизнь, помогите первым клеткам выжить и попробуйте провести их далёких потомков к звёздам.</p>
+            <p>От ваших решений зависит, какой будет первая клетка, какие существа обретут разум и какие города они построят, как помочь цивилизации пережить катастрофы и войны.</p>
             <h2 id="difficulty-title">Выберите сложность</h2>
             <div class="difficulty-options" role="group" aria-labelledby="difficulty-title">
               <button class="primary-action" disabled={flying()} onClick={() => startFlight('normal')}>

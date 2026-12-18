@@ -6,7 +6,7 @@ import { drawMolecule } from './molecule';
 import { drawCell } from './cell';
 import { drawAttack } from './cellAttack';
 import { drawDivision } from './cellDivision';
-import { drawCavity, drawHeartbeat, drawImpulse } from './cellTissue';
+import { drawCavity, drawHeartbeat } from './cellTissue';
 import {
   attackTurn,
   divisionTurn,
@@ -24,7 +24,7 @@ import { drawCreature } from './creature';
 
 const encounters: Record<
   number,
-  { draw: typeof drawCompetition; caption: string; still: number; fade?: boolean }
+  { draw: typeof drawCompetition | 'impulse'; caption: string; still: number; fade?: boolean }
 > = {
   [divisionTurn]: {
     draw: drawDivision,
@@ -48,8 +48,8 @@ const encounters: Record<
     still: 5.85,
   },
   [impulseTurn]: {
-    draw: drawImpulse,
-    caption: 'Волна сокращений следует за импульсом от одного края ткани к другому',
+    draw: 'impulse',
+    caption: 'Импульс проходит через колонию, и клетки по очереди сокращаются',
     still: 2.67,
   },
   [cavityTurn]: {
@@ -87,6 +87,7 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
     }
     // Keep question animations out of inherited appearance comparisons.
     const encounter = cellEncounter(p);
+    if (encounter?.draw === 'impulse') return drawCell(c, p, t, 'impulse');
     if (encounter) {
       c.save();
       c.scale(size / encounterSize, size / encounterSize);
@@ -104,7 +105,7 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
   }
 
   if (p.moment === 'organic') return drawMolecule(c, p, t);
-  if (p.kind === 'cell') return drawCell(c, p, t, isolated);
+  if (p.kind === 'cell') return drawCell(c, p, t, isolated ? 'isolated' : 'normal');
   const env = drawCreature(c, p, t);
   if (isolated) return;
   let layer = backgrounds.get(c);

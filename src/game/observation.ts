@@ -39,6 +39,8 @@ const hazards = {
   escape: { tab: 'planet', title: 'Потеря атмосферы' },
   freeze: { tab: 'planet', title: 'Похолодание' },
   impurities: { tab: 'cell', title: 'Вредные примеси' },
+  competition: { tab: 'cell', title: 'Конкуренция за пищу' },
+  predator: { tab: 'cell', title: 'Нападение хищника' },
   tear: { tab: 'cell', title: 'Разрыв колонии' },
   epidemic: { tab: 'creature', title: 'Эпидемия' },
 } as const;

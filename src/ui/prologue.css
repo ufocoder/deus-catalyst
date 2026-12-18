@@ -70,13 +70,6 @@
   margin: 0 auto 16px;
   mix-blend-mode: screen;
 }
-.game-intro h1 {
-  margin: 0 0 .65em;
-  color: white;
-  font-size: 1.35em;
-  line-height: 1.2;
-  text-wrap: balance;
-}
 .game-intro p { margin: 0; text-wrap: pretty; }
 .game-intro p + p { margin-top: 1em; }
 .game-intro h2 {
@@ -105,7 +98,6 @@
     padding-block: 24px;
     line-height: 1.65;
   }
-  .game-intro h1 { margin-bottom: clamp(18px, 3svh, 28px); }
   .game-intro p + p { margin-top: clamp(18px, 3svh, 28px); }
   .game-intro p:last-of-type { margin-bottom: auto; }
   .difficulty-options { grid-template-columns: 1fr; gap: 10px; }

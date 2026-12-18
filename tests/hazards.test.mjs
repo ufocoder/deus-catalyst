@@ -14,12 +14,22 @@ test('эффекты привязаны к событиям на всех мар
     });
     assert.deepEqual(scenes, [
       ['Граница клетки', 'impurities', 'cell'],
+      ['Соседняя линия', 'competition', 'cell'],
+      ['Общая граница', 'predator', 'cell'],
       ['Восстановление', 'tear', 'cell'],
       ['Смена климата', 'freeze', 'planet'],
       ['Болезни', 'epidemic', 'creature'],
     ]);
     const climate = route.find((step) => step.hazard === 'freeze');
     assert.equal(observationHazard(climate, { danger: true }).tab, 'planet');
+  }
+});
+
+test('при появлении конкурентов или хищника предупреждение остаётся на клетке', () => {
+  for (const [effect, title] of [['competition', 'Конкуренция за пищу'], ['predator', 'Нападение хищника']]) {
+    const step = evolutionRoutes.rocky.find(s => s.hazard === effect);
+    const event = observationHazard(step, { danger: true, debris: true });
+    assert.deepEqual(event, { effect, title, tab: 'cell' });
   }
 });
 
