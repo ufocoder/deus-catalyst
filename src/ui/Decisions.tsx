@@ -34,7 +34,10 @@ export default function Decisions(props: { game: Game }) {
 
   const icons = () => activeStats().map(stat => symbols[stat.id]);
   const labels = () => activeStats().map(stat => stat.short);
+  const urgentWait = () => props.game.showForecasts &&
+    ((episode() === 2 && current().era) || path().slice(-2).filter(i => i === -1).length === 2);
   function warning(i: number) {
+    if (!props.game.showForecasts) return;
     const next = props.game.forecasts()[i];
     if (!next) return;
     if (next.elapsed >= props.game.planet().remaining) return 'Не хватит времени';
@@ -73,22 +76,17 @@ export default function Decisions(props: { game: Game }) {
                     {(name) => <small class="form-name">{name()}</small>}
                   </Show>
                 </span>
-                <ChoiceEffects icons={icons()} labels={labels()} deltas={props.game.choiceDeltas(i())} />
+                <Show when={props.game.showForecasts}><ChoiceEffects icons={icons()} labels={labels()} deltas={props.game.choiceDeltas(i())} /></Show>
               </button>
             )}
           </For>
           <button class="choice choice--wait" classList={{ selected: props.game.motion.pending()?.index === current().choices.length, hazardous: !!warning(current().choices.length) }} aria-keyshortcuts={String(current().choices.length + 1)} onClick={wait}>
             <span class="choice-index">{current().choices.length + 1}</span>
             <span class="choice-text">
-              {(episode() === 2 && current().era) ||
-              path()
-                .slice(-2)
-                .filter((i) => i === -1).length === 2
-                ? 'Не вмешиваться — времени почти нет'
-                : 'Не вмешиваться'}
+              {urgentWait() ? 'Не вмешиваться — времени почти нет' : 'Не вмешиваться'}
               <Show when={warning(current().choices.length)}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
             </span>
-            <ChoiceEffects icons={icons()} labels={labels()} deltas={[]} wait />
+            <Show when={props.game.showForecasts}><ChoiceEffects icons={icons()} labels={labels()} deltas={[]} wait /></Show>
           </button>
         </div>
       </section>

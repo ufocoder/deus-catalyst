@@ -99,24 +99,26 @@ function spiralGalaxy(ctx: CanvasRenderingContext2D, cx: number, cy: number, siz
   return { render, clusters };
 }
 
-export function drawUniverse(canvas: HTMLCanvasElement) {
+export function drawStars(canvas: HTMLCanvasElement, reading = false) {
   const scale = Math.max(2, canvas.clientWidth / 560, canvas.clientHeight / 460);
   const w = (canvas.width = Math.round(canvas.clientWidth / scale));
   const h = (canvas.height = Math.round(canvas.clientHeight / scale));
   const ctx = canvas.getContext('2d')!;
-  const size = Math.min(w * 0.436, h * 0.4);
-  ctx.fillStyle = '#030609';
+  ctx.fillStyle = reading ? '#000' : '#030609';
   ctx.fillRect(0, 0, w, h);
 
   const textOffset = Math.min(w * 0.27, h * 0.26);
+  const textWidth = Math.min(350 / scale, w * 0.47);
+  const textHeight = Math.min(h / 2 - 8, (canvas.clientWidth <= 560 ? 370 : 265) / scale);
   const stars = ['#243658', '#426293', '#82bad6', '#ffd1ab', '#d2f6ff'];
   for (let i = 0; i < (w * h) / 145; i++) {
     const x = Math.floor(Math.random() * w);
     const y = Math.floor(Math.random() * h);
-    const behindText =
-      y < h / 2 - textOffset && y > h / 2 - textOffset - h * 0.14
+    const behindText = reading
+      ? Math.abs(x - w / 2) < textWidth && Math.abs(y - h / 2) < textHeight
+      : y < h / 2 - textOffset && y > h / 2 - textOffset - h * 0.14
         ? Math.abs(x - w / 2) < w * 0.46
-        : y > h / 2 + textOffset && y < h / 2 + textOffset + 16 && Math.abs(x - w / 2) < 70;
+        : y > h / 2 + textOffset && y < h / 2 + textOffset + 30 && Math.abs(x - w / 2) < 70;
     if (behindText && Math.random() < 0.8) continue;
     ctx.fillStyle = stars[behindText ? 0 : Math.floor(Math.random() ** 3 * stars.length)];
     if (!behindText && i % 53 === 0) {
@@ -127,7 +129,13 @@ export function drawUniverse(canvas: HTMLCanvasElement) {
     }
     ctx.fillRect(x, y, 1, 1);
   }
-  return spiralGalaxy(ctx, Math.round(w / 2), Math.round(h / 2), size);
+  return ctx;
+}
+
+export function drawUniverse(canvas: HTMLCanvasElement) {
+  const ctx = drawStars(canvas);
+  const { width: w, height: h } = canvas;
+  return spiralGalaxy(ctx, Math.round(w / 2), Math.round(h / 2), Math.min(w * 0.436, h * 0.4));
 }
 
 // Reuse the same star field across successive flights.

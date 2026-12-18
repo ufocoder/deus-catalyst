@@ -85,7 +85,7 @@ export default function Civilization(p: Props) {
     if (decision) return decision.options.map((o) => o[0]);
     if (!missing().length) return [project()!.action];
     if (!reserves()) return ['Завершить проект'];
-    return missing().map((i) => repairs[i] + ' (+' + repairGain(society(), i) + ')');
+    return missing().map((i) => p.game.showForecasts ? repairs[i] + ' (+' + repairGain(society(), i) + ')' : repairs[i]);
   });
   const forecasts = createMemo(() => {
     const decision = step();
@@ -326,14 +326,14 @@ export default function Civilization(p: Props) {
                 {(action, i) => (
                   <button
                     class="choice"
-                    classList={{ selected: p.game.motion.pending()?.index === i(), hazardous: !!forecasts()[i()]?.failure }}
+                    classList={{ selected: p.game.motion.pending()?.index === i(), hazardous: p.game.showForecasts && !!forecasts()[i()]?.failure }}
                     onClick={() => act(i())}
                     aria-keyshortcuts={String(i() + 1)}
                   >
                     <span class="choice-index">{i() + 1}</span>
                     <span>
                       {action}
-                      <Show when={forecasts()[i()]?.failure}>
+                      <Show when={p.game.showForecasts && forecasts()[i()]?.failure}>
                         <small class="choice-risk">
                           {domains
                             .filter((_, j) => risks(j).includes(i() + 1))
@@ -341,7 +341,7 @@ export default function Civilization(p: Props) {
                         </small>
                       </Show>
                     </span>
-                    <ChoiceEffects icons={icons} labels={domains} deltas={deltas(i())} />
+                    <Show when={p.game.showForecasts}><ChoiceEffects icons={icons} labels={domains} deltas={deltas(i())} /></Show>
                   </button>
                 )}
               </For>

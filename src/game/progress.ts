@@ -2,7 +2,7 @@ import type { JournalRecord } from './journal';
 import type { MindEvents } from './mindEvents';
 import type { Mind, MindEnding } from './mind';
 import type { Society } from '../society';
-import type { Stats } from './types';
+import type { Difficulty, Stats } from './types';
 import type { playableSystem } from './lifeChance';
 import type { AftermathScene } from './aftermath';
 import type { LostCity } from '../render/incident';
@@ -27,6 +27,7 @@ export type Progress = Omit<Checkpoint, 'number'> & {
   origin: ReturnType<typeof playableSystem>;
   episode: 1 | 2;
   splitBiology?: boolean;
+  difficulty?: Difficulty;
   screen: 'game' | 'legacy' | 'organism' | 'ending' | 'mind' | 'civilization' | 'stranded' | 'nova';
   goal?: Checkpoint['number'];
   run: number;

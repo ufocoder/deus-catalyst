@@ -1,4 +1,5 @@
 import type { Game } from '../game/createGame';
+import { saveProgress } from '../game/progress';
 import { projects, routes } from '../game/horizons';
 import { episodeNumbers, type EpisodeNumber, type PreviewResult } from '../game/preview';
 import Music from '../Music';
@@ -8,7 +9,8 @@ import { createSignal, For, Show } from 'solid-js';
 const previewGroups = ['Начало', 'Завершение', 'Победы'] as const;
 
 export default function TopBar(props: { game: Game; testing: boolean }) {
-  const { panel, setPanel, restart, musicTheme } = props.game;
+  const { panel, setPanel, musicTheme } = props.game;
+  const [resetFailed, setResetFailed] = createSignal(false);
   let dialog!: HTMLDialogElement;
   let title!: HTMLHeadingElement;
   const titles = { settings: 'Меню', restart: 'Начать заново?', about: 'О проекте', testing: 'Тестирование' };
@@ -22,9 +24,18 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
     location.assign(url.href);
   }
   function show(page: keyof typeof titles) {
+    setResetFailed(false);
     setPanel(page);
     if (!dialog.open) dialog.showModal();
     title.focus({ preventScroll: true });
+  }
+  function restart() {
+    if (props.testing) return navigate();
+    if (!saveProgress()) {
+      setResetFailed(true);
+      return;
+    }
+    location.reload();
   }
   return (
     <header class="topbar">
@@ -81,9 +92,12 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
             <a href="https://github.com/ufocoder/deus-catalyst" target="_blank" rel="noopener noreferrer">Исходный код на GitHub ↗</a>
           </Show>
           <Show when={panel() === 'restart'}>
-            <p>Текущая история будет потеряна. Начать новую игру?</p>
+            <p>{props.testing
+              ? 'Выйти из тестирования и вернуться на начальный экран?'
+              : 'Сохранённая история будет удалена. Вернуться на начальный экран?'}</p>
+            <Show when={resetFailed()}><p role="alert">Не удалось удалить сохранение. Попробуйте ещё раз.</p></Show>
             <button onClick={() => dialog.close()}>Отмена</button>
-            <button class="restart-game" onClick={() => { dialog.close(); restart(); }}>Начать заново</button>
+            <button class="restart-game" onClick={restart}>Начать заново</button>
           </Show>
         </div>
       </dialog>

@@ -1,21 +1,43 @@
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
-import { drawUniverse, galaxyFlight } from '../render/universe';
+import type { Difficulty } from '../game/types';
+import { drawStars, drawUniverse, galaxyFlight } from '../render/universe';
 import './prologue.css';
 
-export default function Prologue(props: { resume?: () => void; started: boolean; searching: boolean; onArrival: () => void }) {
+export default function Prologue(props: { resume?: () => void; started: boolean; searching: boolean; onArrival: (difficulty?: Difficulty) => void }) {
   let sky!: HTMLCanvasElement;
+  let intro!: HTMLElement;
+  const [choosing, setChoosing] = createSignal(false);
   const [flying, setFlying] = createSignal(false);
   let galaxy: ReturnType<typeof drawUniverse> | undefined;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let rotation = 0;
   let frame = 0;
-
   let flight: ReturnType<typeof galaxyFlight> | undefined;
 
-  function startFlight(search = false) {
+  function drawBackground() {
+    if (props.started || flying() || !sky.clientWidth || !sky.clientHeight) return;
+    if (choosing()) {
+      galaxy = undefined;
+      drawStars(sky, true);
+    } else {
+      galaxy = drawUniverse(sky);
+      if (rotation) galaxy.render(rotation);
+    }
+  }
+
+  function showIntro() {
+    if (choosing() || props.started || flying()) return;
+    cancelAnimationFrame(frame);
+    setChoosing(true);
+    drawBackground();
+    intro.focus({ preventScroll: true });
+  }
+
+  function startFlight(difficulty?: Difficulty) {
+    const search = props.searching;
     if (flying()) return;
     cancelAnimationFrame(frame);
-    if (motion.matches) return props.onArrival();
+    if (motion.matches) return props.onArrival(difficulty);
     setFlying(true);
     if (!flight) {
       galaxy ??= drawUniverse(sky);
@@ -30,7 +52,7 @@ export default function Prologue(props: { resume?: () => void; started: boolean;
       const progress = Math.min(1, Math.max(0, now - start) / duration);
       draw(progress);
       if (progress === 1) {
-        props.onArrival();
+        props.onArrival(difficulty);
         setFlying(false);
         return;
       }
@@ -40,13 +62,13 @@ export default function Prologue(props: { resume?: () => void; started: boolean;
   }
 
   createEffect(() => {
-    if (props.searching) startFlight(true);
+    if (props.searching) startFlight();
   });
 
   onMount(() => {
     let last = 0;
     function spin(now: number) {
-      if (props.started || flying() || motion.matches || document.hidden) return;
+      if (props.started || choosing() || flying() || motion.matches || document.hidden) return;
       if (galaxy && now - last >= 1000 / 30 - 1) {
         rotation += (Math.min(now - last, 100) * Math.PI * 2) / 90000;
         galaxy.render(rotation);
@@ -55,34 +77,31 @@ export default function Prologue(props: { resume?: () => void; started: boolean;
       frame = requestAnimationFrame(spin);
     }
     function resume() {
-      if (props.started || flying()) return;
+      if (props.started || choosing() || flying()) return;
       cancelAnimationFrame(frame);
       last = performance.now();
       if (!motion.matches && !document.hidden) frame = requestAnimationFrame(spin);
     }
-    const observer = new ResizeObserver(() => {
-      if (!props.started && !flying() && sky.clientWidth && sky.clientHeight) {
-        galaxy = drawUniverse(sky);
-        if (rotation) galaxy.render(rotation);
-      }
-    });
+    const observer = new ResizeObserver(drawBackground);
     motion.addEventListener('change', resume);
     document.addEventListener('visibilitychange', resume);
     resume();
     observer.observe(sky);
     function advance(event: KeyboardEvent) {
       if (
-        event.target instanceof HTMLButtonElement || props.started ||
-        event.repeat ||
-        event.isComposing ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey
-      )
+        props.started || choosing() || flying() || event.defaultPrevented ||
+        event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey ||
+        ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(event.key)
+      ) return;
+      if (props.resume) {
+        if (event.target instanceof HTMLButtonElement || (event.key !== 'Enter' && event.key !== ' ')) return;
+        event.preventDefault();
+        props.resume();
         return;
-      if (event.key !== 'Enter' && event.key !== ' ') return;
+      }
+      if (/^F[0-9]+$/.test(event.key)) return;
       event.preventDefault();
-      if (props.resume) props.resume(); else startFlight();
+      showIntro();
     }
     window.addEventListener('keydown', advance);
     onCleanup(() => {
@@ -97,21 +116,36 @@ export default function Prologue(props: { resume?: () => void; started: boolean;
     <div class="prologue" classList={{ transit: props.started, searching: props.searching }}>
       <canvas ref={sky} aria-hidden="true" />
       <Show when={!props.started}>
-        <section class="legend" classList={{ flying: flying() }} aria-live="polite">
-          <header>
-            <h1 lang="en">
-              Deus <span>Catalyst</span>
-            </h1>
-            <p>Создай жизнь и помоги ей покинуть дом</p>
-          </header>
-          <div class="start-actions">
-          <Show when={props.resume}><button class="primary-action" disabled={flying()} onClick={() => props.resume?.()}>Продолжить историю</button></Show>
-          <button class="primary-action" classList={{secondary: !!props.resume}} disabled={flying()} onClick={() => {
-            if (!props.resume || confirm('При выборе новой планеты сохранённая история будет заменена. Начать заново?')) startFlight();
-          }}>
-            {props.resume ? 'Посеять новую жизнь' : 'Посеять жизнь'}
-          </button></div>
-        </section>
+        <Show when={choosing()} fallback={
+          <section class="legend">
+            <header>
+              <h1 lang="en">Deus <span>Catalyst</span></h1>
+              <p>Создай жизнь и помоги ей покинуть дом</p>
+            </header>
+            <Show when={props.resume} fallback={
+              <button class="press-key" lang="en" onClick={showIntro}>Press any key</button>
+            }>
+              <div class="start-actions">
+                <button class="primary-action" onClick={() => props.resume?.()}>Продолжить историю</button>
+                <button class="primary-action" onClick={showIntro}>Начать заново</button>
+              </div>
+            </Show>
+          </section>
+        }>
+          <section class="game-intro" ref={intro} tabIndex={-1} aria-label="Вступление" classList={{ flying: flying() }}>
+            <p><strong lang="en">Deus <span>Catalyst</span></strong> — пошаговая научно-фантастическая игра об эволюции. Вы — незримая сила, которая направляет развитие целой планеты. Посейте на ней жизнь, помогите первым клеткам выжить и попробуйте провести их далёких потомков к звёздам.</p>
+            <p>У каждой планеты своя история. От ваших решений зависит, какой будет первая клетка, какие существа обретут разум и какие города они построят. Когда настанет время делить мир с другими видами, вам предстоит решить, с кем заключить союз и как помочь цивилизации пережить катастрофы и войны.</p>
+            <h2 id="difficulty-title">Выберите сложность</h2>
+            <div class="difficulty-options" role="group" aria-labelledby="difficulty-title">
+              <button class="primary-action" disabled={flying()} onClick={() => startFlight('normal')}>
+                Обычный <small>С подсказками о последствиях</small>
+              </button>
+              <button class="primary-action" disabled={flying()} onClick={() => startFlight('hard')}>
+                Сложный <small>Без подсказок о последствиях</small>
+              </button>
+            </div>
+          </section>
+        </Show>
       </Show>
     </div>
   );

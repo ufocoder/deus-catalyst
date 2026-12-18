@@ -176,18 +176,18 @@ export default function Awakening({ game: g }: { game: Game }) {
                 {(o, i) => (
                   <button
                     class="choice"
-                    classList={{ selected: g.motion.pending()?.index === i(), 'choice--wait': i() === 3, hazardous: !!o.failure || timedOut(i()) }}
+                    classList={{ selected: g.motion.pending()?.index === i(), 'choice--wait': i() === 3, hazardous: g.showForecasts && (!!o.failure || timedOut(i())) }}
                     onClick={() => choose(i())}
                     aria-keyshortcuts={String(i() + 1)}
                   >
                     <span class="choice-index">{i() + 1}</span>
                     <span>
                       {o.label}
-                      <Show when={o.failure || o.support || timedOut(i())}>
+                      <Show when={g.showForecasts && (o.failure || o.support || timedOut(i()))}>
                         <small class="choice-risk" classList={{ support: !!o.support && !o.failure && !timedOut(i()) }}>{timedOut(i()) ? 'Не хватит времени' : o.warning || (o.failure ? 'Поражение · ' + o.risks.map(j => faculties[j]).join(', ') : o.support)}</small>
                       </Show>
                     </span>
-                    <ChoiceEffects icons={icons} labels={faculties} deltas={deltas(i())} wait={i() === 3} />
+                    <Show when={g.showForecasts}><ChoiceEffects icons={icons} labels={faculties} deltas={deltas(i())} wait={i() === 3} /></Show>
                   </button>
                 )}
               </For>

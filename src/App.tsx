@@ -1,3 +1,4 @@
+import type { Difficulty } from './game/types';
 import { readProgress } from './game/progress';
 import Awakening from './ui/Awakening';
 import NovaResult from './ui/NovaResult';
@@ -20,8 +21,7 @@ export default function App() {
   const preview = readPreview(new URLSearchParams(location.search));
   const { episode } = preview;
   const saved = episode ? undefined : readProgress();
-  const [resume, setResume] = createSignal(false);
-  const [started, setStarted] = createSignal(!!episode);
+  const [start, setStart] = createSignal<Difficulty | 'resume' | undefined>(episode ? 'normal' : undefined);
   const [searching, setSearching] = createSignal(false);
   let findSystem: (() => void) | undefined;
   function search(next: () => void) {
@@ -29,24 +29,41 @@ export default function App() {
     findSystem = next;
     setSearching(true);
   }
-  function arrive() {
+  function arrive(difficulty?: Difficulty) {
     findSystem?.();
     findSystem = undefined;
-    setStarted(true);
+    if (difficulty) setStart(difficulty);
     setSearching(false);
   }
   return (
     <>
-      <Prologue resume={saved && (() => {setResume(true); setStarted(true)})} started={started()} searching={searching()} onArrival={arrive} />
-      <Show when={started()}>
-        <GameScreen saved={resume() ? saved : undefined} preview={preview} searching={searching()} search={search} />
+      <Prologue
+        resume={saved && (() => setStart('resume'))}
+        started={!!start()}
+        searching={searching()}
+        onArrival={arrive}
+      />
+      <Show when={start()} keyed>
+        {mode => <GameScreen
+          saved={mode === 'resume' ? saved : undefined}
+          difficulty={mode === 'resume' ? undefined : mode}
+          preview={preview}
+          searching={searching()}
+          search={search}
+        />}
       </Show>
     </>
   );
 }
 
-function GameScreen(props: { saved?: ReturnType<typeof readProgress>; preview: Preview; searching: boolean; search: (next: () => void) => void }) {
-  const game = createGame(props.preview, props.saved);
+function GameScreen(props: {
+  difficulty?: Difficulty;
+  saved?: ReturnType<typeof readProgress>;
+  preview: Preview;
+  searching: boolean;
+  search: (next: () => void) => void;
+}) {
+  const game = createGame(props.preview, props.saved, props.difficulty);
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
   return (
     <main class="game-shell" inert={props.searching || !!game.motion.pending()} classList={{ departing: props.searching }}>

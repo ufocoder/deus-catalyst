@@ -24,11 +24,11 @@ import { planetRoutes, steps } from '../scenarios/chemistry.ts';
 import { cellStrategy, creatureStrategy } from './flightCheck.ts';
 import { anatomyPath, bodyTurn, cellTurns, colonyTurn, evolutionRoutes } from '../scenarios/evolution.ts';
 import { biologyRoutes } from '../scenarios/biology.ts';
-import type { Stat, Stats, Choice, Era, View } from './types.ts';
+import type { Stat, Stats, Choice, Difficulty, Era, View } from './types.ts';
 import { chemistryStats, biologyStatsAt, planetNames } from './indicators.ts';
 import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice, influenceFor } from './turn.ts';
 
-export function createGame(preview: Preview, saved?: Progress) {
+export function createGame(preview: Preview, saved?: Progress, difficulty: Difficulty = saved?.difficulty ?? 'normal') {
   const { episode: previewEpisode, result: previewResult } = preview;
   const motion = createChoiceMotion();
   const [pendingDeath, setPendingDeath] = createSignal<string | null>(null);
@@ -757,13 +757,14 @@ export function createGame(preview: Preview, saved?: Progress) {
     }
     if (!checkpoint) return;
     setSaveError(!saveProgress({
-      ...snapshot(checkpoint.number), checkpoint, origin: origin(), episode: episode(), splitBiology: splitBiology(), screen: page,
+      ...snapshot(checkpoint.number), checkpoint, difficulty, origin: origin(), episode: episode(), splitBiology: splitBiology(), screen: page,
       goal: goal(), run: run(), mindEvents, mind: mind(), heritage: heritage(), city: city(), civilTurns: civilTurns(),
       last: last(), death: deathCause() ?? rupture()?.reason ?? pendingDeath(), survived: survived(),
       art: failureArt(), mindEnding: mindEnding(), lost: lostCity(), lineage: lineage(),
     }));
   });
   return {
+    showForecasts: difficulty !== 'hard',
     mindEvents: () => mindEvents,
     last, setLast, lineage, mind, setMind, city, setCity, saveError,
     activeSteps,

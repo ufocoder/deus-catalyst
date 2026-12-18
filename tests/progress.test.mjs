@@ -7,7 +7,7 @@ test('saving preserves orbit lifetimes, planet chances and decisions', () => {
   Object.defineProperty(globalThis, 'localStorage', { configurable:true, value:{
     setItem:(k,v)=>values.set(k,v), getItem:k=>values.get(k), removeItem:k=>values.delete(k)
   }});
-  const data = { screen:'game', episode:1, splitBiology:true, checkpoint:{number:1, stats:{}}, stats:{}, history:[], lineage:[],
+  const data = { screen:'game', episode:1, difficulty:'hard', splitBiology:true, checkpoint:{number:1, stats:{}}, stats:{}, history:[], lineage:[],
     age:12, decisions:[0,-1], biology:[], origin:{star:{}, end:Infinity, forecast:{planets:new Map([[2,55]])}} };
   assert.ok(saveProgress(data));
   assert.deepEqual(readProgress(), data);

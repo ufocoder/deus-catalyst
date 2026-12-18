@@ -1,3 +1,4 @@
+export type Difficulty = 'normal' | 'hard';
 export type Era =
   | 'origins'
   | 'biosphere'
