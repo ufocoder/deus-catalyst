@@ -1,14 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
+import { planetRoutes } from '../src/scenarios/chemistry.ts';
 import { animationSubject, canBlendFrames, crisisMode, eventMode, eventSource, evolutionFocus, observationEra, lifeStage, mindMode } from '../src/game/observation.ts';
 
-test('при открытии клетки она получает фокус даже при одновременном событии в системе', () => {
-  assert.equal(evolutionFocus(1, 'cell', 'planet'), 'cell');
-  assert.equal(evolutionFocus(1, 'cell', 'planet', 'star'), 'cell');
-  assert.equal(evolutionFocus(1, 'cell', 'cell'), undefined);
-  assert.equal(evolutionFocus(1, 'cell', 'cell', 'star'), 'star');
-  assert.equal(evolutionFocus(2, 'cell', 'planet', 'star'), 'star');
+test('клетка получает фокус только при открытии на каждой планете, даже при событии в системе', () => {
+  for (const steps of Object.values(planetRoutes)) {
+    const turn = steps.findIndex(step => step.choices.some(c => c.label === 'Закрепить цепочки на минералах'));
+    assert.ok(turn >= 0);
+    for (const index of steps.keys()) {
+      const unlock = index === turn + 1;
+      assert.equal(evolutionFocus(1, steps, index), unlock ? 'cell' : undefined);
+      assert.equal(evolutionFocus(1, steps, index, 'star'), unlock ? 'cell' : 'star');
+    }
+    assert.equal(evolutionFocus(2, steps, turn + 1, 'planet'), 'planet');
+  }
 });
 
 test('предупреждение указывает на источник события независимо от предыдущего действия', () => {

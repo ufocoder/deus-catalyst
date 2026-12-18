@@ -78,7 +78,7 @@ export default function Observation(props: { game: Game }) {
     const event = influence();
     if (event && !event.danger) return tidal() ? 'planet' : 'star';
   };
-  const focus = () => evolutionFocus(episode(), subject(), props.game.last()?.mode,
+  const focus = () => evolutionFocus(episode(), props.game.activeSteps(), props.game.stepIndex(),
     source() ?? advisory() ?? (planet().events.length ? 'star' : undefined));
   const news = () => [
     view() === 'star' && planet().events.join(' '),

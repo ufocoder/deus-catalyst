@@ -20,9 +20,13 @@ export function impactFor(kind: World['kind'], episode: 1 | 2, step: number, era
 
 type ObservationMode = View | 'star';
 
-// The report records the subject of the action, independent of the tab the player was viewing.
-export function evolutionFocus(episode: 1 | 2, subject: View, lastMode?: string, event?: ObservationMode): ObservationMode | undefined {
-  if (episode === 1 && subject === 'cell' && lastMode === 'planet') return 'cell';
+export function hasCellScene(step?: Step) {
+  return step?.scene === 'cell' || step?.scene === 'lineage';
+}
+
+export function evolutionFocus(episode: 1 | 2, steps: readonly Step[], index: number, event?: ObservationMode): ObservationMode | undefined {
+  // The new tab takes priority even when a system event occurs on the same turn.
+  if (episode === 1 && hasCellScene(steps[index]) && !hasCellScene(steps[index - 1])) return 'cell';
   return event;
 }
 

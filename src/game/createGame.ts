@@ -3,7 +3,7 @@ import { rollMindEvents } from './mindEvents.ts';
 import { isolated } from './neighbours';
 import { retryAdvice } from './retryAdvice';
 import { orbitalClimate } from './orbitalClimate';
-import { canBlendFrames, driftText, eventMode, impactFor, type Impact, lifeStage } from './observation';
+import { canBlendFrames, driftText, eventMode, hasCellScene, impactFor, type Impact, lifeStage } from './observation';
 import { visualChange, type AppearanceFrame } from '../render/visualChange';
 import { createChoiceMotion } from './choiceMotion.ts';
 import type { Course } from './paths';
@@ -700,9 +700,7 @@ export function createGame(preview: Preview, saved?: Progress) {
 
   const subject = createMemo<View>(() =>
     episode() === 1
-      ? current().scene === 'cell' || current().scene === 'lineage'
-        ? 'cell'
-        : 'planet'
+      ? (hasCellScene(current()) ? 'cell' : 'planet')
       : (current().view ?? 'planet'),
   );
   const musicTheme = createMemo(() => {
