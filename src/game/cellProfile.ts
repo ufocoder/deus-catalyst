@@ -1,6 +1,14 @@
+export const divisionTurn = 1;
+export const competitionTurn = 5;
+export const partnerTurn = 8;
+export const attackTurn = 12;
+export const impulseTurn = 18;
+export const cavityTurn = 20;
+export const heartbeatTurn = 22;
+
 // The colony forms only after the player resolves the first group decision.
 export function cellStage(turn: number) {
-  if (turn < 5) return 0;
+  if (turn < competitionTurn) return 0;
   if (turn <= 10) return 1;
   if (turn < 16) return 2;
   if (turn < 20) return 3;
@@ -44,7 +52,7 @@ export function cellProfile(
   add('Движение', ['Волна сокращений', 'За ведущими клетками', 'Дрейф'][cells[14]] ??
     ['По следу пищи', 'Без движения', 'Поиск новых мест'][cells[3]] ??
     (cells[0] === 1 ? 'За потоком пищи' : undefined));
-  add('Симбиоз', ['Постоянный', 'Временный', 'Нет'][cells[8]]);
+  add('Симбиоз', ['Постоянный', 'Временный', 'Нет'][cells[partnerTurn]]);
   if (resistance) add('Устойчивость', 'К ' + resistance);
   if (traits.includes('ЛИПИДНЫЙ МАГНАТ') || cells[6] === 2) add('Защита', 'Прочная оболочка');
 

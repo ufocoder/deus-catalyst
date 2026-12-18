@@ -1,10 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cellProfile } from '../src/game/cellProfile.ts';
+import {
+  cellProfile, cellStage, competitionTurn, partnerTurn, attackTurn, divisionTurn, impulseTurn, cavityTurn, heartbeatTurn,
+} from '../src/game/cellProfile.ts';
 import { inheritedTraits } from '../src/game/turn.ts';
 import { evolutionRoutes } from '../src/scenarios/evolution.ts';
 
 const first = Array.from('1121111111111112131111111', digit => Number(digit) - 1);
+test('конкуренция начинается при появлении соседней линии на каждой планете', () => {
+  for (const route of Object.values(evolutionRoutes)) {
+    assert.equal(route[competitionTurn].title, 'Соседняя линия');
+    assert.equal(route[competitionTurn].chapter, 2);
+    assert.equal(cellStage(competitionTurn - 1), 0);
+    assert.equal(cellStage(competitionTurn), 1);
+  }
+});
+test('поглощение показывается на вопросе о симбиозе во втором эпизоде', () => {
+  for (const route of Object.values(evolutionRoutes)) {
+    assert.equal(route[partnerTurn].title, 'Партнёр внутри');
+    assert.equal(route[partnerTurn].chapter, 2);
+    assert.equal(route[partnerTurn].view, 'cell');
+  }
+});
+test('сцены клеток совпадают с вопросами на всех типах планет', () => {
+  const scenes = [
+    [divisionTurn, 'Ритм деления'],
+    [attackTurn, 'Общая граница'],
+    [impulseTurn, 'Передача импульса'],
+    [cavityTurn, 'Внутренняя полость'],
+    [heartbeatTurn, 'Общий ритм'],
+  ];
+  for (const route of Object.values(evolutionRoutes)) {
+    for (const [turn, title] of scenes) {
+      const step = route[turn];
+      assert.equal(step.chapter, 2);
+      assert.equal(step.view, 'cell');
+      assert.equal(step.title, title);
+      assert.equal(step.hazard, undefined);
+    }
+  }
+});
+
 const facts = (choices, traits = []) => Object.fromEntries(cellProfile(first, { choices, traits }).attributes);
 
 test('the cell shows only acquired traits, from its first shell to DNA', () => {
