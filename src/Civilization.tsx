@@ -237,6 +237,9 @@ export default function Civilization(p: Props) {
               source={eventMode()} turn={p.game.last()}
             />
             <SceneView game={p.game} planet={view() === 'Планета'} creature={view() === 'Общины'} system={view() === 'Система'}
+              threat={view() === eventMode() ? eventTitle() : undefined}
+              detail={eventMode() && 'Под угрозой ' + (domains.filter((_, k) =>
+                forecasts().some(f => f.levels[k] < society().levels[k])).join(', ').toLowerCase() || 'города')}
               emergency={view() === eventMode() && (step()?.event === 'war' || (step()?.event === 'disaster' && !eruption()))}
               caption={view() === 'Города' ? [cityName(cityPlan(p.world, p.biology).site, path())] : undefined}>
               <Show when={view() === 'Общины'}>
@@ -263,9 +266,6 @@ export default function Civilization(p: Props) {
               world={p.world}
               mode={view()}
               turn={p.game.last()}
-              threat={view() === eventMode() ? eventTitle() : undefined}
-              detail={eventMode() && 'Под угрозой ' + (domains.filter((_, k) =>
-                forecasts().some(f => f.levels[k] < society().levels[k])).join(', ').toLowerCase() || 'города')}
               planet={view() === 'Планета'}
               system={view() === 'Система'}
               facts={view() === 'Общины'

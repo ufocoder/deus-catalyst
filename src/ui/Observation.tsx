@@ -107,6 +107,8 @@ export default function Observation(props: { game: Game }) {
         source={source()} advisory={advisory() ?? (planet().events.length ? 'star' : undefined)} turn={props.game.last()}
       />
       <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} system={view() === 'star'}
+        news={news()}
+        threat={view() === source() ? eventTitle() : undefined} detail={threat()}
         cell={cell()}>
         <Show
           when={view() === 'planet' || view() === 'star'}
@@ -141,8 +143,7 @@ export default function Observation(props: { game: Game }) {
         </Show>
       </SceneView>
       <SceneDetails cell={cell()} world={planet()} planet={view() === 'planet'} system={view() === 'star'}
-        news={news()} tidalEvent={tidal()} mode={view()} turn={props.game.last()}
-        threat={view() === source() ? eventTitle() : undefined} detail={threat()}
+        tidalEvent={tidal()} mode={view()} turn={props.game.last()}
         chemistry={decisions()}>
         <Show when={view() === 'cell'} fallback={creatureText(origin(), biology(), stage())}>
           {cellDescription()}

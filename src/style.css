@@ -2078,7 +2078,7 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
 }
 .scene-description { text-align:left; text-wrap:pretty; }
 .scene-description:empty { display:none; }
-.scene-alert { color:var(--orange); }
+.scene-alert { text-align:center; text-wrap:balance; }
 .scene-attributes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 20px; }
 .scene-attributes dt { color:var(--muted); font-size:13px; }
 .scene-attributes dd { margin:2px 0 0; color:var(--cyan); font-size:15px; }
@@ -2185,7 +2185,8 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
   box-sizing:border-box;
   color:#ff976e;
   background:#ff976e14;
-  text-align:left;
+  text-align:center;
+  text-wrap:balance;
 }
 .threat strong { font-weight:600; }
 .result-note { max-width:620px; font:14px/1.55 system-ui; color:#b6c1cc; text-wrap:balance; }
@@ -2417,7 +2418,6 @@ html:has(.lineage[open]) { overflow:hidden; }
     column-gap:3vw;
   }
 }
-.scene-alert.advisory { color:#becbd6; }
 .scene-details-button {
   align-self:center;
   min-height:44px;

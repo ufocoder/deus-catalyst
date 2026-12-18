@@ -41,7 +41,8 @@ export default function Awakening({ game: g }: { game: Game }) {
     [0, 1, 2, 3].map((i) => learn(mind(), step(), i, index() === steps.length - 1)),
   );
   const timedOut = (i: number) => options()[i].duration >= g.planet().remaining;
-  const views = ['Система', 'Планета', 'Существо', 'Группа', 'Поселение'];
+  const views = ['Система', 'Планета', 'Существо', 'Группа'];
+  const settlementViews = [...views, 'Поселение'];
   function deltas(i: number) {
     return mind().scores.map((v, j) => timedOut(i) ? 0 : options()[i].next.scores[j] - v);
   }
@@ -104,11 +105,12 @@ export default function Awakening({ game: g }: { game: Game }) {
       <section class="play-screen awakening">
         <GamePanels turn={g.last()}>
           <section class="world-panel">
-            <ObservationTabs tabs={views} selected={view()} select={setView}
-              disabled={tab => tab === 'Поселение' && index() < villageStart}
-              source={source()} turn={g.last()}
+            <ObservationTabs tabs={index() >= villageStart ? settlementViews : views}
+              selected={view()} select={setView} source={source()} turn={g.last()}
             />
             <SceneView
+              threat={view() === source() ? (step().event ? step().title : 'Нехватка пищи') : undefined}
+              detail={step().scarcity ? 'Для выживания группы нужно хотя бы 20 сплочённости.' : undefined}
               game={g}
               planet={view() === 'Планета'}
               creature={view() === 'Существо'}
@@ -153,8 +155,6 @@ export default function Awakening({ game: g }: { game: Game }) {
               world={g.planet()}
               mode={view()}
               turn={g.last()}
-              threat={view() === source() ? (step().event ? step().title : 'Нехватка пищи') : undefined}
-              detail={step().scarcity ? 'Для выживания группы нужно хотя бы 20 сплочённости.' : undefined}
               planet={view() === 'Планета'}
               system={view() === 'Система'}
               chemistry={g.decisions()}

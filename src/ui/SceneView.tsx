@@ -10,7 +10,7 @@ import { creatureForm, creatureHabitat, speciesName } from '../morphology';
 import Lineage from './Lineage';
 import { swipe } from './swipe';
 import type { Game } from '../game/createGame';
-import { createMemo, For, Show, useContext, type JSX } from 'solid-js';
+import { createMemo, For, Match, Show, Switch, useContext, type JSX } from 'solid-js';
 import { remainingTime } from '../game/stars';
 import { formatAge } from '../presentation';
 import { systemNotes, type System } from '../world';
@@ -20,7 +20,20 @@ function starLifetime(world: System) {
   return left >= 10000 && !world.late ? 'около ' + Math.round(left / 1000) + ' млрд лет' : remainingTime(left);
 }
 
-export function SceneView(props: { game: Game; caption?: readonly string[]; cell?: CellProfile; creature?: boolean; stage?: number; planet: boolean; system: boolean; emergency?: boolean; children: JSX.Element }) {
+export function SceneView(props: {
+  game: Game;
+  caption?: readonly string[];
+  cell?: CellProfile;
+  creature?: boolean;
+  stage?: number;
+  planet: boolean;
+  system: boolean;
+  emergency?: boolean;
+  threat?: string;
+  detail?: string;
+  news?: string;
+  children: JSX.Element;
+}) {
   const caption = () => props.creature ? creatureFacts(props.game, props.stage) : props.cell?.caption ?? props.caption;
   const age = () => props.game.screen() === 'game' ? props.game.shownAge() : props.game.age();
   let panel!: HTMLDivElement;
@@ -32,21 +45,35 @@ export function SceneView(props: { game: Game; caption?: readonly string[]; cell
   });
   return (
     <>
-      <Show when={props.system || props.planet}>
-        <div class="scene-time scene-caption">
-          <Show when={props.system} fallback={<>Возраст планеты · <b>{formatAge(age())}</b></>}>
-            <span classList={{ urgent: props.game.planet().late }}>Звезда просуществует ещё <b>{starLifetime(props.game.planet())}</b></span>
-          </Show>
-        </div>
-      </Show>
-      <Show when={caption()?.length}>
-        <div class="scene-facts scene-caption">
-          <For each={caption()}>{(fact, index) => <>
-            <Show when={(props.creature || props.cell) && index() > 0}><span aria-hidden="true">·</span></Show>
-            <span>{fact}</span>
-          </>}</For>
-        </div>
-      </Show>
+      <Switch>
+        <Match when={props.threat}>
+          <div class="threat scene-caption" role="alert">
+            <strong>⚠ {props.threat}</strong>
+            <Show when={props.detail}>{text => <span> · {text()}</span>}</Show>
+          </div>
+        </Match>
+        <Match when={props.news}>
+          <p class="scene-caption scene-alert" role="status">{props.news}</p>
+        </Match>
+        <Match when={props.system || props.planet}>
+          <div class="scene-time scene-caption">
+            <Show when={props.system} fallback={<>Возраст планеты · <b>{formatAge(age())}</b></>}>
+              <span classList={{ urgent: props.game.planet().late }}>
+                {props.game.planet().late ? 'Звезда всё сильнее нагревает планету. До угасания' : 'Звезда просуществует ещё'}
+                {' '}<b>{starLifetime(props.game.planet())}</b>
+              </span>
+            </Show>
+          </div>
+        </Match>
+        <Match when={caption()?.length}>
+          <div class="scene-facts scene-caption">
+            <For each={caption()}>{(fact, index) => <>
+              <Show when={(props.creature || props.cell) && index() > 0}><span aria-hidden="true">·</span></Show>
+              <span>{fact}</span>
+            </>}</For>
+          </div>
+        </Match>
+      </Switch>
       <div ref={panel} {...gestures} class="viewport" classList={{ system: props.system, emergency: props.emergency }}>
         {props.children}
       </div>
@@ -72,12 +99,9 @@ type Details = {
   system: boolean;
   chemistry: number[];
   children: JSX.Element;
-  news?: string;
   mode: string;
   turn?: Report;
   tidalEvent?: boolean;
-  threat?: string;
-  detail?: string;
 };
 
 export function SceneDetails(props: Details) {
@@ -91,10 +115,6 @@ export function SceneDetails(props: Details) {
       {title()}
     </button>
   );
-  const alert = () => [
-    props.system && props.world.late && 'Звезда всё сильнее нагревает планету.',
-    props.news,
-  ].filter(Boolean).join(' ');
   const names = { rocky: 'Каменистые', giant: 'Газовые', icy: 'Ледяные' };
   const facts = createMemo(() => {
     const w = props.world;
@@ -161,12 +181,6 @@ export function SceneDetails(props: Details) {
 
   return (
     <>
-      <Show when={props.threat}>
-        <div class="threat" role="alert">
-          <strong>⚠ {props.threat}</strong>
-          <Show when={props.detail}>{text => <span> · {text()}</span>}</Show>
-        </div>
-      </Show>
       <Show when={props.planet || props.system} fallback={<>
         <Show when={!props.cell && facts().length}><Facts /></Show>
         <p class="scene-description">{props.children}</p>
@@ -176,9 +190,6 @@ export function SceneDetails(props: Details) {
       <Show when={props.turn?.mode === props.mode && decisionText(props.turn)}>{text =>
         <p class="scene-decision" role="status">{text()}</p>
       }</Show>
-      <Show when={!props.threat && alert()}>
-        <p class="scene-alert" classList={{ advisory: !props.world.late }} role="status">{alert()}</p>
-      </Show>
       <Show when={props.planet || props.system || props.cell}>
         <Show when={slot?.()} keyed fallback={<Description />}>
           {target => <>
