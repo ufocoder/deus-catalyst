@@ -3,6 +3,7 @@ import { drawFlare } from './hazards';
 import { drawRings, ringRadius } from './satellites';
 import { orbitalDistances, atmosphere as getAir, type System } from '../world';
 import type { Era, Chemistry } from '../game/types';
+import { floodLevel } from './orbitalHazards';
 import { hash, noise } from './noise';
 
 const colors = {
@@ -51,6 +52,7 @@ export function draw(
   selectable?: System['candidates'],
   iceFront?: number,
   life?: PlanetLife,
+  floodTime?: number,
 ) {
   const { floor, abs, sqrt, sin } = Math;
   const early = era === 'origins';
@@ -65,7 +67,8 @@ export function draw(
     ([0.01, 0.05, -0.03][d[5]] ?? 0) +
     ([-0.06, -0.12, 0.1][d[6]] ?? 0) +
     ([-0.08, 0, -0.34][d[7]] ?? 0);
-  const water = early && d.length === 3 ? waterTarget * progress : waterTarget;
+  const water = floodTime !== undefined ? floodLevel(waterTarget, floodTime)
+    : early && d.length === 3 ? waterTarget * progress : waterTarget;
   const scale = Math.min(w, h) >= 160 ? 2 : 1;
   const cx = floor(w / 2),
     cy = floor(h * 0.5),
@@ -219,6 +222,19 @@ export function draw(
         if (life.vegetation && palette === colors.sand && patch > .54 - life.growth)
           palette = colors.land;
         if (life.scarred && patch < .34 && palette !== colors.ice) palette = colors.stone;
+      }
+      // Foam travels up the submerged slopes. Keep deep water and
+      // mountain ridges intact, including on the night side.
+      if (floodTime !== undefined && terrain < water && palette !== colors.ice) {
+        const depth = water - terrain;
+        const wave = sin(85 * depth + floodTime * 4 + 3 * sin(7 * u + 5 * v));
+        if (depth < .012 || (depth < .08 && wave > .86)) {
+          palette = colors.mist;
+          shade = tone(.65);
+        } else if (terrain >= waterTarget) {
+          palette = depth < .05 ? colors.shelf : colors.sea;
+          shade = tone(.3 * wave);
+        }
       }
       if (iceFront !== undefined) {
         const frost = abs(y) + terrain * .21 + noise(14*u, 16*v)*.06 - iceFront;

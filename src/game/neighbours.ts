@@ -5,20 +5,24 @@ import { hash } from '../render/noise.ts';
 import type { Mind } from './mind.ts';
 import type { Decision } from '../society.ts';
 import type { World } from '../world.ts';
-import type { Affinity, Step } from './types.ts';
+import type { Affinity, Step, Guide } from './types.ts';
 
 // Discoveries belong to completed turns, even when the player chose to wait.
 // Only recorded decisions carry trust, so older saves start neutral.
 export function neighbourHistory(route: readonly Step[], lineage: readonly { affinity?: Affinity }[]) {
-  let singers = 0, weavers = 0;
+  let singers = 0, weavers = 0, guides = 0;
+  let guide: Guide | undefined;
   const known = new Set<keyof Affinity>();
   for (const [i, record] of lineage.entries()) {
     const discovery = route[i]?.discovers;
     if (discovery) known.add(discovery);
+    const plan = route[i]?.neighbourPlan;
+    if (discovery === 'guides' && plan && plan !== 'single' && plan !== 'pair') guide = plan;
+    guides += record.affinity?.guides ?? 0;
     singers += record.affinity?.singers ?? 0;
     weavers += record.affinity?.weavers ?? 0;
   }
-  return { known, singers, weavers };
+  return { known, singers, weavers, ...(guide && { guide, guides }) };
 }
 
 // A world's other lineages survive reloads and retries, independent of turn timing.
@@ -28,10 +32,23 @@ export function isolated(home: World) {
 
 type Species = keyof Affinity;
 
+export function neighbourName(id: Species, guide?: Guide) {
+  return id === 'guides' ? msg.guides[guide!].name : msg.species[id];
+}
+
+export function diplomats(mind: Mind) {
+  const ids: Species[] = ['singers', 'weavers'];
+  if (mind.guide) ids.push('guides');
+  const trust = (id: Species) => mind[id] ?? 0;
+  ids.sort((a, b) => trust(b) - trust(a));
+  const friend = ids[0], other = ids[ids.length - 1];
+  return { friend, other, allied: !mind.isolated && trust(friend) >= 8, rival: trust(other) };
+}
+
 // The last shared encounter precedes the food-web decision. The same saved
 // shelter choice and terrain must tell the same story on reload and in portraits.
 export function neighbourFate(home: World, path: readonly number[]) {
-  const species: Species = hash(home.terrainSeed, home.slot + 93) < .5 ? 'singers' : 'weavers';
+  const species: 'singers' | 'weavers' = hash(home.terrainSeed, home.slot + 93) < .5 ? 'singers' : 'weavers';
   const copy = msg.neighbourEvents;
   if (!isolated(home)) return { pioneer: species, story: copy.pioneer[species] };
   if (path[17] === undefined || path[17] === 0) return { story: copy.refuge };
@@ -57,10 +74,9 @@ export function foodWeb(step: Step, home: World, path: readonly number[]): Step 
 export function neighbourCampaign(story: Decision[], mind: Mind, shared: boolean) {
   if (mind.isolated) return;
   const copy = msg.neighbourEvents;
-  const friend = mind.singers >= mind.weavers ? 'singers' : 'weavers';
-  const other = friend === 'singers' ? 'weavers' : 'singers';
-  const name = (template: string, id: Species) => formatText(template, { species: msg.species[id] });
-  if (mind[other] < 0) {
+  const { friend, other, allied, rival } = diplomats(mind);
+  const name = (template: string, id: Species) => formatText(template, { species: neighbourName(id, mind.guide) });
+  if (rival < 0) {
     const land = copy.territory;
     story[2] = {
       title: land.title, story: name(land.story, other), question: land.question,
@@ -71,7 +87,7 @@ export function neighbourCampaign(story: Decision[], mind: Mind, shared: boolean
       ],
     };
   }
-  if (mind[friend] >= 8) {
+  if (allied) {
     if (shared) {
       story[4].story = name(copy.union, friend);
       story[4].options[0] = [copy.connect, [4, 6, 19, 8, -4], copy.connected];
@@ -80,31 +96,43 @@ export function neighbourCampaign(story: Decision[], mind: Mind, shared: boolean
     outage.story += ' ' + name(copy.help, friend);
     outage.options[outage.options.length - 1] = [copy.accept, [0, 9, 0, 20, 4], copy.restored];
   }
-  if (mind[other] < 8) {
+  if (rival < 8) {
     const radio = story[5];
     radio.story = name(copy.orbit, other);
     radio.options[1] = [copy.listen, [14, -3, 0, 20, -4], copy.decoded];
   }
 }
 
-export function neighbours(home: World, player: readonly number[]) {
+export function neighbours(home: World, player: readonly number[], guide?: Guide) {
   const shape = bodyForm(home, player);
   const family = forms.findIndex(group => group.some(form => form === shape));
   const order = hash(home.terrainSeed, home.slot + 81) < .5 ? [1, 2] : [2, 1];
-  return (['singers', 'weavers'] as const).map((id, i) => {
+  const ids: Species[] = ['singers', 'weavers'];
+  if (guide) ids.push('guides');
+  return ids.map((id, i) => {
     const path = Array.from({ length: 53 }, (_, j) =>
       Math.floor(hash(home.terrainSeed + i * 97, home.slot + j) * 3));
     path[0] %= 2;
     path[2] %= 2;
-    path[3] = (family + order[i]) % 3;
+    if (id === 'guides') {
+      // The third lineage has a crown or a braid, outside the three
+      // regular families. Never repeat the player's own symmetry.
+      path[3] = 3;
+      path[2] = shape === msg.forms.crown ? 1 : shape === msg.forms.braid || guide === 'sail' || guide === 'shell' ? 0 : 1;
+    } else path[3] = (family + order[i]) % 3;
     path[12] = i ? 0 : 2;
-    path[17] = 2;
+    path[17] = id === 'guides' && guide === 'swarm' ? 0 : 2;
     path[27] = newNiche;
     const options = gaitOptions(home, path);
     // Keep distinct silhouettes even when the habitat limits both to the same gaits.
     path[28] = home.kind === 'giant' ? options.indexOf(i ? 'sail' : 'jet')
       : Math.floor(hash(home.terrainSeed + i * 97, home.slot + 28) * options.length);
-    return { id, path, shape: bodyForm(home, path), name: i ? msg.species.weavers : msg.species.singers };
+    if (id === 'guides') {
+      const gait = guide === 'sail' ? 'winged' : guide === 'lights' ? 'jet' : guide === 'shell' ? 'piston' : 'snake';
+      const index = options.indexOf(gait);
+      if (index >= 0) path[28] = index;
+    }
+    return { id, path, shape: bodyForm(home, path), name: neighbourName(id, guide) };
   });
 }
 

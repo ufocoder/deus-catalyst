@@ -1,5 +1,5 @@
 import { msg } from '../locales/index.ts';
-import type { Choice, Step } from '../game/types.ts';
+import type { Choice, Step, NeighbourPlan } from '../game/types.ts';
 
 type Encounter = Pick<Step, 'title' | 'text' | 'discovers'> & {
   choices: Omit<Choice, 'effect'>[];
@@ -7,75 +7,40 @@ type Encounter = Pick<Step, 'title' | 'text' | 'discovers'> & {
 
 // Keep the original anatomy slots, population effects and turn durations.
 const encounters: Partial<Record<number, Encounter>> = {
-  14: {
-    title: msg.encounters.signals.title,
-    discovers: 'singers',
-    text: msg.encounters.signals.story,
-    choices: [
-      { label: msg.encounters.signals.choice1.label, affinity: { singers: 2 },
-        note: msg.encounters.signals.choice1.outcome },
-      { label: msg.encounters.signals.choice2.label, affinity: { singers: 5 },
-        note: msg.encounters.signals.choice2.outcome },
-      { label: msg.encounters.signals.choice3.label,
-        note: msg.encounters.signals.choice3.outcome },
-    ],
-  },
-  29: {
-    title: msg.encounters.huntingGrounds.title,
-    discovers: 'weavers',
-    text: msg.encounters.huntingGrounds.story,
-    choices: [
-      { label: msg.encounters.huntingGrounds.choice1.label, affinity: { weavers: 5 },
-        note: msg.encounters.huntingGrounds.choice1.outcome },
-      { label: msg.encounters.huntingGrounds.choice2.label,
-        note: msg.encounters.huntingGrounds.choice2.outcome },
-      { label: msg.encounters.huntingGrounds.choice3.label, affinity: { weavers: -8 },
-        note: msg.encounters.huntingGrounds.choice3.outcome },
-    ],
-  },
-  17: {
-    title: msg.encounters.extinction.title,
-    text: msg.encounters.extinction.story,
-    choices: [
-      { label: msg.encounters.extinction.choice1.label, affinity: { singers: 4, weavers: 4 },
-        note: msg.encounters.extinction.choice1.outcome },
-      { label: msg.encounters.extinction.choice2.label,
-        note: msg.encounters.extinction.choice2.outcome },
-      { label: msg.encounters.extinction.choice3.label, affinity: { singers: -8, weavers: -8 },
-        note: msg.encounters.extinction.choice3.outcome },
-    ],
-  },
-  20: {
-    title: msg.encounters.threat.title,
-    text: msg.encounters.threat.story,
-    choices: [
-      { label: msg.encounters.threat.choice1.label, affinity: { singers: 1 },
-        note: msg.encounters.threat.choice1.outcome },
-      { label: msg.encounters.threat.choice2.label, affinity: { singers: 6 },
-        note: msg.encounters.threat.choice2.outcome },
-      { label: msg.encounters.threat.choice3.label, affinity: { singers: -10 },
-        note: msg.encounters.threat.choice3.outcome },
-    ],
-  },
-  44: {
-    title: msg.encounters.symbiosis.title,
-    text: msg.encounters.symbiosis.story,
-    choices: [
-      { label: msg.encounters.symbiosis.choice1.label, affinity: { weavers: 3 },
-        note: msg.encounters.symbiosis.choice1.outcome },
-      { label: msg.encounters.symbiosis.choice2.label, affinity: { weavers: 6 },
-        note: msg.encounters.symbiosis.choice2.outcome },
-      { label: msg.encounters.symbiosis.choice3.label, affinity: { weavers: -3 },
-        note: msg.encounters.symbiosis.choice3.outcome },
-    ],
-  },
+  14: encounter(msg.encounters.signals, [{ singers: 2 }, { singers: 5 }, undefined], 'singers'),
+  29: encounter(msg.encounters.huntingGrounds, [{ weavers: 5 }, undefined, { weavers: -8 }], 'weavers'),
+  17: encounter(msg.encounters.extinction, [{ singers: 4, weavers: 4 }, undefined, { singers: -8, weavers: -8 }]),
+  20: encounter(msg.encounters.threat, [{ singers: 1 }, { singers: 6 }, { singers: -10 }]),
+  44: encounter(msg.encounters.symbiosis, [{ weavers: 3 }, { weavers: 6 }, { weavers: -3 }]),
 };
 
-export function encounterStep(slot: number, step: Step): Step {
-  const encounter = encounters[slot];
+type Copy = typeof msg.encounters.signals;
+function encounter(copy: Copy, changes: Choice['affinity'][], discovers?: Step['discovers']): Encounter {
+  return {
+    title: copy.title, text: copy.story, discovers,
+    choices: [copy.choice1, copy.choice2, copy.choice3].map(({ label, outcome }, i) =>
+      ({ label, note: outcome, affinity: changes[i] })),
+  };
+}
+
+function encounterFor(slot: number, plan: NeighbourPlan) {
+  if (plan === 'single') {
+    if (slot === 29) return encounter(msg.encounters.scarce, [{ singers: 3 }, undefined, { singers: -5 }]);
+    if (slot === 17) return encounter(msg.encounters.sharedRefuge, [{ singers: 4 }, undefined, { singers: -8 }]);
+    if (slot === 44) return encounter(msg.encounters.lookouts, [{ singers: 3 }, { singers: 6 }, { singers: -3 }]);
+    if (slot === 47) return encounter(msg.encounters.singleWeb, [{ singers: 3 }, undefined, { singers: -2 }]);
+  } else if (plan !== 'pair') {
+    if (slot === 48) return encounter(msg.guides[plan].meeting, [{ guides: 5 }, { guides: 2 }, { guides: -10 }], 'guides');
+    if (slot === 51) return encounter(msg.guides[plan].warning, [{ guides: 4 }, { guides: 6 }, { guides: -8 }]);
+  }
+  return encounters[slot];
+}
+
+export function encounterStep(slot: number, step: Step, plan: NeighbourPlan): Step {
+  const encounter = encounterFor(slot, plan);
   if (!encounter) return step;
   return {
-    ...step, ...encounter,
+    ...step, ...encounter, neighbourPlan: plan,
     choices: encounter.choices.map((choice, i) => ({ ...choice, effect: step.choices[i].effect })),
   };
 }

@@ -7,14 +7,23 @@ export const firstContact = 2 * periodLength + 1;
 export const toolsStep = periodLength;
 
 export function expandLessons(core: Lesson[], refuge: string, isolated: boolean): Lesson[] {
-  // Spread gains over more turns. Keep the high-risk opening gamble intact.
-  const [curiosity, memory, tools, singers, weavers, self, language, culture, experience, reunion] =
-    core.map((lesson, step): Lesson => ({
-      ...lesson,
-      options: lesson.options.map(([label, scores, s, w], choice) => [
-        label, step === 0 && choice === 2 ? scores : scores.map(n => n > 0 ? Math.ceil(n / 2) : n) as typeof scores, s, w,
-      ]),
-    }));
+  // The ten legacy lessons keep their own scores. In the longer route,
+  // teaching and cooperation compete with time spent on other skills.
+  type Scores = Lesson['options'][number][1];
+  function lesson(index: number, gains: [Scores, Scores, Scores]): Lesson {
+    const source = core[index];
+    return { ...source, options: source.options.map(([label, , s, w], i) => [label, gains[i], s, w]) };
+  }
+  const curiosity = lesson(0, [[7, 0, -3, 2], [1, 2, 3, 0], [16, 0, -15, 0]]);
+  const memory = lesson(1, [[7, -3, 0, -5], [3, 3, 1, -2], [-3, 5, 2, 2]]);
+  const tools = lesson(2, [[6, -2, -2, 4], [-2, 3, 1, 5], [0, -5, -16, -7]]);
+  const singers = lesson(3, [[3, 5, 0, -3], [-3, 6, 2, 1], [4, -10, 3, 0]]);
+  const weavers = lesson(4, [[-3, 2, 6, 0], [5, -3, 0, 4], [0, -6, -12, 0]]);
+  const self = lesson(5, [[6, 2, -3, 0], [2, 3, 3, -2], [4, -12, -8, 0]]);
+  const language = lesson(6, [[3, 5, -2, 0], [-3, 4, 2, 3], [0, -10, 3, -4]]);
+  const culture = lesson(7, [[4, -5, -6, -12], [-2, 2, 2, 6], [3, -3, 3, 4]]);
+  const experience = lesson(8, [[-2, 3, 5, 0], [2, 5, -3, 1], [3, -3, 2, 4]]);
+  const reunion = lesson(9, [[3, 3, 3, 4], [6, 1, 1, 4], [1, 4, 6, 1]]);
   const awakening: Lesson[] = [
     curiosity, memory,
     {

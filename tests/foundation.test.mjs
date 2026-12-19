@@ -22,7 +22,7 @@ test('Все среды позволяют основать цивилизаци
     const route = foundationStory(medium, { ...mind, isolated: true });
     assert.equal(route.length, foundationStrategy.length);
     assert.equal(new Set(route.map(s => s.question)).size, route.length);
-    assert.doesNotMatch(JSON.stringify(route), /Певцы|Ткачи/);
+    assert.doesNotMatch(JSON.stringify(route), /Свистуны|Сетепряды/);
     let state = firstSettlement(mind);
     for (const key of foundationStrategy.slice(0, -1)) {
       const turn = settle(state, route, +key - 1);

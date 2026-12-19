@@ -12,11 +12,10 @@ export function evolutionFilm(c: CanvasRenderingContext2D, p: SpecimenState, sce
   const sprite = layer(180, 180);
   const ink = filmArt(sprite);
   const actor = { ...p, solitary: true };
-  const [shadow, base, skin, light, tip] = look.colors;
+  const [shadow, , skin, light, tip] = look.colors;
   function paint(t: number) {
     sprite.clearRect(0, 0, 180, 180);
     drawCreature(sprite, actor, t);
-    return silhouette(sprite);
   }
 
   // Draw on the actual silhouette so impulses follow even narrow or asymmetric bodies.
@@ -45,6 +44,36 @@ export function evolutionFilm(c: CanvasRenderingContext2D, p: SpecimenState, sce
     sprite.restore();
   }
 
+  // Read the moving rim of this particular body. Skip fine cilia so the
+  // particles come to rest on tissue and then sink just beneath the surface.
+  function feed(t: number, x: number, y: number, scale: number) {
+    const { width, height } = sprite.canvas;
+    const pixels = sprite.getImageData(0, 0, width, height).data;
+    const opaque = (u: number, v: number) => pixels[(v * width + u) * 4 + 3] >= 128;
+    for (let i = 0; i < 9; i++) {
+      const arrival = 1.65 + i * .45;
+      const approach = smooth(arrival - 2.2, arrival, t);
+      const absorb = smooth(arrival + .16, arrival + 1.1, t);
+      if (!approach || absorb === 1) continue;
+      const dx = ((i * 5) % 9 - 4) * 5;
+      const col = 90 + dx;
+      let rim = 0;
+      while (rim + 2 < height && !(opaque(col, rim) && opaque(col - 2, rim + 2) && opaque(col + 2, rim + 2))) rim++;
+      if (rim + 2 >= height) continue;
+      let depth = 1;
+      while (depth < 17 && opaque(col, rim + depth)) depth++;
+      const u = x + dx * scale;
+      const v = y + (rim - 90) * scale;
+      const px = mix(275 + rand(i) * 90 + 8 * sin(i + 4 * t), u, approach);
+      const py = mix(8 + rand(i + 9) * 34, v - 2, approach) + absorb * depth * scale;
+      alpha(smooth(0, .28, approach) * (1 - absorb ** 2), () => {
+        glow(px, py, 8 + 4 * absorb, '#ff962c9c');
+        oval(px, py, 2 - absorb, 2 - absorb, '#ffac37');
+        oval(px, py - 1, 1, 1, '#fff8b0');
+      });
+    }
+  }
+
   function closeup(t: number) {
     const nerve = scene === 'nerve-pulse';
     const contact = 1.28;
@@ -54,13 +83,14 @@ export function evolutionFilm(c: CanvasRenderingContext2D, p: SpecimenState, sce
     const y = 120 + 6 * sin(t * 1.6) - 13 * recoil;
     const scale = nerve ? 1.27 - 0.14 * sin(PI * recoil) : 0.54 + 0.51 * grow;
     start(t, 0.14 * smooth(0, 5, t));
-    const edge = paint(t);
-    if (nerve) impulse(t, edge.x, edge.y);
-    const u = x + (edge.x - 90) * scale,
-      v = y + (edge.y - 90) * scale;
+    paint(t);
+    const edge = nerve ? silhouette(sprite) : undefined;
+    if (edge) impulse(t, edge.x, edge.y);
     glow(x, y, 108 * scale, light + '52');
     c.drawImage(sprite.canvas, round(x - 90 * scale), round(y - 90 * scale), 180 * scale, 180 * scale);
-    if (nerve) {
+    if (edge) {
+      const u = x + (edge.x - 90) * scale,
+        v = y + (edge.y - 90) * scale;
       // A drifting spine touches one edge. The wave precedes the recoil.
       const distance = 122 * (1 - smooth(0, contact, t)) + 153 * smooth(contact, 3.45, t);
       for (let i = 0; i < 58; i++) {
@@ -75,32 +105,7 @@ export function evolutionFilm(c: CanvasRenderingContext2D, p: SpecimenState, sce
         glow(u, v, 36, '#ffbc47ea');
         flare(u, v, 7, '#fff9cb');
       });
-    } else {
-      // Two moving folds hold particles at the rim before they move into the tissue.
-      const open = smooth(0.4, 1.5, t) - smooth(3.2, 4.4, t);
-      const extend = grow * (1 - smooth(4.4, 5.9, t));
-      for (const sign of [-1, 1])
-        for (let i = 0; i <= 12; i++) {
-          const f = i / 12;
-          const px = u - 8 + 30 * f * extend;
-          const py = v + sign * (4 + sin(PI * f) * 6 + f * (open * 12 - 4)) * extend;
-          oval(px, py, 5, 5, shadow);
-          oval(px, py, 4, 4, i % 2 ? skin : base);
-          oval(px, py - 1, 2, 2, light);
-        }
-      for (let i = 0; i < 12; i++) {
-        const approach = smooth(0.2, 2.1 + rand(i) * 1.5, t);
-        const eaten = smooth(3.6 + rand(i), 5.85, t);
-        const px = mix(353 + 80 * rand(i), u + 11 + 6 * cos(i), approach) - eaten * 23;
-        const py = mix(50 + 142 * rand(i + 17) + 9 * sin(i + t), v + 5 * sin(i), approach);
-        alpha(1 - eaten, () => {
-          glow(px, py, 12, '#ff8b27b0');
-          oval(px, py, 2, 2, '#ffad36');
-          oval(px, py - 1, 1, 1, '#fff9a6');
-        });
-      }
-      alpha(extend, () => glow(u, v, 34, '#ffb43a64'));
-    }
+    } else feed(t, x, y, scale);
     finish(t);
   }
 
@@ -114,7 +119,8 @@ export function evolutionFilm(c: CanvasRenderingContext2D, p: SpecimenState, sce
       const sign = young ? -1 : 1;
       const shellX = young ? 248 : 169,
         shellY = land ? 178 : young ? 153 : 140;
-      const edge = paint(t + (young ? 1 : 0));
+      paint(t + (young ? 1 : 0));
+      const edge = silhouette(sprite);
       const scale = size * 0.78;
       const dx = (edge.x - 90) * scale;
       const x = young ? 321 - 23 * lean : 84 + 24 * lean;

@@ -1,4 +1,5 @@
 import { msg, formatText } from '../locales/index.ts';
+import { diplomats, neighbourName } from './neighbours.ts';
 import type { Mind } from './mind.ts';
 
 export const traits = [msg.community.traits.cohesion, msg.community.traits.freedom, msg.community.traits.order, msg.community.traits.welfare];
@@ -45,7 +46,7 @@ export function charter(state: Community, mind: Mind) {
   const authority = [c[4], c[6], c[7], c[8] === 2 ? 0 : -1, c[13], c[14]];
   const votes = (n: number) => authority.filter(x => x === n).length;
   const power = c[12] === 3 ? [0,1,2].sort((a,b) => votes(b) - votes(a))[0] : c[12];
-  const shared = c[9] === 1 && !mind.isolated && Math.max(mind.singers, mind.weavers) >= 8;
+  const shared = c[9] === 1 && diplomats(mind).allied;
   let kind: Government;
   if (power === 0) kind = c[7] === 1 ? 'presidency' : 'crown';
   else if (power === 1) {
@@ -64,8 +65,8 @@ export type Charter = ReturnType<typeof charter>;
 export function socialStory(state: Community, mind: Mind): Question[] {
   const c = state.choices;
   const solo = c[0] === 2;
-  const allies = !mind.isolated && Math.max(mind.singers, mind.weavers) >= 8;
-  const neighbours = mind.singers >= mind.weavers ? msg.species.singers : msg.species.weavers;
+  const { allied: allies, friend } = diplomats(mind);
+  const neighbours = neighbourName(friend, mind.guide);
   const network = mind.path === 'network';
   const loss = c[4] === 3 ? msg.community.loss.noLeader : c[4] === 0 ? msg.community.loss.chief : c[4] === 1
     ? msg.community.loss.elders : msg.community.loss.assembly;

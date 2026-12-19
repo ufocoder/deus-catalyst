@@ -131,7 +131,14 @@ export const projects: Record<Horizon, Project> = {
       stage(msg.projects.contact.voice, 'council', 'share', 'relay'),
       stage(msg.projects.contact.silence, 'council', 'build', 'reserve'),
       stage(msg.projects.contact.mirror, 'network', 'share', 'reserve'),
-      stage(msg.projects.contact.reply, 'council', 'network', 'share'),
+      {
+        ...stage(msg.projects.contact.reply, 'council', 'network', 'share'),
+        storyByPreviousChoice: [
+          msg.projects.contact.reply.afterNumbers,
+          msg.projects.contact.reply.afterMelody,
+          msg.projects.contact.reply.afterRhythm,
+        ],
+      },
     ],
   },
   machines: {

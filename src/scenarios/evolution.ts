@@ -1,6 +1,8 @@
 import { msg, type ChoiceText } from '../locales/index.ts';
-import type { Choice, Step } from '../game/types.ts';
+import type { Choice, Step, NeighbourPlan } from '../game/types.ts';
 import { biologyRoutes } from './biology.ts';
+import type { World } from '../world.ts';
+import { isolated } from '../game/neighbours.ts';
 import { encounterStep } from './encounters.ts';
 
 export const cellPeriods = [msg.cells.periods.single, msg.cells.periods.competition, msg.cells.periods.colony, msg.cells.periods.specialization, msg.cells.periods.organism];
@@ -155,7 +157,7 @@ const muscles = {
   ],
 };
 
-function splitRoute(original: readonly Step[]): Step[] {
+function splitRoute(original: readonly Step[], plan: NeighbourPlan = 'pair'): Step[] {
   const cells = [
     ...single, ...neighbours, original[0], ...colony, original[1], ...tissues, original[2], ...growth, original[3],
   ];
@@ -167,7 +169,7 @@ function splitRoute(original: readonly Step[]): Step[] {
     return { ...step, chapter: 2, view: 'cell', period: cellPeriods[period], duration: cellYears[period] / 5 };
   });
   for (const [i, slot] of creatureSlots.entries()) {
-    const step = encounterStep(slot, original[slot]);
+    const step = encounterStep(slot, original[slot], plan);
     const period = i < 18 ? Math.floor(i / 6) : 3 + Math.floor((i - 18) / 5);
     route.push({
       ...step, ...(slot === 4 ? organs : slot === 7 ? muscles : {}),
@@ -184,3 +186,23 @@ export const evolutionRoutes = {
   giant: splitRoute(biologyRoutes.giant),
   icy: splitRoute(biologyRoutes.icy),
 };
+
+// Decide once on reaching the new feeding grounds. Previous saves that have
+// already passed this turn retain the original two encounters.
+export const feedingGrounds = cellTurns + creatureSlots.indexOf(29);
+const variants = new Map<string, Step[]>();
+export function evolutionFor(home: World, food: number, past?: { neighbourPlan?: NeighbourPlan }) {
+  const plan = past ? past.neighbourPlan ?? 'pair' : neighbourPlan(home, food);
+  if (plan === 'pair') return evolutionRoutes[home.kind];
+  const key = home.kind + plan;
+  if (!variants.has(key)) variants.set(key, splitRoute(biologyRoutes[home.kind], plan));
+  return variants.get(key)!;
+}
+
+function neighbourPlan(home: World, food: number): NeighbourPlan {
+  if (food < 40) return 'single';
+  if (food < 65 || isolated(home)) return 'pair';
+  if (home.kind === 'giant') return 'sail';
+  if (home.kind === 'icy') return 'lights';
+  return home.gravity >= 10 ? 'shell' : 'swarm';
+}

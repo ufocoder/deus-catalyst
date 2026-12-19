@@ -1,6 +1,7 @@
 import { msg, formatText } from '../locales/index.ts';
 import { charter, type Charter, type Community } from './community.ts';
 import type { FoundationFilm } from './films.ts';
+import { diplomats } from './neighbours.ts';
 import type { Mind } from './mind.ts';
 import type { SettlementPlan } from './settlements.ts';
 
@@ -48,8 +49,10 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
   const { discovery, harvest, disaster, rebuild } = msg.foundation.surroundings[medium];
   const arrival = pact?.home === 2 ? msg.foundation.arrival.nomads
     : pact?.way === 2 ? msg.foundation.arrival.solitary : '';
-  const neighbours = mind.isolated ? msg.foundation.neighbours.distant : msg.foundation.neighbours.allies;
-  const friends = !mind.isolated && (mind.singers >= 8 || mind.weavers >= 8);
+  const neighbours = mind.isolated ? msg.foundation.neighbours.distant : mind.guide
+    ? formatText(msg.foundation.neighbours.allThree, { species: msg.guides[mind.guide].name })
+    : msg.foundation.neighbours.allies;
+  const friends = diplomats(mind).allied;
   return [
     {
       film: 'harvest',

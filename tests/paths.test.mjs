@@ -56,6 +56,6 @@ test('Оповещение и местные резервы защищают г�
   const ready = { ...safe, path: [...s.path, 0, 0, 0] };
   assert.equal(advance(ready, crisis(world, ready), 0).levels[3], ready.levels[3]);
   for (const course of courses) {
-    assert.doesNotMatch(JSON.stringify(campaign(world, undefined, course)), /певц|ткач|трёх видов/iu);
+    assert.doesNotMatch(JSON.stringify(campaign(world, undefined, course)), /свистун|сетепряд|трёх видов/iu);
   }
 });

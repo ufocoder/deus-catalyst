@@ -23,7 +23,7 @@ function minimums(state: State, story: Question[], goal: number, wait: number[])
     const help = p && (p.turn >= state.choices.length || state.choices[p.turn] === p.choice) ? p : undefined;
     floors[i] = floors[i + 1].map((need, j) => {
       const best = Math.max(wait[j], ...step.options.map(([, delta], choice) =>
-        delta[j] + (step.cooperation && choice === 0 && (j === 1 || j === 3) ? cooperationBonus : 0)));
+        delta[j] + (step.cooperation && choice === 0 && (j === 1 || j === 3 || (j === 2 && 'guide' in state)) ? cooperationBonus : 0)));
       const checkpoint = j === 2 && step.scarcity ? scarcityMinimum : 1;
       return Math.max(checkpoint, need) - best - (help?.resource === j ? help.gain : 0);
     });

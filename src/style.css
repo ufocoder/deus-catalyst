@@ -2297,7 +2297,7 @@ html:has(.lineage[open]) { overflow:hidden; }
   .play-screen .world-panel { max-height:calc(100svh - 140px); }
   .play-screen .world-panel:has(> .lineage-action) { height:calc(100svh - 140px); }
   .lineage-action { order:1; margin-top:auto; }
-  .lineage-action button { width:100%; }
+  .lineage-action button, .species-action { width:100%; }
   .play-screen .viewport { aspect-ratio:auto; min-height:200px; height:clamp(240px,calc(100svh - 405px),min(49vw,560px)); }
   .world-panel :is(.scene-description,.scene-attributes,.scene-info,.scene-event,.scene-decision) {
     width:100%;

@@ -6,7 +6,7 @@ import { splitPrompt } from '../src/presentation.ts';
 import { planetRoutes } from '../src/scenarios/chemistry.ts';
 import { evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { generateWorld, orbitalEvent, systemAt } from '../src/world.ts';
-import { debrisPoint, drawDebris, drawEscape, iceFront } from '../src/render/orbitalHazards.ts';
+import { debrisPoint, drawDebris, drawEscape, floodLevel, iceFront } from '../src/render/orbitalHazards.ts';
 import { drawImpurities, pullCell } from '../src/render/cellHazards.ts';
 
 test('описание события совпадает с условием задачи на всех планетах и сохраняет эффекты вариантов', () => {
@@ -149,4 +149,13 @@ test('лёд нарастает от полюсов один раз и сохр�
   assert.ok(iceFront(0) > iceFront(2));
   assert.ok(iceFront(2) > iceFront(4));
   for (const t of [5, 10, 30, Infinity]) assert.equal(iceFront(t), iceFront(4));
+});
+
+test('Вода постепенно затапливает низины и остаётся на пиковом уровне', () => {
+  for (const water of [.2, .5, .65]) {
+    assert.equal(floodLevel(water, 0), water);
+    assert.ok(floodLevel(water, 2) > water);
+    assert.ok(floodLevel(water, 2) < floodLevel(water, 4.5));
+    assert.equal(floodLevel(water, 4.5), floodLevel(water, Infinity));
+  }
 });

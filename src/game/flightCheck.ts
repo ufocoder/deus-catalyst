@@ -1,7 +1,7 @@
 import { bodyForm } from '../morphology.ts';
 import { projects, projectStory } from './horizons.ts';
 import { advance, campaign, founding, nextCityDecision, readiness, repair } from '../society.ts';
-import { anatomyPath, evolutionRoutes } from '../scenarios/evolution.ts';
+import { anatomyPath, evolutionFor, feedingGrounds } from '../scenarios/evolution.ts';
 import { movementStep } from '../scenarios/movement.ts';
 import { systemAt, type World } from '../world.ts';
 import { awaken, curriculum, learn, mindPath } from './mind.ts';
@@ -30,8 +30,10 @@ export function canLaunch(home: World, cell: FirstCell) {
     let stats = { ...cell.stats, ...initialPopulation(cell.stats) };
     let biology: number[] = [];
     const lineage: Choice[] = [];
-    const route = evolutionRoutes[home.kind];
-    for (const [i, base] of route.entries()) {
+    let route = evolutionFor(home, stats.ecosystem);
+    for (let i = 0; i < route.length; i++) {
+      if (i === feedingGrounds) route = evolutionFor(home, stats.ecosystem);
+      const base = route[i];
       const world = systemAt(home, cell.chemistry.length + i, age);
       const step = movementStep(base, home, anatomyPath(biology));
       const choice = step.choices[Number(strategy[i]) - 1];
@@ -45,7 +47,7 @@ export function canLaunch(home: World, cell: FirstCell) {
     }
 
     const body = anatomyPath(biology);
-    const alone = isolated(home);
+    const alone = isolated(home) || route[feedingGrounds].neighbourPlan === 'single';
     const affinity = alone ? undefined : neighbourHistory(route, lineage);
     let mind = awaken(stats, mindPath(home, body), affinity);
     mind.isolated = alone;

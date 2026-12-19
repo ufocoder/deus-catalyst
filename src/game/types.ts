@@ -18,13 +18,16 @@ export type Stat =
   | 'intellect'
   | 'ecosystem';
 export type Effect = Partial<Record<Stat, number>>;
-export type Affinity = { singers?: number; weavers?: number };
+export type Guide = 'lights' | 'swarm' | 'shell' | 'sail';
+export type NeighbourPlan = 'single' | 'pair' | Guide;
+export type Affinity = { singers?: number; weavers?: number; guides?: number };
 export type Choice = { label: string; effect: Effect; note: string; affinity?: Affinity };
 export type Scene = 'space' | 'magma' | 'ocean' | 'clay' | 'polymer' | 'cell' | 'lineage';
 export type View = 'planet' | 'cell' | 'creature';
 export type Step = {
   chapter?: 2 | 3;
   discovers?: keyof Affinity;
+  neighbourPlan?: NeighbourPlan;
   hazard?: 'impurities' | 'competition' | 'predator' | 'tear' | 'freeze' | 'epidemic';
   period?: string;
   duration?: number;

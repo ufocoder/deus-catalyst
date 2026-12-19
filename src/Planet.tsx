@@ -169,6 +169,7 @@ export default function Planet(props: PlanetProps) {
         props.selectable,
         freezeStart === undefined ? undefined : iceFront(moving ? time - freezeStart : Infinity),
         life,
+        event === 'flood' ? (moving ? time - started : 5) : undefined,
       );
     const now = performance.now() / 1000;
     if (frozenAt !== undefined && layer) {

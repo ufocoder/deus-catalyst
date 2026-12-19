@@ -75,10 +75,10 @@ test('Два вида действуют независимо, совместн�
   const mind = { singers: 12, weavers: -3 };
   const shared = { charter: { kind: 'symbiosis' } };
   const story = campaign(world, mind, 'union', 'water', shared);
-  assert.match(story[2].story, /Ткачи заняли/);
-  assert.match(story[4].story, /Певцы вошли/);
-  assert.match(story[5].story, /Ткачи начали/);
-  assert.match(story[9].story, /Певцы сами предложили/);
+  assert.match(story[2].story, /Сетепряды заняли/);
+  assert.match(story[4].story, /Свистуны вошли/);
+  assert.match(story[5].story, /Сетепряды начали/);
+  assert.match(story[9].story, /Свистуны сами предложили/);
   assert.ok(story[9].options.at(-1)[1][4] > 0);
   assert.notDeepEqual(story[4].options[0][1], campaign(world, mind)[4].options[0][1]);
   assert.deepEqual(campaign(world, { ...mind, isolated: true }), campaign(world));

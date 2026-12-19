@@ -73,15 +73,15 @@ test('Цена обучения, голод, раскол и утрата зна
 test('Отношения с соседями меняют события в городах без повторной надбавки к стартовым очкам', () => {
   const allies = play('arms', 'rocky', '2213111121211131232112211');
   const rivals = play('arms', 'rocky', '2213111121231131232312321');
-  assert.match(relations(allies), /Певцы — союзники/);
-  assert.match(relations(rivals), /Певцы — соперники/);
+  assert.match(relations(allies), /Свистуны — союзники/);
+  assert.match(relations(rivals), /Свистуны — соперники/);
   const first = founding(50, 50, false, allies);
 
   assert.deepEqual(first, founding(50, 50, false, { ...allies, singers: -50, weavers: -50 }));
   const world = systemAt(w, 0);
-  assert.match(campaign(world, rivals)[2].story, /Певцы заняли/);
+  assert.match(campaign(world, rivals)[2].story, /Свистуны заняли/);
   assert.match(campaign(world, allies)[9].story, /предложили/);
-  assert.doesNotMatch(JSON.stringify(campaign(world, { ...rivals, isolated: true })), /певц|ткач/iu);
+  assert.doesNotMatch(JSON.stringify(campaign(world, { ...rivals, isolated: true })), /свистун|сетепряд/iu);
   assert.deepEqual(founding(50, 50, false, allies), first);
 });
 
@@ -171,4 +171,20 @@ test('Контакт с пришельцами влияет на стартов�
     const base = founding(50, 50, false, { ...next, contact: undefined }).levels;
     assert.deepEqual(founding(50, 50, false, next).levels, base.map((n,j) => n + gains[j]));
   }
+});
+
+test('В пробуждении разума одной максимизации общей суммы недостаточно', () => {
+  const steps = curriculum('water', 'rocky', false, true, { disaster: 1, visitors: false });
+  let mind = awaken({ ...stats, intellect: 75, vitality: 75, ecosystem: 75 }, 'water');
+  for (const [i, step] of steps.entries()) {
+    const totals = step.options.map(([, delta]) => delta.reduce((sum, n) => sum + n, 0));
+    const turn = learn(mind, step, totals.indexOf(Math.max(...totals)), i === steps.length - 1);
+    mind = turn.next;
+    if (turn.failure) {
+      assert.equal(i, steps.length - 1);
+      assert.ok(mind.scores.some(value => value < target));
+      return;
+    }
+  }
+  assert.fail('Максимальная сумма не должна гарантировать победу');
 });

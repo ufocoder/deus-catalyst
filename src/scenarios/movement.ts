@@ -59,7 +59,7 @@ const adaptations: Record<Specialization, Choice> = {
 };
 
 export function movementStep(step: Step, home: World, path: readonly number[]): Step {
-  if (step.chapter === 3 && step.stage === 9 && step.phase === 4) return foodWeb(step, home, path);
+  if (step.chapter === 3 && step.stage === 9 && step.phase === 4 && step.neighbourPlan !== 'single') return foodWeb(step, home, path);
   if (step.stage === 1 && step.phase === 3) {
     const extra = path[2] === 0
       ? { label: msg.movement.crown.label, effect: { vitality: 6, mutability: -4 },

@@ -8,6 +8,13 @@ export function iceFront(elapsed: number) {
   return .98 - .52 * ease(elapsed / 4);
 }
 
+// The surge follows the terrain. Even a dry world fills its deepest
+// basins, while an ocean world retains the summits above the flood.
+export function floodLevel(water: number, elapsed: number) {
+  const peak = Math.max(.42, Math.min(.655, water + .17), water + .025);
+  return water + (peak - water) * ease(elapsed / 4.5);
+}
+
 // Approach from space, skim past the giant and bend towards the home orbit.
 export function debrisPoint(
   cx: number,

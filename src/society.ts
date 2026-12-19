@@ -31,6 +31,7 @@ export type Decision = {
   blackout?: string;
   title: string;
   story: string;
+  storyByPreviousChoice?: readonly string[];
   question: string;
   options: Option[];
 };
@@ -315,7 +316,9 @@ export function nextCityDecision(world: System, s: Society, story: Decision[]): 
   if (s.path.length === 4 && s.technology === undefined) return technology;
   if (s.path.length === 10 && !s.horizon)
     return s.direction === undefined ? direction : proposals[s.direction];
-  return crisis(world, s) ?? story[s.path.length];
+  const step = crisis(world, s) ?? story[s.path.length];
+  const variant = step?.storyByPreviousChoice?.[s.path[s.path.length - 1]];
+  return variant ? { ...step, story: variant } : step;
 }
 
 // Power for the project, ongoing city services and new construction.

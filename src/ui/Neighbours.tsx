@@ -3,23 +3,24 @@ import { For, Show, createMemo, createSignal, useContext } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { MobileDetailsSlot } from './GamePanels';
 import { neighbours, neighbourStage, neighbourFate } from '../game/neighbours';
+import type { Affinity } from '../game/types';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 
 export default function Neighbours(p: { game: Game; stage: number; contact?: number }) {
   const [open, setOpen] = createSignal(false);
-  const fate = createMemo(() => p.game.biology()[44] === undefined
+  const fate = createMemo(() => p.game.biology()[44] === undefined || !p.game.neighbours().known.has('weavers')
     ? undefined : neighbourFate(p.game.origin(), p.game.biology()));
   const species = createMemo(() => {
     const home = p.game.origin(), player = p.game.biology();
-    return neighbours(home, player).filter(other => other.id !== fate()?.lost).map(other => ({
+    return neighbours(home, player, p.game.neighbours().guide).filter(other => other.id !== fate()?.lost).map(other => ({
       id: other.id, name: other.name, ...neighbourStage(home, other.path, player),
     }));
   });
-  function note(id: 'singers' | 'weavers') {
-    const trust = (p.game.mind() ?? p.game.neighbours())[id];
-    if (fate()?.pioneer === id && p.contact === undefined) return msg.neighbourEvents.pioneer[id];
-    const notes = msg.neighboursView[id];
+  function note(id: keyof Affinity) {
+    const trust = (p.game.mind() ?? p.game.neighbours())[id] ?? 0;
+    if (id !== 'guides' && fate()?.pioneer === id && p.contact === undefined) return msg.neighbourEvents.pioneer[id];
+    const notes = id === 'guides' ? msg.guides[p.game.neighbours().guide!] : msg.neighboursView[id];
     if (trust < 0) return notes.hostile;
     if (trust >= 8) return notes.allied;
     return trust > 0 ? notes.neutral : notes.young;
@@ -34,14 +35,14 @@ export default function Neighbours(p: { game: Game; stage: number; contact?: num
         <div class="neighbour">
           <Specimen home={p.game.origin()} chemistry={p.game.decisions()}
             biology={other.biology} stage={p.stage}
-            kind="creature" solitary portrait phase={0} intellect={0} title={other.title} />
+            kind="creature" solitary={other.biology[17] !== 0} portrait phase={0} intellect={0} title={other.title} />
           <p><strong>{other.name} · {other.title}</strong><br/>{note(other.id)}</p>
         </div>
       </Show>
     }</For>
   );
   const SpeciesButton = () => (
-    <button class="scene-details-button" aria-haspopup="dialog" onClick={() => {
+    <button class="scene-details-button species-action" aria-haspopup="dialog" onClick={() => {
       setOpen(true);
       dialog.showModal();
     }}>{msg.actions.neighbours}</button>

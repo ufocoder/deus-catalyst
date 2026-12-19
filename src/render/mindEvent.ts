@@ -1,5 +1,6 @@
 import type { MindEvent } from '../game/mindEvents';
 import { drawComet } from './comet';
+import { hash } from './noise';
 import { pixelBrush, tau } from './specimen';
 
 // The globe and its moons are already drawn. Keep this layer in planet coordinates.
@@ -8,7 +9,7 @@ export function drawMindEvent(c: CanvasRenderingContext2D, event: Exclude<MindEv
     drawComet(c, radius, (t % 4) / 4, 'fragments');
     return;
   }
-  const { sin, cos, round, floor } = Math;
+  const { sin, cos, round, floor, PI } = Math;
   const { box, dot } = pixelBrush(c);
   const scale = Math.min(c.canvas.width, c.canvas.height) / 160;
   const r = radius / scale;
@@ -77,15 +78,18 @@ export function drawMindEvent(c: CanvasRenderingContext2D, event: Exclude<MindEv
       }
       dot(0, 0, 5, '#533474');
     } else {
-      for (let x = -r; x <= r; x++) {
-        const edge = round(r*(.35+.12*sin(t)) + 2*sin(x*.32+t*2) + sin(x*1.6));
-        const y = edge - r*.48;
-        box(x, y, 1, r-y, '#067cdcaa');
-        box(x, y, 1, 2, '#75faff');
-      }
-      for (let i = 0; i < 80; i++) {
-        const y = ((i*37 + t*14) % (2*r))-r;
-        if (y > 3) box(r*sin(i*7)+3*sin(i+t), y, 4, 1, '#dcffffac');
+      // Separate rain bands drift around the globe above the rising seas.
+      for (let band = 0; band < 4; band++) {
+        const x = r * .8 * sin(t * .22 + 1.7 * band);
+        const y = r * (band - 1.5) * .36;
+        for (let i = 0; i < 22; i++) {
+          const phase = (hash(i, band) + t * (1.1 + .6 * hash(i, 9))) % 1;
+          const dx = (hash(i + 8, band) - .5) * r * .65;
+          const dy = (phase - .5) * r * .35;
+          c.globalAlpha = .72 * sin(PI * phase);
+          box(x + dx - dy * .4, y + dy, 1, 2, '#d6faff');
+          box(x + dx - dy * .4 - 1, y + dy + 2, 1, 1, '#75ceff');
+        }
       }
     }
   }

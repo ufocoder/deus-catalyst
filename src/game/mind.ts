@@ -3,7 +3,8 @@ import { applyMindEvents, type Contact, type MindEvent, type MindEvents } from '
 import { expandLessons, firstContact } from './mindPeriods.ts';
 import { bodyForm, specialization, creatureHabitat } from '../morphology.ts';
 import type { World } from '../world.ts';
-import type { Affinity, Population } from './types.ts';
+import { neighbourName } from './neighbours.ts';
+import type { Affinity, Population, Guide } from './types.ts';
 
 export const faculties = [msg.mind.faculties.intellect, msg.mind.faculties.language, msg.mind.faculties.cohesion, msg.mind.faculties.culture];
 export const target = 50;
@@ -90,8 +91,8 @@ export type Lesson = {
   options: Option[];
 };
 // Existing saves without this flag finish their original ten lessons.
-export type Mind = { contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; path: MindPath; choices: number[] };
-export function awaken(stats: Population, path: MindPath, affinity: Affinity = {}): Mind {
+export type Mind = { contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; guide?: Guide; guides?: number; path: MindPath; choices: number[] };
+export function awaken(stats: Population, path: MindPath, affinity: Affinity & { guide?: Guide } = {}): Mind {
   const scores = [
     22 + Math.round(stats.intellect / 8),
     27,
@@ -99,7 +100,8 @@ export function awaken(stats: Population, path: MindPath, affinity: Affinity = {
     21 + Math.round(stats.ecosystem / 12),
   ];
   scores[paths[path][5]] += 7;
-  return { expanded: true, scores, singers: affinity.singers ?? 0, weavers: affinity.weavers ?? 0, choices: [], path };
+  return { expanded: true, scores, singers: affinity.singers ?? 0, weavers: affinity.weavers ?? 0,
+    ...(affinity.guide && { guide: affinity.guide, guides: affinity.guides ?? 0 }), choices: [], path };
 }
 
 export function curriculum(path: MindPath, kind: World['kind'], isolated = false, expanded = true, events?: MindEvents): Lesson[] {
@@ -352,8 +354,12 @@ export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
     delta = [...delta];
     delta[1] += help(m.singers);
     delta[3] += help(m.weavers);
+    const guides = m.guides ?? 0;
+    const message = guides >= 8 ? msg.mind.support.guides : guides < 0 ? msg.mind.hostility.guides : '';
+    if (m.guide) delta[2] += help(guides);
     support = [m.singers >= 8 ? msg.mind.support.singers : m.singers < 0 ? msg.mind.hostility.singers : '',
-      m.weavers >= 8 ? msg.mind.support.weavers : m.weavers < 0 ? msg.mind.hostility.weavers : ''].filter(Boolean).join(' ');
+      m.weavers >= 8 ? msg.mind.support.weavers : m.weavers < 0 ? msg.mind.hostility.weavers : '',
+      m.guide && message && formatText(message, { species: msg.guides[m.guide].name })].filter(Boolean).join(' ');
   }
   const scores = m.scores.map((n, i) => Math.min(100, Math.max(0, n + delta[i])));
   const next: Mind = {
@@ -402,5 +408,10 @@ export function relations(m: Mind) {
   const contact = m.expanded ? firstContact : 3;
   if (m.choices.length <= contact) return msg.mind.unknown;
   const attitude = (n: number) => (n >= 8 ? msg.mind.allies : n < 0 ? msg.mind.rivals : msg.mind.neutral);
-  return formatText(msg.mind.relations, { singers: attitude(m.singers), weavers: (m.choices.length <= contact + 1 ? '.' : formatText(msg.mind.weaversRelation, { attitude: attitude(m.weavers) })) });
+  const ids: (keyof Affinity)[] = ['singers'];
+  if (m.choices.length > contact + 1) ids.push('weavers');
+  if (m.guide) ids.push('guides');
+  return ids.map(id => formatText(msg.mind.relations, {
+    species: neighbourName(id, m.guide), attitude: attitude(m[id] ?? 0),
+  })).join(' ');
 }

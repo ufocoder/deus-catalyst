@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { msg } from '../src/locales/index.ts';
 import { generateWorld } from '../src/world.ts';
 import { bodyForm, gait } from '../src/morphology.ts';
 import { isolated, neighbours, neighbourStage, neighbourHistory } from '../src/game/neighbours.ts';
-import { anatomyPath, cellTurns, evolutionRoutes } from '../src/scenarios/evolution.ts';
+import { anatomyPath, cellTurns, evolutionFor, feedingGrounds, evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { awaken, curriculum, learn, relations } from '../src/game/mind.ts';
 
 test('Виды открываются по одному после встречи даже при невмешательстве', () => {
@@ -36,8 +37,8 @@ test('После перезагрузки доверие каждого вида
   const mind = awaken(stats, 'land', past);
   const cooperation = curriculum('land', 'rocky').find(step => step.cooperation);
   const { support } = learn(mind, cooperation, 0, false);
-  assert.match(support, /Певцы показали безопасный путь/);
-  assert.match(support, /Ткачи отказались/);
+  assert.match(support, /Свистуны показали безопасный путь/);
+  assert.match(support, /Сетепряды отказались/);
   assert.deepEqual(neighbourHistory(route, saved.slice(0, cellTurns)), { known: new Set(), singers: 0, weavers: 0 });
 });
 
@@ -80,7 +81,7 @@ test('Соседние виды развивают свои способы дв�
 test('Единственный разумный вид проходит третий эпизод без дипломатии', () => {
   for (const kind of ['rocky', 'icy', 'giant']) {
     const steps = curriculum('land', kind, true);
-    assert.doesNotMatch(JSON.stringify(steps), /певц|ткач/iu);
+    assert.doesNotMatch(JSON.stringify(steps), /свистун|сетепряд/iu);
     let mind = { ...awaken({ intellect: 50, ecosystem: 50, vitality: 50, mutability: 40 }, 'land'), isolated: true };
     for (const [i, step] of steps.entries()) {
       const turn = learn(mind, step, Number('2213111121211131232112211'[i]) - 1, i === 24);
@@ -90,5 +91,49 @@ test('Единственный разумный вид проходит трет
     assert.equal(mind.singers, 0);
     assert.equal(mind.weavers, 0);
     assert.match(relations(mind), /только твой вид/);
+  }
+});
+
+test('Запасы при выходе к угодьям определяют число соседей до конца прохождения', () => {
+  const home = generateWorld(() => .5);
+  home.terrainSeed = 0;
+  while (isolated(home)) home.terrainSeed++;
+  for (const [food, count] of [[39, 1], [40, 2], [64, 2], [65, 3]]) {
+    const route = evolutionFor(home, food);
+    const saved = JSON.parse(JSON.stringify({ neighbourPlan: route[feedingGrounds].neighbourPlan }));
+    assert.equal(evolutionFor(home, 100 - food, saved), route);
+    assert.equal(neighbourHistory(route, route.map(() => ({}))).known.size, count);
+    if (count === 1) assert.doesNotMatch(JSON.stringify(route), /сетепряд/iu);
+  }
+  assert.equal(evolutionFor(home, 80, {}), evolutionRoutes[home.kind]);
+  while (!isolated(home)) home.terrainSeed++;
+  assert.equal(evolutionFor(home, 100), evolutionRoutes[home.kind]);
+});
+
+test('Каждая третья ветвь открывается при встрече и влияет на сплочённость группы', () => {
+  for (const [kind, gravity, guide] of [
+    ['rocky', 8, 'swarm'], ['rocky', 12, 'shell'], ['giant', 10, 'sail'], ['icy', 10, 'lights'],
+  ]) {
+    const home = { ...generateWorld(() => .5), kind, gravity, terrainSeed: 0 };
+    while (isolated(home)) home.terrainSeed++;
+    const route = evolutionFor(home, 80);
+    const waits = route.map(() => ({}));
+    assert.equal(neighbourHistory(route, waits.slice(0, cellTurns + 23)).guide, undefined);
+    const discovery = neighbourHistory(route, waits.slice(0, cellTurns + 24));
+    assert.equal(discovery.guide, guide);
+    assert.equal(discovery.guides, 0);
+    const path = anatomyPath(route.map(() => 0));
+    const others = neighbours(home, path, guide);
+    assert.equal(new Set([bodyForm(home, path), ...others.map(o => o.shape)]).size, 4);
+    const cooperation = curriculum('water', kind).find(step => step.cooperation);
+    function help(choice) {
+      const past = neighbourHistory(route, route.map(s => s.choices[s.discovers === 'guides' ? choice : 0]));
+      const stats = { intellect: 50, ecosystem: 50, vitality: 50 };
+      const mind = awaken(stats, 'water', past);
+      const turn = learn(mind, cooperation, 0, false);
+      assert.ok(turn.support.includes(msg.guides[guide].name));
+      return turn.next.scores[2];
+    }
+    assert.ok(help(0) > help(2));
   }
 });

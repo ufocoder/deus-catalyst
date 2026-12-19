@@ -37,9 +37,9 @@ import { generateWorld, systemAt, startingConditions, atmosphere, orbitalCollisi
 import { splitPrompt } from '../presentation.ts';
 import { planetRoutes, steps } from '../scenarios/chemistry.ts';
 import { cellStrategy, creatureStrategy } from './flightCheck.ts';
-import { anatomyPath, bodyTurn, cellTurns, colonyTurn, evolutionRoutes } from '../scenarios/evolution.ts';
+import { anatomyPath, bodyTurn, cellTurns, colonyTurn, evolutionFor, feedingGrounds } from '../scenarios/evolution.ts';
 import { biologyRoutes } from '../scenarios/biology.ts';
-import type { Stat, Stats, Choice, Difficulty, Era, View } from './types.ts';
+import type { Stat, Stats, Choice, Step, Difficulty, Era, View } from './types.ts';
 import { chemistryStats, biologyStats, biologyStatsAt, planetNames } from './indicators.ts';
 import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice } from './turn.ts';
 
@@ -212,10 +212,13 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   onCleanup(clearEffects);
 
   const isNova = () => origin().star.type === 'O';
-  const biologyRoute = createMemo(() => (splitBiology() ? evolutionRoutes : biologyRoutes)[origin().kind]);
+  const biologyRoute = createMemo(() => splitBiology()
+    ? evolutionFor(origin(), stats().ecosystem, lineage()[feedingGrounds])
+    : biologyRoutes[origin().kind]);
   const neighbours = createMemo(() => neighbourHistory(biologyRoute(), lineage()));
-  function recordLineage(choice: Choice, intellect: number) {
-    setLineage(items => [...items, { age: age(), intellect, choice: choice.label, affinity: choice.affinity }]);
+  function recordLineage(step: Step, choice: Choice, intellect: number) {
+    setLineage(items => [...items, { age: age(), intellect, choice: choice.label, affinity: choice.affinity,
+      neighbourPlan: items.length === feedingGrounds ? step.neighbourPlan : undefined }]);
   }
   const activeSteps = createMemo(() =>
     isNova() ? novaSteps : episode() === 1 ? planetRoutes[origin().kind] : biologyRoute(),
@@ -424,7 +427,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     const { reason } = result;
     record(choice.label, choice.note, result.elapsed, result.stats,
       reason ? retryAdvice(result.art, episode(), indexBefore, alternative) : undefined);
-    if (episode() === 2 && !reason) recordLineage(choice, result.stats.intellect);
+    if (episode() === 2 && !reason) recordLineage(current(), choice, result.stats.intellect);
     setDecisions(result.chemistry);
     setBiology(result.biology);
     setStats(result.stats);
@@ -525,7 +528,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     const finished = ['legacy', 'organism', 'ending', 'flight', 'stranded', 'nova'].includes(screen()) ||
       (screen() === 'community' && community()?.choices.length === meetings().length) ||
       (screen() === 'foundation' && foundation()?.choices.length === settlements().length) ||
-      (screen() === 'mind' && mind()?.choices.length === curriculum(initialMind().path, origin().kind, isolated(origin()), !!mind()?.expanded).length);
+      (screen() === 'mind' && mind()?.choices.length === curriculum(initialMind().path, origin().kind, mind()?.isolated, !!mind()?.expanded).length);
     if (!deathCause() && !finished) return;
     batch(() => {
       clearEffects();
@@ -744,12 +747,12 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
       const impact = impactFor(origin().kind, episode(), index, step.era, Number(keys[offset]) - 1);
       log(result.entry, evolutionDisaster(step, impact), evolutionMilestone(step, episode(), index));
       if (!advanceTime(result.elapsed, step.chapter ?? episode(), step.title)) throw new Error('Evolution preview failed');
-      if (episode() === 2) recordLineage(step.choices[Number(keys[offset]) - 1], result.stats.intellect);
+      if (episode() === 2) recordLineage(step, step.choices[Number(keys[offset]) - 1], result.stats.intellect);
     }
   }
 
   function initialMind(): Mind {
-    const alone = isolated(origin());
+    const alone = isolated(origin()) || lineage()[feedingGrounds]?.neighbourPlan === 'single';
     return { ...awaken(stats(), mindPath(origin(), biology()), alone ? undefined : neighbours()), isolated: alone };
   }
   function beginMind() {

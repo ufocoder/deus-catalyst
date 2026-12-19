@@ -1,13 +1,59 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { curriculum, paths } from '../src/game/mind.ts';
+import { awaken, curriculum, paths } from '../src/game/mind.ts';
+import { meet, socialStory } from '../src/game/community.ts';
+import { foundationStory } from '../src/game/foundation.ts';
+import { campaign } from '../src/society.ts';
+import { generateWorld, systemAt } from '../src/world.ts';
 import { projects } from '../src/game/horizons.ts';
-import { cellTurns, evolutionRoutes } from '../src/scenarios/evolution.ts';
+import { cellTurns, evolutionFor, evolutionRoutes, feedingGrounds } from '../src/scenarios/evolution.ts';
 import { decisionText, driftText } from '../src/game/observation.ts';
 import { splitPrompt } from '../src/presentation.ts';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
 import { planetRoutes } from '../src/scenarios/chemistry.ts';
 import { novaSteps } from '../src/game/supernova.ts';
+
+test('Во всех ветвях встречи есть один вопрос и три разных ответа с последствиями', () => {
+  for (const [kind, neighbourPlan] of [
+    ['rocky', 'single'], ['rocky', 'pair'], ['rocky', 'shell'], ['rocky', 'swarm'],
+    ['giant', 'sail'], ['icy', 'lights'],
+  ]) {
+    const route = evolutionFor({ ...generateWorld(() => .5), kind }, 0, { neighbourPlan });
+    for (const step of route.slice(feedingGrounds).filter(s => s.neighbourPlan)) {
+      const { story, question } = splitPrompt(step.text);
+      assert.ok(story && question.endsWith('?'), step.title);
+      assert.doesNotMatch(story, /[?{}]/);
+      assert.equal(new Set(step.choices.map(c => c.label)).size, 3);
+      assert.equal(new Set(step.choices.map(decisionText)).size, 3);
+    }
+  }
+});
+
+test('В поздних эпизодах вопрос отделён от описания и все подстановки выполнены', () => {
+  const world = generateWorld(() => .5);
+  const check = ({ title, story, question, options, outcomes }) => {
+    assert.ok(story.trim() && question.endsWith('?'), title);
+    assert.doesNotMatch(story, /\?/, title);
+    assert.equal(new Set(options.map(([label]) => label)).size, options.length, title);
+    const notes = outcomes ?? options.map(option => option[2]);
+    for (const text of [title, story, question, ...options.map(([label]) => label), ...notes]) {
+      assert.ok(text?.trim(), title);
+      assert.doesNotMatch(text, /[{}]|undefined/, title);
+    }
+  };
+  for (const path of Object.keys(paths)) {
+    const mind = awaken({ intellect: 70, vitality: 70, ecosystem: 70 }, path, { guide: 'lights', guides: 9 });
+    for (const kind of Object.keys(planetRoutes)) {
+      for (const isolated of [false, true]) {
+        curriculum(path, kind, isolated, true, { disaster: 1, visitors: true }).forEach(check);
+      }
+      campaign(systemAt({ ...world, kind }, 0), mind).forEach(check);
+    }
+    for (const medium of ['water', 'land', 'ice', 'air']) foundationStory(medium, mind).forEach(check);
+    for (const crisis of [0, 1, 2, 3]) socialStory(meet(mind, crisis), mind).forEach(check);
+  }
+  for (const project of Object.values(projects)) project.stages.forEach(check);
+});
 
 test('У каждой сцены есть описание и отдельный вопрос', () => {
   for (const route of [...Object.values(planetRoutes), ...Object.values(biologyRoutes), ...Object.values(evolutionRoutes), novaSteps]) {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { projectLink, victoryMessage } from '../src/game/victory.ts';
 import { generateWorld, systemAt } from '../src/world.ts';
-import { advance, founding, campaign, readiness, repair } from '../src/society.ts';
+import { advance, founding, campaign, nextCityDecision, readiness, repair } from '../src/society.ts';
 import { chooseCourse, courses, technology } from '../src/game/paths.ts';
 import { crisis } from '../src/crises.ts';
 import { projects, routes, proposals, direction, outcome, projectStory } from '../src/game/horizons.ts';
@@ -21,6 +21,22 @@ const world = systemAt(
   generateWorld(() => 0.5),
   0,
 );
+
+test('Ответ из другой системы продолжает выбранную проверку сигнала', () => {
+  const story = projectStory(campaign(world), 'contact');
+  const start = {
+    ...founding(70, 70, true), course: 'union', horizon: 'contact',
+    path: Array(story.length - 2).fill(0),
+  };
+  const testSignal = nextCityDecision(world, start, story);
+  const expected = [/пример/, /мелоди/, /удар/];
+  for (const [i, pattern] of expected.entries()) {
+    const saved = JSON.parse(JSON.stringify(advance(start, testSignal, i)));
+    const reply = nextCityDecision(world, saved, story);
+    assert.match(reply.story, pattern);
+    assert.deepEqual(reply.options, story.at(-1).options);
+  }
+});
 
 test('У звёздных странников форма паруса зависит от итогового вида', () => {
   const home = { ...world, kind: 'rocky', gravity: 8, water: 1 };

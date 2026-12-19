@@ -7,6 +7,7 @@ import { inheritedTraits } from '../src/game/turn.ts';
 import { evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { cellLayout } from '../src/render/cellLayout.ts';
 import { drawCell } from '../src/render/cell.ts';
+import { cellSignal, impulseSeconds, rhythmSeconds } from '../src/render/cellSignal.ts';
 import { drawAttack } from '../src/render/cellAttack.ts';
 import { cavityFrame, drawCavity } from '../src/render/cellTissue.ts';
 import { aqua, blue, mineral } from '../src/render/cellBody.ts';
@@ -29,6 +30,36 @@ function framePixels() {
   };
   return { ctx, pixels };
 }
+
+test('импульс проходит по соседним клеткам и гаснет до противоположного края', () => {
+  for (const shell of [0, 1]) {
+    const chemistry = first.slice();
+    chemistry[15] = shell;
+    const front = t => {
+      const { ctx, pixels } = framePixels();
+      drawCell(ctx, { chemistry, cellTurn: impulseTurn, stage: 1 }, t, 'impulse');
+      return [...pixels].filter(([, color]) => color === '#fffef5').map(([pos]) => pos % 400);
+    };
+    let previous = 0;
+    for (const t of [.68, 1.4, 2.12, 2.84]) {
+      const xs = front(t);
+      assert.ok(xs.length && Math.min(...xs) > previous);
+      previous = Math.max(...xs);
+    }
+    assert.ok(previous < 120);
+    assert.deepEqual(front(impulseSeconds - .1), []);
+  }
+});
+
+test('волна идёт по кругу, внутренний слой сокращается с задержкой', () => {
+  const pull = (t, angle, core = false) => cellSignal('rhythm', t, 0, angle, core).pull;
+  const quarter = rhythmSeconds / 4;
+  assert.ok(pull(0, 0) > pull(0, Math.PI));
+  assert.ok(pull(quarter, Math.PI / 2) > pull(quarter, 0));
+  assert.ok(pull(.3, 0, true) > pull(.15, 0, true));
+  assert.ok(pull(.3, 0) < pull(.15, 0));
+  assert.equal(pull(0, 0), pull(rhythmSeconds, 0));
+});
 
 test('обе мембраны сохраняют цвет при захвате пищи, включая края складки', () => {
   for (const shell of [0, 1]) {

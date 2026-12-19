@@ -5,6 +5,7 @@ import { silhouette, backdrop, foothold } from './habitat';
 import { pixelBrush, type SpecimenState } from './specimen';
 import { drawMolecule } from './molecule';
 import { drawCell } from './cell';
+import { impulseSeconds, rhythmSeconds } from './cellSignal';
 import { drawAttack } from './cellAttack';
 import { drawDivision } from './cellDivision';
 import { drawCavity } from './cellTissue';
@@ -59,9 +60,9 @@ const encounters: Record<number, Encounter> = {
   },
   [impulseTurn]: {
     draw: 'impulse',
-    seconds: 6,
+    seconds: impulseSeconds,
     caption: msg.paint.pulse,
-    still: 2.67,
+    still: 2.46,
   },
   [cavityTurn]: {
     draw: drawCavity,
@@ -72,7 +73,7 @@ const encounters: Record<number, Encounter> = {
   },
   [heartbeatTurn]: {
     draw: 'rhythm',
-    seconds: 4,
+    seconds: rhythmSeconds,
     caption: msg.paint.contractions,
     still: 0.36,
   },
