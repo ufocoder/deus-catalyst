@@ -2353,7 +2353,8 @@ html:has(.lineage[open]) { overflow:hidden; }
   .play-screen .viewport {
     align-self:center;
     width:100vw;
-    height:min(65vw, 38svh);
+    /* Leave room for long observations above the sticky action buttons. */
+    height:min(50vw, 29svh);
     max-height:min(100vw, 100svh);
     flex:1 0 auto;
   }

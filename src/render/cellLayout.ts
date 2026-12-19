@@ -3,9 +3,13 @@ import { tau } from './specimen.ts';
 
 function layer(count: number, orbit: number, radius: number, core = false, offset = 0) {
   return Array.from({ length: count }, (_, i) => ({
-    angle: offset + tau * i / count, orbit, radius, core,
+    angle: offset + tau * i / count, orbit, radius, core, variant: false,
   }));
 }
+
+// The predator pulls at the rightmost neighbour while the centre stays in place.
+export const colonyRing = layer(6, 39, 17);
+export const colonyCentre = { angle: 0, orbit: 0, radius: 20, core: false, variant: true };
 
 // Draw the inner layer first. Keep the first outer cell on the right for the tear.
 const earlyLayers = [...layer(3, 14, 12, true), ...layer(7, 40, 17)];
@@ -13,7 +17,7 @@ const specialized = [...layer(4, 18, 12.5, true, tau / 8), ...layer(9, 46, 15.5,
 const stages = [
   layer(1, 0, 52),
   layer(3, 42, 25),
-  layer(6, 39, 17),
+  [...colonyRing, colonyCentre],
   specialized,
   [...layer(5, 21, 12, true, tau / 20), ...layer(10, 50, 15)],
 ];

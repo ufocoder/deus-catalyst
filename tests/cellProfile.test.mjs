@@ -6,6 +6,8 @@ import {
 import { inheritedTraits } from '../src/game/turn.ts';
 import { evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { cellLayout } from '../src/render/cellLayout.ts';
+import { drawCell } from '../src/render/cell.ts';
+import { drawAttack } from '../src/render/cellAttack.ts';
 import { cavityFrame, drawCavity } from '../src/render/cellTissue.ts';
 import { aqua, blue, mineral } from '../src/render/cellBody.ts';
 import { solitaryCells } from '../src/render/cellDivision.ts';
@@ -53,6 +55,28 @@ test('в финале одноклеточных общая оболочка р�
   draw(9.5);
   assert.equal(occupied(120), 0);
   assert.ok(occupied(54) > 10 && occupied(186) > 10);
+});
+
+test('шесть клеток окружают центральную при сборке колонии, нападении и после него', () => {
+  for (const shell of [0, 1]) {
+    const chemistry = first.slice();
+    chemistry[15] = shell;
+    const palette = shell === 1 ? mineral : blue;
+    for (const cellTurn of [attackTurn - 1, attackTurn, attackTurn + 1, attackTurn + 2]) {
+      assert.equal(cellLayout(cellTurn).filter(cell => cell.orbit > 0).length, 6);
+      const { ctx, pixels } = framePixels();
+      const attack = cellTurn === attackTurn;
+      if (attack) drawAttack(ctx, chemistry, 5.85);
+      else drawCell(ctx, { chemistry, cellTurn, stage: 1, moment: cellTurn < attackTurn ? 'colony' : undefined }, 0, 'normal');
+      // Sample an area because the moving DNA strand crosses the centre line.
+      const cy = attack ? 120 : 90;
+      let filled = 0;
+      for (let y = cy - 10; y <= cy + 10; y++)
+        for (let x = 80; x <= 100; x++)
+          if (palette.includes(pixels.get(y * ctx.canvas.width + x))) filled++;
+      assert.ok(filled > 21 * 21 / 2, String(cellTurn));
+    }
+  }
 });
 
 test('к моменту распределения ролей у колонии есть два отдельных слоя клеток', () => {

@@ -1,7 +1,8 @@
-import { aqua, blue, drawCellBody, membrane, mineral } from './cellBody';
-import { bell, contour, gate, mix, motionBrush, union, type Point } from './cellMotion';
-import { light } from './hazardLight';
-import { tau } from './specimen';
+import { aqua, blue, drawCellBody, membrane, mineral } from './cellBody.ts';
+import { colonyCentre, colonyRing } from './cellLayout.ts';
+import { bell, contour, gate, mix, motionBrush, union, type Point } from './cellMotion.ts';
+import { light } from './hazardLight.ts';
+import { tau } from './specimen.ts';
 
 const { abs, atan2, cos, hypot, max, min, sin } = Math;
 const coral = [
@@ -94,14 +95,14 @@ export function drawAttack(c: CanvasRenderingContext2D, chemistry: readonly numb
     recoil = gate(t, 6.24, 6.92, 7.43, 9.1);
   const cx = 89 + 3 * sin(b) + 4 * pull - 4 * recoil,
     cy = 120 + 3 * sin(2 * b);
-  const victim: Point = [cx + 39 + 16 * pull - 4 * recoil, cy - 2 + sin(2 * b)];
-  const cells = Array.from({ length: 6 }, (_, i): Point => {
-    const a = (i * tau) / 6 + 0.038 * sin(2 * b);
-    return i ? [cx + 39 * cos(a), cy + 39 * sin(a)] : victim;
+  const victim: Point = [cx + colonyRing[0].orbit + 16 * pull - 4 * recoil, cy - 2 + sin(2 * b)];
+  const cells = colonyRing.map(({ angle, orbit }, i): Point => {
+    const a = angle + 0.038 * sin(2 * b);
+    return i ? [cx + orbit * cos(a), cy + orbit * sin(a)] : victim;
   });
   const palette = chemistry[15] === 1 ? mineral : aqua;
-  for (let i = 0; i < 6; i++) {
-    link(cells[i], cells[(i + 1) % 6], palette, 4);
+  for (let i = 0; i < cells.length; i++) {
+    link(cells[i], cells[(i + 1) % cells.length], palette, 4);
     link(cells[i], [cx, cy], blue);
   }
   function member([x, y]: Point, r: number, phase: number, pulse: number, variant = false, stretch = 0) {
@@ -118,9 +119,9 @@ export function drawAttack(c: CanvasRenderingContext2D, chemistry: readonly numb
     }
     if (pulse > 0.005) light(c, x, y, r * 1.9, '#66eaff', pulse);
   }
-  for (let i = 1; i < 6; i++)
-    member(cells[i], 19, 2 * b + i, 0.51 * bell(t - 5.22 - 0.38 * min(i, 6 - i), 0.44));
-  member([cx, cy], 20, 2 * b, 0.72 * bell(t - 5.61, 0.55), true);
+  for (let i = 1; i < cells.length; i++)
+    member(cells[i], 19, 2 * b + i, 0.51 * bell(t - 5.22 - 0.38 * min(i, cells.length - i), 0.44));
+  member([cx, cy], colonyCentre.radius, 2 * b, 0.72 * bell(t - 5.61, 0.55), colonyCentre.variant);
   predator(
     c,
     b,

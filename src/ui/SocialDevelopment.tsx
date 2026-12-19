@@ -87,7 +87,8 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
               </Show>
             </SceneView>
             <SceneDetails event={people() && step().danger ? { title: step().title, story: step().story } : undefined} world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
-              chemistry={g.decisions()} facts={people() ? facts() : undefined}>
+              chemistry={g.decisions()} facts={people() ? facts() : undefined}
+              mobileStory={people() ? step().story : undefined}>
               {index() === 0 ? msg.communityView.intro : ''}
             </SceneDetails>
           </section>

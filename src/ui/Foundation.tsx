@@ -87,7 +87,8 @@ export default function Foundation({ game: g }: { game: Game }) {
               <Show when={settlement()}><Settlement game={g} turns={index()} danger={step().danger} /></Show>
             </SceneView>
             <SceneDetails event={settlement() && step().danger ? { title: step().title, story: step().story } : undefined} world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
-              chemistry={g.decisions()} facts={settlement() ? [plan.place, plan.architecture] : undefined}>
+              chemistry={g.decisions()} facts={settlement() ? [plan.place, plan.architecture] : undefined}
+              mobileStory={settlement() && index() > 0 ? step().story : undefined}>
               {people() ? msg.settlementView.roles
                 : index() === 0 && state().charter ? formatText(msg.settlementView.government, { government: state().charter!.name.toLowerCase() })
                 : index() === 0 ? msg.settlementView.arrival : ''}

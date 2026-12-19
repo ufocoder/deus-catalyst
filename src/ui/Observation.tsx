@@ -9,6 +9,7 @@ import Specimen from '../Specimen';
 import Planet from '../Planet';
 import { createMemo, Show } from 'solid-js';
 import { cellProfile, cellStage } from '../game/cellProfile';
+import { cellEncounter } from '../render/paint';
 
 export default function Observation(props: { game: Game }) {
   const {
@@ -36,19 +37,29 @@ export default function Observation(props: { game: Game }) {
   });
   const cellStory = [
     msg.observationView.absorption,
-    undefined,
+    msg.observationView.group,
     msg.observationView.colony,
     msg.observationView.specialization,
     msg.observationView.layers,
   ];
+  const animation = createMemo(() => view() === 'cell' && current().chapter === 2
+    ? cellEncounter(props.game.encounterSpecimen()) : undefined);
   const cellDescription = () => {
-    if (current().chapter === 2) return cellStory[cellStage(props.game.stepIndex())];
+    if (current().chapter === 2) {
+      return animation()?.caption ?? cellStory[cellStage(props.game.stepIndex())];
+    }
     switch (decisions()[15]) {
       case 0: return msg.observationView.lipid;
       case 1: return msg.observationView.crystal;
       case 2: return msg.observationView.unprotected;
       default: return msg.observationView.assembly;
     }
+  };
+  const mobileStory = () => {
+    if (event() || view() !== subject()) return;
+    if (view() === 'planet') return props.game.prompt().story;
+    if (view() === 'cell' && current().chapter === 2 && !animation())
+      return props.game.prompt().story;
   };
   const stage = () => episode() === 1 ? 0 : (current().stage ?? 0);
   const cometStart = createMemo(() => planetEra() === 'comet' ? performance.now() / 1000 : undefined);
@@ -116,7 +127,7 @@ export default function Observation(props: { game: Game }) {
       </SceneView>
       <SceneDetails cell={cell()} world={planet()} planet={view() === 'planet'} system={view() === 'star'}
         event={visibleEvent()} tidalEvent={event()?.tidal} mode={view()} turn={props.game.last()}
-        chemistry={decisions()}>
+        chemistry={decisions()} mobileStory={mobileStory()}>
         <Show when={view() === 'cell'} fallback={creatureText(origin(), biology(), stage())}>
           {cellDescription()}
           {episode() === 2 && !current().chapter && msg.observationView.division}

@@ -1,9 +1,9 @@
-import { drawImpurities, pullCell } from './cellHazards';
-import { cellLayout } from './cellLayout';
-import { drawCellBody, membrane } from './cellBody';
-import { bell } from './cellMotion';
-import { light } from './hazardLight';
-import { type SpecimenState, tau } from './specimen';
+import { drawImpurities, pullCell } from './cellHazards.ts';
+import { cellLayout } from './cellLayout.ts';
+import { drawCellBody, membrane } from './cellBody.ts';
+import { bell } from './cellMotion.ts';
+import { light } from './hazardLight.ts';
+import { type SpecimenState, tau } from './specimen.ts';
 
 export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: number, mode: 'normal' | 'isolated' | 'impulse' | 'rhythm') {
   const { sin, cos } = Math;
@@ -27,7 +27,7 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
     if (cell) {
       orbit = cell.orbit - (core ? 0 : 8 * contraction(angle));
       if (count === 3) orbit += 5 * sin(t + j);
-      if (p.moment === 'colony') orbit += 23 * (1 - progress);
+      if (p.moment === 'colony' && cell.orbit) orbit += 23 * (1 - progress);
     }
     let x = 90 + cos(angle) * orbit,
       y = 90 + sin(angle) * orbit + sin(t + j) * (dense ? .6 : 2);
@@ -50,7 +50,7 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
     const radius = p.moment === 'shell' ? r * (.35 + .65 * progress) : r * (1 - .1 * squeeze);
     const edge = membrane(p.chemistry, radius, phase, dense);
     drawCellBody(c, { x, y, r: radius, edge }, p.chemistry, phase, {
-      core, dense, isolated, variant: p.chemistry[19] === 1 && j % 2 === 0,
+      core, dense, isolated, variant: cell?.variant || (p.chemistry[19] === 1 && j % 2 === 0),
     });
     if (pulse > .005) light(c, x, y, r * 1.65, '#7cefff', pulse * .85);
     if (p.hazard === 'impurities') drawImpurities(c, x, y, edge, t);

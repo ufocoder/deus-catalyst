@@ -83,6 +83,7 @@ function creatureFacts(game: Game, stage?: number) {
 type Details = {
   cell?: CellProfile;
   facts?: readonly string[];
+  mobileStory?: string;
   world: System;
   planet: boolean;
   system: boolean;
@@ -112,6 +113,11 @@ export function SceneDetails(props: Details) {
     if (props.planet) return [planetNames[w.kind], formatText(msg.sceneView.moonCount, { count: (w.moons.length || msg.sceneView.none) })];
     return props.cell?.caption ?? props.facts ?? [];
   });
+  const starText = () => {
+    const w = props.world;
+    const flares = [msg.sceneView.flares.rare, msg.sceneView.flares.occasional, msg.sceneView.flares.frequent];
+    return msg.sceneView.stars[w.star.type] + ' ' + flares[w.flares];
+  };
   const planetText = () => {
     const w = props.world;
     const geology = w.kind === 'giant'
@@ -140,12 +146,7 @@ export function SceneDetails(props: Details) {
         </dl>
       }</Show>
       <Show when={props.system}>
-        <p class="scene-description">
-          {{ M: msg.sceneView.stars.M, K: msg.sceneView.stars.K,
-             G: msg.sceneView.stars.G, A: msg.sceneView.stars.A,
-             B: msg.sceneView.stars.B, O: msg.sceneView.stars.O }[props.world.star.type]}
-          {' '}{[msg.sceneView.flares.rare, msg.sceneView.flares.occasional, msg.sceneView.flares.frequent][props.world.flares]}
-        </p>
+        <p class="scene-description">{starText()}</p>
         <For each={props.world.events}>{news => <p class="scene-description">{news}</p>}</For>
         <section class="scene-info" aria-label={msg.sceneView.system}>
           <div class="system-key">
@@ -181,12 +182,16 @@ export function SceneDetails(props: Details) {
       <Show when={!props.event}>
         <Show when={props.planet || props.system} fallback={<>
           <Show when={!props.cell && facts().length}><Facts /></Show>
-          <p class="scene-description">{props.children}</p>
+          <p class="scene-description">{(slot?.() && props.mobileStory) || props.children}</p>
         </>}>
-          <Show when={!slot?.()}><Facts /></Show>
+          <Show when={slot?.()} fallback={<Facts />}>
+            <p class="scene-description">{props.mobileStory || (props.system ? starText() : planetText())}</p>
+          </Show>
         </Show>
         <Show when={props.turn?.mode === props.mode && decisionText(props.turn)}>{text =>
-          <p class="scene-decision" role="status">{text()}</p>
+          <p class="scene-decision" role="status">
+            <strong>{msg.sceneView.previousTurn}</strong> {text()}
+          </p>
         }</Show>
       </Show>
       <Show when={props.planet || props.system || props.cell}>
