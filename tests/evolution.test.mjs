@@ -17,15 +17,18 @@ const initial = {
   chemistry: Array.from('1121111111111112131111111', c => Number(c) - 1), biology: [],
 };
 
-test('Диапазоны длительности решений и ожидания учитывают только текущий эпизод', () => {
+test('Длительность катаклизмов учитывается отдельно от обычных ходов эпизода', () => {
   const world = systemAt(home, 0);
-  const bounds = (route, chapter) => {
-    const { decision, wait } = turnTimeRanges(world, route, chapter);
+  const bounds = ({ decision, wait }) => {
     return [decision.min, decision.max, wait.min, wait.max].map(time => Math.round(time * 1000));
   };
   for (const route of Object.values(evolutionRoutes)) {
-    assert.deepEqual(bounds(route, 2), [20800, 33000, 33800, 42900]);
-    assert.deepEqual(bounds(route, 3), [80, 28000, 130, 36400]);
+    const cells = turnTimeRanges(world, route, 2);
+    assert.deepEqual(bounds(cells.regular), [20800, 33000, 33800, 42900]);
+    assert.equal(cells.disaster, undefined);
+    const creatures = turnTimeRanges(world, route, 3);
+    assert.deepEqual(bounds(creatures.regular), [8160, 28000, 13260, 36400]);
+    assert.deepEqual(bounds(creatures.disaster), [80, 100, 130, 130]);
   }
 });
 

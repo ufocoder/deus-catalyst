@@ -44,7 +44,12 @@ function turnTime(millions: number) {
   return millions.toLocaleString('ru-RU', { maximumFractionDigits: 3 }) + ' млн лет';
 }
 
-function timeRange({ min, max }: { min: number; max: number }) {
+function timeRange({ min, max }: { min: number; max: number }, compact = false) {
+  if (min === max) return turnTime(min);
+  if (compact && (min < 1) === (max < 1)) {
+    const start = min < 1 ? Math.round(min * 1000) : min.toLocaleString('ru-RU');
+    return `${start}–${turnTime(max)}`;
+  }
   const lower = min < 1 ? Math.round(min * 1000) + ' тыс.' : min.toLocaleString('ru-RU');
   return `от ${lower} до ${turnTime(max)}`;
 }
@@ -62,8 +67,27 @@ function timeRule(g: Game, n: EpisodeNumber) {
     if (!waiting) return '';
     return `Длительность одного решения займёт ${turnTime(forecasts[0].elapsed)}, ожидание — ${turnTime(waiting.elapsed)}.`;
   }
-  const { decision, wait } = turnTimeRanges(g.planet(), g.biologyRoute(), n);
-  return `Длительность одного решения займёт ${timeRange(decision)}, ожидание — ${timeRange(wait)}.`;
+  const { regular, disaster } = turnTimeRanges(g.planet(), g.biologyRoute(), n);
+  if (!disaster) return `Длительность одного решения займёт ${timeRange(regular.decision)}, ожидание — ${timeRange(regular.wait)}.`;
+  return (
+    <table class="turn-times" aria-label="Длительность хода">
+      <thead>
+        <tr><th scope="col">Тип хода</th><th scope="col">Решение</th><th scope="col">Ожидание</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Обычный</th>
+          <td>{timeRange(regular.decision, true)}</td>
+          <td>{timeRange(regular.wait, true)}</td>
+        </tr>
+        <tr>
+          <th scope="row">Катаклизм</th>
+          <td>{timeRange(disaster.decision, true)}</td>
+          <td>{timeRange(disaster.wait, true)}</td>
+        </tr>
+      </tbody>
+    </table>
+  );
 }
 
 export default function EpisodeGoal({ game: g, number: n }: { game: Game; number: EpisodeNumber }) {

@@ -33,11 +33,11 @@ export default function Lineage({ game }: { game: Game }) {
   });
 
   const HistoryButton = () => (
-    <button class={slot?.('lineage') ? 'scene-details-button' : 'lineage-open'} aria-haspopup="dialog"
+    <button class="scene-details-button" aria-haspopup="dialog"
       onClick={() => { setOpen(true); dialog.showModal(); }}>История вида</button>
   );
   return <>
-    <Show when={slot?.('lineage')} keyed fallback={<HistoryButton />}>
+    <Show when={slot?.('lineage')} keyed fallback={<div class="lineage-action"><HistoryButton /></div>}>
       {target => <Portal mount={target}><HistoryButton /></Portal>}
     </Show>
     <dialog class="lineage" ref={dialog} aria-labelledby="lineage-title" onClose={() => setOpen(false)}>

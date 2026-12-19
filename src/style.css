@@ -1831,6 +1831,12 @@ body:has(.final-log[open]) { overflow: hidden; }
 .star-guide p .stable-text > span { text-wrap: balance; }
 .star-warning, .stellar-clock.urgent, .stellar-clock.urgent b { color: var(--orange); }
 .stellar-clock, .time-rule { margin-top: 9px; color: var(--muted); font: 14px/1.45 system-ui, sans-serif; }
+.turn-times { width: 100%; border-collapse: collapse; text-align: right; }
+.turn-times th, .turn-times td { padding: 5px 0 5px 8px; text-align: inherit; text-wrap: balance; }
+.turn-times th:first-child { padding-left: 0; text-align: left; }
+.turn-times thead th { font-weight: 500; border-bottom: 1px solid #283749; }
+.turn-times tbody { color: #d3dce6; }
+.turn-times tbody th { font-weight: 400; }
 .world-panel .stellar-clock { font-size: 13px; text-align: center; }
 
 @media (min-width: 821px) {
@@ -2177,7 +2183,6 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
   .planet-info .conditions { display:none; }
 }
 .planet-carousel, .viewport { touch-action:pan-y; }
-.lineage-open { align-self:center; color:var(--neutral); border:0; background:none; font-size:14px; min-height:44px; padding:6px; cursor:pointer; }
 .lineage {
   width:min(94vw,540px);
   max-height:85dvh;
@@ -2247,6 +2252,9 @@ html:has(.lineage[open]) { overflow:hidden; }
 @keyframes home-pulse { from { transform:scale(.8); } to { transform:scale(1.45); opacity:0; } }
 @media (min-width:821px) {
   .play-screen .world-panel { max-height:calc(100svh - 140px); }
+  .play-screen .world-panel:has(> .lineage-action) { height:calc(100svh - 140px); }
+  .lineage-action { order:1; margin-top:auto; }
+  .lineage-action button { width:100%; }
   .play-screen .viewport { aspect-ratio:auto; min-height:200px; height:clamp(240px,calc(100svh - 405px),min(49vw,560px)); }
   .world-panel :is(.scene-description,.scene-attributes,.scene-info,.scene-alert,.scene-decision,.threat) {
     width:100%;

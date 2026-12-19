@@ -130,9 +130,20 @@ function baseDuration(step: Step, index: number, episode: 1 | 2) {
 }
 
 export function turnTimeRanges(world: System, steps: readonly Step[], chapter: 2 | 3) {
-  const durations = steps
-    .filter(step => (step.chapter ?? 2) === chapter)
-    .map((step, index) => baseDuration(step, index, 2));
+  const regular: number[] = [];
+  const disasters: number[] = [];
+  steps.forEach((step, index) => {
+    if ((step.chapter ?? 2) !== chapter) return;
+    const group = chapter === 3 && step.era ? disasters : regular;
+    group.push(baseDuration(step, index, 2));
+  });
+  return {
+    regular: durationBounds(world, regular),
+    disaster: disasters.length ? durationBounds(world, disasters) : undefined,
+  };
+}
+
+function durationBounds(world: System, durations: number[]) {
   const shortest = Math.min(...durations);
   const longest = Math.max(...durations);
   return {
