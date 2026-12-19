@@ -16,7 +16,7 @@ export default function VoyageResult(props: { game: Game }) {
 
   const g = props.game;
   const turns =
-    g.decisions().length + g.biologyChoices().length + (g.heritage()?.choices.length ?? 0) + g.civilTurns();
+    g.decisions().length + g.biologyChoices().length + (g.heritage()?.choices.length ?? 0) + (g.foundation()?.choices.length ?? 0) + g.civilTurns();
   let statistics!: HTMLDialogElement;
   const species = () => speciesName(creatureForm(g.origin(), g.biology()));
   const elapsed = () => formatAge(g.age() - g.origin().initialAge);
@@ -50,7 +50,7 @@ export default function VoyageResult(props: { game: Game }) {
   if (screen() === 'stranded') {
     return (
       <section class="failure-screen voyage">
-        <div class="eyebrow">Пятый эпизод</div>
+        <div class="eyebrow">Шестой эпизод</div>
         <h1>Проект остановлен<span>.</span></h1>
         <p>{history().at(-1)?.text} {g.last()?.advice}</p>
         <Show

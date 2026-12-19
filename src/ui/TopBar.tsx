@@ -72,12 +72,12 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
             </div>
             <Show when={group() !== 'Победы'} fallback={
               <For each={routes.flat()}>{route =>
-                <button onClick={() => navigate(5, route)}>{projects[route].title}</button>
+                <button onClick={() => navigate(6, route)}>{projects[route].title}</button>
               }</For>
             }>
               <For each={episodeNumbers}>{n =>
-                <Show when={n !== 5 || group() === 'Начало'} fallback={
-                  <button onClick={() => setGroup('Победы')}>5. Выбрать победу →</button>
+                <Show when={n !== 6 || group() === 'Начало'} fallback={
+                  <button onClick={() => setGroup('Победы')}>6. Выбрать победу →</button>
                 }>
                   <button onClick={() => navigate(n, group() === 'Начало' ? undefined : 'complete')}>
                     {n}. {missions[n].title}

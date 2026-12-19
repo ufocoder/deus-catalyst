@@ -24,7 +24,7 @@ test('Старые сохранения сохраняют порядок реш
   let stored;
   globalThis.localStorage = { setItem: (_, v) => { stored = v; }, getItem: () => stored };
   try {
-    for (const [number, screen, expected] of [[1,'legacy',1],[2,'game',2],[3,'mind',4],[4,'civilization',5]]) {
+    for (const [number, screen, expected] of [[1,'legacy',1],[2,'game',2],[3,'mind',4],[4,'civilization',6]]) {
       const data = { screen, goal: number, episode: number === 1 ? 1 : 2, checkpoint: { number, stats: {} },
         stats: {}, history: [], lineage: [], age: 12, decisions: [], biology: number === 1 ? [] : [0,1,1],
         origin: { star: {}, forecast: { planets: new Map() } } };

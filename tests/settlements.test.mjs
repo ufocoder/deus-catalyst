@@ -34,12 +34,15 @@ test('Окраска звезды меняется при выходе на су
   const home = { ...world, kind: 'rocky', water: 1, gravity: 8, terrainSeed: 15 };
   const state = { home, biology: [0, 0, 0, 1], chemistry: [], stage: 5 };
   const sea = appearance(state);
-  const land = appearance({ ...state, stage: 6 });
+  assert.deepEqual(appearance({ ...state, stage: 6 }), sea);
+  const biology = [...state.biology];
+  biology[27] = 3;
+  const land = appearance({ ...state, biology, stage: 6 });
   assert.equal(sea.env, 'water');
   assert.equal(land.env, 'land');
   assert.notDeepEqual(sea.colors, land.colors);
   assert.equal(sea.pigment, land.pigment);
-  assert.deepEqual(land, appearance({ ...state, stage: 10 }));
+  assert.deepEqual(land, appearance({ ...state, biology, stage: 10 }));
 });
 
 test('Город сохраняет местность первого поселения и учитывает среду вида', () => {

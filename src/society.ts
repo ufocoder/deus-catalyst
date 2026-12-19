@@ -4,6 +4,7 @@ import { crisis } from './crises.ts';
 import type { CityPlan } from './game/settlements.ts';
 import { type Mind } from './game/mind.ts';
 import type { System } from './world';
+import { foundationBonuses, type Foundation } from './game/foundation.ts';
 
 export const domains = ['Наука', 'Единство', 'Города', 'Связь', 'Энергия'];
 export const goals = [55, 55, 60, 65, 65];
@@ -30,17 +31,18 @@ export type Decision = {
   options: Option[];
 };
 
-export function founding(intellect: number, ecosystem: number, social: boolean, heritage?: Mind): Society {
+export function founding(intellect: number, ecosystem: number, social: boolean, heritage?: Mind, foundation?: Foundation): Society {
   const contact = heritage?.contact;
   const trust = 32 + (social ? 6 : 0) + (contact === 'silence' ? 2 : 0);
   const bonus = (i: number) => (heritage ? Math.round((heritage.scores[i] - 50) / 5) : 0);
+  const inherited = foundation ? foundationBonuses(foundation) : [0, 0, 0, 0, 0];
   return {
     levels: [
-      32 + bonus(0) + bonus(3) + (contact === 'observe' ? 3 : 0),
-      trust + bonus(2) + bonus(1),
-      10 + Math.round(ecosystem / 8) + bonus(3),
-      Math.round(intellect / 4) + bonus(1) + (contact === 'exchange' ? 4 : 0),
-      30 + bonus(0),
+      32 + bonus(0) + bonus(3) + (contact === 'observe' ? 3 : 0) + inherited[0],
+      trust + bonus(2) + bonus(1) + inherited[1],
+      10 + Math.round(ecosystem / 8) + bonus(3) + inherited[2],
+      Math.round(intellect / 4) + bonus(1) + (contact === 'exchange' ? 4 : 0) + inherited[3],
+      30 + bonus(0) + inherited[4],
     ],
     path: [],
     events: {},
@@ -96,12 +98,12 @@ export function campaign(
       ],
     },
     {
-      title: 'Первый город',
+      title: 'Научный город',
       story:
         'Общины выбрали место ' +
         place +
         '. Учёным нужны тихие залы, а мастерам — просторные цеха.',
-      question: 'Каким будет первый город?',
+      question: 'Как устроить город исследователей?',
       options: [
         [
           'Соединить разные кварталы переходами',

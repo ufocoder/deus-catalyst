@@ -6,6 +6,8 @@ import type { Affinity, Difficulty, Stats } from './types';
 import type { playableSystem } from './lifeChance';
 import type { AftermathScene } from './aftermath';
 import type { LostCity } from '../render/incident';
+import type { EpisodeNumber } from './preview';
+import type { Foundation } from './foundation';
 
 export type Report = { label: string; note: string; changes: string[]; duration: number; advice?: string; event?: string; mode?: string };
 export function report(label: string, note: string, duration: number, names: string[], before: number[], after: number[], advice?: string, event?: string): Report {
@@ -14,7 +16,7 @@ export function report(label: string, note: string, duration: number, names: str
 }
 
 type Checkpoint = {
-  number: 1 | 2 | 3 | 4 | 5;
+  number: EpisodeNumber;
   stats: Stats;
   age: number;
   history: JournalRecord[];
@@ -28,12 +30,13 @@ export type Progress = Omit<Checkpoint, 'number'> & {
   episode: 1 | 2;
   splitBiology?: boolean;
   difficulty?: Difficulty;
-  screen: 'game' | 'legacy' | 'organism' | 'ending' | 'mind' | 'civilization' | 'stranded' | 'nova';
+  screen: 'game' | 'legacy' | 'organism' | 'ending' | 'mind' | 'foundation' | 'civilization' | 'stranded' | 'nova';
   goal?: Checkpoint['number'];
   run: number;
   mindEvents?: MindEvents;
   mind?: Mind;
   heritage?: Mind;
+  foundation?: Foundation;
   city?: { society: Society; reserves: number; launch: boolean };
   civilTurns: number;
   last?: Report;
@@ -64,7 +67,7 @@ export function readProgress(): Progress | undefined {
     if (data?.origin?.forecast?.planets instanceof Map && data.checkpoint?.stats &&
         data.origin.star && data.stats && Array.isArray(data.lineage) && Array.isArray(data.history) &&
         Array.isArray(data.biology) && Array.isArray(data.decisions) && Number.isFinite(data.age) &&
-        ['game','legacy','organism','ending','mind','civilization','stranded','nova'].includes(data.screen)) {
+        ['game','legacy','organism','ending','mind','foundation','civilization','stranded','nova'].includes(data.screen)) {
       for (const snapshot of [data, data.checkpoint]) {
         if (snapshot.history) snapshot.history = snapshot.history.map(entry =>
           typeof entry === 'string' ? { text: entry } : entry);
@@ -77,6 +80,12 @@ export function readProgress(): Progress | undefined {
         if (data.goal === 4) data.goal = 5;
         else if (data.goal === 3) data.goal = 4;
       }
+      // Saves already on the space route keep their choices and replay that episode.
+      if (data.screen === 'civilization' || data.screen === 'stranded') {
+        if (data.checkpoint.number === 5) data.checkpoint.number = 6;
+        if (data.goal === 5) data.goal = 6;
+      }
+      if (data.screen === 'foundation' && (!data.heritage || !data.foundation)) return;
       return data;
     }
   } catch { /* Storage may be disabled or contain an incomplete save. */ }

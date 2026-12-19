@@ -47,7 +47,7 @@ export function cityPlan(w: World, biology: readonly number[]) {
 
 export type CityPlan = ReturnType<typeof cityPlan>;
 
-// The fourth option was appended to «Первый город» to keep existing saves intact.
+// The fourth option was appended to «Научный город» to keep existing saves intact.
 export function isHighTechCity(path: readonly number[]) {
   return path[3] === 3;
 }

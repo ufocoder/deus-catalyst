@@ -18,11 +18,13 @@ export default function EvolutionFailure(props: { game: Game }) {
           ? 'Последний свет'
           : episode() === 1
             ? 'Жизнь так и не зародилась'
-            : props.game.screen() === 'mind' && survived()
-              ? 'Поселение не возникло'
-              : survived()
-                ? 'Эта ветвь не развилась дальше'
-                : 'Вид вымер'}
+            : props.game.screen() === 'foundation'
+              ? 'Поселения разобщены'
+              : props.game.screen() === 'mind' && survived()
+                ? 'Поселение не возникло'
+                : survived()
+                  ? 'Эта ветвь не развилась дальше'
+                  : 'Вид вымер'}
         <span>.</span>
       </h1>
       <p>{deathCause()} {advice()}</p>
@@ -33,7 +35,8 @@ export default function EvolutionFailure(props: { game: Game }) {
         <Finale
           game={props.game}
           scene={
-            mindEnding() ?? (biology().length === 1 ? 'single' : current().stage === 3 ? 'reflex' : 'lineage')
+            props.game.screen() === 'foundation' ? 'split' :
+              mindEnding() ?? (biology().length === 1 ? 'single' : current().stage === 3 ? 'reflex' : 'lineage')
           }
         />
       </Show>

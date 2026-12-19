@@ -1,4 +1,6 @@
 import { novaDuration, novaMission } from '../game/supernova';
+import { foundationTime } from '../game/foundation';
+import Settlement from './Settlement';
 import { turnTimeRanges } from '../game/turn';
 import StellarClock from './StellarClock';
 import type { Game } from '../game/createGame';
@@ -28,6 +30,11 @@ export const missions = {
     win: 'Сохрани сплочённость группы во время голода и основай первое поселение.',
   },
   5: {
+    title: 'Создание цивилизации',
+    copy: 'Помоги первому поселению прокормить жителей, наладить обмен с соседями и вырастить город.',
+    win: 'Переживи кризисы и помоги поселениям заключить общий договор.',
+  },
+  6: {
     title: 'Путь к звёздам',
     copy: 'Помоги общинам решить, как делить ресурсы, пережить катастрофы и вместе найти путь к звёздам.',
     win: 'Сохрани единство общин и заверши выбранный проект, пока звезда не погасла.',
@@ -55,7 +62,8 @@ function timeRange({ min, max }: { min: number; max: number }, compact = false) 
 }
 
 function timeRule(g: Game, n: EpisodeNumber) {
-  if (n === 5) return 'Ход занимает 10 тысяч лет.';
+  if (n === 5) return `Решение занимает ${turnTime(foundationTime.decision)}, ожидание — ${turnTime(foundationTime.wait)}.`;
+  if (n === 6) return 'Ход занимает 10 тысяч лет.';
   if (n === 4) return 'Решение занимает 40 тысяч лет, ожидание — 52 тысячи.';
   if (g.isNova()) {
     const world = g.planet();
@@ -100,21 +108,23 @@ export default function EpisodeGoal({ game: g, number: n }: { game: Game; number
   return (
     <section class="mission episode-goal">
       <div class="mission-art">
-        <Show
-          when={n !== 1}
-          fallback={<Planet world={g.planet()} decisions={g.decisions()} stats={g.stats()} era="origins" live />}
-        >
-          <Specimen
-            home={g.origin()}
-            kind={n === 2 ? 'cell' : 'creature'}
-            chemistry={g.decisions()}
-            biology={g.biology()}
-            title={title}
-            stage={n === 2 ? 0 : n === 3 ? 1 : 10}
-            cellTurn={n === 2 && !legacy ? 0 : undefined}
-            phase={n <= 3 ? 0 : 4}
-            intellect={g.stats().intellect}
-          />
+        <Show when={n !== 5} fallback={<Settlement game={g} turns={0} />}>
+          <Show
+            when={n !== 1}
+            fallback={<Planet world={g.planet()} decisions={g.decisions()} stats={g.stats()} era="origins" live />}
+          >
+            <Specimen
+              home={g.origin()}
+              kind={n === 2 ? 'cell' : 'creature'}
+              chemistry={g.decisions()}
+              biology={g.biology()}
+              title={title}
+              stage={n === 2 ? 0 : n === 3 ? 1 : 10}
+              cellTurn={n === 2 && !legacy ? 0 : undefined}
+              phase={n <= 3 ? 0 : 4}
+              intellect={g.stats().intellect}
+            />
+          </Show>
         </Show>
       </div>
       <div>

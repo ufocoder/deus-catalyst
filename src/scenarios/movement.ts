@@ -134,7 +134,7 @@ function withNewNiche(step: Step, home: World, path: readonly number[]): Step {
     };
   }
   const label = ice ? 'Исследовать подлёдные скалы' : gas ? 'Перемещаться между парящими колониями' : 'Освоить скалистый берег';
-  return { ...step, choices: [...step.choices, {
+  return { ...step, view: home.kind === 'rocky' ? 'creature' : step.view, choices: [...step.choices, {
     label, effect: { mutability: 6, vitality: -4 },
     note: gas ? 'Потомки ищут пищу между парящими колониями.' : 'Потомки ищут опору на скалах.',
   }] };

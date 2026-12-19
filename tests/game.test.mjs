@@ -265,7 +265,8 @@ test('Адаптация экономит время, ожидание его р
   assert.match(stellarEnding(stars[3], 2), /Клетки/);
   assert.match(stellarEnding(stars[3], 3), /Вид/);
   assert.match(stellarEnding(stars[3], 4), /поселение/);
-  assert.match(stellarEnding(stars[3], 5), /космодрома/);
+  assert.match(stellarEnding(stars[3], 5), /цивилизацию/);
+  assert.match(stellarEnding(stars[3], 6), /космодрома/);
 });
 
 test('Прямоход сохраняет наземную форму до пробуждения разума', () => {

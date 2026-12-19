@@ -51,7 +51,7 @@ type Props = {
 export default function Civilization(p: Props) {
   const opening = chooseCourse();
   const [society, setSociety] = createSignal(
-    p.game.city()?.society ?? founding(p.stats.intellect, p.stats.ecosystem, p.biology[17] === 0, p.heritage),
+    p.game.city()?.society ?? founding(p.stats.intellect, p.stats.ecosystem, p.biology[17] === 0, p.heritage, p.game.foundation()),
   );
   const route = () => society().horizon;
   const project = () => route() && projects[route()!];

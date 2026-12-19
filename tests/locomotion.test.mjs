@@ -1,12 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../src/world.ts';
-import { creatureForm, creatureHabitat, gait, gaitOptions, specialization, speciesName } from '../src/morphology.ts';
+import { creatureForm, creatureHabitat, gait, gaitOptions, habitatScene, specialization, speciesName } from '../src/morphology.ts';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
 import { movementStep } from '../src/scenarios/movement.ts';
 import { movementNote } from '../src/game/locomotion.ts';
 
 const world = generateWorld(() => 0.5);
+
+test('Смена среды запускает сцену один раз и учитывает последующий выбор крыльев', () => {
+  const home = { ...world, kind: 'rocky', gravity: 8, water: 1 };
+  const leaf = Array(27).fill(0);
+  const star = [...leaf];
+  star[3] = 1;
+  assert.equal(creatureForm(home, star), 'Звезда');
+  for (const body of [star, leaf]) {
+    assert.equal(habitatScene(home, body, [...body, 3]), 'first-shore');
+    assert.equal(habitatScene(home, body, [...body, 0]), undefined);
+    assert.equal(habitatScene(home, body, [...body, -1]), undefined);
+    assert.equal(habitatScene(home, [...body, 3], [...body, 3, 0]), undefined);
+    for (const kind of ['icy', 'giant']) {
+      assert.equal(habitatScene({ ...home, kind }, body, [...body, 3]), undefined);
+      assert.equal(habitatScene({ ...home, kind }, body, [...body, 1]), undefined);
+    }
+  }
+  assert.equal(habitatScene(home, leaf, [...leaf, 1]), 'first-flight');
+  assert.equal(habitatScene(home, [...leaf, 1], [...leaf, 1, 0]), undefined);
+  assert.equal(habitatScene(home, [...leaf, 2], [...leaf, 2, 1]), 'first-flight');
+  assert.equal(habitatScene(home, [...leaf, 2, 1], [...leaf, 2, 1, 0]), undefined);
+});
 
 test('Названия из прилагательных согласуются со словом «вид»', () => {
   assert.equal(speciesName(creatureForm(world, [1, 1, 1, 0])), 'Восьмирукий вид');

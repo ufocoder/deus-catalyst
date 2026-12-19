@@ -74,9 +74,11 @@ export function specialization(home: World, path: readonly number[]): Specializa
 
 export type Habitat = 'water' | 'land' | 'air';
 export function creatureHabitat(home: World, choices: readonly number[], stage = 10): Habitat {
-  if (home.kind === 'rocky' && stage < 6 && choices[27] === undefined) return 'water';
+  // The new habitat starts with the niche decision, not when its question opens.
+  if (home.kind === 'rocky' && stage <= 6 && choices[nicheIndex] === undefined) return 'water';
   if (home.kind === 'giant') return 'air';
   if (home.kind === 'icy') return 'water';
+  if (choices[nicheIndex] === 0) return 'water';
   if (choices[27] === newNiche) {
     const mode = gait(home, choices);
     if (mode === 'jet') return 'water';
@@ -92,10 +94,21 @@ export function creatureHabitat(home: World, choices: readonly number[], stage =
   if (canSpecialize(home, choices)) {
     if (choices[27] === 1) return 'air';
     if (choices[27] === 2) return 'land';
-    if (choices[27] === 0) return 'water';
   }
   if (form === 'Крыловидное тело' && choices.length > 27) return 'air';
   return home.water === 2 ? 'water' : 'land';
+}
+
+export type HabitatScene = 'first-shore' | 'first-flight';
+
+export function habitatScene(home: World, before: readonly number[], after: readonly number[]): HabitatScene | undefined {
+  // A later choice of gait can also change the habitat, e.g. wings on a rocky shore.
+  const decided = [nicheIndex, nicheIndex + 1].some(i => before[i] === undefined && after[i] >= 0);
+  if (!decided) return;
+  const from = creatureHabitat(home, before, 6);
+  const to = creatureHabitat(home, after, 6);
+  if (from === 'water' && to === 'land') return 'first-shore';
+  if (from !== 'air' && to === 'air') return 'first-flight';
 }
 
 export function gaitOptions(home: World, path: readonly number[]): Gait[] {

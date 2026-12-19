@@ -3,27 +3,25 @@ import { settlementStart, firstContact } from '../game/mindPeriods';
 import Neighbours from './Neighbours';
 import { ChapterSummary } from './EpisodeSummary';
 import { mindMode } from '../game/observation';
-import ChoiceEffects from './ChoiceEffects';
+import DecisionControls from './DecisionControls';
 import { cognition, creatureText, groupText, shelters } from './sceneText';
 import { ObservationTabs } from './Feedback';
 import GamePanels from './GamePanels';
 import { report } from '../game/progress';
 import { settlementPlan } from '../game/settlements';
 import Finale from './Finale';
-import { createMemo, createSignal, For, Show, onCleanup, onMount } from 'solid-js';
+import { createMemo, createSignal, Show } from 'solid-js';
 import { curriculum, faculties, learn, lessons, paths, relations, target } from '../game/mind';
 import type { Game } from '../game/createGame';
 import Planet from '../Planet';
 import Specimen from '../Specimen';
 import { SceneView, SceneDetails } from './SceneView';
 import StoryPanel from './StoryPanel';
-import StatMeter from './StatMeter';
 import Community from './Community';
 import './awakening.css';
 
 export default function Awakening({ game: g }: { game: Game }) {
   const [mind, setMind] = createSignal(g.mind() ?? g.initialMind());
-  const [hint, setHint] = createSignal<number>();
   const icons = ['M7 0h2v3H7zM3 5h10v6H3zM6 12h4v3H6z','M1 2h14v9H8l-4 4v-4H1z','M3 2h3v4H3zM10 2h3v4h-3zM1 8h14v5H1z','M1 2h6v12H1zM9 2h6v12H9z'];
   const path = mind().path;
   const plan = settlementPlan(g.origin(), g.biology());
@@ -40,17 +38,8 @@ export default function Awakening({ game: g }: { game: Game }) {
   const options = createMemo(() =>
     [0, 1, 2, 3].map((i) => learn(mind(), step(), i, index() === steps.length - 1)),
   );
-  const timedOut = (i: number) => options()[i].duration >= g.planet().remaining;
   const views = ['Система', 'Планета', 'Существо', 'Группа'];
   const settlementViews = [...views, 'Поселение'];
-  function deltas(i: number) {
-    return mind().scores.map((v, j) => timedOut(i) ? 0 : options()[i].next.scores[j] - v);
-  }
-  function choose(i: number) {
-    if (finished() || g.panel() || g.deathCause()) return;
-    setHint(undefined);
-    g.motion.play(i, deltas(i), () => applyChoice(i));
-  }
   function applyChoice(i: number) {
     const result = options()[i];
     if (!result) return;
@@ -71,24 +60,12 @@ export default function Awakening({ game: g }: { game: Game }) {
       'Развивай ' + ['интеллект', 'коммуникацию', 'сплочённость', 'культуру'][result.risks[0] ?? lead] + ' заранее, чтобы к концу эпизода набрать хотя бы 50 по каждой шкале.', step().title),
       mode });
     if (result.failure && result.ending) return g.loseMind(result.failure, result.extinct, result.ending);
-    setHint(undefined);
 
     g.setMind(result.next);
     setMind(result.next);
 
     if (finished()) window.scrollTo(0, 0);
   }
-  onMount(() => {
-    function key(e: KeyboardEvent) {
-      if (!document.querySelector('.control-panel')?.getClientRects().length) return;
-      if (!document.querySelector('dialog[open]') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && /^[1-4]$/.test(e.key))
-        choose(+e.key - 1);
-    }
-    window.addEventListener('keydown', key);
-    onCleanup(() => {
-      window.removeEventListener('keydown', key);
-    });
-  });
   return (
     <Show
       when={!finished()}
@@ -96,7 +73,7 @@ export default function Awakening({ game: g }: { game: Game }) {
         <ChapterSummary game={g} label="Четвёртый эпизод завершён" title="Первое поселение"
           description={<>Теперь молодые учатся у разных семей и дополняют открытия предков. {relations(mind())}</>}
           artwork={<Finale game={g} scene="village" />}
-          next="К пятому эпизоду" advance={() => g.beginCivilization(mind())}>
+          next="К пятому эпизоду" advance={() => g.beginFoundation(mind())}>
           <p>{plan.place} · {plan.architecture}</p>
           <p>Общий язык для обмена знаниями и опыт строительства первых домов.</p>
         </ChapterSummary>
@@ -170,48 +147,8 @@ export default function Awakening({ game: g }: { game: Game }) {
           <StoryPanel prompts={steps} question={step().question}>
             <p class="stage-copy">{step().story}</p>
           </StoryPanel>
-          <aside class="control-panel">
-            <section class="decision-area choices">
-              <For each={options()}>
-                {(o, i) => (
-                  <button
-                    class="choice"
-                    classList={{ selected: g.motion.pending()?.index === i(), 'choice--wait': i() === 3, hazardous: g.showForecasts && (!!o.failure || timedOut(i())) }}
-                    onClick={() => choose(i())}
-                    aria-keyshortcuts={String(i() + 1)}
-                  >
-                    <span class="choice-index">{i() + 1}</span>
-                    <span>
-                      {o.label}
-                      <Show when={g.showForecasts && (o.failure || o.support || timedOut(i()))}>
-                        <small class="choice-risk" classList={{ support: !!o.support && !o.failure && !timedOut(i()) }}>{timedOut(i()) ? 'Не хватит времени' : o.warning || (o.failure ? 'Поражение · ' + o.risks.map(j => faculties[j]).join(', ') : o.support)}</small>
-                      </Show>
-                    </span>
-                    <Show when={g.showForecasts}><ChoiceEffects icons={icons} labels={faculties} deltas={deltas(i())} wait={i() === 3} /></Show>
-                  </button>
-                )}
-              </For>
-            </section>
-            <div class="stats-row">
-              <For each={faculties}>
-                {(name, i) => (
-                  <StatMeter
-                    icon={icons[i()]}
-                    label={name}
-                    target={target}
-                    value={mind().scores[i()]}
-                    motion={g.motion} index={i()}
-                    open={hint() === i()}
-                    onToggle={() => setHint(hint() === i() ? undefined : i())}
-                    onClose={() => setHint(undefined)}
-                  />
-                )}
-              </For>
-              <div id="stat-description">
-                <Show when={hint() !== undefined}>{lessons[hint()!]}</Show>
-              </div>
-            </div>
-          </aside>
+          <DecisionControls game={g} options={options()} scores={mind().scores} labels={faculties}
+            descriptions={lessons} icons={icons} target={target} apply={applyChoice} />
         </GamePanels>
       </section>
     </Show>

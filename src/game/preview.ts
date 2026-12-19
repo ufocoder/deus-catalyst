@@ -3,31 +3,35 @@ import { advance, campaign, founding, nextCityDecision, readiness, repair, repai
 import type { System } from '../world.ts';
 import { projects, projectStory, routes, type Horizon } from './horizons.ts';
 import type { Mind } from './mind.ts';
+import type { Foundation } from './foundation.ts';
 import { cityPlan } from './settlements.ts';
 import type { Stats } from './types.ts';
 
 export const mindStrategy = '2213111121211131232112211';
-export const episodeNumbers = [1, 2, 3, 4, 5] as const;
+export const foundationStrategy = '2232122231321231';
+export const episodeNumbers = [1, 2, 3, 4, 5, 6] as const;
 export type EpisodeNumber = typeof episodeNumbers[number];
 export type PreviewResult = 'complete' | Horizon;
 
 export type Preview = { episode?: EpisodeNumber; result?: PreviewResult };
 
 export function readPreview(params: URLSearchParams): Preview {
-  const episode = episodeNumbers.find(n => String(n) === params.get('episode'));
+  let episode = episodeNumbers.find(n => String(n) === params.get('episode'));
   const value = params.get('result');
-  const result: PreviewResult | undefined = episode === 5
-    ? routes.flat().find(route => route === value)
+  const victory = routes.flat().find(route => route === value);
+  if (episode === 5 && victory) episode = 6; // Preserve links to existing finale previews.
+  const result: PreviewResult | undefined = episode === 6
+    ? victory
     : episode && value === 'complete' ? 'complete' : undefined;
   return { episode, result };
 }
 
 // Follow the same decisions as a player so the journal, elapsed time and turn count agree.
-export function previewVictory(world: System, stats: Stats, biology: readonly number[], mind: Mind, horizon: Horizon) {
+export function previewVictory(world: System, stats: Stats, biology: readonly number[], mind: Mind, horizon: Horizon, foundation?: Foundation) {
   const field = routes.findIndex(pair => pair.some(route => route === horizon));
   const proposal = routes[field].findIndex(route => route === horizon);
   const story = projectStory(campaign(world, mind, 'union', cityPlan(world, biology).site), horizon);
-  let society = founding(stats.intellect, stats.ecosystem, biology[17] === 0, mind);
+  let society = founding(stats.intellect, stats.ecosystem, biology[17] === 0, mind, foundation);
   const entries: JournalRecord[] = [];
   while (true) {
     const step = nextCityDecision(world, society, story);

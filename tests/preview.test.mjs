@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mindStrategy, readPreview, previewVictory } from '../src/game/preview.ts';
+import { settle, firstSettlement, foundationStory } from '../src/game/foundation.ts';
+import { foundationStrategy, mindStrategy, readPreview, previewVictory } from '../src/game/preview.ts';
 import { routes, projects } from '../src/game/horizons.ts';
 import { cellStrategy, creatureStrategy } from '../src/game/flightCheck.ts';
 import { anatomyPath } from '../src/scenarios/evolution.ts';
@@ -9,18 +10,19 @@ import { isolated } from '../src/game/neighbours.ts';
 import { generateWorld, systemAt } from '../src/world.ts';
 import { readiness } from '../src/society.ts';
 
-test('Тестовое меню открывает завершения первых четырёх эпизодов и победы пятого', () => {
+test('Тестовое меню открывает завершения первых пяти эпизодов и победы шестого', () => {
   const read = query => readPreview(new URLSearchParams(query));
-  for (const episode of [1, 2, 3, 4]) {
+  for (const episode of [1, 2, 3, 4, 5]) {
     assert.deepEqual(read('episode=' + episode + '&result=complete'), { episode, result: 'complete' });
-    assert.equal(read('episode=' + episode + '&result=digital').result, undefined);
+    assert.equal(read('episode=' + episode + '&result=unknown').result, undefined);
   }
   for (const result of routes.flat()) {
-    assert.deepEqual(read('episode=5&result=' + result), { episode: 5, result });
+    assert.deepEqual(read('episode=6&result=' + result), { episode: 6, result });
+    assert.deepEqual(read('episode=5&result=' + result), { episode: 6, result });
   }
-  for (const query of ['episode=5', 'episode=5&result=unknown', 'episode=5&result=complete'])
-    assert.deepEqual(read(query), { episode: 5, result: undefined });
-  for (const query of ['', 'result=complete', 'result=flight', 'episode=6&result=complete'])
+  for (const query of ['episode=6', 'episode=6&result=unknown', 'episode=6&result=complete'])
+    assert.deepEqual(read(query), { episode: 6, result: undefined });
+  for (const query of ['', 'result=complete', 'result=flight', 'episode=7&result=complete'])
     assert.deepEqual(read(query), { episode: undefined, result: undefined });
 });
 
@@ -38,8 +40,15 @@ test('Каждая тестовая победа достижима после �
         assert.equal(turn.failure, undefined);
         mind = turn.next;
       }
+      const story = foundationStory('water', mind);
+      let settlement = firstSettlement(mind);
+      for (const key of foundationStrategy) {
+        const turn = settle(settlement, story, Number(key) - 1);
+        assert.equal(turn.failure, undefined);
+        settlement = turn.next;
+      }
       for (const route of routes.flat()) {
-        const { society, entries } = previewVictory(world, stats, biology, mind, route);
+        const { society, entries } = previewVictory(world, stats, biology, mind, route, settlement);
         assert.equal(society.horizon, route);
         assert.deepEqual(readiness(society.levels, projects[route].goals), []);
         assert.ok(entries.at(-1).text.includes(projects[route].action));

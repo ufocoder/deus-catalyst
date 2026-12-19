@@ -793,6 +793,10 @@
 .viewport.system > .landscape {
   mask-image: radial-gradient(ellipse closest-side, #000 96%, transparent 100%);
 }
+/* The creature canvas fits a square inside the variable-height observation area. */
+.viewport > .specimen[data-kind="creature"] {
+  mask-image: radial-gradient(circle closest-side, #000 86%, transparent 100%);
+}
 .viewport .landscape::before {
   display: none;
 }
@@ -932,9 +936,8 @@
   background: #030609;
 }
 .rupture .specimen {
-  width: min(96vw, 84svh, 560px);
-  height: auto;
-  aspect-ratio: 1;
+  width: 100vw;
+  height: 100dvh;
   margin: 0;
   background: radial-gradient(circle, #092845, #030609 70%);
   animation: rupture-fade 2.1s ease-out both;
@@ -1107,8 +1110,27 @@ html:has(.game-menu[open]) { overflow:hidden; }
   mask-image: radial-gradient(circle closest-side, black 86%, transparent);
   animation: moment 3s both;
 }
+.cinema:is(.cell, .shell, .division, .colony, .cell-encounter) {
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #09284a, #040e20 68%, #01050d);
+}
+.cinema:not(.organic) .specimen[data-kind="cell"] {
+  width: 100vw;
+  height: 100dvh;
+  background: none;
+  mask-image: none;
+}
+.cinema.cell-encounter .specimen {
+  animation: none;
+}
 html:has(.cinema) { overflow:hidden; }
 .cinema:not(.extinction) { cursor:pointer; touch-action:manipulation; }
+.cinema .habitat-film {
+  width: 100vw;
+  height: 100dvh;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
 .cinema .change-layer { grid-area:1 / 1; animation:moment 3s both; }
 .cinema .change-layer .landscape { animation:none; }
 .cinema .change-layer.previous { animation:previous-form 1.85s both; }

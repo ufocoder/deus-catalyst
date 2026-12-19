@@ -15,6 +15,7 @@ import EvolutionFailure from './ui/EvolutionFailure';
 import VoyageResult from './ui/VoyageResult';
 import './style.css';
 
+const Foundation = lazy(() => import('./ui/Foundation'));
 const Civilization = lazy(() => import('./Civilization'));
 
 export const preview = readPreview(new URLSearchParams(location.search));
@@ -55,6 +56,9 @@ export function GameScreen(props: {
             </Match>
             <Match when={game.screen() === 'mind'}>
               <Awakening game={game} />
+            </Match>
+            <Match when={game.screen() === 'foundation'}>
+              <Foundation game={game} />
             </Match>
             <Match when={game.screen() === 'civilization'}>
               <Civilization game={game}

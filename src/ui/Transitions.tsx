@@ -3,7 +3,9 @@ import type { Game } from '../game/createGame';
 import type { AppearanceFrame } from '../render/visualChange';
 import Specimen from '../Specimen';
 import Planet from '../Planet';
-import { createEffect, onCleanup, Show } from 'solid-js';
+import { createEffect, lazy, onCleanup, Show } from 'solid-js';
+
+const HabitatFilm = lazy(() => import('./HabitatFilm'));
 
 function ChangeLayer(props: { frame: AppearanceFrame; planet: boolean; previous?: boolean }) {
   const frame = props.frame;
@@ -12,7 +14,7 @@ function ChangeLayer(props: { frame: AppearanceFrame; planet: boolean; previous?
       {props.planet
         ? <Planet world={frame.world} decisions={frame.specimen.chemistry} stats={frame.stats}
             era={frame.era} live forming={!props.previous} />
-        : <Specimen {...frame.specimen} moment="change" />}
+        : <Specimen {...frame.specimen} fullscreen moment="change" />}
     </div>
   );
 }
@@ -52,13 +54,17 @@ export default function Transitions(props: { game: Game }) {
             onClick={finishScene}>
             <Show when={kind !== 'extinction'} fallback={<Aftermath game={props.game} />}>
               <Show when={beforeScene()} keyed fallback={
-                kind === 'planet'
+                kind === 'cell-encounter'
+                  ? <Specimen {...props.game.encounterSpecimen()} fullscreen />
+                  : kind === 'first-shore' || kind === 'first-flight'
+                  ? <HabitatFilm scene={kind} specimen={appearanceFrame().specimen} finish={finishScene} />
+                  : kind === 'planet'
                   ? <Planet world={props.game.planet()} decisions={props.game.decisions()}
                       stats={props.game.stats()} era={props.game.screen() === 'civilization' ? 'city' : appearanceFrame().era}
                       impact={props.game.impact()} live forming />
                   : kind === 'ocean'
                   ? <ChangeLayer frame={appearanceFrame()} planet />
-                  : <Specimen {...appearanceFrame().specimen}
+                  : <Specimen {...appearanceFrame().specimen} fullscreen={kind !== 'organic'}
                       moment={kind === 'cell' || kind === 'creature' ? 'change' : kind}
                       title={kind === 'organic' ? 'Сборка молекулы' : 'Эволюция'} />
               }>

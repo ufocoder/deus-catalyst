@@ -4,7 +4,7 @@ import { cellEncounter, paint } from './render/paint';
 import { rupture } from './render/rupture';
 import { encounterSize } from './render/cellBody';
 import { createEffect, onCleanup } from 'solid-js';
-export default function Specimen(props: SpecimenState) {
+export default function Specimen(props: SpecimenState & { fullscreen?: boolean }) {
   let canvas!: HTMLCanvasElement;
   createEffect(() => {
     const ctx = canvas.getContext('2d', { willReadFrequently: props.kind === 'creature' })!;
@@ -12,7 +12,20 @@ export default function Specimen(props: SpecimenState) {
     const state = { ...props };
     const encounter = cellEncounter(state);
     const size = typeof encounter?.draw === 'function' ? encounterSize : 180;
-    if (canvas.width !== size) canvas.width = canvas.height = size;
+    if (state.fullscreen && state.kind === 'cell') {
+      const resize = () => {
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (!w || !h) return;
+        const scale = size / Math.min(w, h);
+        const width = Math.round(w * scale), height = Math.round(h * scale);
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
+      };
+      resize();
+      const observer = new ResizeObserver(resize);
+      observer.observe(canvas);
+      onCleanup(() => observer.disconnect());
+    } else if (canvas.width !== size || canvas.height !== size) canvas.width = canvas.height = size;
     if (state.onRuptureEnd) {
       onCleanup(rupture(ctx, state, state.onRuptureEnd));
       return;
@@ -33,7 +46,7 @@ export default function Specimen(props: SpecimenState) {
     const start = performance.now();
     let frame = 0;
     const render = () => {
-      if (document.hidden && frame) return;
+      if (frame && (document.hidden || (encounter && canvas.closest('[inert]')))) return;
       const t = encounter
         ? reduced
           ? encounter.still
@@ -57,7 +70,7 @@ export default function Specimen(props: SpecimenState) {
     }
   });
   return (
-    <div class="landscape specimen">
+    <div class="landscape specimen" data-kind={props.kind}>
       <canvas
         ref={canvas}
         width="180"
@@ -69,11 +82,7 @@ export default function Specimen(props: SpecimenState) {
             ? 'Болезнь передаётся от особи к особи'
             : props.hazard === 'split'
               ? 'Общины расходятся на два лагеря'
-              : props.hazard === 'impurities'
-                ? 'Вредные примеси оседают на границе клетки'
-                : props.hazard === 'tear'
-                  ? 'Клетка отделяется от колонии'
-                  : props.title)
+              : props.title)
         }
       />
     </div>
