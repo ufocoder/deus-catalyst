@@ -1,4 +1,5 @@
 import { novaDuration, novaMission } from '../game/supernova';
+import { turnTimeRanges } from '../game/turn';
 import StellarClock from './StellarClock';
 import type { Game } from '../game/createGame';
 import type { EpisodeNumber } from '../game/preview';
@@ -43,6 +44,11 @@ function turnTime(millions: number) {
   return millions.toLocaleString('ru-RU', { maximumFractionDigits: 3 }) + ' млн лет';
 }
 
+function timeRange({ min, max }: { min: number; max: number }) {
+  const lower = min < 1 ? Math.round(min * 1000) + ' тыс.' : min.toLocaleString('ru-RU');
+  return `от ${lower} до ${turnTime(max)}`;
+}
+
 function timeRule(g: Game, n: EpisodeNumber) {
   if (n === 5) return 'Ход занимает 10 тысяч лет.';
   if (n === 4) return 'Решение занимает 40 тысяч лет, ожидание — 52 тысячи.';
@@ -50,12 +56,14 @@ function timeRule(g: Game, n: EpisodeNumber) {
     const world = g.planet();
     return `Решение занимает ${turnTime(novaDuration(world, false))}, ожидание — ${turnTime(novaDuration(world, true))}.`;
   }
-  const forecasts = g.forecasts();
-  const waiting = forecasts.at(-1);
-  if (!waiting) return '';
-  const decision = turnTime(forecasts[0].elapsed);
-  const wait = turnTime(waiting.elapsed);
-  return `Первое решение займёт ${decision}, ожидание — ${wait}. Длительность следующих ходов меняется.`;
+  if (n === 1) {
+    const forecasts = g.forecasts();
+    const waiting = forecasts.at(-1);
+    if (!waiting) return '';
+    return `Длительность одного решения займёт ${turnTime(forecasts[0].elapsed)}, ожидание — ${turnTime(waiting.elapsed)}.`;
+  }
+  const { decision, wait } = turnTimeRanges(g.planet(), g.biologyRoute(), n);
+  return `Длительность одного решения займёт ${timeRange(decision)}, ожидание — ${timeRange(wait)}.`;
 }
 
 export default function EpisodeGoal({ game: g, number: n }: { game: Game; number: EpisodeNumber }) {

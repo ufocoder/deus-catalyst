@@ -124,6 +124,29 @@ function applyEnvironment(
     next.vitality = clamp(next.vitality - (world.flares + world.star.uv) * (air.pressure < 1 ? 8 : 3));
   }
 }
+
+function baseDuration(step: Step, index: number, episode: 1 | 2) {
+  return step.duration ?? elapsedTime(index, episode === 1 ? undefined : (step.stage ?? 0), step.phase);
+}
+
+export function turnTimeRanges(world: System, steps: readonly Step[], chapter: 2 | 3) {
+  const durations = steps
+    .filter(step => (step.chapter ?? 2) === chapter)
+    .map((step, index) => baseDuration(step, index, 2));
+  const shortest = Math.min(...durations);
+  const longest = Math.max(...durations);
+  return {
+    decision: {
+      min: turnDuration(world.star, shortest, false, 100),
+      max: turnDuration(world.star, longest, false, 0),
+    },
+    wait: {
+      min: turnDuration(world.star, shortest, true, 0),
+      max: turnDuration(world.star, longest, true, 0),
+    },
+  };
+}
+
 // Input paths contain only completed decisions. Waiting is recorded as -1.
 // Evaluate the environment after applying the choice, before time advances.
 export function resolveTurn({ episode, world, step, stats, chemistry, biology }: Turn, choice: Choice) {
@@ -173,7 +196,7 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
 
   const ending = episode === 2 && !failure ? branchEnd(traits, next, step.stage, step.phase) : undefined;
   const reason = failure?.reason ?? ending;
-  const duration = step.duration ?? elapsedTime(index, episode === 1 ? undefined : (step.stage ?? 0), step.phase);
+  const duration = baseDuration(step, index, episode);
   const cooling = episode === 1 && index >= 4 ? coldStress(world) : 0;
   const elapsed = turnDuration(world.star, duration, option < 0, episode === 1 ? stats.complexity : stats.mutability) * (1 + cooling * 0.5);
   const shape =

@@ -4,7 +4,7 @@ import { anatomyPath, evolutionRoutes, cellTurns, creatureTurns } from '../src/s
 import { cellStrategy, creatureStrategy } from '../src/game/flightCheck.ts';
 import { biologyStatsAt } from '../src/game/indicators.ts';
 import { lifeStage } from '../src/game/observation.ts';
-import { resolveTurn } from '../src/game/turn.ts';
+import { resolveTurn, turnTimeRanges } from '../src/game/turn.ts';
 import { movementStep } from '../src/scenarios/movement.ts';
 import { bodyForm, creatureHabitat, specialization } from '../src/morphology.ts';
 import { generateWorld, systemAt } from '../src/world.ts';
@@ -16,6 +16,18 @@ const initial = {
     vitality: 38, ecosystem: 45, mutability: 30, intellect: 20 },
   chemistry: Array.from('1121111111111112131111111', c => Number(c) - 1), biology: [],
 };
+
+test('Диапазоны длительности решений и ожидания учитывают только текущий эпизод', () => {
+  const world = systemAt(home, 0);
+  const bounds = (route, chapter) => {
+    const { decision, wait } = turnTimeRanges(world, route, chapter);
+    return [decision.min, decision.max, wait.min, wait.max].map(time => Math.round(time * 1000));
+  };
+  for (const route of Object.values(evolutionRoutes)) {
+    assert.deepEqual(bounds(route, 2), [20800, 33000, 33800, 42900]);
+    assert.deepEqual(bounds(route, 3), [80, 28000, 130, 36400]);
+  }
+});
 
 for (const [kind, route] of Object.entries(evolutionRoutes)) {
   test(kind + ' · 25 клеточных решений, 28 решений за существо и три катаклизма', () => {
