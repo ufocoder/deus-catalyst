@@ -1,5 +1,5 @@
 import { msg, formatText } from '../locales/index.ts';
-import { Show } from 'solid-js';
+import { createEffect, onCleanup, Show } from 'solid-js';
 import type { ChoiceMotion } from '../game/choiceMotion';
 import { statStatus } from '../game/indicators';
 
@@ -11,6 +11,9 @@ type Reading = {
 };
 
 type Props = Reading & {
+  description: string;
+  fullLabel?: string;
+  change?: number;
   critical?: boolean;
   unlocked?: boolean;
   motion: ChoiceMotion;
@@ -33,19 +36,61 @@ export default function StatMeter(props: Props) {
   const delta = () => props.motion.pending()?.deltas[props.index] ?? 0;
   const value = () => props.value + Math.round(delta() * props.motion.progress());
   const status = () => statStatus(value(), props.target, props.hot, props.critical);
+  let button!: HTMLButtonElement;
+  let description: HTMLDivElement | undefined;
+  function showDescription(element: HTMLDivElement) {
+    description = element;
+    // The last meter can be visible even when the top of the grid is offscreen.
+    queueMicrotask(() => {
+      if (element.isConnected && element.getBoundingClientRect().top < 0)
+        element.scrollIntoView({ block: 'nearest' });
+    });
+  }
+  createEffect(() => {
+    if (!props.open) return;
+    function dismiss(event: Event) {
+      const target = event.target as Node;
+      if (!button.contains(target) && !description?.contains(target)) props.onClose();
+    }
+    function key(event: KeyboardEvent) {
+      if (event.key === 'Escape') props.onClose();
+    }
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    document.addEventListener('keydown', key);
+    onCleanup(() => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+      document.removeEventListener('keydown', key);
+    });
+  });
   return (
-    <button
-      class="stat"
-      data-status={status()}
-      data-unlocked={props.unlocked || undefined}
-      aria-expanded={props.open}
-      aria-controls="stat-description"
-      aria-label={formatText(msg.statMeter.status, { label: props.label, value: value(), status: statusLabels[status()], minimum: props.target === undefined ? '' : formatText(msg.statMeter.minimum, { target: props.target }) })}
-      onClick={props.onToggle}
-      onBlur={props.onClose}
-    >
-      <ReadingContent label={props.label} icon={props.icon} value={value()} target={props.target} />
-    </button>
+    <>
+      <button ref={button}
+        class="stat"
+        data-status={status()}
+        data-unlocked={props.unlocked || undefined}
+        aria-expanded={props.open}
+        aria-describedby={props.open ? 'stat-description' : undefined}
+        aria-controls={props.open ? 'stat-description' : undefined}
+        aria-label={formatText(msg.statMeter.status, { label: props.label, value: value(), status: statusLabels[status()], minimum: props.target === undefined ? '' : formatText(msg.statMeter.minimum, { target: props.target }) })}
+        onClick={props.onToggle}
+      >
+        <ReadingContent label={props.label} icon={props.icon} value={value()} target={props.target} />
+      </button>
+      <Show when={props.open}>
+        <div id="stat-description" ref={showDescription} role="status">
+          <strong>
+            {props.fullLabel ?? props.label} · {value()}
+            <Show when={props.change} keyed>{d => ` (${d > 0 ? '+' : ''}${d})`}</Show>
+          </strong>
+          <Show when={props.target !== undefined}>
+            <span>{formatText(msg.statMeter.target, { target: props.target! })}</span>
+          </Show>
+          <div>{props.description}</div>
+        </div>
+      </Show>
+    </>
   );
 }
 

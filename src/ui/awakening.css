@@ -23,24 +23,3 @@
   position: absolute;
   inset: 0;
 }
-.awakening .view-switch {
-  width: 100%;
-  justify-content: space-evenly;
-  gap: 4px;
-}
-.awakening .view-switch button {
-  font-size: clamp(9px, 2.45vw, 12px);
-  letter-spacing: 0.03em;
-}
-.awakening .choice-risk.support { color: var(--cyan); }
-.awakening .stats-row {
-  align-items: start;
-}
-@media (max-width: 560px) {
-  .awakening .choice-risk {
-    font-size: 11px;
-  }
-  .awakening .view-switch {
-    gap: 3px;
-  }
-}

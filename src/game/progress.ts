@@ -10,10 +10,11 @@ import type { EpisodeNumber } from './preview';
 import type { Community } from './community';
 import type { Foundation } from './foundation';
 
-export type Report = { early?: boolean; label: string; note: string; changes: string[]; duration: number; advice?: string; event?: string; mode?: string };
+export type Report = { early?: boolean; label: string; note: string; changes: string[]; deltas?: number[]; duration: number; advice?: string; event?: string; mode?: string };
 export function report(label: string, note: string, duration: number, names: string[], before: number[], after: number[], advice?: string, event?: string): Report {
   const changes = names.flatMap((name, i) => before[i] === after[i] ? [] : [name + ' ' + before[i] + ' → ' + after[i]]);
-  return { label, note, changes, duration, advice, event };
+  const deltas = names.map((_, i) => after[i] - before[i]);
+  return { label, note, changes, deltas, duration, advice, event };
 }
 
 type Checkpoint = {

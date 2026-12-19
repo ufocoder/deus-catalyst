@@ -1,8 +1,8 @@
-import { msg, formatText } from '../locales/index.ts';
+import { msg } from '../locales/index.ts';
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { decisive } from '../game/recovery';
-import ChoiceEffects from './ChoiceEffects';
+import ChoiceEffects, { defeatWarning } from './ChoiceEffects';
 import StatMeter from './StatMeter';
 
 type Forecast = {
@@ -49,7 +49,7 @@ export default function DecisionControls(props: {
   });
   return (
     <aside class="control-panel">
-      <section class="decision-area choices">
+      <section class="decision-area choices" aria-labelledby="decision-prompt">
         <For each={props.options}>{(o, i) =>
           <button class="choice" onClick={() => choose(i())} aria-keyshortcuts={String(i() + 1)}
             classList={{ selected: g.motion.pending()?.index === i(), 'choice--wait': i() === 3,
@@ -59,8 +59,8 @@ export default function DecisionControls(props: {
               {o.label}
               <Show when={g.showForecasts && (o.failure || o.support || timedOut(i()))}>
                 <small class="choice-risk" classList={{ support: !!o.support && !o.failure && !timedOut(i()) }}>
-                  {timedOut(i()) ? msg.decisionControls.timeout : o.warning || (o.failure
-                    ? (o.risks.length ? formatText(msg.status.defeatRisks, { risks: o.risks.map(j => props.labels[j]).join(', ') }) : msg.status.defeat)
+                  {timedOut(i()) ? msg.decisions.timeout : o.warning || (o.failure
+                    ? defeatWarning(o.risks.map(j => props.labels[j]))
                     : o.support)}
                 </small>
               </Show>
@@ -71,18 +71,16 @@ export default function DecisionControls(props: {
           </button>
         }</For>
       </section>
-      <div class="stats-row">
+      <div class="stats-row" aria-label={msg.decisions.indicators}>
         <For each={props.labels}>{(name, i) =>
           <StatMeter critical={critical(i())} icon={props.icons[i()]} label={name} target={props.target} value={props.scores[i()]}
             motion={g.motion} index={i()} open={hint() === i()}
+            description={props.descriptions[i()]} change={g.last()?.deltas?.[i()]}
             onToggle={() => setHint(hint() === i() ? undefined : i())} onClose={() => setHint(undefined)} />
         }</For>
         <Show when={props.labels.some((_, j) => critical(j))}>
           <p class="stat-warning" role="status">{msg.statMeter.warning}</p>
         </Show>
-        <div id="stat-description">
-          <Show when={hint() !== undefined}>{props.descriptions[hint()!]}</Show>
-        </div>
       </div>
     </aside>
   );

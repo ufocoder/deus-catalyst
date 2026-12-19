@@ -57,7 +57,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   function record(label: string, note: string, duration: number, next: Stats, advice?: string) {
     const list = activeStats();
     const mode = isNova() ? 'star' : decisionMode(episode(), current().era, subject());
-    if (label === msg.createGame.wait) note = driftText(stats(), next, list);
+    if (label === msg.actions.wait) note = driftText(stats(), next, list);
     setLast({ ...report(label, note, duration, list.map(s => s.short), list.map(s => stats()[s.id]), list.map(s => next[s.id]), advice, current().title),
       mode });
   }
@@ -108,7 +108,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   }
   let mindEvents = saved?.mindEvents ?? rollMindEvents();
   const [run, setRun] = createSignal(1);
-  const [panel, setPanel] = createSignal<'settings' | 'about' | 'restart' | 'testing'>();
+  const [panel, setPanel] = createSignal<'settings' | 'about' | 'restart' | 'testing' | 'legend'>();
   const [scene, setScene] = createSignal<
     View | Film | 'ocean' | 'organic' | 'shell' | 'division' | 'colony' | 'cell-encounter' | 'extinction'
   >();
@@ -187,11 +187,9 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     if (goal() === 3 && !reduced()) setScene(creatureFilm(0));
     setGoal(undefined);
   }
-  let deltaTimer = 0,
-    sceneTimer = 0,
+  let sceneTimer = 0,
     ageFrame = 0;
   function clearEffects() {
-    clearTimeout(deltaTimer);
     clearTimeout(sceneTimer);
     cancelAnimationFrame(ageFrame);
     setScene(undefined);
@@ -249,12 +247,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
       if (t < 1) ageFrame = requestAnimationFrame(tick);
     };
     tick(start);
-    deltaTimer = window.setTimeout(() => {
-      setPrevious(undefined);
-    }, 3000);
   }
-  const [previous, setPrevious] = createSignal<Stats>();
-  const change = (key: Stat) => stats()[key] - (previous()?.[key] ?? stats()[key]);
   const prompt = createMemo(() => {
     const step = current();
     if (episode() === 2 && step.stage === 1 && step.phase === 3) {
@@ -333,7 +326,6 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     const blocked = novaWarnings()[option < 0 ? current().choices.length : option];
     const entry = current().title + ' · ' + choice.label + ' — ' + (result.timely ? choice.note : msg.createGame.late);
     record(choice.label, choice.note, result.timely ? result.duration : planet().remaining, result.stats);
-    setPrevious(stats());
     setStats(result.stats);
     log(entry);
     if (result.timely) setDecisions(items => [...items, option]);
@@ -417,7 +409,6 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     if (episode() === 2 && !reason) recordLineage(choice, result.stats.intellect);
     setDecisions(result.chemistry);
     setBiology(result.biology);
-    setPrevious(stats());
     setStats(result.stats);
     const cometImpact = collision === 'comet' || (collision === 'fragments' && before.era === 'comet');
     if (reason) {
@@ -525,7 +516,6 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
       setRupture(undefined);
       setPanel(undefined);
       setHint(undefined);
-      setPrevious(undefined);
       setLostCity(undefined);
       setCourse(undefined);
       setHorizon('flight');
@@ -579,7 +569,6 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     setPanel(undefined);
     setShownAge(next.initialAge);
     setAge(next.initialAge);
-    setPrevious(undefined);
     setObservation('planet');
     setStepIndex(0);
     setDecisions([]);
@@ -611,7 +600,6 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     clearEffects();
     setShownAge(age());
     setObservation('cell');
-    setPrevious(undefined);
     const inherited = nextStats();
     setStats({ ...stats(), ...inherited });
     setEpisode(2);
@@ -627,7 +615,6 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     resetChapter();
     clearEffects();
     setShownAge(age());
-    setPrevious(undefined);
     setStepIndex(cellTurns);
     setObservation('creature');
     log(msg.createGame.chapter.creatures);
@@ -960,7 +947,6 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     event,
     age,
     shownAge,
-    change,
     prompt,
     choose,
     wait,

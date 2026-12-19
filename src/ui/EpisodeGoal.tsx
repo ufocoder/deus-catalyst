@@ -57,10 +57,10 @@ function timeRule(g: Game, n: EpisodeNumber) {
     const forecasts = g.forecasts();
     const waiting = forecasts.at(-1);
     if (!waiting) return '';
-    return formatText(msg.missions.decisionRange, { decision: turnTime(forecasts[0].elapsed), wait: turnTime(waiting.elapsed) });
+    return formatText(msg.missions.decisionTime, { decision: turnTime(forecasts[0].elapsed), wait: turnTime(waiting.elapsed) });
   }
   const { regular, disaster } = turnTimeRanges(g.planet(), g.biologyRoute(), n);
-  if (!disaster) return formatText(msg.missions.decisionRange, { decision: timeRange(regular.decision), wait: timeRange(regular.wait) });
+  if (!disaster) return formatText(msg.missions.decisionTime, { decision: timeRange(regular.decision), wait: timeRange(regular.wait) });
   return (
     <table class="turn-times" aria-label={msg.missions.turnDuration}>
       <thead>

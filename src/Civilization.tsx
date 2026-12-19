@@ -2,7 +2,7 @@ import { msg, formatText } from './locales/index.ts';
 import { projectForecast } from './game/projectRecovery';
 import { decisive } from './game/recovery';
 import { cityDisaster } from './game/journal';
-import ChoiceEffects from './ui/ChoiceEffects';
+import ChoiceEffects, { defeatWarning } from './ui/ChoiceEffects';
 import { ObservationTabs } from './ui/Feedback';
 import GamePanels from './ui/GamePanels';
 import { cityName, cityPlan } from './game/settlements';
@@ -67,9 +67,7 @@ export default function Civilization(p: Props) {
   const story = createMemo(() => route() ? projectStory(base(), route()!) : base().slice(0, 10));
   const [launch, setLaunch] = createSignal(p.game.city()?.launch ?? false);
   const [reserves, setReserves] = createSignal(p.game.city()?.reserves ?? 2);
-  const [changes, setChanges] = createSignal<number[]>([]);
   const [hint, setHint] = createSignal<number>();
-  let timer = 0;
   const path = () => society().path;
   const step = createMemo(() => nextCityDecision(p.world, society(), story()));
   const incident = () => step()?.event ?? (step()?.blackout ? 'blackout' : undefined);
@@ -113,8 +111,15 @@ export default function Civilization(p: Props) {
   }
   const critical = (j: number) => society().levels[j] < goals()[j] &&
     decisive(forecasts(), o => !!o.failure, o => o.risks.includes(j));
+  const timedOut = () => p.world.remaining <= duration;
+  function warning(i: number) {
+    if (!p.game.showForecasts) return;
+    if (timedOut()) return msg.decisions.timeout;
+    const forecast = forecasts()[i];
+    if (forecast?.failure) return defeatWarning(forecast.risks.map(j => domains[j]));
+  }
   function deltas(i: number) {
-    if (p.world.remaining <= duration) return [];
+    if (timedOut()) return [];
     const before = society();
     const next = forecasts()[i]?.next ?? before;
     return next.levels.map((v, j) =>
@@ -201,27 +206,16 @@ export default function Civilization(p: Props) {
       setReserves((v) => v - 1);
     }
     p.game.setCity({society: society(), reserves: reserves(), launch: launch()});
-    clearTimeout(timer);
-    setChanges(
-      society().levels.map((n, j) =>
-        n - before.levels[j],
-      ),
-    );
-    timer = window.setTimeout(() => setChanges([]), 2500);
     if (launch()) window.scrollTo(0, 0);
   }
   onMount(() => {
     function key(e: KeyboardEvent) {
       if (!document.querySelector('.control-panel')?.getClientRects().length) return;
-      if (e.key === 'Escape') setHint(undefined);
       if (document.querySelector('dialog[open]') || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || !/^\d$/.test(e.key)) return;
       act(Number(e.key) - 1);
     }
     window.addEventListener('keydown', key);
-    onCleanup(() => {
-      window.removeEventListener('keydown', key);
-      clearTimeout(timer);
-    });
+    onCleanup(() => window.removeEventListener('keydown', key));
   });
   const city = () => (
     <Skyline
@@ -318,9 +312,8 @@ export default function Civilization(p: Props) {
                 (!missing().length
                   ? msg.spaceView.goalsReached
                   : reserves()
-                    ? formatText(msg.spaceView.repairHelp, { remaining: (reserves() === 2
-                        ? msg.spaceView.twoRepairs
-                        : msg.spaceView.oneRepair) })
+                    ? (reserves() === 2 ? msg.spaceView.twoRepairs : msg.spaceView.oneRepair)
+                      + (p.game.showForecasts ? ' ' + msg.spaceView.repairHelp : '')
                     : msg.spaceView.outOfTime)}
             </p>
             <Show when={step()?.project === 'horizon' && foundation?.charter}>
@@ -345,37 +338,33 @@ export default function Civilization(p: Props) {
             </Show>
           </StoryPanel>
           <aside class="control-panel">
-            <section class="decision-area choices">
+            <section class="decision-area choices" aria-labelledby="decision-prompt">
               <For each={actions()}>
                 {(action, i) => (
                   <button
                     class="choice"
-                    classList={{ selected: p.game.motion.pending()?.index === i(), hazardous: p.game.showForecasts && !!forecasts()[i()]?.failure }}
+                    classList={{ selected: p.game.motion.pending()?.index === i(), hazardous: !!warning(i()) }}
                     onClick={() => act(i())}
                     aria-keyshortcuts={String(i() + 1)}
                   >
                     <span class="choice-index">{i() + 1}</span>
                     <span>
                       {action}
-                      <Show when={p.game.showForecasts && forecasts()[i()]?.failure}>
-                        <small class="choice-risk">
-                          {forecasts()[i()].risks.map(j => domains[j])
-                            .join(', ') || msg.spaceView.failed}
-                        </small>
-                      </Show>
+                      <Show when={warning(i())}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
                     </span>
                     <Show when={p.game.showForecasts}><ChoiceEffects icons={icons} labels={domains} deltas={deltas(i())} /></Show>
                   </button>
                 )}
               </For>
             </section>
-            <div class="stats-row">
+            <div class="stats-row" aria-label={msg.decisions.indicators}>
               <For each={domains}>
                 {(domain, i) => (
                   <StatMeter
                     motion={p.game.motion} index={i()}
                     critical={critical(i())}
                     label={domain}
+                    description={explanations[i()]} change={p.game.last()?.deltas?.[i()]}
                     icon={icons[i()]}
                     target={goals()[i()]}
                     value={society().levels[i()]}
@@ -388,26 +377,6 @@ export default function Civilization(p: Props) {
               <Show when={domains.some((_, j) => critical(j))}>
                 <p class="stat-warning" role="status">{msg.statMeter.warning}</p>
               </Show>
-              <div id="stat-description" aria-live="polite">
-                <Show when={hint() !== undefined}>
-                  <span>
-                    <strong>
-                      {domains[hint()!]} · {society().levels[hint()!]}
-                    </strong>
-                    <Show when={changes()[hint()!]} keyed>
-                      {(delta) => (
-                        <span>
-                          {' '}
-                          ({delta > 0 ? '+' : ''}
-                          {delta})
-                        </span>
-                      )}
-                    </Show>
-                    <br />
-                    {explanations[hint()!]}
-                  </span>
-                </Show>
-              </div>
             </div>
           </aside>
         </GamePanels>

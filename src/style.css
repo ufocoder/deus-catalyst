@@ -603,20 +603,20 @@
 .stat[aria-expanded='true'] .stat-top {
   color: white;
 }
-#stat-description:empty {
-  display: none;
-}
 #stat-description {
-  grid-column: 1 / -1;
-  margin-top: 6px;
-  padding: 14px;
-  background: #101c2c;
-  border: 1px solid #37536a;
-  font:
-    14px/1.45 system-ui,
-    sans-serif;
-  pointer-events: none;
+  position:absolute;
+  inset:auto 0 100%;
+  z-index:2;
+  max-height:50dvh;
+  overflow:auto;
+  padding:12px 14px;
+  background:#101c2c;
+  border:1px solid #37536a;
+  box-shadow:0 6px 20px #0008;
+  color:#e7edf5;
+  font:14px/1.45 system-ui, sans-serif;
 }
+#stat-description > span { display:inline-block; margin-left:12px; color:var(--muted); }
 
 .stat-top {
   text-align: left;
@@ -1003,6 +1003,34 @@
   color: var(--neutral);
 }
 .topbar .tool { flex:none; width:44px; height:44px; cursor:pointer; }
+.legend-trigger {
+  display:none;
+  margin-left:auto;
+  min-height:44px;
+  border:0;
+  background:none;
+  color:var(--cyan);
+  font:500 14px system-ui;
+  cursor:pointer;
+}
+.game-shell:has(.play-screen) .legend-trigger { display:block; }
+@media (max-width:820px) {
+  .game-shell:has(.game-panels:not(.deciding)) .legend-trigger { display:none; }
+  .legend-trigger { font-size:13px; padding:0; }
+}
+.indicator-legend { font-size:14px; }
+.indicator-legend dl {
+  display:grid;
+  grid-template-columns:50px 1fr;
+  gap:8px;
+  border-top:1px solid #263341;
+  padding-top:12px;
+}
+.indicator-legend dt { text-align:center; font-weight:700; }
+.indicator-legend dd { margin:0; }
+.indicator-legend .below { color:#ffc06d; }
+.indicator-legend .hot { color:var(--orange); }
+.indicator-legend .critical { color:#ff6575; }
 .game-menu {
   margin:auto;
   padding:0;
@@ -1049,6 +1077,7 @@
 .sound-toggle[aria-checked="true"] span { color:var(--cyan); }
 .sound-toggle[aria-checked="true"] span::after { background-position:right 3px center; }
 .game-menu p { margin:0; padding:12px 0 18px; color:#bac7d6; border-top:1px solid #243344; }
+.game-menu .indicator-legend p { padding:8px 0; }
 .game-menu a { color:var(--cyan); }
 .game-menu button { color:var(--neutral); }
 .game-menu button:is(:hover,:focus-visible) { color:white; }
@@ -1390,9 +1419,6 @@ body:has(.final-log[open]) { overflow: hidden; }
 .civilization .stats-row .stat:last-of-type {
   grid-column: 1/-1;
 }
-.civilization .view-switch {
-  gap: clamp(10px, 2vw, 24px);
-}
 .delegates {
   position: relative;
   height: 100%;
@@ -1457,23 +1483,11 @@ body:has(.final-log[open]) { overflow: hidden; }
   margin-bottom: 15px;
 }
 @media (max-width: 820px) {
-  .civilization .view-switch {
-    font-size: 11px;
-    gap: 11px;
-  }
   .delegates figcaption {
     font-size: 12px;
   }
 }
 
-.civilization .stats-row {
-  gap: 8px 22px;
-}
-.civilization .stat {
-  position: relative;
-  justify-content: flex-start;
-  padding-top: 4px;
-}
 .meter .launch-target {
   position: absolute;
   top: -3px;
@@ -1971,26 +1985,30 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
   min-height: 48px;
 }
 .choice-effects {
-  display:flex;
+  --slot:36px;
+  display:grid;
+  grid-template-columns:repeat(var(--effect-count), var(--slot));
   align-items:center;
-  justify-content:flex-end;
-  flex:0 0 auto;
-  flex-wrap:wrap;
-  gap:4px 8px;
+  justify-items:center;
+  flex:none;
   margin-left:auto;
   color:var(--choice-accent);
-  font:600 17px/1 system-ui;
+  font:600 16px/1 system-ui;
 }
-.choice-effects span { display:inline-flex; align-items:center; gap:1px; }
-.choice-effects svg { width:15px; height:15px; }
-.choice-effects .increase { color:var(--action); }
-.choice-effects .decrease { color:#ffa889; }
+.choice-effects > * { grid-column:-2; }
+.choice-effects span { display:flex; align-items:center; }
+.choice-effects svg { width:calc(var(--slot) * .44); height:auto; }
+.effect-arrow { fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; }
+.decrease .effect-arrow { transform:scaleY(-1); }
+:is(.choice-effects, .indicator-legend) .increase { color:var(--action); }
+:is(.choice-effects, .indicator-legend) .decrease { color:#ffa889; }
 .play-screen .choice.selected { background:var(--choice-hover); border-color:var(--choice-accent); }
-@container (max-width: 430px) {
-  .choice-effects { max-width:110px; gap:4px; }
+@container (max-width: 470px) {
+  .choice-effects { --slot:28px; }
+  .choice > .choice-index + span { min-width:0; overflow-wrap:anywhere; }
 }
 @container (max-width: 340px) {
-  .choice-effects { max-width:68px; }
+  .choice-effects { --slot:26px; }
 }
 .play-screen .choice--wait {
   --choice-accent: var(--neutral);
@@ -2003,6 +2021,7 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
   color: var(--orange);
   font: 500 13px/1.25 system-ui, sans-serif;
 }
+.choice-risk.support { color:var(--cyan); }
 .choice-risk::first-letter { text-transform: uppercase; }
 .play-screen .choice:is(:focus-visible, :hover, :active) {
   background: var(--choice-hover);
@@ -2019,10 +2038,6 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
 .play-screen .meter { margin-top: 6px; }
 .play-screen .stat-top { font-size: 13px; align-items: center; gap: 4px; }
 .play-screen .control-panel { min-width: 0; container-type: inline-size; }
-@container (min-width: 484px) {
-  .play-screen:not(.civilization) .stats-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  .play-screen:not(.civilization) .stat-top { font-size: 12px; }
-}
 .play-screen .stat { position: relative; }
 .stat-value {
   margin-left: auto;
@@ -2036,12 +2051,6 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
 @media (max-width: 820px) {
   .play-screen .choice-index { display: block; min-width: 10px; }
   .play-screen .choice { gap: 7px; }
-}
-@container (min-width: 484px) and (max-width: 569px) {
-  .stat-top:has(.stat-value) svg { display: none; }
-}
-@container (max-width: 340px) {
-  .stat-top:has(.stat-value) svg { display: none; }
 }
 .scene-facts, .scene-time, .scene-info {
   font: 13px/1.4 system-ui, sans-serif;
@@ -2304,6 +2313,17 @@ html:has(.lineage[open]) { overflow:hidden; }
   .civilization .viewport { height:clamp(215px,calc(100svh - 455px),min(49vw,520px)); }
   .civilization .viewport:has(> .skyline) { height:clamp(215px,calc(100svh - 320px),min(39vw,450px)); }
   .play-screen .story-panel { min-height:clamp(160px,24svh,260px); }
+  /* Only the event's own tab shows its description beside the decision. */
+  .game-panels:has(.scene-event) .active-prompt :is(.decision-heading, .stage-copy) {
+    display:none;
+  }
+  .game-panels:has(.scene-event) .active-prompt .decision-question {
+    margin:0;
+    font-size:clamp(23px,2.4vw,32px);
+    line-height:1.16;
+    letter-spacing:-0.03em;
+    text-wrap:balance;
+  }
 }
 @media (max-width:820px) {
   .game-shell:has(.play-screen) {
@@ -2355,7 +2375,7 @@ html:has(.lineage[open]) { overflow:hidden; }
   .decision-bar button { width:100%; min-height:50px; margin:0; font:550 16px/1.4 system-ui; }
   .mobile-details:not(:empty) { margin-bottom:8px; }
   .deciding .decision-bar :is(.primary-action, .mobile-details) { display:none; }
-  .deciding .decision-bar { padding-top:6px; }
+  .deciding .decision-bar { position:static; padding-top:6px; }
   .deciding .back-to-world {
     display:block;
     border:1px solid var(--neutral-border);
@@ -2388,6 +2408,13 @@ html:has(.lineage[open]) { overflow:hidden; }
     cursor:pointer;
   }
   .play-screen .choice-index { display:none; }
+  @media (max-height:740px) {
+    .play-screen .game-panels.deciding { padding-top:10px; }
+    .deciding .story-panel { margin-bottom:12px; }
+    .play-screen .choices { --answer-size:44px; gap:5px; }
+    .play-screen .choice { padding:7px 10px; min-height:44px; font-size:15px; }
+    .play-screen .control-panel .stats-row { margin-top:8px; padding-top:6px; row-gap:2px; }
+  }
   .play-screen .choice--wait { margin:0; border-color:var(--neutral-border); background:var(--neutral-bg); }
   .system-map .orbit-target { width:24px; height:24px; }
   .home-world span { font-size:10px; }
@@ -2400,10 +2427,11 @@ html:has(.lineage[open]) { overflow:hidden; }
   color:#bedefa;
   text-wrap: pretty;
 }
-@media (max-width:440px) {
+@container (max-width:420px) {
   .play-screen .view-switch:has(button:nth-child(4)) {
-    font-size:clamp(11px,3.3vw,14px);
-    column-gap:3vw;
+    font-size:clamp(11px, 3.45cqw, 13px);
+    column-gap:3cqw;
+    letter-spacing:.03em;
   }
 }
 .scene-details-button {

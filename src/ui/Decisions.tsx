@@ -1,7 +1,7 @@
 import { msg } from '../locales/index.ts';
 import { decisive } from '../game/recovery';
 import { novaGoal } from '../game/supernova';
-import ChoiceEffects from './ChoiceEffects';
+import ChoiceEffects, { defeatWarning } from './ChoiceEffects';
 import { biologyTargets, inheritanceGoal, metabolismGoal } from '../survival';
 import type { Stat } from '../game/types';
 import type { AftermathScene } from '../game/aftermath';
@@ -41,13 +41,13 @@ export default function Decisions(props: { game: Game }) {
   function warning(i: number) {
     if (!props.game.showForecasts) return;
     const nova = props.game.novaWarnings()[i];
-    if (nova?.length) return [msg.decisions.risk, ...activeStats().filter(s => nova.includes(s.id)).map(s => s.short)].join(' · ');
+    if (nova?.length) return defeatWarning(activeStats().filter(s => nova.includes(s.id)).map(s => s.short));
     const next = props.game.forecasts()[i];
     if (!next) return;
     if (next.elapsed >= props.game.planet().remaining) return msg.decisions.timeout;
     if (next.critical.length) {
       const risks = activeStats().filter(stat => next.critical.includes(stat.id));
-      return [msg.decisions.risk, ...risks.map(stat => stat.short)].join(' · ');
+      return defeatWarning(risks.map(stat => stat.short));
     }
     if (!next.reason || episode() === 2) return;
     if (next.art === 'dilute' && next.chemistry.slice(-3).every(value => value === -1))
@@ -100,7 +100,7 @@ export default function Decisions(props: { game: Game }) {
 }
 
 function WorldStats(props: { game: Game }) {
-  const { hint, setHint, stats, scene, activeStats, change } = props.game;
+  const { hint, setHint, stats, activeStats } = props.game;
   const targets = createMemo<Partial<Record<Stat, number>>>(() => {
     if (props.game.isNova()) return novaGoal;
     if (props.game.episode() === 1) return { ...metabolismGoal, ...inheritanceGoal };
@@ -125,6 +125,8 @@ function WorldStats(props: { game: Game }) {
             critical={critical(stat.id)}
             hot={stat.id === 'energy' && !props.game.isNova() && stats().energy >= 80 && stats().stability < 48}
             label={stat.short}
+            fullLabel={stat.label} description={descriptions[stat.id]}
+            change={props.game.last()?.deltas?.[i()]}
             unlocked={!previousStats().some(previous => previous.id === stat.id)}
             target={targets()[stat.id]}
             icon={symbols[stat.id]}
@@ -139,27 +141,6 @@ function WorldStats(props: { game: Game }) {
       <Show when={activeStats().some(({ id }) => critical(id))}>
         <p class="stat-warning" role="status">{msg.statMeter.warning}</p>
       </Show>
-      <div id="stat-description" aria-live="polite">
-        <Show when={hint()}>
-          {(id) => (
-            <>
-              <strong>
-                {activeStats().find((stat) => stat.id === id())?.label} · {stats()[id()]}
-              </strong>
-              <Show when={!scene() && change(id())} keyed>
-                {(delta) => (
-                  <span>
-                    {' '}
-                    ({delta > 0 ? '+' : ''}
-                    {delta})
-                  </span>
-                )}
-              </Show>
-              <div>{descriptions[id()]}</div>
-            </>
-          )}
-        </Show>
-      </div>
     </div>
   );
 }

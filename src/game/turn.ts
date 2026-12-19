@@ -63,7 +63,7 @@ export function waitingChoice(run: number, index: number, stats: Stats, episode:
     deltas[id] = Math.round(random() * (maxWaitGain + 6) - 6);
   });
   return {
-    label: msg.turn.wait,
+    label: msg.actions.wait,
     effect: deltas,
     note: msg.turn.environment,
   };

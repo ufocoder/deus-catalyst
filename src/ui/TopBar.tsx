@@ -3,6 +3,7 @@ import type { Game } from '../game/createGame';
 import { saveProgress } from '../game/progress';
 import { projects, routes } from '../game/horizons';
 import { episodeNumbers, type EpisodeNumber, type PreviewResult } from '../game/preview';
+import { strongChangeLabel } from './ChoiceEffects';
 import Music from '../Music';
 import { missions } from './EpisodeGoal';
 import { createSignal, For, Show } from 'solid-js';
@@ -14,7 +15,7 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
   const [resetFailed, setResetFailed] = createSignal(false);
   let dialog!: HTMLDialogElement;
   let title!: HTMLHeadingElement;
-  const titles = { settings: msg.topBar.menu, restart: msg.topBar.restart, about: msg.topBar.about, testing: msg.topBar.testing };
+  const titles = { legend: msg.legend.title, settings: msg.topBar.menu, restart: msg.topBar.restart, about: msg.topBar.about, testing: msg.topBar.testing };
   const [group, setGroup] = createSignal<typeof previewGroups[number]>(msg.topBar.start);
   function navigate(episode?: EpisodeNumber, result?: PreviewResult) {
     const url = new URL(location.href);
@@ -41,7 +42,9 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
   return (
     <header class="topbar">
       <div class="wordmark">{msg.brand.title}</div>
-      <button class="tool" aria-label={msg.topBar.menu} aria-haspopup="dialog" aria-expanded={!!panel()}
+      <button class="legend-trigger" aria-haspopup="dialog" aria-expanded={panel() === 'legend'}
+        onClick={() => show('legend')}>{msg.legend.title}</button>
+      <button class="tool" aria-label={msg.topBar.menu} aria-haspopup="dialog" aria-expanded={!!panel() && panel() !== 'legend'}
         onClick={() => show('settings')}>
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <path d="M1 4h18M1 10h18M1 16h18" stroke="currentColor" stroke-width="2" />
@@ -55,6 +58,27 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
             <h2 ref={title} id="menu-title" tabIndex={-1} autofocus>{titles[panel() ?? 'settings']}</h2>
             <button aria-label={msg.actions.close} onClick={() => dialog.close()}>×</button>
           </header>
+          <Show when={panel() === 'legend'}>
+            <div class="indicator-legend">
+              <p>{msg.legend.hint}</p>
+              <p>{msg.legend.target}</p>
+              <dl>
+                <dt class="below">▬</dt><dd>{msg.legend.below}</dd>
+                <dt class="increase">▬</dt><dd>{msg.legend.reached}</dd>
+                <dt class="hot">!</dt><dd>{msg.legend.hot}</dd>
+                <dt class="critical">!</dt><dd>{msg.legend.critical}</dd>
+              </dl>
+              <Show when={props.game.showForecasts}>
+                <dl>
+                  <dt class="increase">↑</dt><dd>{msg.legend.increase}</dd>
+                  <dt class="decrease">↓</dt><dd>{msg.legend.decrease}</dd>
+                  <dt>↑↑ ↓↓</dt><dd>{strongChangeLabel}</dd>
+                  <dt>→</dt><dd>{msg.choiceEffects.unchanged}</dd>
+                  <dt>?</dt><dd>{msg.legend.unknown}</dd>
+                </dl>
+              </Show>
+            </div>
+          </Show>
           <div hidden={panel() !== 'settings'}>
             <Music theme={musicTheme()} />
             <button onClick={() => show('restart')}>{msg.actions.restart}</button>

@@ -18,9 +18,7 @@ export function createChoiceMotion() {
     });
     const row = document.querySelector<HTMLElement>('.control-panel .stats-row');
     if (row) {
-      const bar = row.closest('.game-panels')?.querySelector<HTMLElement>('.decision-bar');
-      const limit = bar?.offsetHeight ? bar.getBoundingClientRect().top : innerHeight;
-      const overflow = row.getBoundingClientRect().bottom - limit;
+      const overflow = row.getBoundingClientRect().bottom - innerHeight;
       if (overflow > 1) window.scrollBy({ top: overflow, behavior: 'smooth' });
     }
 
