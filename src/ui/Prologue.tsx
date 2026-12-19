@@ -2,6 +2,7 @@ import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import type { Difficulty } from '../game/types';
 import { drawStars, drawUniverse, galaxyFlight } from '../render/universe';
 import newWorldBanner from './new-world.webp';
+import newWorldBannerLarge from './new-world-1080.webp';
 import './prologue.css';
 
 export default function Prologue(props: {
@@ -149,7 +150,15 @@ export default function Prologue(props: {
           </section>
         }>
           <section class="game-intro" ref={intro} tabIndex={-1} aria-label="Вступление" classList={{ flying: flying() }}>
-            <img class="intro-banner" src={newWorldBanner} width="1350" height="450" alt="" />
+            <img
+              class="intro-banner"
+              width="720"
+              height="240"
+              alt=""
+              sizes="(max-height: 780px) min(100vw - 32px, 650px, 75svh), min(100vw - 44px, 650px, 75svh)"
+              srcset={`${newWorldBanner} 720w, ${newWorldBannerLarge} 1080w`}
+              src={newWorldBanner}
+            />
             <p>Вы — незримая сила, которая направляет развитие целой планеты. Посейте на ней жизнь, помогите первым клеткам выжить и попробуйте провести их далёких потомков к звёздам.</p>
             <p>От ваших решений зависит, какой будет первая клетка, какие существа обретут разум и какие города они построят, как помочь цивилизации пережить катастрофы и войны.</p>
             <h2 id="difficulty-title">Выберите сложность</h2>
