@@ -17,21 +17,22 @@ export function repairDeficit(s: Society, goals: number[], reserves: number) {
   return alone.length ? alone : costs.flatMap((n, i) => n ? [i] : []);
 }
 
-export function projectForecast(world: System, base: Decision[], next: Society, reserves: number) {
+export function projectForecast(world: System, base: Decision[], next: Society, reserves: number, turnsToDiscovery = Infinity) {
   if (next.failure) return { next, failure: next.failure, risks: depleted(next) };
   // Before the project is fixed, any of the remaining routes can save the cities.
   const stories = new Map<string, Decision[]>();
   const risks = proveLoss<number>(visit => {
-    function check(s: Society): number[] | undefined {
+    function check(s: Society, turns: number): number[] | undefined {
       if (s.failure) return depleted(s);
+      if (turns >= turnsToDiscovery) return;
       if (s.horizon && !stories.has(s.horizon)) stories.set(s.horizon, projectStory(base, s.horizon));
       const story = s.horizon ? stories.get(s.horizon)! : base;
       const step = nextCityDecision(world, s, story);
       if (!step) return s.horizon ? repairDeficit(s, projects[s.horizon].goals, reserves) : undefined;
       if (!visit()) return;
-      return allBlocked(step.options.length, i => check(advance(s, step, i)));
+      return allBlocked(step.options.length, i => check(advance(s, step, i), turns + 1));
     }
-    return check(next);
+    return check(next, 1);
   }, next.horizon ? 4096 : 512);
   return {
     next, risks: risks ?? [],

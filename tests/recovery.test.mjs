@@ -123,6 +123,8 @@ test('Совместимость решений и защита за прошл�
   const turns = settlementOptions(state, story);
   assert.deepEqual(turns[0].risks.toSorted(), [0,1]);
   assert.equal(turns[0].early, true);
+  // A pending discovery can supply the missing five points before the final choice.
+  assert.equal(settlementOptions(state, story, 1)[0].failure, undefined);
   assert.equal(turns[1].failure, undefined);
   story[1].protection = { turn: 0, choice: 0, resource: 0, gain: 5, note: '' };
   assert.equal(settlementOptions(state, story)[0].failure, undefined);

@@ -81,12 +81,13 @@ export default function VoyageResult(props: { game: Game }) {
     );
   }
 
-  const variant = legacyEnding(g.foundation(), g.horizon());
+  const alternate = g.alternate();
+  const variant = alternate ? msg.alternate[alternate] : legacyEnding(g.foundation(), g.horizon());
   let artwork!: HTMLCanvasElement;
   return (
     <SummaryLayout label={msg.voyageResult.congratulations} title={variant?.title ?? projects[g.horizon()].title}
       description={history().at(-1)?.text}
-      artwork={<Finale game={g} scene={g.horizon()} onReady={(canvas) => (artwork = canvas)} />}>
+      artwork={<Finale game={g} scene={alternate ?? g.horizon()} onReady={(canvas) => (artwork = canvas)} />}>
       <EpisodeTime game={g} />
       <div class="voyage-time">{msg.voyageResult.duration} <span>{elapsed()}</span></div>
       <button class="voyage-summary" aria-haspopup="dialog" onClick={() => statistics.showModal()}>
@@ -109,7 +110,7 @@ export default function VoyageResult(props: { game: Game }) {
       </dialog>
       <ResultActions game={g} hideNote>
         <ShareResult
-          ending={variant?.title}
+          ending={variant?.title} alternate={alternate}
           horizon={g.horizon()}
           elapsed={elapsed()}
           species={species()}

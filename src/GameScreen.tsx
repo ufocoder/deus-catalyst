@@ -4,7 +4,8 @@ import type { Progress } from './game/progress';
 import Awakening from './ui/Awakening';
 import NovaResult from './ui/NovaResult';
 import EpisodeGoal from './ui/EpisodeGoal';
-import { lazy, Show, Switch, Match } from 'solid-js';
+import Discovery from './ui/Discovery';
+import { createSignal, lazy, Show, Switch, Match } from 'solid-js';
 import { createGame } from './game/createGame';
 import { readPreview } from './game/preview';
 import TopBar from './ui/TopBar';
@@ -30,6 +31,7 @@ export function GameScreen(props: {
   search: (next: () => void) => void;
 }) {
   const game = createGame(preview, props.saved, props.difficulty);
+  const [discovery, setDiscovery] = createSignal<ReturnType<typeof game.rare>>();
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
   return (
     <main class="game-shell" inert={props.searching || !!game.motion.pending()} classList={{ departing: props.searching }}>
@@ -50,6 +52,11 @@ export function GameScreen(props: {
             </Match>
             <Match when={game.deathCause()}>
               <EvolutionFailure game={game} />
+            </Match>
+            <Match when={discovery() ?? game.rare()} keyed>
+              {event => <Discovery game={game} event={event}
+                choose={i => { setDiscovery(event); game.acceptDiscovery(i); }}
+                resume={() => setDiscovery(undefined)} />}
             </Match>
             <Match when={game.screen() === 'game'}>
               <Evolution game={game} />

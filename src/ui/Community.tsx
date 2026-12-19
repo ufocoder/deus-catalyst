@@ -51,7 +51,6 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     const showing = !social && !scarcity && stage > tool && m.choices[tool] <= 1;
     const moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const strike = moving && stage === tool + 1;
-    const start = performance.now() / 1000;
     const c = canvas.getContext('2d')!;
     const { box, dot } = pixelBrush(c);
     const sprite = document.createElement('canvas');
@@ -111,6 +110,10 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       ].slice(0, stage >= 4 ? 5 : 3);
       const edge = silhouette(creature);
       const contacts = positions.map(([x, cy, size], i) => {
+        if (moving && social && (social.length === 1 && social[0] === 0 ||
+          social.length === 9 && social[8] === 0)) {
+          x += Math.sign(x - 120) * 26 * Math.max(0, 1 - t / 1.8) ** 2;
+        }
         if (social?.[0] === 1 && social.length < 5) x += (120 - x) * .22 * Math.sin(t * .7);
         x += (x - 120) * .17 * hunger;
         cy += (i < 2 ? 10 : 4) * hunger;
@@ -132,7 +135,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
         return { x: x + (edge.x - 90) * scale * (x > 120 ? -1 : 1), y: y + (edge.y - 90) * scale };
       });
       if (showing) {
-        const elapsed = m.path === 'land' ? (strike ? Math.max(0, t - start) : 2) : t;
+        const elapsed = m.path === 'land' ? (strike ? t : 2) : t;
         forage(c, m.path, elapsed, contacts[0], contacts[1], clouds);
       }
       c.save();
@@ -141,10 +144,11 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       c.fillRect(0, 0, 240, 168);
       c.restore();
     }
+    const start = performance.now();
     frame(scarcity ? 1.4 : 0);
     if (moving) {
       const id = window.setInterval(() => {
-        if (!document.hidden) frame(performance.now() / 1000);
+        if (!document.hidden) frame((performance.now() - start) / 1000);
       }, 90);
       onCleanup(() => clearInterval(id));
     }

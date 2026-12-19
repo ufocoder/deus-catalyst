@@ -4,6 +4,7 @@ import { settle, firstSettlement, foundationStory } from '../src/game/foundation
 import { legacyEnding } from '../src/game/civilizationLegacy.ts';
 import { meet, organize, socialStory } from '../src/game/community.ts';
 import { communityStrategy, foundationStrategy, mindStrategy, readPreview, previewVictory } from '../src/game/preview.ts';
+import { alternateEnding, alternateRoutes } from '../src/game/alternateEndings.ts';
 import { routes, projects } from '../src/game/horizons.ts';
 import { cellStrategy, creatureStrategy } from '../src/game/flightCheck.ts';
 import { anatomyPath } from '../src/scenarios/evolution.ts';
@@ -59,6 +60,9 @@ test('Каждая тестовая победа достижима после �
       for (const route of routes.flat()) {
         const { society, entries } = previewVictory(world, stats, biology, mind, route, settlement);
         assert.equal(society.horizon, route);
+        const variant = alternateEnding(society, stats.ecosystem, settlement);
+        if (route === 'contact') assert.equal(variant, undefined);
+        else assert.equal(alternateRoutes[variant], route);
         assert.deepEqual(readiness(society.levels, projects[route].goals), []);
         assert.ok(entries.at(-1).text.includes(legacyEnding(settlement, route)?.action ?? projects[route].action));
         assert.doesNotMatch(entries.map(e => e.text).join(' '), /undefined/);

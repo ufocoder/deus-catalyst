@@ -1,3 +1,4 @@
+import type { PlanetLife } from '../game/planetLife';
 import { drawFlare } from './hazards';
 import { drawRings, ringRadius } from './satellites';
 import { orbitalDistances, atmosphere as getAir, type System } from '../world';
@@ -5,6 +6,9 @@ import type { Era, Chemistry } from '../game/types';
 import { hash, noise } from './noise';
 
 const colors = {
+  bloom: ['#c5ffbb', '#54ecc4', '#16b59e', '#237983', '#204264'],
+  microbes: ['#ffc8ef', '#bd8ddf', '#8168bf', '#51418e', '#332653'],
+  haze: ['#ffda96', '#dd9765', '#b56961', '#734957', '#402a48'],
   abyss: ['#258acf', '#1a65ad', '#204991', '#1e3268', '#191f43'],
   shelf: ['#b8ffff', '#5ae4ef', '#21b6ca', '#277caa', '#275076'],
   peaks: ['#fbdfb8', '#c19979', '#826a67', '#58485b', '#30293f'],
@@ -46,6 +50,7 @@ export function draw(
   large = false,
   selectable?: System['candidates'],
   iceFront?: number,
+  life?: PlanetLife,
 ) {
   const { floor, abs, sqrt, sin } = Math;
   const early = era === 'origins';
@@ -104,7 +109,7 @@ export function draw(
 
     ctx.restore();
   }
-  if (star) return drawSystem(ctx, cx, floor(h / 2), world, d, s, era, positions, star === 'overview', selectable);
+  if (star) return drawSystem(ctx, cx, floor(h / 2), world, d, s, era, positions, star === 'overview', selectable, life);
 
   // Sample the same height field for slopes, shores and volcanic fissures.
   function height(u: number, v: number) {
@@ -126,7 +131,7 @@ export function draw(
       0,
       molten && world.kind === 'rocky'
         ? '#ff602b75'
-        : atmosphere
+        : life?.smog ? '#ff8b4588' : life?.photosynthesis ? '#55ffca88' : atmosphere
           ? '#59cdff77'
           : '#bddcff30',
     );
@@ -159,7 +164,7 @@ export function draw(
       const dither = ((i + j) & 1) * 0.34;
       const tone = (relief: number) => Math.min(4, Math.max(0, floor(3.2 - light * 3.1 + dither - relief)));
       let shade = tone(slope * 14);
-      let palette = early ? colors.sand : colors.land;
+      let palette = early || life ? colors.sand : colors.land;
       if (world.kind === 'giant') {
         const vortex = world.rings ? 1 : Math.hypot((u - 0.35) * 0.6, v - 0.25);
         const band = sin(29 * v + 3 * terrain + u * 0.9 + sin(vortex * 23) * Math.max(0, 1 - vortex * 5) * 4);
@@ -203,10 +208,17 @@ export function draw(
           (terrain > 0.84 && elevation > 0.2)
         )
           palette = colors.ice;
-        if (era === 'city' && elevation >= 0 && shade >= 3 && hash(i, j) > 0.89) {
-          pixel(cx + i, cy + j, '#ffb74c');
-          continue;
-        }
+      }
+      // Use the rotating terrain coordinates for both colonies and settlements.
+      const floating = world.kind === 'giant';
+      const sea = palette === colors.sea || palette === colors.shelf;
+      if (life?.life && !molten) {
+        const patch = noise(u * 9 + world.terrainSeed, v * 9 + terrain * 3);
+        if ((floating || sea) && patch > (life.photosynthesis ? .71 : .84) - life.growth * .5)
+          palette = life.photosynthesis ? colors.bloom : colors.microbes;
+        if (life.vegetation && palette === colors.sand && patch > .54 - life.growth)
+          palette = colors.land;
+        if (life.scarred && patch < .34 && palette !== colors.ice) palette = colors.stone;
       }
       if (iceFront !== undefined) {
         const frost = abs(y) + terrain * .21 + noise(14*u, 16*v)*.06 - iceFront;
@@ -223,7 +235,7 @@ export function draw(
         0.09 * noise(wind * 17, v * 30);
 
       if (atmosphere && clouds > cover && (world.kind !== 'giant' || clouds > 1.17)) {
-        palette = air.gas === 2 && early ? colors.stone : colors.mist;
+        palette = life?.smog ? colors.haze : life?.scarred || (air.gas === 2 && early) ? colors.stone : colors.mist;
         shade = tone((clouds - cover) * 5);
       }
       let color = palette[shade];
@@ -232,6 +244,15 @@ export function draw(
       if (z < 0.26 && light > 0) {
         if (d[4] === 1) color = '#d899ff';
         else if (atmosphere) color = molten ? '#ff965b' : '#9aeaff';
+      }
+      if (life?.lights && light < .25 && z > .15) {
+        const inhabited = floating || (life.habitat === 'water' ? terrain < water : terrain >= water);
+        const density = noise(9 * u, 9 * v + world.terrainSeed);
+        if (inhabited && density > .75 - life.lights * .32) {
+          const lamp = hash(floor(u * 68), floor(v * 68));
+          if (lamp > .86 - life.lights * .38)
+            color = lamp > .94 ? '#fff9bd' : life.habitat === 'water' ? '#54faff' : '#ffae4f';
+        }
       }
       pixel(cx + i, cy + j, color);
     }
@@ -321,6 +342,7 @@ function drawSystem(
   bodies: number[][],
   overview: boolean,
   selectable?: System['candidates'],
+  life?: PlanetLife,
 ) {
   const { floor, round, sin, cos, sqrt } = Math;
   const seed = world.starSeed;
@@ -381,7 +403,7 @@ function drawSystem(
   const preview = document.createElement('canvas');
   preview.width = preview.height = 80;
   const buffer = preview.getContext('2d')!;
-  if (!overview && world.kind !== 'giant') draw(buffer, 80, 80, decisions, stats, era, world);
+  if (!overview && world.kind !== 'giant') draw(buffer, 80, 80, decisions, stats, era, world, false, [], 0, 1, false, false, undefined, undefined, life);
   const radius = displayRadius(world);
   function frame(time: number) {
     ctx.drawImage(background, 0, 0);

@@ -7,12 +7,37 @@ import { pixelBrush } from './specimen';
 const { sin, cos, PI, round } = Math;
 type District = [x: number, y: number, radius: number];
 
+// As city capacity returns, lights come back floor by floor. At zero
+// damage the original district takes the place of the scaffold.
+export function damagedBlock(c: CanvasRenderingContext2D, x: number, y: number, r: number, damage: number) {
+  if (damage <= 0) return;
+  const { box } = pixelBrush(c);
+  const dark = '#090f26', steel = '#334260';
+  const restored = 10 - Math.min(10, damage);
+  const width = Math.max(4, Math.floor(2 * r / 5));
+  for (let j = 0; j < 5; j++) {
+    const u = x + (j - 2.5) * width;
+    const h = 12 + Math.floor(hash(j, x) * 14) + restored;
+    box(u, y - h, width, h, dark);
+    box(u, y - h, 1, h, steel);
+    for (let k = 0; k < width; k++) {
+      const debris = 1 + Math.floor(hash(k, j + x) * 6);
+      box(u + k, y - h - debris, 1, debris, '#43263a');
+      box(u + k, y - h - debris, 1, 1, k % 3 ? '#995249' : '#ff965c');
+    }
+    for (let row = 1; row * 4 < h; row++) {
+      box(u + 2, y - row * 4, width - 3, 1, row * 2 <= restored ? '#ffda91' : steel);
+    }
+  }
+}
+
 export function cityDistricts(
   c: CanvasRenderingContext2D,
   plan: CityPlan,
   terrainSeed: number,
   path: readonly number[],
   levels: readonly number[],
+  damage = 0,
 ) {
   const { site, style, seed, medium } = plan;
   const land = site === 'land',
@@ -176,7 +201,9 @@ export function cityDistricts(
     const r = 8 + round(rand(i + 17) * 6);
     const variant = ice ? (i % 2 ? 1 : 3) : industrial ? 1 : (style + (i % 3)) % 4;
     platform(x, y, r + 4, variant);
-    build(x, y, r, variant);
+    const remaining = i === 1 ? damage : i === 2 ? damage - 10 : 0;
+    if (remaining > 0) damagedBlock(c, x, y, r + 3, remaining);
+    else build(x, y, r, variant);
   }
   if (sea) {
     for (let x = 0; x < 320; x++) {
@@ -201,7 +228,7 @@ export function cityDistricts(
       }
   }
   // The observatory and power stations use the same local materials as the houses.
-  if (!founding && science >= goals[0]) {
+  if (science >= goals[0]) {
     const [x, y, r] = districts[1];
     const top = Math.max(53, y - r * 2 - 11);
     line(x, y - r, x, top, ink, 2);
@@ -209,6 +236,9 @@ export function cityDistricts(
       oval(x, top, width, 6, light);
       oval(x, top, width - 1, 5, ink);
     }
+    line(x, top, x + 12, top - 12, ink, 5);
+    line(x, top, x + 12, top - 12, light, 2);
+    line(x + 9, top - 14, x + 15, top - 8, ink, 2);
     lamp(x, top, 2);
   }
   const plants = [districts[0], districts[4]];

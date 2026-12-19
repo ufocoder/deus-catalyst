@@ -1,7 +1,8 @@
 import { msg, formatText } from '../locales/index.ts';
+import { alternateRoutes, isAlternate, type Alternate } from './alternateEndings.ts';
 import { legacyEnding } from './civilizationLegacy.ts';
 import { cityDisaster, type JournalRecord } from './journal.ts';
-import { advance, campaign, founding, nextCityDecision, readiness, repair, repairs } from '../society.ts';
+import { advance, campaign, founding, nextCityDecision, readiness, repair, repairs, type Decision } from '../society.ts';
 import type { System } from '../world.ts';
 import { projects, projectStory, routes, type Horizon } from './horizons.ts';
 import type { Mind } from './mind.ts';
@@ -16,11 +17,12 @@ export const episodeNumbers = [1, 2, 3, 4, 5, 6, 7] as const;
 export type EpisodeNumber = typeof episodeNumbers[number];
 export type PreviewResult = 'complete' | Horizon;
 
-export type Preview = { episode?: EpisodeNumber; result?: PreviewResult };
+export type Preview = { episode?: EpisodeNumber; result?: PreviewResult; alternate?: Alternate };
 
 export function readPreview(params: URLSearchParams): Preview {
   let episode = episodeNumbers.find(n => String(n) === params.get('episode'));
   const value = params.get('result');
+  if (episode === 7 && isAlternate(value)) return { episode, result: alternateRoutes[value], alternate: value };
   const victory = routes.flat().find(route => route === value);
   if ((episode === 5 || episode === 6) && victory) episode = 7; // Preserve links to existing finale previews.
   const result: PreviewResult | undefined = episode === 7
@@ -29,19 +31,29 @@ export function readPreview(params: URLSearchParams): Preview {
   return { episode, result };
 }
 
+// Offset the energy demand of large cities with local workshops and efficient grids.
+export function cityStrategy(step: Decision, turn: number, horizon: Horizon) {
+  if (step.event || step.project === 'course') return 0;
+  if (step.project === 'technology') return 2;
+  if (step.project) {
+    const field = routes.findIndex(pair => pair.some(route => route === horizon));
+    return step.project === 'direction' ? field : routes[field].findIndex(route => route === horizon);
+  }
+  return turn === 3 || turn === 4 || (turn === 12 && horizon === 'flight') ? 1 : 0;
+}
+
 // Follow the same decisions as a player so the journal, elapsed time and turn count agree.
-export function previewVictory(world: System, stats: Stats, biology: readonly number[], mind: Mind, horizon: Horizon, foundation?: Foundation) {
-  const field = routes.findIndex(pair => pair.some(route => route === horizon));
-  const proposal = routes[field].findIndex(route => route === horizon);
-  const story = projectStory(campaign(world, mind, 'union', cityPlan(world, biology).site), horizon);
+export function previewVictory(world: System, stats: Stats, biology: readonly number[], mind: Mind, horizon: Horizon, foundation?: Foundation, alternate?: Alternate) {
+  const story = projectStory(campaign(world, mind, 'union', cityPlan(world, biology).site, foundation), horizon);
   let society = founding(stats.intellect, stats.ecosystem, biology[17] === 0, mind, foundation);
   const entries: JournalRecord[] = [];
   while (true) {
     const step = nextCityDecision(world, society, story);
     if (!step) break;
-    const index = step.project === 'direction' ? field : step.project === 'horizon' ? proposal : 0;
+    const index = cityStrategy(step, society.path.length, horizon);
     const [label, , note] = step.options[index];
-    entries.push({ text: step.title + ' · ' + label + ' — ' + note, disaster: cityDisaster(step.event) });
+    entries.push({ text: step.title + ' · ' + label + ' — ' + note, disaster: cityDisaster(step.event),
+      milestone: step.project ? 'decision' : undefined });
     society = advance(society, step, index);
     if (society.failure) throw new Error(society.failure);
   }
@@ -53,7 +65,7 @@ export function previewVictory(world: System, stats: Stats, biology: readonly nu
     society = repair(society, missing);
   }
   if (readiness(society.levels, project.goals).length) throw new Error('Unfinished preview: ' + horizon);
-  const ending = legacyEnding(foundation, horizon);
-  entries.push({ text: formatText(msg.journal.finale, { action: (ending?.action ?? project.action), title: (ending?.title ?? project.title) }) });
+  const ending = alternate ? msg.alternate[alternate] : legacyEnding(foundation, horizon);
+  entries.push({ text: formatText(msg.journal.finale, { action: (ending?.action ?? project.action), title: (ending?.title ?? project.title) }), milestone: 'decision' });
   return { society, entries };
 }

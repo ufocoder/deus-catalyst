@@ -85,7 +85,7 @@ function predator(
   }
 }
 
-export function drawAttack(c: CanvasRenderingContext2D, chemistry: readonly number[], time: number) {
+export function drawAttack(c: CanvasRenderingContext2D, chemistry: readonly number[], time: number, reinforced = false) {
   const t = time % 10,
     b = (t * tau) / 10;
   const { link, line, dot } = motionBrush(c);
@@ -109,7 +109,7 @@ export function drawAttack(c: CanvasRenderingContext2D, chemistry: readonly numb
     const radius = membrane(chemistry, r, phase, true);
     const edge = (a: number) => radius(a) * (1 + stretch * cos(2 * a));
     light(c, x, y, 1.65 * r, palette[8], 0.15);
-    drawCellBody(c, { x, y, r, edge, extension: r * stretch }, chemistry, phase, { dense: true, variant });
+    drawCellBody(c, { x, y, r, edge, reinforced, extension: r * stretch }, chemistry, phase, { dense: true, variant });
     for (let j = 0; j < 5; j++) {
       const a = (j * tau) / 5 + 0.34 + 0.09 * sin(phase + j),
         d = edge(a) * 0.69;

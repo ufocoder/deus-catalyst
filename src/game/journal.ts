@@ -1,12 +1,55 @@
 import { msg, formatText, eventName } from '../locales/index.ts';
 import { novaSteps } from './supernova.ts';
 import type { Crisis } from '../society.ts';
+import type { Encounter } from './rareEvents.ts';
 import type { Lesson } from './mind.ts';
 import type { Step } from './types.ts';
 import type { Impact } from './observation.ts';
 
 // Saves predating the timeline have no timestamps. Never infer them from the current age.
-export type JournalRecord = { text: string; age?: number; disaster?: string };
+export type Milestone = 'evolution' | 'decision';
+export type JournalRecord = {
+  text: string;
+  age?: number;
+  disaster?: string;
+  milestone?: Milestone;
+  encounter?: Encounter;
+  chapter?: keyof typeof msg.createGame.chapter;
+};
+export type JournalFilter = 'all' | 'disaster' | Milestone;
+const chapters = Object.entries(msg.createGame.chapter);
+
+// Read the original text markers too, so saves made before chapter IDs still group correctly.
+export function journalChapters(entries: readonly JournalRecord[], filter: JournalFilter, nova = false) {
+  const groups: { title: string; items: JournalRecord[] }[] = [];
+  let title = nova ? msg.journalView.nova : msg.missions.origins.title;
+  let group: (typeof groups)[number] | undefined;
+  for (const entry of entries) {
+    const chapter = entry.chapter ? msg.createGame.chapter[entry.chapter]
+      : chapters.find(([, heading]) => heading === entry.text)?.[1];
+    if (chapter) {
+      title = chapter.split(' · ').at(-1)!;
+      group = undefined;
+      continue;
+    }
+    if (filter === 'disaster' ? !entry.disaster : filter !== 'all' && entry.milestone !== filter) continue;
+    if (!group) {
+      group = { title, items: [] };
+      groups.push(group);
+    }
+    group.items.push(entry);
+  }
+  return groups;
+}
+
+// Indices follow the chemistry and anatomy routes, including the original combined episode.
+export function evolutionMilestone(step: Step, episode: number, index: number): Milestone | undefined {
+  if (step.discovers) return 'decision';
+  const changes = episode === 1 ? [15, 18, 21, 22, 24] : step.chapter
+    ? [8, 10, 15, 20, 24, 31, 32, 33, 37, 38, 44, 52]
+    : [0, 1, 3, 11, 12, 13, 27, 28];
+  return changes.includes(index) ? 'evolution' : undefined;
+}
 
 const millions = new Intl.NumberFormat(msg.meta.numberLocale, { maximumFractionDigits: 3 });
 export function journalAge(age: number) {

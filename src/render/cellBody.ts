@@ -64,6 +64,7 @@ export type Cell = {
   y: number;
   r: number;
   extension?: number;
+  reinforced?: boolean;
   edge: (angle: number) => number;
 };
 
@@ -99,7 +100,7 @@ export function shellColor(depth: number, lit: number, u: number, v: number, tex
 export function shell(c: CanvasRenderingContext2D, cell: Cell, palette: string[], phase: number) {
   const { x, y, r, edge } = cell;
   const extent = Math.ceil(1.2 * r + 2 + (cell.extension ?? 0));
-  const thickness = min(1.45, max(0.6, r / 27));
+  const thickness = min(1.45, max(0.6, r / 27)) * (cell.reinforced ? 1.65 : 1);
   for (let dy = -extent; dy <= extent; dy++) {
     let from = -extent,
       previous = -1;

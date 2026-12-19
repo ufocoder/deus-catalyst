@@ -32,7 +32,9 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
       oval(168, 53, 13, 13, '#ffe4a0');
     }
     const choices = props.game.community()?.choices;
-    const power = choices?.[12];
+    const foundation = props.game.foundation();
+    const government = foundation?.charter?.kind;
+    const power = government === 'crown' || government === 'presidency' ? 0 : choices?.[12];
     const spread = power === 2 || choices?.[11] === 1 || choices?.[11] === 2;
     const centre = power === 0 ? 27 : spread ? 12 : 20;
     const side = spread ? 17 : 14;
@@ -53,11 +55,27 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
         if (k % 10 === 0) box(px, py - 7, 1, 4, '#241639');
       }
     }
-    const market = props.game.foundation()?.choices[8];
+    const market = foundation?.choices[8];
+    const route = foundation?.choices[4];
+    const traffic = 1 + Math.floor((foundation?.scores[2] ?? 0) / 30);
     for (const [i, [x, y, r]] of [...districts.entries()].sort((a,b) => a[1][1] - b[1][1])) {
       ledge(x, y, r + 4);
       build(x, y, r, i === 0 && market !== undefined && market < 3 ? market : plan.style);
+      if (!i && power === 0) {
+        // Keep local architecture under the central hall and its beacon.
+        for (let tier = 0; tier < 4; tier++) {
+          const width = 15 - tier * 3, top = y - 18 - tier * 9;
+          box(x - width, top, width * 2, 10, '#221a39');
+          box(x - width - 2, top, width * 2 + 4, 2, '#ffb162');
+          for (let u = 2 - width; u < width; u += 4) box(x + u, top + 3, 1, 4, '#ffe49a');
+        }
+        box(x - 1, y - 56, 2, 11, '#ffb162');
+        lamp(x, y - 56, 3);
+      }
       if (turns >= 5) lamp(x + r, y - 4, 1);
+    }
+    if (route === 2) {
+      for (const [x, y, u, v] of roads) build((x + u) / 2, (y + v) / 2 + 6, 5);
     }
     const base = document.createElement('canvas');
     base.width = 260;
@@ -66,12 +84,26 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
     function frame(t: number) {
       c.drawImage(base, 0, 0);
       shimmer(t, danger ? .45 : 1);
-      if (turns >= 4 && danger !== msg.hazards.catastrophe) {
+      if (route !== undefined && route < 3 && danger !== msg.hazards.catastrophe) {
         roads.forEach(([x, y, u, v], i) => {
-          const a = .5 + .5 * Math.sin(t * .7 + i * 2);
-          const px = x + a * (u - x), py = y + a * (v - y) + 10 * Math.sin(Math.PI * a) - 6;
-          halo(px, py, 5, '#ffc657aa');
-          box(px, py, 2, 2, '#fff3ac');
+          const count = route === 1 ? traffic + 1 : traffic;
+          for (let j = 0; j < count; j++) {
+            const a = .5 + .5 * Math.sin(t * .7 + i * 2 - j * .32);
+            const px = x + a * (u - x), py = y + a * (v - y) + 10 * Math.sin(Math.PI * a) - 6;
+            // Hide the convoy behind buildings as it arrives.
+            if (a < .16 || a > .72) continue;
+            halo(px, py, 6, '#ffc657aa');
+            box(px - 2, py - 2, 5, 4, '#201634');
+            box(px - 1, py - 2, 3, 2, j ? '#eda25d' : '#ffebaa');
+            box(px - 2, py, 5, 1, '#ffca76');
+          }
+          if (route === 0) {
+            for (const a of [.25, .5, .75]) {
+              const px = x + a * (u - x), py = y + a * (v - y) + 10 * Math.sin(Math.PI * a);
+              box(px, py - 10, 1, 6, '#241639');
+              box(px, py - 10, 2, 2, '#82ffff');
+            }
+          }
         });
       }
       if (danger) halo(130, 88, 84, '#fe371c' + Math.round(54 + 18 * Math.sin(t * 2)).toString(16));

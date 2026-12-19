@@ -77,7 +77,7 @@ function feed(c: CanvasRenderingContext2D, t: number, x: number, y: number, r: n
   }
 }
 
-export function drawPartner(c: CanvasRenderingContext2D, chemistry: readonly number[], t: number) {
+export function drawPartner(c: CanvasRenderingContext2D, chemistry: readonly number[], t: number, reinforced = false) {
   const { dot } = pixelBrush(c);
   const phase = t * 0.54,
     approach = step(t, 0, 2.4),
@@ -114,7 +114,7 @@ export function drawPartner(c: CanvasRenderingContext2D, chemistry: readonly num
         v = (y * co - x * si) / zoom;
       return fold(edge(atan2(v, u)) - hypot(u, v), u, v) * zoom;
     },
-    1.2,
+    reinforced ? 1.95 : 1.2,
     128 * zoom,
     82 * zoom,
   );

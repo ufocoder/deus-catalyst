@@ -380,6 +380,12 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         const a = radial ? (j * tau) / rays : j === 0 ? -0.44 : 0.44;
         const { x, y } = point(a, 0.72);
         if (b[12] === 0) {
+          // A patch of photosensitive cells surrounds each light receptor.
+          for (let k = -2; k <= 2; k++) {
+            const spot = point(a + k * .105, .84);
+            dot(spot.x, spot.y, 3, shadow);
+            dot(spot.x, spot.y, 2, sin(t * 2 - k * .5) > .3 ? '#ffeb97' : pigment);
+          }
           dot(x, y, adult ? 6 : 3, accent);
           dot(x, y, adult ? 4 : 2, deep);
           if (adult) dot(x + 1, y - 1, 1, '#ffffff');

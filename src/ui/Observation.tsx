@@ -57,7 +57,8 @@ export default function Observation(props: { game: Game }) {
   };
   const mobileStory = () => {
     if (event() || view() !== subject()) return;
-    if (view() === 'planet') return props.game.prompt().story;
+    if (view() === 'planet' || (current().chapter === 3 && current().stage === 9 && current().phase === 4))
+      return props.game.prompt().story;
     if (view() === 'cell' && current().chapter === 2 && !animation())
       return props.game.prompt().story;
   };
@@ -105,13 +106,14 @@ export default function Observation(props: { game: Game }) {
               biology={biology()}
               intellect={stats().intellect}
               stage={stage()}
+              reinforced={props.game.reinforced()}
               cellTurn={current().chapter === 2 ? props.game.stepIndex() : undefined}
               phase={current().phase ?? 0}
             />
           }
         >
           <Planet
-            world={planet()}
+            world={planet()} life={props.game.surface()}
             effect={orbitalEffect()}
             freezeStart={freezeStart()}
             decisions={decisions()}
@@ -125,7 +127,7 @@ export default function Observation(props: { game: Game }) {
           />
         </Show>
       </SceneView>
-      <SceneDetails cell={cell()} world={planet()} planet={view() === 'planet'} system={view() === 'star'}
+      <SceneDetails life={props.game.surface()} cell={cell()} world={planet()} planet={view() === 'planet'} system={view() === 'star'}
         event={visibleEvent()} tidalEvent={event()?.tidal} mode={view()} turn={props.game.last()}
         chemistry={decisions()} mobileStory={mobileStory()}>
         <Show when={view() === 'cell'} fallback={creatureText(origin(), biology(), stage())}>

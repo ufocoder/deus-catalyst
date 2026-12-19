@@ -1,5 +1,6 @@
 import { msg } from '../locales/index.ts';
-import type { Foundation } from './foundation.ts';
+import { tradition, type Foundation } from './foundation.ts';
+import type { Mind } from './mind.ts';
 import type { Horizon } from './horizons.ts';
 
 // Age is measured in millions of years. Earlier saves keep their original clock.
@@ -44,4 +45,12 @@ export function legacyEnding(state: Foundation | undefined, route: Horizon) {
       if (treaty === 2 || kind === 'symbiosis' || kind === 'vote')
         return msg.endings.contact;
   }
+}
+
+// Preserve the actual outcome, including rare endings and older runs without a charter.
+export function epilogue(mind: Mind | undefined, state: Foundation | undefined, ending: string, form?: string) {
+  const { origins, mentors, society } = msg.epilogue;
+  const opening = state?.choices[2] === 0 ? mentors : origins;
+  return [mind && opening[tradition(mind, form)], state?.charter && society[state.charter.kind], ending]
+    .filter(Boolean).join(' ');
 }

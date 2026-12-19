@@ -77,7 +77,7 @@ export default function Foundation({ game: g }: { game: Game }) {
             <SceneView game={g} system={system()} planet={planet()} creature={people()}
               caption={[phases[phase()]]}>
               <Show when={system() || planet()}>
-                <Planet world={g.planet()} decisions={g.decisions()} stats={g.stats()} era="biosphere"
+                <Planet world={g.planet()} life={g.surface()} decisions={g.decisions()} stats={g.stats()} era="biosphere"
                   star={system()} onHome={() => setView(msg.tabs.planet)} live />
               </Show>
               <Show when={people()}>
@@ -86,7 +86,7 @@ export default function Foundation({ game: g }: { game: Game }) {
               </Show>
               <Show when={settlement()}><Settlement game={g} turns={index()} danger={step().danger} /></Show>
             </SceneView>
-            <SceneDetails event={settlement() && step().danger ? { title: step().title, story: step().story } : undefined} world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
+            <SceneDetails life={g.surface()} event={settlement() && step().danger ? { title: step().title, story: step().story } : undefined} world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
               chemistry={g.decisions()} facts={settlement() ? [plan.place, plan.architecture] : undefined}
               mobileStory={settlement() && index() > 0 ? step().story : undefined}>
               {people() ? msg.settlementView.roles

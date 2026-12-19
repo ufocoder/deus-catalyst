@@ -1,4 +1,6 @@
 import { msg, formatText } from './locales/index.ts';
+import { alternateEnding, type Alternate } from './game/alternateEndings';
+import { nextDiscovery } from './game/rareEvents';
 import { projectForecast } from './game/projectRecovery';
 import { decisive } from './game/recovery';
 import { cityDisaster } from './game/journal';
@@ -50,7 +52,7 @@ type Props = {
   stats: Record<'intellect' | 'ecosystem' | 'energy' | 'concentration' | 'complexity' | 'stability', number>;
   paused: boolean;
   spendTime: (label: string) => boolean;
-  end: (success: boolean, reason: string, lost?: LostCity, route?: Horizon, course?: Course) => void;
+  end: (success: boolean, reason: string, lost?: LostCity, route?: Horizon, course?: Course, variant?: Alternate) => void;
 };
 export default function Civilization(p: Props) {
   const opening = chooseCourse();
@@ -63,7 +65,7 @@ export default function Civilization(p: Props) {
   const route = () => society().horizon;
   const project = () => route() && projects[route()!];
   const goals = () => project()?.goals ?? defaultGoals;
-  const base = createMemo(() => campaign(p.world, p.heritage, society().course, cityPlan(p.world, p.biology).site));
+  const base = createMemo(() => campaign(p.world, p.heritage, society().course, cityPlan(p.world, p.biology).site, foundation));
   const story = createMemo(() => route() ? projectStory(base(), route()!) : base().slice(0, 10));
   const [launch, setLaunch] = createSignal(p.game.city()?.launch ?? false);
   const [reserves, setReserves] = createSignal(p.game.city()?.reserves ?? 2);
@@ -83,22 +85,30 @@ export default function Civilization(p: Props) {
     'M1 3h2v10H1zM4 5h2v6H4zM7 7h2v2H7zM10 5h2v6h-2zM13 3h2v10h-2z',
     'M8 0h6L9 6h5L3 16l3-7H2z',
   ];
+  const alternate = createMemo(() => !step() && !missing().length
+    ? alternateEnding(society(), p.stats.ecosystem, foundation) : undefined);
   const actions = createMemo(() => {
     const decision = step();
     if (decision) return decision.options.map((o) => o[0]);
-    if (!missing().length) return [ending(route()!)?.action ?? project()!.action];
+    if (!missing().length) {
+      const first = ending(route()!)?.action ?? project()!.action;
+      const extra = alternate();
+      return extra ? [first, msg.alternate[extra].action] : [first];
+    }
     if (!reserves()) return [msg.spaceView.finish];
     return missing().map((i) => p.game.showForecasts ? repairs[i] + ' (+' + repairGain(society(), i) + ')' : repairs[i]);
   });
   const forecasts = createMemo(() => {
     const decision = step();
+    const turns = p.game.civilTurns();
+    const untilEvent = nextDiscovery(p.world, 7, turns) - turns;
     if (decision) return decision.options.map((_, i) => {
       const next = advance(society(), decision, i);
       // The star can brighten before the solar power decision. Allow its
       // maximum possible output until all common decisions are complete.
       const routeBase = next.horizon ? base() :
-        campaign({ ...p.world, sunlight: 2 }, p.heritage, next.course, cityPlan(p.world, p.biology).site);
-      return projectForecast(p.world, routeBase, next, reserves());
+        campaign({ ...p.world, sunlight: 2 }, p.heritage, next.course, cityPlan(p.world, p.biology).site, foundation);
+      return projectForecast(p.world, routeBase, next, reserves(), untilEvent);
     });
     return reserves() ? missing().map(k =>
       projectForecast(p.world, base(), repair(society(), k), reserves() - 1)) : [];
@@ -134,15 +144,17 @@ export default function Civilization(p: Props) {
     const before = society();
     const decision = step();
     const label = actions()[i];
+    const variant = i === 1 ? alternate() : undefined;
     const forecast = forecasts()[i];
     const next = forecast?.next;
     const note = decision?.options[i][2] ?? '';
     if (decision) {
-      p.game.log(decision.title + ' · ' + label + ' — ' + (note || impact(next.levels, before.levels)), cityDisaster(decision.event));
+      p.game.log(decision.title + ' · ' + label + ' — ' + (note || impact(next.levels, before.levels)), cityDisaster(decision.event),
+        decision.project ? 'decision' : undefined);
     } else if (missing().length && reserves()) {
       p.game.log(formatText(msg.journal.preparation, { repair: repairs[missing()[i]] }));
     } else {
-      p.game.log(formatText(msg.journal.finale, { action: label, title: (ending(route()!)?.title ?? project()!.title) }));
+      p.game.log(formatText(msg.journal.finale, { action: label, title: variant ? msg.alternate[variant].title : (ending(route()!)?.title ?? project()!.title) }), undefined, 'decision');
     }
     if (!p.spendTime(label)) return;
     if (forecast?.failure && !next.failure) {
@@ -175,6 +187,7 @@ export default function Civilization(p: Props) {
       setSociety(next);
       if (step()?.event === 'disaster' && hazard(p.world) === 'meteor') p.game.playImpact('meteor');
     } else if (!missing().length) {
+      if (variant) return p.end(true, msg.alternate[variant].text, undefined, route(), before.course, variant);
       if (route() !== 'flight') {
         p.end(true, outcome(before), undefined, route(), before.course);
         return;
@@ -224,6 +237,7 @@ export default function Civilization(p: Props) {
         : incident()}
       world={p.world}
       levels={society().levels}
+      damage={society().damage}
       path={path()}
       rocket={route() === 'flight'}
     />
@@ -237,6 +251,7 @@ export default function Civilization(p: Props) {
             biology={p.biology}
             world={p.world}
             levels={society().levels}
+            damage={society().damage}
             path={path()}
             launch={() => p.end(true, outcome(society()), undefined, 'flight', society().course)}
           />
@@ -261,7 +276,7 @@ export default function Civilization(p: Props) {
               <Show when={view() === msg.tabs.cities}>{city()}</Show>
               <Show when={view() === msg.tabs.system || view() === msg.tabs.planet}>
                 <Planet
-                  world={p.world}
+                  world={p.world} life={p.game.surface()}
                   decisions={p.chemistry}
                   stats={p.stats}
                   live
@@ -272,7 +287,7 @@ export default function Civilization(p: Props) {
                 />
               </Show>
             </SceneView>
-            <SceneDetails
+            <SceneDetails life={p.game.surface()}
               event={view() === eventMode() ? { title: eventTitle()!, story: step()!.story } : undefined}
               world={p.world}
               mode={view()}
@@ -304,13 +319,13 @@ export default function Civilization(p: Props) {
             prompts={[opening, technology, direction, ...proposals, ...story()]}
             question={
               step()?.question ??
-              (!missing().length ? msg.spaceView.launchReady : reserves() ? msg.spaceView.missing : msg.spaceView.suspended)
+              (alternate() ? msg.alternate.question : !missing().length ? msg.spaceView.launchReady : reserves() ? msg.spaceView.missing : msg.spaceView.suspended)
             }
           >
             <p class="stage-copy">
               {step()?.story ??
                 (!missing().length
-                  ? msg.spaceView.goalsReached
+                  ? (alternate() ? msg.alternate[alternate()!].reason : msg.spaceView.goalsReached)
                   : reserves()
                     ? (reserves() === 2 ? msg.spaceView.twoRepairs : msg.spaceView.oneRepair)
                       + (p.game.showForecasts ? ' ' + msg.spaceView.repairHelp : '')

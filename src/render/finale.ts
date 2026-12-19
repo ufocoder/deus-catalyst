@@ -1,4 +1,6 @@
 import { msg } from '../locales/index.ts';
+import { isAlternate, type Alternate } from '../game/alternateEndings';
+import { alternateScenes } from './alternate';
 import { firstContact } from './contact';
 import { firstWord } from './firstWord';
 import { rhythm, secondVoice, twoWorlds } from './contactSignals';
@@ -21,8 +23,13 @@ import { paint } from './paint';
 import { solitaryCells } from './cellDivision';
 import { silhouette } from './habitat';
 
-export type Ending = MindEnding | 'single' | 'reflex' | 'lineage' | 'teaching' | 'village' | Horizon;
+export type Ending = Alternate | MindEnding | 'single' | 'reflex' | 'lineage' | 'teaching' | 'village' | Horizon;
 export const captions: Record<Ending, string> = {
+  planetMind: msg.alternate.planetMind.caption,
+  garden: msg.alternate.garden.caption,
+  engineers: msg.alternate.engineers.caption,
+  heirs: msg.alternate.heirs.caption,
+  cycle: msg.alternate.cycle.caption,
   memory: msg.finale.brokenShell,
   language: msg.finale.familySignals,
   split: msg.finale.split,
@@ -86,6 +93,7 @@ export function finale(
   stage = 10,
   shotIndex = 0,
 ) {
+  if (isAlternate(scene)) return renderPixels(c, alternateScenes[scene]);
   const shot = shotsFor(scene, w)[shotIndex];
   if (shot?.paint) return renderPixels(c, shot.paint);
   if (scene === 'flight') return launchBay(c, w);

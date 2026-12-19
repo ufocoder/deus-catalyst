@@ -16,6 +16,10 @@ export function cellStage(turn: number) {
   return 4;
 }
 
+export function reinforcedMembrane(cells: readonly number[], traits: readonly string[]) {
+  return traits.includes(msg.traits.lipids) || cells[6] === 2 || cells[19] === 0;
+}
+
 export function cellProfile(
   chemistry: readonly number[],
   evolution?: { choices: readonly number[]; traits: readonly string[]; legacy?: boolean },
@@ -55,7 +59,7 @@ export function cellProfile(
     (cells[0] === 1 ? msg.cellProfile.follow : undefined));
   add(msg.cellProfile.symbiosis, [msg.cellProfile.permanent, msg.cellProfile.temporary, msg.cellProfile.none][cells[partnerTurn]]);
   if (resistance) add(msg.cellProfile.resistance, formatText(msg.cellProfile.resistantTo, { resistance }));
-  if (traits.includes(msg.traits.lipids) || cells[6] === 2) add(msg.cellProfile.protection, msg.cellProfile.tough);
+  if (reinforcedMembrane(cells, traits)) add(msg.cellProfile.protection, msg.cellProfile.tough);
 
   const caption = [membrane ?? msg.cellProfile.forming];
   if (genome) caption.push(genome);

@@ -77,7 +77,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
             <SceneView game={g} system={system()} planet={planet()}
               caption={[socialPhases[Math.floor(index() / 4)]]}>
               <Show when={!people()}>
-                <Planet world={g.planet()} decisions={g.decisions()} stats={g.stats()} era="biosphere"
+                <Planet world={g.planet()} life={g.surface()} decisions={g.decisions()} stats={g.stats()} era="biosphere"
                   star={system()} onHome={() => setView(msg.tabs.planet)} live />
               </Show>
               <Show when={people()}>
@@ -86,7 +86,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
                 </Show>
               </Show>
             </SceneView>
-            <SceneDetails event={people() && step().danger ? { title: step().title, story: step().story } : undefined} world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
+            <SceneDetails life={g.surface()} event={people() && step().danger ? { title: step().title, story: step().story } : undefined} world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
               chemistry={g.decisions()} facts={people() ? facts() : undefined}
               mobileStory={people() ? step().story : undefined}>
               {index() === 0 ? msg.communityView.intro : ''}

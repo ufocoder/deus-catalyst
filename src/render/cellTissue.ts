@@ -36,7 +36,7 @@ export function cavityFrame(t: number) {
   return { layers, cy, open, close };
 }
 
-export function drawCavity(c: CanvasRenderingContext2D, chemistry: readonly number[], time: number) {
+export function drawCavity(c: CanvasRenderingContext2D, chemistry: readonly number[], time: number, reinforced = false) {
   const { link, mote } = motionBrush(c);
   const t = time % 10, b = t * tau / 10;
   const { layers, cy, open, close } = cavityFrame(t);
@@ -72,7 +72,7 @@ export function drawCavity(c: CanvasRenderingContext2D, chemistry: readonly numb
       const base = membrane(chemistry, r, phase, true);
       const stretch = core ? .2 * open : 0;
       const edge = (a: number) => base(a) * (1 + stretch * cos(2 * (a + angle)));
-      drawCellBody(c, { x, y, r, edge, extension: r * stretch }, chemistry, phase, {
+      drawCellBody(c, { x, y, r, edge, reinforced, extension: r * stretch }, chemistry, phase, {
         core, dense: true, variant: variant(source),
       });
     }

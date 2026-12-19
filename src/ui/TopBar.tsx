@@ -1,9 +1,11 @@
 import { msg } from '../locales/index.ts';
 import type { Game } from '../game/createGame';
 import { saveProgress } from '../game/progress';
+import { alternates, type Alternate } from '../game/alternateEndings';
 import { projects, routes } from '../game/horizons';
 import { episodeNumbers, type EpisodeNumber, type PreviewResult } from '../game/preview';
 import { strongChangeLabel } from './ChoiceEffects';
+import Journal from './Journal';
 import Music from '../Music';
 import { missions } from './EpisodeGoal';
 import { createSignal, For, Show } from 'solid-js';
@@ -17,7 +19,7 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
   let title!: HTMLHeadingElement;
   const titles = { legend: msg.legend.title, settings: msg.topBar.menu, restart: msg.topBar.restart, about: msg.topBar.about, testing: msg.topBar.testing };
   const [group, setGroup] = createSignal<typeof previewGroups[number]>(msg.topBar.start);
-  function navigate(episode?: EpisodeNumber, result?: PreviewResult) {
+  function navigate(episode?: EpisodeNumber, result?: PreviewResult | Alternate) {
     const url = new URL(location.href);
     if (episode) url.searchParams.set('episode', String(episode));
     else url.searchParams.delete('episode');
@@ -81,6 +83,7 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
           </Show>
           <div hidden={panel() !== 'settings'}>
             <Music theme={musicTheme()} />
+            <Show when={props.game.history().length}><Journal game={props.game} menu /></Show>
             <button onClick={() => show('restart')}>{msg.actions.restart}</button>
             <button onClick={() => show('testing')}>{msg.topBar.testing}</button>
             <Show when={props.testing}>
@@ -96,9 +99,14 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
               }</For>
             </div>
             <Show when={group() !== msg.topBar.victories} fallback={
-              <For each={routes.flat()}>{route =>
-                <button onClick={() => navigate(7, route)}>{projects[route].title}</button>
-              }</For>
+              <>
+                <For each={routes.flat()}>{route =>
+                  <button onClick={() => navigate(7, route)}>{projects[route].title}</button>
+                }</For>
+                <For each={alternates}>{id =>
+                  <button onClick={() => navigate(7, id)}>{msg.alternate[id].title}</button>
+                }</For>
+              </>
             }>
               <For each={episodeNumbers}>{n =>
                 <Show when={n !== 7 || group() === msg.topBar.start} fallback={

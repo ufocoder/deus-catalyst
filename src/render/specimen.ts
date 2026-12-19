@@ -7,6 +7,7 @@ export type SpecimenState = {
   biology: readonly number[];
   stage: number;
   cellTurn?: number;
+  reinforced?: boolean;
   hazard?: 'impurities' | 'tear' | 'epidemic' | 'split';
   phase: number;
   intellect: number;

@@ -14,7 +14,7 @@ function ChangeLayer(props: { frame: AppearanceFrame; planet: boolean; previous?
   return (
     <div class="change-layer" classList={{ previous: props.previous }} aria-hidden="true">
       {props.planet
-        ? <Planet world={frame.world} decisions={frame.specimen.chemistry} stats={frame.stats}
+        ? <Planet world={frame.world} life={frame.life} decisions={frame.specimen.chemistry} stats={frame.stats}
             era={frame.era} live forming={!props.previous} />
         : <Specimen {...frame.specimen} fullscreen moment="change" />}
     </div>
@@ -63,7 +63,7 @@ export default function Transitions(props: { game: Game }) {
                       choices={props.game.screen() === 'foundation' ? props.game.foundation()?.choices : props.game.community()?.choices}
                       finish={finishScene} />
                   : kind === 'planet'
-                  ? <Planet world={props.game.planet()} decisions={props.game.decisions()}
+                  ? <Planet world={props.game.planet()} life={props.game.surface()} decisions={props.game.decisions()}
                       stats={props.game.stats()} era={props.game.screen() === 'civilization' ? 'city' : appearanceFrame().era}
                       impact={props.game.impact()} live forming />
                   : kind === 'ocean'

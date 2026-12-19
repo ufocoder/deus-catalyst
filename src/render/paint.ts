@@ -25,7 +25,7 @@ import { hash } from './noise';
 import { drawCreature } from './creature';
 
 type Encounter = {
-  draw: typeof drawCompetition | 'impulse' | 'rhythm' | 'normal';
+  draw: typeof drawAttack | 'impulse' | 'rhythm' | 'normal';
   caption: string;
   seconds: number;
   still: number;
@@ -113,7 +113,7 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
     const draw = encounter?.draw;
     if (typeof draw === 'function') {
       c.scale(size / encounterSize, size / encounterSize);
-      draw(c, p.chemistry, t);
+      draw(c, p.chemistry, t, p.reinforced);
       if (encounter?.fade) {
         const phase = t % encounter.seconds;
         c.globalCompositeOperation = 'destination-out';

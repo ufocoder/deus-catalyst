@@ -1,3 +1,4 @@
+import type { PlanetLife } from '../game/planetLife';
 import { animationSubject } from '../game/observation';
 import type { Chemistry, Era, View } from '../game/types';
 import type { System } from '../world';
@@ -8,6 +9,7 @@ import { paint } from './paint';
 export type AppearanceFrame = {
   subject: View;
   world: System;
+  life?: PlanetLife;
   stats: Chemistry;
   era: Era;
   specimen: SpecimenState;
@@ -19,7 +21,7 @@ function pixels(frame: AppearanceFrame, planet: boolean) {
   canvas.width = canvas.height = planet ? 80 : 180;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   if (planet) {
-    draw(ctx, 80, 80, frame.specimen.chemistry, frame.stats, frame.era, frame.world, false, [], 0, 1, false, true);
+    draw(ctx, 80, 80, frame.specimen.chemistry, frame.stats, frame.era, frame.world, false, [], 0, 1, false, true, undefined, undefined, frame.life);
   } else {
     paint(ctx, frame.specimen, 0, true);
   }

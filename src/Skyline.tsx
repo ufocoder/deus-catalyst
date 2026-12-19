@@ -8,6 +8,7 @@ import type { System } from './world';
 
 export default function Skyline(props: {
   levels: readonly number[];
+  damage?: number;
   biology: number[];
   incident?: Incident;
   final?: boolean;
@@ -31,7 +32,7 @@ export default function Skyline(props: {
       launch = props.launch;
     const c = canvas.getContext('2d')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const paint = cityscape(c, w, path, levels, props.biology, props.incident, props.final);
+    const paint = cityscape(c, w, path, levels, props.biology, props.incident, props.final, props.damage);
     const hasShipyard = props.rocket !== false && path.length >= 11;
     const afloat =
       hasShipyard && (isHighTechCity(path) ? w.kind === 'icy' : cityPlan(w, props.biology).site === 'water');

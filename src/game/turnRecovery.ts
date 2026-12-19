@@ -6,15 +6,16 @@ import { movementStep } from '../scenarios/movement.ts';
 import { steps } from '../scenarios/chemistry.ts';
 import { biologyStats, biologyStatsAt, chemistryStats } from './indicators.ts';
 import { allBlocked, unreachable } from './recovery.ts';
-import { applyInheritedTraits, influenceFor, maxWaitGain, resolveTurn, waitingChoice } from './turn.ts';
+import { diminishingGain } from './balance.ts';
+import { creatureThreshold, applyInheritedTraits, influenceFor, maxWaitGain, resolveTurn, waitingChoice } from './turn.ts';
 import type { Effect, Stat, Step } from './types.ts';
 
 type Result = ReturnType<typeof resolveTurn>;
 
-export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2, index: number, age: number, run: number) {
+export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2, index: number, age: number, run: number, beforeDiscovery = Infinity) {
   const offset = episode === 1 ? 0 : steps.length;
   const checks: { at: number; goal: Effect }[] = [];
-  for (let i = index + 1; i < route.length && route[i].chapter === route[index].chapter; i++) {
+  for (let i = index + 1; i < beforeDiscovery && i < route.length && route[i].chapter === route[index].chapter; i++) {
     const goal = episode === 1 ? chemistryCheckpoint(i) : populationCheckpoint(route[i]);
     if (Object.keys(goal).length) checks.push({ at: i, goal });
   }
@@ -39,7 +40,9 @@ export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2
       for (const { id } of active) {
         const gains = step.choices.map((choice, k) => {
           const orbit: Effect = event?.apply(k) ?? {};
-          return Math.max(0, choice.effect[id] ?? 0) + Math.max(0, orbit[id] ?? 0);
+          const gain = Math.max(0, choice.effect[id] ?? 0);
+          const adjusted = step.chapter === 3 ? diminishingGain(best[id], gain, creatureThreshold(id)) : gain;
+          return adjusted + Math.max(0, orbit[id] ?? 0);
         });
         const wait: Effect = event?.apply(-1) ?? {};
         best[id] += Math.max(maxWaitGain + (wait[id] ?? 0), ...gains);

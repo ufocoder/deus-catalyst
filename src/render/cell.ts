@@ -49,7 +49,7 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
     const squeeze = mode === 'impulse' ? bell(delay - .24, .38) : wave;
     const radius = p.moment === 'shell' ? r * (.35 + .65 * progress) : r * (1 - .1 * squeeze);
     const edge = membrane(p.chemistry, radius, phase, dense);
-    drawCellBody(c, { x, y, r: radius, edge }, p.chemistry, phase, {
+    drawCellBody(c, { x, y, r: radius, edge, reinforced: p.reinforced }, p.chemistry, phase, {
       core, dense, isolated, variant: cell?.variant || (p.chemistry[19] === 1 && j % 2 === 0),
     });
     if (pulse > .005) light(c, x, y, r * 1.65, '#7cefff', pulse * .85);

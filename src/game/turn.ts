@@ -1,4 +1,5 @@
 import { msg, formatText } from '../locales/index.ts';
+import { diminishingGain } from './balance.ts';
 import { depletionScene, loss } from './aftermath.ts';
 import { coldStress, stellarStress } from './orbitalClimate.ts';
 import { turnDuration } from './stars.ts';
@@ -10,6 +11,10 @@ import { atmosphere, orbitalEvent, type System } from '../world.ts';
 import { chemistryOutcome, biologyFailure, branchEnd } from '../survival.ts';
 import { bodyForm, speciesName } from '../morphology.ts';
 import { elapsedTime } from '../presentation.ts';
+
+export function creatureThreshold(key: Stat) {
+  return key === 'intellect' ? 48 : 65;
+}
 
 function clamp(value: number) {
   return Math.max(0, Math.min(100, value));
@@ -170,8 +175,19 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
   const activeStats = episode === 1 ? chemistryStats : biologyStatsAt((step.chapter ? evolutionRoutes : biologyRoutes)[world.kind], index);
 
   const next = { ...stats };
-  for (const [key, delta] of Object.entries(choice.effect) as [Stat, number][])
-    next[key] = clamp(next[key] + delta);
+  const creature = step.chapter === 3 && option >= 0;
+  let effect = choice.effect;
+  if (creature && step.stage === 10 && option < 2) {
+    // Practising alone costs vitality. Keeping teachers with the young consumes food.
+    const scarce = world.kind === 'icy' || world.sunlight === 0;
+    effect = option === 0
+      ? { vitality: -5, intellect: 6 }
+      : { vitality: -2, ecosystem: scarce ? -7 : -5, intellect: 8 };
+  }
+  for (const [key, delta] of Object.entries(effect) as [Stat, number][]) {
+    const gain = creature ? diminishingGain(stats[key], delta, creatureThreshold(key)) : delta;
+    next[key] = clamp(next[key] + gain);
+  }
   if (episode === 2) applyInheritedTraits(next, step, world);
   const stress = applyEnvironment(next, episode, world, step, decisions, index, option) ?? '';
   const orbitalChanges: string[] = [];

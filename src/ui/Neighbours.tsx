@@ -2,32 +2,27 @@ import { msg } from '../locales/index.ts';
 import { For, Show, createMemo, createSignal, useContext } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { MobileDetailsSlot } from './GamePanels';
-import { neighbours, neighbourStage, isolated } from '../game/neighbours';
+import { neighbours, neighbourStage, neighbourFate } from '../game/neighbours';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 
 export default function Neighbours(p: { game: Game; stage: number; contact?: number }) {
   const [open, setOpen] = createSignal(false);
+  const fate = createMemo(() => p.game.biology()[44] === undefined
+    ? undefined : neighbourFate(p.game.origin(), p.game.biology()));
   const species = createMemo(() => {
     const home = p.game.origin(), player = p.game.biology();
-    return neighbours(home, player).map(other => ({
+    return neighbours(home, player).filter(other => other.id !== fate()?.lost).map(other => ({
       id: other.id, name: other.name, ...neighbourStage(home, other.path, player),
     }));
   });
   function note(id: 'singers' | 'weavers') {
-    const trust = p.game.neighbours()[id];
-    if (id === 'singers') {
-      if (trust < 0) return msg.neighboursView.singers.hostile;
-      if (trust > 0) return msg.neighboursView.singers.neutral;
-      return p.stage >= 7 && !isolated(p.game.origin())
-        ? msg.neighboursView.singers.allied
-        : msg.neighboursView.singers.young;
-    }
-    if (trust < 0) return msg.neighboursView.weavers.hostile;
-    if (trust > 0) return msg.neighboursView.weavers.neutral;
-    return p.stage >= 7 && !isolated(p.game.origin())
-      ? msg.neighboursView.weavers.allied
-      : msg.neighboursView.weavers.young;
+    const trust = (p.game.mind() ?? p.game.neighbours())[id];
+    if (fate()?.pioneer === id && p.contact === undefined) return msg.neighbourEvents.pioneer[id];
+    const notes = msg.neighboursView[id];
+    if (trust < 0) return notes.hostile;
+    if (trust >= 8) return notes.allied;
+    return trust > 0 ? notes.neutral : notes.young;
   }
   const slot = useContext(MobileDetailsSlot);
   let dialog!: HTMLDialogElement;

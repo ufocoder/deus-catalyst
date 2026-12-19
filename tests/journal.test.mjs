@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cityDisaster, evolutionDisaster, journalAge, journalEntry, mindDisaster } from '../src/game/journal.ts';
+import { msg } from '../src/locales/index.ts';
+import { journalChapters, evolutionMilestone, cityDisaster, evolutionDisaster, journalAge, journalEntry, mindDisaster } from '../src/game/journal.ts';
 
 test('journal separates decisions from their consequences', () => {
   assert.deepEqual(journalEntry('Пояс облаков · В отдельных вихрях — Органика +5 · Устойчивость -12'),
@@ -33,4 +34,30 @@ test('Отметка катастрофы зависит от события и 
   assert.equal(cityDisaster('council'), undefined);
   assert.equal(cityDisaster('storm'), 'Катастрофа');
   assert.equal(cityDisaster('disaster'), 'Катастрофа');
+});
+
+test('Журнал группирует записи старых и новых партий без повторов и пустых глав', () => {
+  const cell = { text: 'Первая клетка', milestone: 'evolution' };
+  const choice = { text: 'Общее убежище', disaster: 'Удар кометы', milestone: 'decision' };
+  const history = [
+    cell, { text: msg.createGame.chapter.cells }, { text: 'Деление' },
+    { text: 'Переведённый заголовок', chapter: 'creatures' }, choice,
+  ];
+  const all = journalChapters(history, 'all');
+  assert.equal(all.length, 3);
+  assert.equal(all[2].title, msg.missions.creatures.title);
+  assert.deepEqual(all.flatMap(group => group.items), [cell, history[2], choice]);
+  assert.deepEqual(journalChapters(history, 'disaster'), [all[2]]);
+  assert.deepEqual(journalChapters(history, 'decision'), [all[2]]);
+  assert.deepEqual(journalChapters(history, 'evolution'), [all[0]]);
+  assert.deepEqual(journalChapters([cell], 'disaster'), []);
+  assert.equal(journalChapters([choice], 'all', true)[0].title, msg.journalView.nova);
+});
+
+test('Журнал отличает развитие тела и встречи с соседями от обычных ходов', () => {
+  assert.equal(evolutionMilestone({}, 1, 21), 'evolution');
+  assert.equal(evolutionMilestone({ chapter: 2 }, 2, 10), 'evolution');
+  assert.equal(evolutionMilestone({ chapter: 3 }, 2, 37), 'evolution');
+  assert.equal(evolutionMilestone({ chapter: 3, discovers: 'weavers' }, 2, 34), 'decision');
+  assert.equal(evolutionMilestone({}, 1, 0), undefined);
 });

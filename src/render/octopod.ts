@@ -86,8 +86,15 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
       oval(x, -4, 10, 9, base);
       oval(x, -5, 9, 8, glint);
       oval(x, -5, 7, 6, spot);
-      if (p.biology[12] === 0) box(x - 6, -6, 13, 3, deep);
-      else oval(x, -5, 4, 5, deep);
+      if (p.biology[12] === 0) {
+        for (let i = 0; i < 5; i++) {
+          const u = x + side * (i * 3 - 10), v = -16 - sin(i * .7) * 3;
+          dot(u, v, 2, shade);
+          dot(u, v, 1, sin(t * 2 - i * .5) > .3 ? '#ffeb97' : spot);
+        }
+        const aperture = 2 + Math.round(1.3 * (1 + sin(t * 2)));
+        box(x - 6, -5 - Math.floor(aperture / 2), 13, aperture, deep);
+      } else oval(x, -5, 4, 5, deep);
       dot(x - 2, -7, 1, '#ffffff');
     } else for (let i = 0; i < 4; i++) dot(side * (5 + i * 4), -4 + sin(i + t) * 2, 2, spot);
     for (let i = 0; i < 4; i++) dot(side * (2 + i * 4), 7 + cos(i + t), 1, spot);

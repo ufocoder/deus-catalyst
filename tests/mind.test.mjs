@@ -70,7 +70,7 @@ test('Цена обучения, голод, раскол и утрата зна
   assert.equal(learn(start, stages[0], 3, false).duration, 0.052);
 });
 
-test('Отношения с соседями влияют на цивилизацию через достигнутые показатели', () => {
+test('Отношения с соседями меняют события в городах без повторной надбавки к стартовым очкам', () => {
   const allies = play('arms', 'rocky', '2213111121211131232112211');
   const rivals = play('arms', 'rocky', '2213111121231131232312321');
   assert.match(relations(allies), /Певцы — союзники/);
@@ -78,7 +78,10 @@ test('Отношения с соседями влияют на цивилиза�
   const first = founding(50, 50, false, allies);
 
   assert.deepEqual(first, founding(50, 50, false, { ...allies, singers: -50, weavers: -50 }));
-  assert.doesNotMatch(JSON.stringify(campaign(systemAt(w, 0), rivals)), /певц|ткач/iu);
+  const world = systemAt(w, 0);
+  assert.match(campaign(world, rivals)[2].story, /Певцы заняли/);
+  assert.match(campaign(world, allies)[9].story, /предложили/);
+  assert.doesNotMatch(JSON.stringify(campaign(world, { ...rivals, isolated: true })), /певц|ткач/iu);
   assert.deepEqual(founding(50, 50, false, allies), first);
 });
 

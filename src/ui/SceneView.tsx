@@ -81,6 +81,7 @@ function creatureFacts(game: Game, stage?: number) {
 }
 
 type Details = {
+  life: ReturnType<Game['surface']>;
   cell?: CellProfile;
   facts?: readonly string[];
   mobileStory?: string;
@@ -117,6 +118,15 @@ export function SceneDetails(props: Details) {
     const w = props.world;
     const flares = [msg.sceneView.flares.rare, msg.sceneView.flares.occasional, msg.sceneView.flares.frequent];
     return msg.sceneView.stars[w.star.type] + ' ' + flares[w.flares];
+  };
+  const livingWorld = () => {
+    const l = props.life, text = msg.planetLife;
+    if (!l.life) return;
+    if (l.scarred) return text.scars;
+    const surface = props.world.kind === 'giant' ? text.air : l.vegetation ? text.land
+      : l.photosynthesis ? text.light : text.first;
+    const light = l.lights >= .3 ? text.cities : l.lights ? text.settlements : '';
+    return [light || surface, l.smog && text.smog, l.orbit && text.orbit].filter(Boolean).join(' ');
   };
   const planetText = () => {
     const w = props.world;
@@ -160,6 +170,7 @@ export function SceneDetails(props: Details) {
         </section>
       </Show>
       <Show when={props.planet}>
+        <Show when={livingWorld()}>{text => <p class="scene-description">{text()}</p>}</Show>
         <p class="scene-description">{planetText()}</p>
         <dl class="scene-attributes">
           <div><dt>{msg.sceneView.waterLabel}</dt><dd>{[msg.sceneView.waterLow, msg.sceneView.waterMedium, msg.sceneView.waterHigh][props.world.water]}</dd></div>
@@ -182,10 +193,10 @@ export function SceneDetails(props: Details) {
       <Show when={!props.event}>
         <Show when={props.planet || props.system} fallback={<>
           <Show when={!props.cell && facts().length}><Facts /></Show>
-          <p class="scene-description">{(slot?.() && props.mobileStory) || props.children}</p>
+          <p class="scene-description" classList={{ "prompt-story": !!props.mobileStory }}>{(slot?.() && props.mobileStory) || props.children}</p>
         </>}>
           <Show when={slot?.()} fallback={<Facts />}>
-            <p class="scene-description">{props.mobileStory || (props.system ? starText() : planetText())}</p>
+            <p class="scene-description" classList={{ "prompt-story": !!props.mobileStory }}>{props.mobileStory || (props.system ? starText() : livingWorld() ?? planetText())}</p>
           </Show>
         </Show>
         <Show when={props.turn?.mode === props.mode && decisionText(props.turn)}>{text =>

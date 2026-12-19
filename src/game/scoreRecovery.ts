@@ -35,17 +35,18 @@ function forecast<S extends State, T extends Turn<S>>(
   state: S, story: Question[], goal: number, wait: number[], labels: string[],
   play: (s: S, choice: number) => T,
   onLoss: (turn: T, risks: number[]) => T,
+  beforeDiscovery: number,
 ) {
   if (state.choices.length >= story.length) return [];
   return [0, 1, 2, 3].map(choice => {
     const turn = play(state, choice);
     if (turn.failure || turn.next.choices.length === story.length) return { ...turn, early: false };
-    const floors = minimums(turn.next, story, goal, wait);
+    const floors = beforeDiscovery < story.length ? undefined : minimums(turn.next, story, goal, wait);
     const risks = proveLoss<number>(visit => {
       function check(s: S): number[] | undefined {
         const index = s.choices.length;
-        if (index === story.length) return;
-        const missing = s.scores.flatMap((score, i) => score < floors[index][i] ? [i] : []);
+        if (index === story.length || index >= beforeDiscovery) return;
+        const missing = floors ? s.scores.flatMap((score, i) => score < floors[index][i] ? [i] : []) : [];
         if (missing.length) return missing;
         // Test actual combinations as well. Two meters can
         // each be reachable in isolation but require incompatible decisions.
@@ -62,21 +63,21 @@ function forecast<S extends State, T extends Turn<S>>(
   });
 }
 
-export function mindOptions(state: Mind, story: Lesson[]) {
+export function mindOptions(state: Mind, story: Lesson[], beforeDiscovery = Infinity) {
   return forecast(state, story, target, mindWait, faculties,
     (s, i) => learn(s, story[s.choices.length], i, s.choices.length === story.length - 1),
-    (turn, risks) => ({ ...turn, ending: outcomes[risks[0]] }));
+    (turn, risks) => ({ ...turn, ending: outcomes[risks[0]] }), beforeDiscovery);
 }
 
-export function communityOptions(state: Community, mind: Mind) {
+export function communityOptions(state: Community, mind: Mind, beforeDiscovery = Infinity) {
   const story = socialStory(state, mind);
   return forecast(state, story, socialGoal, communityWait, traits,
     (s, i) => organize(s, story, i),
-    (turn, risks) => ({ ...turn, advice: socialAdvice[risks[0]] }));
+    (turn, risks) => ({ ...turn, advice: socialAdvice[risks[0]] }), beforeDiscovery);
 }
 
-export function settlementOptions(state: Foundation, story: Parameters<typeof settle>[1]) {
+export function settlementOptions(state: Foundation, story: Parameters<typeof settle>[1], beforeDiscovery = Infinity) {
   return forecast(state, story, foundationGoal, settlementWait, resources,
     (s, i) => settle(s, story, i),
-    (turn, risks) => ({ ...turn, advice: foundationAdvice[risks[0]] }));
+    (turn, risks) => ({ ...turn, advice: foundationAdvice[risks[0]] }), beforeDiscovery);
 }

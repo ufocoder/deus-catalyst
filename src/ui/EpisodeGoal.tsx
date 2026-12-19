@@ -96,7 +96,7 @@ export default function EpisodeGoal({ game: g, number: n }: { game: Game; number
         <Show when={n !== 6} fallback={<Settlement game={g} turns={0} />}>
           <Show
             when={n !== 1}
-            fallback={<Planet world={g.planet()} decisions={g.decisions()} stats={g.stats()} era="origins" live />}
+            fallback={<Planet world={g.planet()} life={g.surface()} decisions={g.decisions()} stats={g.stats()} era="origins" live />}
           >
             <Specimen
               home={g.origin()}

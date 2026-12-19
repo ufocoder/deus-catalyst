@@ -1,3 +1,5 @@
+import type { PlanetLife } from './game/planetLife';
+import { drawStation } from './render/satellites';
 import { msg, formatText } from './locales/index.ts';
 import { drawDebris, drawEscape, iceFront } from './render/orbitalHazards';
 import { drawPlume } from './render/hazards';
@@ -24,6 +26,7 @@ type PlanetProps = {
   onOrbit?: (slot: number) => void;
   star?: boolean | 'overview';
   world: System;
+  life?: PlanetLife;
   decisions: readonly number[];
   stats: Chemistry;
   era?: Era;
@@ -127,7 +130,8 @@ export default function Planet(props: PlanetProps) {
     const tides = props.effect === 'tides';
     const escape = !props.star && props.effect === 'escape';
     const freezeStart = props.star ? undefined : props.freezeStart;
-    const cache = escape || frozenAt !== undefined || (!props.star && (world.moons.length || encounter || event || eruption));
+    const life = props.life;
+    const cache = escape || frozenAt !== undefined || (!props.star && (life?.orbit || world.moons.length || encounter || event || eruption));
     const layer = cache ? document.createElement('canvas') : undefined;
     if (layer) {
       layer.width = w;
@@ -143,6 +147,7 @@ export default function Planet(props: PlanetProps) {
       if (escape) drawEscape(ctx, radius, time);
       if (eruption && world.kind !== 'giant') drawPlume(ctx, radius, time, world.kind === 'icy');
       if (world.moons.length) drawMoons(ctx, world, radius, time, tides);
+      if (life?.orbit) drawStation(ctx, radius, time);
       if (event) drawMindEvent(ctx, event, radius, moving ? time - started : 1.65);
     };
     const transition = () => Math.min(1, (performance.now() - changedAt) / (props.impact ? 3000 : props.forming ? 2450 : 1500));
@@ -163,6 +168,7 @@ export default function Planet(props: PlanetProps) {
         !!props.live,
         props.selectable,
         freezeStart === undefined ? undefined : iceFront(moving ? time - freezeStart : Infinity),
+        life,
       );
     const now = performance.now() / 1000;
     if (frozenAt !== undefined && layer) {

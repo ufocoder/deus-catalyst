@@ -142,7 +142,9 @@ export default function Prologue(props: {
             </Show>
             <Show when={props.introText}>
               <Show when={props.resume} fallback={
-                <button class="press-key" lang="en" onClick={showIntro}>Press any key</button>
+                <button class="press-key" lang="en" onClick={showIntro}>
+                  {matchMedia('(pointer: coarse)').matches ? 'TAP TO START' : 'PRESS ANY KEY'}
+                </button>
               }>
                 <div class="start-actions">
                   <button class="primary-action" onClick={() => props.resume?.()}>{labels.resume}</button>

@@ -12,7 +12,7 @@ export default function ShareResult(
   const link = projectLink(import.meta.env.VITE_PROJECT_URL || location.href);
   const message = () => victoryMessage(props, link);
   const text = () => encodeURIComponent(message());
-  const filename = () => 'deus-' + props.horizon + '.png';
+  const filename = () => 'deus-' + (props.alternate ?? props.horizon) + '.png';
 
   function open() {
     setNotice('');

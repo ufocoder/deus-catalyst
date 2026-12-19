@@ -1,3 +1,4 @@
+import { bodyForm } from '../morphology.ts';
 import { projects, projectStory } from './horizons.ts';
 import { advance, campaign, founding, nextCityDecision, readiness, repair } from '../society.ts';
 import { anatomyPath, evolutionRoutes } from '../scenarios/evolution.ts';
@@ -9,7 +10,7 @@ import { firstSettlement, foundationStory, settle } from './foundation.ts';
 import { cityPlan, settlementPlan } from './settlements.ts';
 import { cityDuration } from './civilizationLegacy.ts';
 import { meet, socialStory, organize } from './community.ts';
-import { communityStrategy, foundationStrategy, mindStrategy } from './preview.ts';
+import { cityStrategy, communityStrategy, foundationStrategy, mindStrategy } from './preview.ts';
 import { initialPopulation, resolveTurn } from './turn.ts';
 import type { Choice, Stats } from './types.ts';
 
@@ -63,7 +64,7 @@ export function canLaunch(home: World, cell: FirstCell) {
       community = turn.next;
     }
     let foundation = firstSettlement(mind, community);
-    const settlements = foundationStory(settlementPlan(home, body).medium, mind, foundation.charter);
+    const settlements = foundationStory(settlementPlan(home, body).medium, mind, foundation.charter, bodyForm(home, body));
     for (const key of foundationStrategy) {
       const turn = settle(foundation, settlements, Number(key) - 1);
       age = Math.round((age + turn.duration) * 1e6) / 1e6;
@@ -74,7 +75,7 @@ export function canLaunch(home: World, cell: FirstCell) {
     const index = cell.chemistry.length + route.length - 1;
     const world = systemAt(home, index, age);
     // Pick the first course, research direction and project, including their turns.
-    const story = projectStory(campaign(world, mind, 'union', cityPlan(world, body).site), 'flight');
+    const story = projectStory(campaign(world, mind, 'union', cityPlan(world, body).site, foundation), 'flight');
     let society = founding(stats.intellect, stats.ecosystem, body[17] === 0, mind, foundation);
     const duration = cityDuration(foundation);
     let reserves = 2;
@@ -83,8 +84,7 @@ export function canLaunch(home: World, cell: FirstCell) {
       age = Math.round((age + duration) * 1e6) / 1e6;
       if (age >= home.lifetime) return false;
       if (decision) {
-        const conserveEnergy = !decision.event && [3, 12].includes(society.path.length);
-        society = advance(society, decision, conserveEnergy ? 1 : 0);
+        society = advance(society, decision, cityStrategy(decision, society.path.length, 'flight'));
         if (society.failure) return false;
       } else {
         const [missing] = readiness(society.levels, projects.flight.goals);

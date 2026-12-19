@@ -37,7 +37,14 @@ export function firstSettlement(mind: Mind, community?: Community): Foundation {
   return { scores, choices: [], charter: pact };
 }
 
-export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pact?: Charter): Dilemma[] {
+export function tradition(mind: Mind, form?: string) {
+  if (form === msg.forms.star) return 'star';
+  if (form === msg.forms.jellyfish) return 'jelly';
+  return mind.path;
+}
+
+export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pact?: Charter, form?: string): Dilemma[] {
+  const { craft, school } = msg.speciesTraditions[tradition(mind, form)] ?? msg.foundation;
   const { discovery, harvest, disaster, rebuild } = msg.foundation.surroundings[medium];
   const arrival = pact?.home === 2 ? msg.foundation.arrival.nomads
     : pact?.way === 2 ? msg.foundation.arrival.solitary : '';
@@ -64,12 +71,12 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
       ],
     },
     {
-      title: msg.foundation.craft.title, story: msg.foundation.craft.story,
-      question: msg.foundation.craft.question,
+      title: craft.title, story: craft.story,
+      question: craft.question,
       options: [
-        [msg.foundation.craft.choice1.label, [-6, 8, 0, 7], msg.foundation.craft.choice1.outcome],
-        [msg.foundation.craft.choice2.label, [5, 10, 0, -7], msg.foundation.craft.choice2.outcome],
-        [msg.foundation.craft.choice3.label, [7, 0, 8, -6], msg.foundation.craft.choice3.outcome],
+        [craft.choice1.label, [-6, 8, 0, 7], craft.choice1.outcome],
+        [craft.choice2.label, [5, 10, 0, -7], craft.choice2.outcome],
+        [craft.choice3.label, [7, 0, 8, -6], craft.choice3.outcome],
       ],
     },
     {
@@ -168,12 +175,13 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
       ],
     },
     {
-      title: msg.foundation.school.title, story: msg.foundation.school.story,
-      question: msg.foundation.school.question,
+      title: school.title, story: school.story,
+      protection: { turn: 2, choice: 0, resource: 3, gain: 4, note: msg.speciesTraditions.shared },
+      question: school.question,
       options: [
-        [msg.foundation.school.choice1.label, [-5, 0, 9, 6], msg.foundation.school.choice1.outcome],
-        [msg.foundation.school.choice2.label, [0, 5, -5, 10], msg.foundation.school.choice2.outcome],
-        [msg.foundation.school.choice3.label, [12, 4, 0, -7], msg.foundation.school.choice3.outcome],
+        [school.choice1.label, [-5, 0, 9, 6], school.choice1.outcome],
+        [school.choice2.label, [0, 5, -5, 10], school.choice2.outcome],
+        [school.choice3.label, [12, 4, 0, -7], school.choice3.outcome],
       ],
     },
     {

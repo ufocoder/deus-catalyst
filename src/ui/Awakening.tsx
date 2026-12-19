@@ -10,6 +10,7 @@ import { ObservationTabs } from './Feedback';
 import GamePanels from './GamePanels';
 import { report } from '../game/progress';
 import { createMemo, createSignal, Show } from 'solid-js';
+import { nextDiscovery } from '../game/rareEvents';
 import { mindOptions } from '../game/scoreRecovery';
 import { curriculum, faculties, lessons, paths, relations, target } from '../game/mind';
 import type { Game } from '../game/createGame';
@@ -33,7 +34,7 @@ export default function Awakening({ game: g }: { game: Game }) {
   const freezeStart = createMemo(() => step().event === 'freeze' ? performance.now() / 1000 : undefined);
   const source = () => step().event ? msg.tabs.planet : step().scarcity ? msg.tabs.group : undefined;
   const [view, setView] = createSignal<string>(source() ?? mindMode(index(), step().scarcity));
-  const options = createMemo(() => mindOptions(mind(), steps));
+  const options = createMemo(() => mindOptions(mind(), steps, mind().expanded ? nextDiscovery(g.origin(), 4, mind().choices.length) : Infinity));
   const views = [msg.tabs.system, msg.tabs.planet, msg.tabs.creature, msg.tabs.group];
   function applyChoice(i: number) {
     const result = options()[i];
@@ -44,6 +45,7 @@ export default function Awakening({ game: g }: { game: Game }) {
     g.log(
       step().title + ' · ' + result.label + ' — ' + note + (result.outcome ? '. ' + result.outcome : '') + (result.support ? '. ' + result.support : '') + (contact ? '. ' + relations(result.next) : ''),
       mindDisaster(step()),
+      step().event === 'visitors' || index() === steps.length - 1 ? 'decision' : undefined,
     );
     if (!g.spendMindTime(result.duration, result.label)) return;
     const best = faculties.map((_, j) => result.next.scores[j] - mind().scores[j]);
@@ -90,7 +92,7 @@ export default function Awakening({ game: g }: { game: Game }) {
             >
               <Show when={view() === msg.tabs.planet || view() === msg.tabs.system}>
                 <Planet
-                  world={g.planet()}
+                  world={g.planet()} life={g.surface()}
                   decisions={g.decisions()}
                   stats={g.stats()}
                   mindEvent={view() === source() ? step().event : undefined}
@@ -117,7 +119,7 @@ export default function Awakening({ game: g }: { game: Game }) {
                 <Community game={g} mind={mind()} scarcity={step().scarcity} />
               </Show>
             </SceneView>
-            <SceneDetails event={view() === source() ? step() : undefined}
+            <SceneDetails life={g.surface()} event={view() === source() ? step() : undefined}
               world={g.planet()}
               mode={view()}
               turn={g.last()}

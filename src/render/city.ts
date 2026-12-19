@@ -1,7 +1,7 @@
 import { cityPlan, isHighTechCity } from '../game/settlements';
 import { cityForeground, cityLayer, districtOutage, lightBuildings } from './cityDepth';
 import { cityLandscape } from './cityLandscape';
-import { cityDistricts } from './cityDistricts';
+import { cityDistricts, damagedBlock } from './cityDistricts';
 import { scenery } from './scenery';
 import { goals } from '../society';
 import { drawDistricts } from './architecture';
@@ -17,8 +17,9 @@ export function cityscape(
   biology: readonly number[],
   incident?: Incident,
   final = false,
+  damage = 0,
 ) {
-  const [singers, weavers, city, , energy] = levels;
+  const [science, unity, city, , energy] = levels;
   const { sin, cos, floor, PI } = Math;
   const { box, dot, oval } = pixelBrush(c);
   const plan = cityPlan(w, biology);
@@ -195,7 +196,7 @@ export function cityscape(
         building(x, k ? 205 : 189, h, b, i + k * 41, !k);
       }
     }
-    if (singers >= goals[0]) {
+    if (science >= goals[0]) {
       for (const [x, y] of [
         [62, 123],
         [46, 138],
@@ -211,7 +212,7 @@ export function cityscape(
         dot(x, y, 2, gold);
       }
     }
-    if (weavers >= goals[1]) {
+    if (unity >= goals[1]) {
       for (const x of [214, 281]) {
         box(x - 1, 98, 3, 106, dark);
         dot(x, 98, 2, amber);
@@ -320,8 +321,11 @@ export function cityscape(
   skyLayer.drawImage(c.canvas, 0, 0);
   c.clearRect(0, 0, 320, 260);
   let animate: ((t: number) => void) | undefined;
-  if (urban) skyline();
-  else {
+  if (urban) {
+    skyline();
+    damagedBlock(c, 71, 204, 17, damage);
+    damagedBlock(c, 240, 204, 17, damage - 10);
+  } else {
     if (path[3] === 1) {
       // Workshops behind the local housing, scaled down to the distant bank.
       c.save();
@@ -329,7 +333,7 @@ export function cityscape(
       drawDistricts(c, w, biology, city);
       c.restore();
     }
-    animate = cityDistricts(c, plan, seed, path, levels);
+    animate = cityDistricts(c, plan, seed, path, levels, damage);
   }
   const cityLights = lightBuildings(c, ice || (!urban && plan.site === 'water'), urban);
   const outage = incident === 'blackout' && !final ? districtOutage(c, cityLights, urban) : undefined;

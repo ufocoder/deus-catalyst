@@ -1,4 +1,6 @@
 import { msg, formatText } from './locales/index.ts';
+import { neighbourCampaign } from './game/neighbours.ts';
+import { diminishingGain } from './game/balance.ts';
 import { direction, proposals, routes, type Horizon } from './game/horizons.ts';
 import { adaptCampaign, chooseCourse, courses, repairGain, technology, type Course } from './game/paths.ts';
 import { crisis } from './crises.ts';
@@ -18,6 +20,7 @@ export type Society = {
   horizon?: Horizon;
   events: Partial<Record<Crisis, number>>;
   levels: Levels;
+  damage?: number;
   path: number[];
   failure?: string;
 };
@@ -52,9 +55,10 @@ export function founding(intellect: number, ecosystem: number, social: boolean, 
 
 export function campaign(
   w: System,
-  _heritage?: Mind,
+  heritage?: Mind,
   course: Course = 'union',
   site: CityPlan['site'] = w.kind === 'icy' ? 'water' : w.kind === 'giant' ? 'air' : 'land',
+  foundation?: Foundation,
 ): Decision[] {
   const clouds = w.kind === 'giant',
     ice = w.kind === 'icy';
@@ -297,7 +301,13 @@ export function campaign(
       ],
     },
   ];
-  return adaptCampaign(story, course, w);
+  const adapted = adaptCampaign(story, course, w);
+  if (heritage) neighbourCampaign(adapted, heritage, foundation?.charter?.kind === 'symbiosis');
+  // Heating isolated workshops is more costly on cold or dim worlds.
+  if (ice || w.sunlight === 0) {
+    for (const [, effect] of adapted[4].options) effect[4] -= 2;
+  }
+  return adapted;
 }
 
 export function nextCityDecision(world: System, s: Society, story: Decision[]): Decision | undefined {
@@ -308,6 +318,14 @@ export function nextCityDecision(world: System, s: Society, story: Decision[]): 
   return crisis(world, s) ?? story[s.path.length];
 }
 
+// Power for the project, ongoing city services and new construction.
+function projectEnergy(s: Society, construction: number) {
+  if (s.levels[2] < 50) return 0;
+  const services = Math.floor((s.levels[2] - 50) / 14);
+  const constructionCost = Math.ceil(Math.max(0, construction) / 5);
+  return 3 + services + constructionCost - (s.technology === 2 ? 2 : 0);
+}
+
 export function advance(s: Society, decision: Decision, index: number): Society {
   const effects = decision.options[index][1];
   const course = decision.project === 'course' ? courses[index] : s.course;
@@ -315,7 +333,10 @@ export function advance(s: Society, decision: Decision, index: number): Society 
   const protectedCity = technology === 0 && (decision.event === 'disaster' || decision.event === 'storm');
   const levels = s.levels.map((v, i) => {
     const delta = protectedCity && i >= 2 && effects[i] < 0 ? Math.ceil(effects[i] / 2) : effects[i];
-    return Math.min(100, Math.max(0, v + delta));
+    const gain = i === 4 ? delta : diminishingGain(v, delta, 65);
+    const cost = i === 4 && s.horizon && !decision.event
+      ? projectEnergy(s, effects[2]) : 0;
+    return Math.min(100, Math.max(0, v + gain - cost));
   }) as Levels;
   if (decision.project === 'direction') return { ...s, levels, direction: index };
   if (decision.project === 'horizon') return { ...s, levels, horizon: routes[s.direction!][index] };
@@ -336,6 +357,8 @@ export function advance(s: Society, decision: Decision, index: number): Society 
     levels,
     path,
     events,
+    damage: decision.event === 'war' ? (index === 0 ? 12 : 20)
+      : rebuild(s, levels),
     failure:
       events.war === 2
         ? msg.cities.failure.war
@@ -363,8 +386,13 @@ export const setbacks = [
   msg.cities.setbacks.energy,
 ];
 
+function rebuild(s: Society, levels: Levels) {
+  if (!s.damage) return;
+  return Math.max(0, s.damage - Math.max(0, levels[2] - s.levels[2]));
+}
+
 export function repair(society: Society, domain: number): Society {
   const levels: Levels = [...society.levels];
   levels[domain] = Math.min(100, levels[domain] + repairGain(society, domain));
-  return { ...society, levels };
+  return { ...society, levels, damage: rebuild(society, levels) };
 }
