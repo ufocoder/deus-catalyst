@@ -10,26 +10,36 @@ export default function Neighbours(p: { game: Game; stage: number; contact?: num
   const species = createMemo(() => {
     const home = p.game.origin(), player = p.game.biology();
     return neighbours(home, player).map(other => ({
-      name: other.name, ...neighbourStage(home, other.path, player),
+      id: other.id, name: other.name, ...neighbourStage(home, other.path, player),
     }));
   });
-  const notes = () => p.stage < 4
-    ? ['Колонии дрожат в такт друг другу.', 'Отростки соседних колоний сплетаются.']
-    : p.stage < 7
-    ? ['Стая узнаёт своих по коротким трелям.', 'Гибкие нити задерживают частицы пищи.']
-    : isolated(p.game.origin())
-    ? ['Каждое поколение повторяет один и тот же врождённый зов.', 'Одиночки плетут ловушки по врождённому образцу.']
-    : ['Молодые перенимают мелодии старших и узнают по ним дорогу.', 'Семьи вместе плетут сети и обучают этому детёнышей.'];
+  function note(id: 'singers' | 'weavers') {
+    const trust = p.game.neighbours()[id];
+    if (id === 'singers') {
+      if (trust < 0) return 'При приближении твоего вида трели обрываются. Стая уходит в укрытие.';
+      if (trust > 0) return 'Певцы замедляют ход и ждут, пока твои существа догонят стаю.';
+      return p.stage >= 7 && !isolated(p.game.origin())
+        ? 'Молодые перенимают мелодии старших и узнают по ним дорогу.'
+        : 'Стая узнаёт своих по коротким трелям.';
+    }
+    if (trust < 0) return 'Заметив твоих существ, ткачи сворачивают сети и уносят улов.';
+    if (trust > 0) return 'Ткачи спокойно чинят сети рядом с твоими существами.';
+    return p.stage >= 7 && !isolated(p.game.origin())
+      ? 'Семьи вместе плетут сети и обучают этому детёнышей.'
+      : 'Гибкие нити задерживают частицы пищи.';
+  }
   const slot = useContext(MobileDetailsSlot);
   let dialog!: HTMLDialogElement;
   const SpeciesList = () => (
     <For each={species()}>{(other, i) =>
-      <Show when={p.contact === undefined || p.contact === i()}>
+      <Show when={p.contact === undefined
+        ? !p.game.current().chapter || p.game.neighbours().known.has(other.id)
+        : p.contact === i()}>
         <div class="neighbour">
           <Specimen home={p.game.origin()} chemistry={p.game.decisions()}
             biology={other.biology} stage={p.stage}
             kind="creature" solitary portrait phase={0} intellect={0} title={other.title} />
-          <p><strong>{p.contact !== undefined && other.name + ' · '}{other.title}</strong><br/>{notes()[i()]}</p>
+          <p><strong>{other.name} · {other.title}</strong><br/>{note(other.id)}</p>
         </div>
       </Show>
     }</For>
@@ -44,7 +54,7 @@ export default function Neighbours(p: { game: Game; stage: number; contact?: num
   return (
     <Show when={p.contact === undefined} fallback={
       <details class="neighbours" open onToggle={e => setOpen(e.currentTarget.open)}>
-        <summary>Первая встреча</summary>
+        <summary>Знакомый вид</summary>
         <Show when={open()}><SpeciesList /></Show>
       </details>
     }>
@@ -56,7 +66,7 @@ export default function Neighbours(p: { game: Game; stage: number; contact?: num
         onClick={event => { if (event.target === dialog) dialog.close(); }}>
         <div>
           <header>
-            <h2 id="species-title" tabIndex={-1} autofocus>Преобладающие виды на планете</h2>
+            <h2 id="species-title" tabIndex={-1} autofocus>Открытые виды</h2>
             <button aria-label="Закрыть список видов" onClick={() => dialog.close()}>×</button>
           </header>
           <div class="journal-content">

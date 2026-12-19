@@ -1,6 +1,6 @@
 import { evolutionDisaster, mindDisaster, type JournalRecord } from './journal.ts';
 import { rollMindEvents } from './mindEvents.ts';
-import { isolated } from './neighbours';
+import { isolated, neighbourHistory } from './neighbours';
 import { retryAdvice } from './retryAdvice';
 import { orbitalClimate } from './orbitalClimate';
 import { canBlendFrames, driftText, eventMode, hasCellScene, impactFor, type Impact, lifeStage } from './observation';
@@ -149,6 +149,10 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
 
   const isNova = () => origin().star.type === 'O';
   const biologyRoute = createMemo(() => (splitBiology() ? evolutionRoutes : biologyRoutes)[origin().kind]);
+  const neighbours = createMemo(() => neighbourHistory(biologyRoute(), lineage()));
+  function recordLineage(choice: Choice, intellect: number) {
+    setLineage(items => [...items, { age: age(), intellect, choice: choice.label, affinity: choice.affinity }]);
+  }
   const activeSteps = createMemo(() =>
     isNova() ? novaSteps : episode() === 1 ? planetRoutes[origin().kind] : biologyRoute(),
   );
@@ -365,8 +369,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     const { reason } = result;
     record(choice.label, choice.note, result.elapsed, result.stats,
       reason ? retryAdvice(result.art, episode(), indexBefore, alternative) : undefined);
-    if (episode() === 2 && !reason)
-      setLineage(items => [...items, {age: age(), intellect: result.stats.intellect, choice: choice.label}]);
+    if (episode() === 2 && !reason) recordLineage(choice, result.stats.intellect);
     setDecisions(result.chemistry);
     setBiology(result.biology);
     setPrevious(stats());
@@ -653,12 +656,13 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
       const impact = impactFor(origin().kind, episode(), index, step.era, Number(keys[offset]) - 1);
       log(result.entry, evolutionDisaster(step, impact));
       if (!advanceTime(result.elapsed, step.chapter ?? episode(), step.title)) throw new Error('Evolution preview failed');
-      if (episode() === 2) setLineage(items => [...items, {age: age(), intellect: result.stats.intellect, choice: step.choices[Number(keys[offset])-1].label}]);
+      if (episode() === 2) recordLineage(step.choices[Number(keys[offset]) - 1], result.stats.intellect);
     }
   }
 
   function initialMind(): Mind {
-    return { ...awaken(stats(), mindPath(origin(), biology())), isolated: isolated(origin()) };
+    const alone = isolated(origin());
+    return { ...awaken(stats(), mindPath(origin(), biology()), alone ? undefined : neighbours()), isolated: alone };
   }
   function beginMind() {
     resetChapter();
@@ -770,7 +774,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     last, setLast, lineage, mind, setMind, city, setCity, saveError,
     activeSteps,
     motion, choiceDeltas, forecasts,
-    biology, biologyChoices, biologyRoute,
+    biology, biologyChoices, biologyRoute, neighbours,
     decisions,
     episode,
     hint,

@@ -2,9 +2,44 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../src/world.ts';
 import { bodyForm, gait } from '../src/morphology.ts';
-import { isolated, neighbours, neighbourStage } from '../src/game/neighbours.ts';
-import { anatomyPath, cellTurns } from '../src/scenarios/evolution.ts';
+import { isolated, neighbours, neighbourStage, neighbourHistory } from '../src/game/neighbours.ts';
+import { anatomyPath, cellTurns, evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { awaken, curriculum, learn, relations } from '../src/game/mind.ts';
+
+test('Виды открываются по одному после встречи даже при невмешательстве', () => {
+  for (const route of Object.values(evolutionRoutes)) {
+    const records = route.map(() => ({ choice: 'Ожидать' }));
+    const through = n => neighbourHistory(route, records.slice(0, cellTurns + n));
+    assert.equal(through(9).known.size, 0);
+    assert.deepEqual([...through(10).known], ['singers']);
+    assert.deepEqual([...through(14).known], ['singers']);
+    assert.deepEqual([...through(15).known], ['singers', 'weavers']);
+    assert.equal(through(28).singers, 0);
+    assert.equal(through(28).weavers, 0);
+    assert.equal(route.filter(step => step.choices.some(choice => choice.affinity)).length, 5);
+  }
+});
+
+test('После перезагрузки доверие каждого вида влияет на помощь в четвёртом эпизоде', () => {
+  const route = evolutionRoutes.rocky;
+  const answers = new Map([
+    ['Незнакомые сигналы', 1], ['Чужие охотничьи угодья', 2], ['Великое вымирание', 0],
+    ['Общая угроза', 1], ['Неожиданный симбиоз', 2],
+  ]);
+  const history = route.map(step => {
+    const choice = step.choices[answers.get(step.title) ?? 0];
+    return { choice: choice.label, affinity: choice.affinity };
+  });
+  const saved = JSON.parse(JSON.stringify(history));
+  const past = neighbourHistory(route, saved);
+  const stats = { intellect: 80, ecosystem: 50, vitality: 50, mutability: 40 };
+  const mind = awaken(stats, 'land', past);
+  const cooperation = curriculum('land', 'rocky').find(step => step.cooperation);
+  const { support } = learn(mind, cooperation, 0, false);
+  assert.match(support, /Певцы показали безопасный путь/);
+  assert.match(support, /Ткачи отказались/);
+  assert.deepEqual(neighbourHistory(route, saved.slice(0, cellTurns)), { known: new Set(), singers: 0, weavers: 0 });
+});
 
 test('Соседние виды узнаваемы от появления тела до первого контакта', () => {
   const origin = generateWorld(() => .5);

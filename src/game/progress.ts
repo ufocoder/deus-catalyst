@@ -2,7 +2,7 @@ import type { JournalRecord } from './journal';
 import type { MindEvents } from './mindEvents';
 import type { Mind, MindEnding } from './mind';
 import type { Society } from '../society';
-import type { Difficulty, Stats } from './types';
+import type { Affinity, Difficulty, Stats } from './types';
 import type { playableSystem } from './lifeChance';
 import type { AftermathScene } from './aftermath';
 import type { LostCity } from '../render/incident';
@@ -42,7 +42,7 @@ export type Progress = Omit<Checkpoint, 'number'> & {
   art?: AftermathScene;
   mindEnding?: MindEnding;
   lost?: LostCity;
-  lineage: { age: number; intellect: number; choice: string }[];
+  lineage: { age: number; intellect: number; choice: string; affinity?: Affinity }[];
 };
 
 const key = 'deus.story.v1';

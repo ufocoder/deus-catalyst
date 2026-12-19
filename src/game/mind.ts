@@ -2,7 +2,7 @@ import { applyMindEvents, type Contact, type MindEvent, type MindEvents } from '
 import { expandLessons, firstContact } from './mindPeriods.ts';
 import { bodyForm, specialization, creatureHabitat } from '../morphology.ts';
 import type { World } from '../world.ts';
-import type { Population } from './types.ts';
+import type { Affinity, Population } from './types.ts';
 
 export const faculties = ['Интеллект', 'Коммуникация', 'Сплочённость', 'Культура'];
 export const target = 50;
@@ -90,7 +90,7 @@ export type Lesson = {
 };
 // Existing saves without this flag finish their original ten lessons.
 export type Mind = { contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; path: MindPath; choices: number[] };
-export function awaken(stats: Population, path: MindPath): Mind {
+export function awaken(stats: Population, path: MindPath, affinity: Affinity = {}): Mind {
   const scores = [
     22 + Math.round(stats.intellect / 8),
     27,
@@ -98,7 +98,7 @@ export function awaken(stats: Population, path: MindPath): Mind {
     21 + Math.round(stats.ecosystem / 12),
   ];
   scores[paths[path][5]] += 7;
-  return { expanded: true, scores, singers: 0, weavers: 0, choices: [], path };
+  return { expanded: true, scores, singers: affinity.singers ?? 0, weavers: affinity.weavers ?? 0, choices: [], path };
 }
 
 export function curriculum(path: MindPath, kind: World['kind'], isolated = false, expanded = true, events?: MindEvents): Lesson[] {
@@ -187,9 +187,9 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
       ],
     },
     {
-      title: 'Первая встреча с певцами',
+      title: 'Первый разговор с певцами',
       story:
-        `Каждый сезон ${passage} кочует соседний вид. На каждом повороте старшие выводят новый мотив, а молодые повторяют его. Так соседи получили имя — певцы.`,
+        `Каждый сезон ${passage} кочуют певцы. На каждом повороте старшие выводят новый мотив, а молодые повторяют его. Сегодня в знакомой песне появилась пауза. Певцы ждут ответа.`,
       question: 'Как ответить певцам?',
       outcomes: [
         answered,
@@ -204,10 +204,10 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
     },
     {
       scarcity: true,
-      title: 'Первая встреча с ткачами',
+      title: 'Общая сеть с ткачами',
       story:
         storm +
-        ' Уцелевшую сеть держат знакомые по плетёным ловушкам соседи. Твой вид впервые встречается с ткачами лицом к лицу. Чтобы сеть выдержала, её нужно держать с двух сторон.',
+        ' Ткачи удерживают край последней уцелевшей сети. Другой край ускользает. Чтобы спасти улов, сеть нужно держать с двух сторон.',
       question: 'Как разделить работу?',
       outcomes: [
         'С двух сторон сеть выдержала натиск. Улов разделили с ткачами.',

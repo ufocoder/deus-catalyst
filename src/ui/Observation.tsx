@@ -155,7 +155,8 @@ export default function Observation(props: { game: Game }) {
           {episode() === 2 && !current().chapter && ' После деления соседние клетки могут обмениваться веществами и делить работу.'}
         </Show>
       </SceneDetails>
-      <Show when={episode() === 2 && props.game.last() && view() === 'creature' && biology().length >= 4}>
+      <Show when={episode() === 2 && view() === 'creature' &&
+        (current().chapter ? props.game.neighbours().known.size > 0 : biology().length >= 4)}>
         <Neighbours game={props.game} stage={stage()} />
       </Show>
     </section>

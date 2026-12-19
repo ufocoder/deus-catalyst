@@ -2,6 +2,21 @@ import { bodyForm, creatureForm, forms, gait, gaitOptions, speciesName } from '.
 import { newNiche, type Gait } from './locomotion.ts';
 import { hash } from '../render/noise.ts';
 import type { World } from '../world.ts';
+import type { Affinity, Step } from './types.ts';
+
+// Discoveries belong to completed turns, even when the player chose to wait.
+// Only recorded decisions carry trust, so older saves start neutral.
+export function neighbourHistory(route: readonly Step[], lineage: readonly { affinity?: Affinity }[]) {
+  let singers = 0, weavers = 0;
+  const known = new Set<keyof Affinity>();
+  for (const [i, record] of lineage.entries()) {
+    const discovery = route[i]?.discovers;
+    if (discovery) known.add(discovery);
+    singers += record.affinity?.singers ?? 0;
+    weavers += record.affinity?.weavers ?? 0;
+  }
+  return { known, singers, weavers };
+}
 
 // A world's other lineages survive reloads and retries, independent of turn timing.
 export function isolated(home: World) {
@@ -12,12 +27,12 @@ export function neighbours(home: World, player: readonly number[]) {
   const shape = bodyForm(home, player);
   const family = forms.findIndex(group => group.some(form => form === shape));
   const order = hash(home.terrainSeed, home.slot + 81) < .5 ? [1, 2] : [2, 1];
-  return order.map((offset, i) => {
+  return (['singers', 'weavers'] as const).map((id, i) => {
     const path = Array.from({ length: 53 }, (_, j) =>
       Math.floor(hash(home.terrainSeed + i * 97, home.slot + j) * 3));
     path[0] %= 2;
     path[2] %= 2;
-    path[3] = (family + offset) % 3;
+    path[3] = (family + order[i]) % 3;
     path[12] = i ? 0 : 2;
     path[17] = 2;
     path[27] = newNiche;
@@ -25,7 +40,7 @@ export function neighbours(home: World, player: readonly number[]) {
     // Keep distinct silhouettes even when the habitat limits both to the same gaits.
     path[28] = home.kind === 'giant' ? options.indexOf(i ? 'sail' : 'jet')
       : Math.floor(hash(home.terrainSeed + i * 97, home.slot + 28) * options.length);
-    return { path, shape: bodyForm(home, path), name: i ? 'Ткачи' : 'Певцы' };
+    return { id, path, shape: bodyForm(home, path), name: i ? 'Ткачи' : 'Певцы' };
   });
 }
 

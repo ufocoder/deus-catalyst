@@ -1,5 +1,6 @@
 import type { Choice, Step } from '../game/types.ts';
 import { biologyRoutes } from './biology.ts';
+import { encounterStep } from './encounters.ts';
 
 export const cellPeriods = ['Одноклеточные', 'Конкуренция и симбиоз', 'Колония', 'Специализация клеток', 'Первый организм'];
 export const creaturePeriods = ['Тело и органы', 'Нервная система', 'Новые среды', 'Совместная жизнь', 'Обучение потомков'];
@@ -165,7 +166,7 @@ function splitRoute(original: readonly Step[]): Step[] {
     return { ...step, chapter: 2, view: 'cell', period: cellPeriods[period], duration: cellYears[period] / 5 };
   });
   for (const [i, slot] of creatureSlots.entries()) {
-    const step = original[slot];
+    const step = encounterStep(slot, original[slot]);
     const period = i < 18 ? Math.floor(i / 6) : 3 + Math.floor((i - 18) / 5);
     route.push({
       ...step, ...(slot === 4 ? organs : slot === 7 ? muscles : {}),
