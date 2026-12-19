@@ -17,24 +17,32 @@ export function drawMindEvent(c: CanvasRenderingContext2D, event: Exclude<MindEv
   c.scale(scale, scale);
   if (event === 'visitors') {
     const approach = Math.max(0, 1 - t / 2) ** 3;
-    const x = round(-98 * approach + 17 * sin(t * .62));
-    const y = round(-Math.min(r + 8, 63) - 25 * approach + 2 * cos(t * 2));
+    const drift = 17 * sin(t * .62);
+    const orbit = Math.min(r + 8 - 2 * cos(t * 2), 74);
+    const x = round(-98 * approach + drift);
+    const y = round(-Math.sqrt(orbit * orbit - drift * drift) - 25 * approach);
     const pulse = t % 3;
     const flash = pulse < 1.5 && pulse % .5 < .24;
-    const target = round(r * .26);
+    // Stop at the near intersection of the radial beam and the planet's limb.
+    const distance = Math.hypot(x, y);
+    const nx = x / distance, ny = y / distance;
+    const altitude = distance - r;
     if (t > .8) {
       // The beacon repeats three short flashes, then waits for a reply.
-      for (let j = 0; j < 42; j++) {
-        const f = j / 42, w = 1 + 2*f;
-        const u = x + (target-x)*f, v = y + (4-y)*f;
-        box(u-w, v, w*2, 2, flash ? '#72ffed44' : '#72ffed13');
-        if (flash) box(u, v, 1, 2, '#c6ffff');
+      for (let j = 0; j < altitude; j++) {
+        const u = nx * (r + j), v = ny * (r + j);
+        box(u - 1, v, 3, 1, flash ? '#72ffed66' : '#72ffed24');
+        if (flash) box(u, v, 1, 1, '#e0ffff');
       }
+      // The signal spreads along the surface in both directions.
+      const angle = Math.atan2(y, x);
       for (let j = 0; j < 3; j++) {
-        const f = (t + j*.55) % 1.65 / 1.65;
-        c.globalAlpha = 1-f;
-        for (let a = 0; a < tau; a += .06)
-          box(target + 7*f*cos(a), 4 + 3*f*sin(a), 1, 1, '#acfff4');
+        const f = (t + j * .55) % 1.65 / 1.65;
+        c.globalAlpha = 1 - f;
+        for (const side of [-1, 1]) {
+          const a = angle + side * 9 * f / r;
+          box(r * cos(a), r * sin(a), 1, 1, '#acfff4');
+        }
       }
       c.globalAlpha = 1;
     }
@@ -47,12 +55,14 @@ export function drawMindEvent(c: CanvasRenderingContext2D, event: Exclude<MindEv
     halo.addColorStop(1, '#33bbff00');
     c.fillStyle = halo;
     c.fillRect(-glow, -glow, 2 * glow, 2 * glow);
-    box(-half, -1, 2 * half + 1, 2, '#12162e');
-    box(1 - half, 1, 2 * half - 1, 1, '#243651');
-    box(-half, -1, 2 * half, 1, '#9dabc5');
-    box(-2, -2, 4, 1, '#667e9f');
-    box(-2, -2, 2, 1, '#e1fbff');
-    box(half, -1, 1, 1, '#ffa96b');
+    // Follow the tangent (-y, x) in whole pixels to keep the narrow rim sharp.
+    for (let i = -half; i <= half; i++) {
+      const u = round(-ny * i), v = round(nx * i);
+      box(u, v - 1, 1, 1, i === half ? '#ffa96b' : '#9dabc5');
+      box(u, v, 1, 1, '#12162e');
+      if (Math.abs(i) < half) box(u, v + 1, 1, 1, '#243651');
+      if (i >= -2 && i < 2) box(u, v - 2, 1, 1, i < 0 ? '#e1fbff' : '#667e9f');
+    }
     box(-1, 1, 3, 1, flash ? '#ffffff' : '#4fe7ff');
   } else {
     c.beginPath();
