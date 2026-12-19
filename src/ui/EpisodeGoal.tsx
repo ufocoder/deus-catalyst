@@ -1,6 +1,4 @@
-import { target as mindGoal } from '../game/mind';
-import { inheritanceGoal, learningTarget, organismGoal, metabolismGoal } from '../survival';
-import { novaGoal, novaMission } from '../game/supernova';
+import { novaDuration, novaMission } from '../game/supernova';
 import StellarClock from './StellarClock';
 import type { Game } from '../game/createGame';
 import type { EpisodeNumber } from '../game/preview';
@@ -11,34 +9,54 @@ export const missions = {
   1: {
     title: 'Зарождение жизни',
     copy: 'Помоги первой клетке вырасти, разделиться и передать свои признаки потомкам.',
-    win: `Выбери, как клетка будет хранить информацию и получать энергию. К финалу набери хотя бы ${metabolismGoal.energy} энергии, ${metabolismGoal.concentration} органики, ${inheritanceGoal.complexity} сложности и ${inheritanceGoal.stability} устойчивости. Для некоторых решений понадобится больший запас.`,
+    win: 'Выбери, как клетка будет хранить наследственную информацию и получать энергию.',
   },
   2: {
     title: 'От клетки к организму',
     copy: 'Помоги одиночным клеткам объединиться в колонию. Распредели работу между клетками, вырасти ткани и выбери форму первого организма.',
-    win: `Сохрани связь между клетками после деления. К концу эпизода нужны живучесть от ${organismGoal.vitality}, адаптация от ${organismGoal.mutability} и запасы пищи от ${organismGoal.ecosystem}.`,
+    win: 'Сохрани связь между клетками после деления и обеспечь колонию пищей.',
   },
   3: {
     title: 'Эволюция существ',
     copy: 'Развей органы и нервную систему, освой новые места обитания и научи детёнышей распознавать опасность.',
-    win: `Переживи катаклизмы и научи детёнышей передавать опыт следующему поколению. К концу эпизода набери хотя бы ${learningTarget} по шкале «Обучение».`,
+    win: 'Переживи катаклизмы и научи детёнышей передавать опыт следующему поколению.',
   },
   4: {
     title: 'Пробуждение разума',
     copy: 'Пройди путь от первых догадок до общего языка и поселения.',
-    win: `Во время голода сохрани не меньше 20 очков сплочённости. К концу эпизода набери хотя бы ${mindGoal} очков по каждому показателю — интеллекту, коммуникации, сплочённости и культуре.`,
+    win: 'Сохрани сплочённость группы во время голода и основай первое поселение.',
   },
   5: {
     title: 'Путь к звёздам',
     copy: 'Помоги общинам решить, как делить ресурсы, пережить катастрофы и вместе найти путь к звёздам.',
-    win: 'Сохрани единство общин и выбери один из шести проектов. Чтобы завершить его, доведи все пять показателей до нужных отметок, пока звезда не погасла.',
+    win: 'Сохрани единство общин и заверши выбранный проект, пока звезда не погасла.',
   },
   nova: {
     title: novaMission[0],
     copy: novaMission[1],
-    win: `К моменту взрыва нужны сложность от ${novaGoal.complexity}, устойчивость от ${novaGoal.stability} и органика от ${novaGoal.concentration}.`,
+    win: 'Накопи запас органики и помоги сложным молекулам пережить взрыв звезды.',
   },
 };
+
+function turnTime(millions: number) {
+  if (millions < 1) return Math.round(millions * 1000) + ' тыс. лет';
+  return millions.toLocaleString('ru-RU', { maximumFractionDigits: 3 }) + ' млн лет';
+}
+
+function timeRule(g: Game, n: EpisodeNumber) {
+  if (n === 5) return 'Ход занимает 10 тысяч лет.';
+  if (n === 4) return 'Решение занимает 40 тысяч лет, ожидание — 52 тысячи.';
+  if (g.isNova()) {
+    const world = g.planet();
+    return `Решение занимает ${turnTime(novaDuration(world, false))}, ожидание — ${turnTime(novaDuration(world, true))}.`;
+  }
+  const forecasts = g.forecasts();
+  const waiting = forecasts.at(-1);
+  if (!waiting) return '';
+  const decision = turnTime(forecasts[0].elapsed);
+  const wait = turnTime(waiting.elapsed);
+  return `Первое решение займёт ${decision}, ожидание — ${wait}. Длительность следующих ходов меняется.`;
+}
 
 export default function EpisodeGoal({ game: g, number: n }: { game: Game; number: EpisodeNumber }) {
   const legacy = n === 2 && !g.biologyRoute()[0].chapter;
@@ -73,18 +91,10 @@ export default function EpisodeGoal({ game: g, number: n }: { game: Game; number
         <p>{copy}</p>
         <section class="win-conditions">
           <h2>Условия победы</h2>
-          <p>{win}</p>
+          <p>{win} Удерживай характеристики в заданном диапазоне.</p>
         </section>
         <StellarClock world={g.planet()} />
-        <Show when={n >= 4 || g.isNova()}>
-          <div class="time-rule">
-            {n === 4
-              ? 'Решение занимает 40 тысяч лет, ожидание — 52 тысячи.'
-              : n === 5
-                ? 'Ход занимает 10 тысяч лет.'
-                : 'Если выбрать «Не вмешиваться», ход займёт в полтора раза больше времени.'}
-          </div>
-        </Show>
+        <div class="time-rule">{timeRule(g, n)}</div>
       </div>
       <footer>
         <button

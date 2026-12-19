@@ -41,8 +41,12 @@ export const novaSteps: Step[] = [
   },
 ];
 
+export function novaDuration(world: System, waiting: boolean) {
+  return (world.lifetime - world.initialAge) * (waiting ? 0.45 : 0.3);
+}
+
 export function novaTurn(world: System, stats: Stats, choice: Choice, waiting: boolean) {
-  const duration = (world.lifetime - world.initialAge) * (waiting ? 0.45 : 0.3);
+  const duration = novaDuration(world, waiting);
   const next = { ...stats };
   const timely = duration < world.remaining;
   if (timely) {

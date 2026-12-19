@@ -118,6 +118,9 @@
   .difficulty-options { grid-template-columns: 1fr; gap: 10px; }
   .difficulty-options .primary-action { padding-block: 10px; }
 }
+@media (max-width: 380px) {
+  .game-intro { line-height: 1.45; }
+}
 @media (max-height: 780px) {
   .intro-banner { margin-bottom: 12px; }
   .game-intro { width: min(100% - 32px, 650px); padding-block: 16px; line-height: 1.4; }
