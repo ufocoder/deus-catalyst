@@ -128,7 +128,7 @@ export default function Civilization(p: Props) {
     if (!p.spendTime(label)) return;
     if (decision) {
       const lost = next.levels.findIndex((v,k) => !v && k !== 3);
-      const mode = crisisMode(decision.event) ?? (before.path.length < 3 || decision.project === 'course' ? 'Общины' : 'Города');
+      const mode = eventMode() ?? (before.path.length < 3 || decision.project === 'course' ? 'Общины' : 'Города');
       p.game.setLast({ ...report(label, note, .01, domains, before.levels, next.levels,
         lost < 0 ? 'Сохраняй связи между общинами и ищи способы остановить конфликт.' :
         'Оставь запас по шкале «' + domains[lost] + '» перед кризисом, чтобы проект не остановился.', decision.title),

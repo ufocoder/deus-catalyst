@@ -3,7 +3,7 @@ import { bell, mix, motionBrush, step, type Point } from './cellMotion';
 import { light } from './hazardLight';
 import { pixelBrush, tau } from './specimen';
 
-const { abs, atan2, cos, floor, max, PI, round, sin } = Math;
+const { abs, cos, max, PI, round, sin } = Math;
 
 function tissue(c: CanvasRenderingContext2D, chemistry: readonly number[]) {
   const { dot, box } = pixelBrush(c);
@@ -101,93 +101,4 @@ export function drawCavity(c: CanvasRenderingContext2D, chemistry: readonly numb
     if (f > 0.025) light(c, ...pos, r * 1.4, '#ffb239', 0.74 * f);
   });
   if (swallow > 0) light(c, 120, cy, 45, '#29accb', 0.12 * swallow);
-}
-
-function rhythm(time: number) {
-  const p = (time + 2) % 2;
-  return bell(p - 0.34, 0.142) + 0.43 * bell(p - 0.67, 0.13);
-}
-
-export function drawHeartbeat(c: CanvasRenderingContext2D, chemistry: readonly number[], time: number) {
-  const { cell, primary, link, line, dot, box } = tissue(c, chemistry);
-  const t = time % 8,
-    b = (t * tau) / 8;
-  const state = rhythm(t - 0.17);
-  const cx = 120 + 2 * cos(b),
-    cy = 120 + 2.6 * sin(2 * b);
-  const a = -0.36 + 0.056 * sin(b),
-    co = cos(a),
-    si = sin(a);
-  const squeeze = (v: number) => rhythm(t - 0.16 - v * 0.003);
-  const wall = (v: number) => 8 + (36 - 13 * squeeze(v)) * bell(v, 44);
-  const position = (u: number, v: number): Point => {
-    const x = u + 5 * sin(v / 25 + 0.5);
-    return [cx + co * x - si * v, cy + si * x + co * v];
-  };
-  // Draw a cross section following the contraction down the channel.
-  const shades = ['#391f45', '#452447', '#54264b', '#60294d', '#6d2c50', '#7b2f52', '#893254', '#983556'];
-  c.save();
-  for (let v = -109; v <= 109; v++) {
-    const w = wall(v);
-    c.globalAlpha = 1 - step(abs(v), 79, 109);
-    const [x, y] = position(0, v);
-    for (let u = -round(w + 9); u <= round(w + 9); u++) {
-      const z = abs(u) - w;
-      const shade =
-        z > 6
-          ? '#0c283f'
-          : z > 4
-            ? '#418fa3'
-            : z > 1
-              ? '#83dcce'
-              : z > -0.8
-                ? '#123f59'
-                : shades[round(9 * (0.15 + 0.42 * (1 - abs(u / w)) + 0.2 * state))];
-      box(x + u * co, y + u * si, 2, 1, shade);
-    }
-  }
-  c.restore();
-  light(c, cx, cy, 66, '#ff4458', 0.12 + 0.4 * state);
-  // Four beats carry each particle through the chamber and back off screen.
-  const cycle = t / 2,
-    cycles = floor(cycle),
-    cc = cycle - cycles;
-  const flow = cycles + 0.62 * step(cc, 0.1, 0.4) + 0.09 * step(cc, 0.38, 0.53) + 0.29 * cc;
-  for (let i = 0; i < 11; i++) {
-    const v = 98 - 196 * ((flow / 4 + i * 0.61803398875) % 1);
-    const u = sin(i * 4.74 + v * 0.028) * max(0, wall(v) - 7) * 0.89;
-    const [x, y] = position(u, v);
-    const r = (i % 3 ? 2.45 : 3.58) * (1 + 0.12 * state);
-    c.save();
-    c.globalAlpha = 1 - step(abs(v), 68, 103);
-    light(c, x, y, r * 4.6, '#ff673a', 0.58);
-    dot(x, y, r + 0.7, '#b52c43');
-    dot(x, y, r, '#ff8458');
-    dot(x - 0.5, y - 0.64, r * 0.75, '#ffce84');
-    box(x - 1, y - 1, 1, 1, '#fff7ce');
-    c.restore();
-  }
-  for (const side of [-1, 1]) {
-    const row = Array.from({ length: 8 }, (_, i) => {
-      const v = (i - 3.5) * 19.4,
-        r = 11.4 + 1.2 * (1 - abs(v) / 75);
-      const pos = position(side * (wall(v) + r * 0.81 + 3.3), v);
-      const theta = a + atan2(6, side * (wall(v + 3) - wall(v - 3)) + 0.9);
-      return { pos, theta, v, r };
-    });
-    for (let i = 1; i < row.length; i++) link(row[i - 1].pos, row[i].pos, blue, 5);
-    row.forEach(({ pos, theta, v, r }, i) => {
-      const con = squeeze(v);
-      cell(pos, r, abs(v) > 48 ? blue : primary, b * 2 + 1.5 * i, theta, 1.07 - 0.14 * con, 0.58 * con);
-    });
-    for (const v of [-48, 48]) {
-      const s = squeeze(v),
-        w = wall(v);
-      const hinge = position(side * (w - 1), v),
-        tip = position(side * w * (v > 0 ? 0.5 + 0.33 * s : 0.78 - 0.53 * s), v - 9);
-      line(hinge, tip, '#103451', 3);
-      line(hinge, tip, '#55bdb2', 2);
-      line(hinge, tip, '#c0fff1', 1);
-    }
-  }
 }

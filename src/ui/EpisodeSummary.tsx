@@ -2,6 +2,8 @@ import { children, For, Show, type JSX } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { traitEffects } from '../game/indicators';
 import { faculties, paths } from '../game/mind';
+import { cellTurns } from '../scenarios/evolution';
+import { formatAge } from '../presentation';
 import { bodyForm, creatureHabitat, specialization, speciesName } from '../morphology';
 import Specimen from '../Specimen';
 import Finale from './Finale';
@@ -33,8 +35,22 @@ export function SummaryLayout(props: SummaryProps) {
 
 export function ChapterSummary(props: SummaryProps & { game: Game; next: string; advance: () => void }) {
   const effects = children(() => props.children);
+  const estimate = () => {
+    const screen = props.game.screen();
+    // At 10,000 years per turn, allow for crises and up to two repairs.
+    if (screen === 'mind') return '240–280 тыс. лет';
+    if (screen === 'ending') return '1–1,3 млн лет';
+    const route = props.game.biologyRoute();
+    const steps = screen === 'legacy' ? route.slice(0, cellTurns) : route.slice(cellTurns);
+    const base = steps.reduce((sum, step) => sum + (step.duration ?? 0), 0);
+    return base ? Math.round(base * .8) + '–' + Math.round(base * 1.3) + ' млн лет' : undefined;
+  };
   return (
     <SummaryLayout {...props}>
+      <EpisodeTime game={props.game} />
+      <Show when={estimate()}>{time =>
+        <div class="voyage-time">На следующий эпизод понадобится примерно <span>{time()}</span></div>
+      }</Show>
       <Show when={effects()}>
         <div class="inherited-effects">
           <h2>Что унаследуют потомки</h2>
@@ -47,6 +63,13 @@ export function ChapterSummary(props: SummaryProps & { game: Game; next: string;
       <ReplayEpisode game={props.game} />
     </SummaryLayout>
   );
+}
+
+export function EpisodeTime(props: { game: Game }) {
+  const duration = () => Math.round(props.game.episodeElapsed() * 1e6) / 1e6;
+  return <div class="voyage-time episode-time">Этап занял <span>
+    {duration() < 1 ? Math.round(duration() * 1000) + ' тыс. лет' : formatAge(duration())}
+  </span></div>;
 }
 
 export default function EpisodeSummary({ game }: { game: Game }) {

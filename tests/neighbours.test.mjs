@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../src/world.ts';
-import { bodyForm } from '../src/morphology.ts';
-import { isolated, neighbours } from '../src/game/neighbours.ts';
+import { bodyForm, gait } from '../src/morphology.ts';
+import { isolated, neighbours, neighbourStage } from '../src/game/neighbours.ts';
+import { anatomyPath, cellTurns } from '../src/scenarios/evolution.ts';
 import { awaken, curriculum, learn, relations } from '../src/game/mind.ts';
 
 test('Соседние виды узнаваемы от появления тела до первого контакта', () => {
@@ -17,6 +18,28 @@ test('Соседние виды узнаваемы от появления те�
     assert.equal(new Set([bodyForm(home, path), ...others.map(o => o.shape)]).size, 3);
   }
   assert.equal(variants.size, 2);
+});
+
+test('Соседние виды развивают свои способы движения вместе с игроком', () => {
+  const origin = generateWorld(() => .5);
+  for (const kind of ['rocky', 'icy', 'giant']) {
+    for (let terrainSeed = 0; terrainSeed < 30; terrainSeed++) {
+      const home = { ...origin, kind, terrainSeed };
+      const choices = Array(53).fill(0);
+      choices[cellTurns - 1] = terrainSeed % 3;
+      const initial = anatomyPath(choices.slice(0, cellTurns));
+      const adult = anatomyPath(choices);
+      for (const other of neighbours(home, initial)) {
+        const early = neighbourStage(home, other.path, initial);
+        const late = neighbourStage(home, other.path, adult);
+        assert.equal(gait(home, early.biology), undefined);
+        assert.ok(gait(home, late.biology));
+        assert.notEqual(early.title, late.title);
+        assert.equal(bodyForm(home, late.biology), other.shape);
+        assert.deepEqual(Object.keys(late.biology), Object.keys(adult));
+      }
+    }
+  }
 });
 
 test('Единственный разумный вид проходит третий эпизод без дипломатии', () => {

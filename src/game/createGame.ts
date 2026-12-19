@@ -765,6 +765,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   });
   return {
     showForecasts: difficulty !== 'hard',
+    episodeElapsed: () => age() - (checkpoint?.age ?? origin().initialAge),
     mindEvents: () => mindEvents,
     last, setLast, lineage, mind, setMind, city, setCity, saveError,
     activeSteps,

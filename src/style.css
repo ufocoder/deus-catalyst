@@ -2482,6 +2482,7 @@ button.replay-episode:is(:hover, :focus-visible) {
   padding-block: 6px;
   border-top: 1px solid #283749;
 }
+.neighbour .specimen::before { content: none; }
 .neighbour .specimen, .neighbour .specimen canvas {
   width: 100%;
   height: auto;
@@ -2574,6 +2575,8 @@ button.replay-episode:is(:hover, :focus-visible) {
 .cell-summary .voyage-summary svg { order: 1; }
 .cell-summary > .result-note { margin-top: 14px; }
 .voyage-time { color: #b6c1cc; font-size: 15px; }
+.episode-time + .voyage-time { margin-top: 5px; }
+.episode-actions .voyage-time + .inherited-effects { margin-top: 16px; }
 .voyage-time span { color: var(--cyan); white-space: nowrap; }
 .episode-actions .voyage-summary {
   margin-top: 10px;

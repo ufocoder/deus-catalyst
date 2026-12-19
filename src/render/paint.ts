@@ -6,7 +6,7 @@ import { drawMolecule } from './molecule';
 import { drawCell } from './cell';
 import { drawAttack } from './cellAttack';
 import { drawDivision } from './cellDivision';
-import { drawCavity, drawHeartbeat } from './cellTissue';
+import { drawCavity } from './cellTissue';
 import {
   attackTurn,
   divisionTurn,
@@ -24,7 +24,7 @@ import { drawCreature } from './creature';
 
 const encounters: Record<
   number,
-  { draw: typeof drawCompetition | 'impulse'; caption: string; still: number; fade?: boolean }
+  { draw: typeof drawCompetition | 'impulse' | 'rhythm'; caption: string; still: number; fade?: boolean }
 > = {
   [divisionTurn]: {
     draw: drawDivision,
@@ -59,8 +59,8 @@ const encounters: Record<
     fade: true,
   },
   [heartbeatTurn]: {
-    draw: drawHeartbeat,
-    caption: 'Ритмичные сокращения ткани проталкивают жидкость через канал',
+    draw: 'rhythm',
+    caption: 'Сокращения передаются от клетки к клетке по краю колонии',
     still: 0.36,
   },
 };
@@ -87,8 +87,8 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
     }
     // Keep question animations out of inherited appearance comparisons.
     const encounter = cellEncounter(p);
-    if (encounter?.draw === 'impulse') return drawCell(c, p, t, 'impulse');
     if (encounter) {
+      if (typeof encounter.draw === 'string') return drawCell(c, p, t, encounter.draw);
       c.save();
       c.scale(size / encounterSize, size / encounterSize);
       encounter.draw(c, p.chemistry, t);
@@ -123,6 +123,10 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
   }
   c.save();
   c.globalCompositeOperation = 'destination-over';
+  if (p.portrait) {
+    c.fillStyle = '#040b20a8';
+    c.fillRect(0, 0, size, size);
+  }
   c.drawImage(layer.canvas, 0, 0);
   c.restore();
 }

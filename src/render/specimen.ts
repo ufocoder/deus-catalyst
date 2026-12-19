@@ -11,6 +11,7 @@ export type SpecimenState = {
   phase: number;
   intellect: number;
   solitary?: boolean;
+  portrait?: boolean;
   reach?: { x: number; y: number }; // Target in canvas coordinates.
   moment?: string;
   onRuptureEnd?: () => void;

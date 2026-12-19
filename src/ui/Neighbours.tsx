@@ -1,14 +1,18 @@
 import { For, Show, createMemo, createSignal, useContext } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { MobileDetailsSlot } from './GamePanels';
-import { neighbours, isolated } from '../game/neighbours';
-import { speciesName } from '../morphology';
+import { neighbours, neighbourStage, isolated } from '../game/neighbours';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 
 export default function Neighbours(p: { game: Game; stage: number; contact?: number }) {
   const [open, setOpen] = createSignal(false);
-  const species = createMemo(() => neighbours(p.game.origin(), p.game.biology()));
+  const species = createMemo(() => {
+    const home = p.game.origin(), player = p.game.biology();
+    return neighbours(home, player).map(other => ({
+      name: other.name, ...neighbourStage(home, other.path, player),
+    }));
+  });
   const notes = () => p.stage < 4
     ? ['Колонии дрожат в такт друг другу.', 'Отростки соседних колоний сплетаются.']
     : p.stage < 7
@@ -23,9 +27,9 @@ export default function Neighbours(p: { game: Game; stage: number; contact?: num
       <Show when={p.contact === undefined || p.contact === i()}>
         <div class="neighbour">
           <Specimen home={p.game.origin()} chemistry={p.game.decisions()}
-            biology={other.path.slice(0, p.game.biology().length)} stage={p.stage}
-            kind="creature" solitary phase={0} intellect={0} title={speciesName(other.shape)} />
-          <p><strong>{p.contact !== undefined && other.name + ' · '}{speciesName(other.shape)}</strong><br/>{notes()[i()]}</p>
+            biology={other.biology} stage={p.stage}
+            kind="creature" solitary portrait phase={0} intellect={0} title={other.title} />
+          <p><strong>{p.contact !== undefined && other.name + ' · '}{other.title}</strong><br/>{notes()[i()]}</p>
         </div>
       </Show>
     }</For>

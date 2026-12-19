@@ -13,7 +13,7 @@ const cellLayouts = [
   { ring: 10, inner: 4, orbit: 52, radius: 14 },
 ];
 
-export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: number, mode: 'normal' | 'isolated' | 'impulse') {
+export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: number, mode: 'normal' | 'isolated' | 'impulse' | 'rhythm') {
   const { sin, cos } = Math;
   const isolated = mode === 'isolated';
   const progress = Math.min(1, t / 1.2);
@@ -25,12 +25,14 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
   const dense = layout && layout.ring >= 6;
   const mineral = p.chemistry[15] === 1;
   const turn = p.hazard === 'tear' ? .08 + .08 * sin(t * .56) : t * .05;
+  const contraction = (angle: number) => mode === 'rhythm' ? (.5 + .5 * cos(angle - t * 1.8)) ** 4 : 0;
   if (dense) {
     // Keep a narrow band of contact visible between neighbouring cells.
     c.beginPath();
     for (let j = p.hazard === 'tear' ? 1 : 0; j < layout.ring; j++) {
       const a = turn + tau * j / layout.ring;
-      c.lineTo(90 + cos(a) * layout.orbit, 90 + sin(a) * layout.orbit);
+      const orbit = layout.orbit - 8 * contraction(a);
+      c.lineTo(90 + cos(a) * orbit, 90 + sin(a) * orbit);
     }
     if (p.hazard !== 'tear') c.closePath();
     c.strokeStyle = mineral ? '#714050' : '#216773';
@@ -44,7 +46,7 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
       ? p.moment === 'colony' ? 62 - 34 * progress : 28
       : (count === 1 ? 0 : count === 2 ? 40 : 43) * (p.moment === 'division' ? progress : 1);
     if (layout) {
-      orbit = core ? (inner === 1 ? 0 : 20) : layout.orbit;
+      orbit = core ? (inner === 1 ? 0 : 20) : layout.orbit - 8 * contraction(angle);
       if (layout.ring === 3) orbit += 5 * sin(t + j);
       if (p.moment === 'colony') orbit += 23 * (1 - progress);
     }
@@ -63,8 +65,9 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
     const phase = t + j;
     // The signal travels across the existing colony. Each cell contracts just after it lights up.
     const delay = t % 6 - 2.7 - (x - 90) / 30;
-    const pulse = mode === 'impulse' ? bell(delay, .42) : 0;
-    const squeeze = mode === 'impulse' ? bell(delay - .24, .38) : 0;
+    const wave = core ? 0 : contraction(angle);
+    const pulse = mode === 'impulse' ? bell(delay, .42) : wave * .55;
+    const squeeze = mode === 'impulse' ? bell(delay - .24, .38) : wave;
     const radius = p.moment === 'shell' ? r * (.35 + .65 * progress) : r * (1 - .1 * squeeze);
     const edge = membrane(p.chemistry, radius, phase, dense);
     drawCellBody(c, { x, y, r: radius, edge }, p.chemistry, phase, {

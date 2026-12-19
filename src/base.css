@@ -62,9 +62,15 @@ a:focus-visible {
   background: var(--action-bg);
   font-size: 20px;
 }
-.primary-action:is(:hover, :focus-visible, :active) {
+.primary-action:is(:focus-visible, :active) {
   color: #030609;
   background: var(--action);
+}
+@media (hover: hover) and (pointer: fine) {
+  .primary-action:hover {
+    color: #030609;
+    background: var(--action);
+  }
 }
 .primary-action span {
   margin-left: 12px;

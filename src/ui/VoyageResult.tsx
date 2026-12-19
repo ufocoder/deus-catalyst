@@ -9,7 +9,7 @@ import Skyline from '../Skyline';
 import type { Game } from '../game/createGame';
 import Finale from './Finale';
 import { Show } from 'solid-js';
-import { SummaryLayout } from './EpisodeSummary';
+import { EpisodeTime, SummaryLayout } from './EpisodeSummary';
 
 export default function VoyageResult(props: { game: Game }) {
   const { planet, screen, history } = props.game;
@@ -81,6 +81,7 @@ export default function VoyageResult(props: { game: Game }) {
     <SummaryLayout label="Поздравляем с прохождением игры!" title={projects[g.horizon()].title}
       description={history().at(-1)?.text}
       artwork={<Finale game={g} scene={g.horizon()} onReady={(canvas) => (artwork = canvas)} />}>
+      <EpisodeTime game={g} />
       <div class="voyage-time">Время прохождения · <span>{elapsed()}</span></div>
       <button class="voyage-summary" aria-haspopup="dialog" onClick={() => statistics.showModal()}>
         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">

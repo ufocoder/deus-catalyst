@@ -80,8 +80,8 @@ export default function Observation(props: { game: Game }) {
     const event = influence();
     if (event && !event.danger) return tidal() ? 'planet' : 'star';
   };
-  const focus = () => evolutionFocus(episode(), props.game.activeSteps(), props.game.stepIndex(),
-    source(), advisory() ?? (planet().events.length ? 'star' : undefined));
+  const focus = (target?: ReturnType<typeof view>) => evolutionFocus(episode(), props.game.activeSteps(), props.game.stepIndex(),
+    target, advisory() ?? (planet().events.length ? 'star' : undefined));
   const news = () => [
     view() === 'star' && planet().events.join(' '),
     view() === advisory() && influence()?.hint,
@@ -109,7 +109,7 @@ export default function Observation(props: { game: Game }) {
         tabs={episode() === 2 || subject() === 'cell' ? ['star', 'planet', lifeView()] : ['star', 'planet']}
         selected={view()} select={setObservation}
         labels={{star: 'Система', planet: 'Планета', cell: 'Клетка', creature: 'Существо'}}
-        source={source()} focus={focus()} turn={props.game.last()}
+        source={source()} focus={focus} turn={props.game.last()}
       />
       <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} system={view() === 'star'}
         news={news()}

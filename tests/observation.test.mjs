@@ -3,7 +3,24 @@ import assert from 'node:assert/strict';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
 import { planetRoutes } from '../src/scenarios/chemistry.ts';
 import { evolutionRoutes } from '../src/scenarios/evolution.ts';
-import { animationSubject, canBlendFrames, crisisMode, eventMode, eventSource, evolutionFocus, observationEra, lifeStage, mindMode } from '../src/game/observation.ts';
+import { animationSubject, canBlendFrames, crisisMode, eventMode, eventSource, evolutionFocus, observationEra, lifeStage, mindMode, turnFocus } from '../src/game/observation.ts';
+
+test('После решения виден его объект, пока новое событие не требует внимания', () => {
+  for (const tabs of [
+    ['star', 'planet', 'cell'], ['star', 'planet', 'creature'],
+    ['Система', 'Планета', 'Существо', 'Группа', 'Поселение'],
+    ['Система', 'Планета', 'Общины', 'Города'],
+  ]) {
+    for (const mode of tabs) {
+      assert.equal(turnFocus(tabs, undefined, mode), mode);
+      for (const event of tabs) assert.equal(turnFocus(tabs, event, mode), event);
+    }
+    assert.equal(turnFocus(tabs, undefined, 'недоступно'), undefined);
+  }
+  const steps = evolutionRoutes.rocky;
+  assert.equal(evolutionFocus(2, steps, 29, 'creature', 'star'), 'creature');
+  assert.equal(evolutionFocus(2, steps, 31, 'planet'), 'planet');
+});
 
 test('первое открытие клетки имеет приоритет даже перед угрозой в системе', () => {
   for (const steps of Object.values(planetRoutes)) {

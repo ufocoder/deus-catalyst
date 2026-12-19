@@ -9,7 +9,7 @@ export function drawMindEvent(c: CanvasRenderingContext2D, event: Exclude<MindEv
     return;
   }
   const { sin, cos, round, floor } = Math;
-  const { box, oval, dot } = pixelBrush(c);
+  const { box, dot } = pixelBrush(c);
   const scale = Math.min(c.canvas.width, c.canvas.height) / 160;
   const r = radius / scale;
   c.save();
@@ -18,14 +18,14 @@ export function drawMindEvent(c: CanvasRenderingContext2D, event: Exclude<MindEv
   if (event === 'visitors') {
     const approach = Math.max(0, 1 - t / 2) ** 3;
     const x = round(-98 * approach + 17 * sin(t * .62));
-    const y = round(-r * .7 - 12 - 25 * approach + 2 * cos(t * 2));
+    const y = round(-Math.min(r + 8, 63) - 25 * approach + 2 * cos(t * 2));
     const pulse = t % 3;
     const flash = pulse < 1.5 && pulse % .5 < .24;
     const target = round(r * .26);
     if (t > .8) {
       // The beacon repeats three short flashes, then waits for a reply.
       for (let j = 0; j < 42; j++) {
-        const f = j / 42, w = 1 + 8*f;
+        const f = j / 42, w = 1 + 2*f;
         const u = x + (target-x)*f, v = y + (4-y)*f;
         box(u-w, v, w*2, 2, flash ? '#72ffed44' : '#72ffed13');
         if (flash) box(u, v, 1, 2, '#c6ffff');
@@ -34,37 +34,26 @@ export function drawMindEvent(c: CanvasRenderingContext2D, event: Exclude<MindEv
         const f = (t + j*.55) % 1.65 / 1.65;
         c.globalAlpha = 1-f;
         for (let a = 0; a < tau; a += .06)
-          box(target + 19*f*cos(a), 4 + 8*f*sin(a), 1, 1, '#acfff4');
+          box(target + 7*f*cos(a), 4 + 3*f*sin(a), 1, 1, '#acfff4');
       }
       c.globalAlpha = 1;
     }
     c.translate(x, y);
-    const halo = c.createRadialGradient(0, 1, 1, 0, 1, 33);
-    halo.addColorStop(0, '#55ffeec9');
+    // A distant hull with a sunlit rim and a single signal lamp.
+    const half = round(r * .09);
+    const glow = half * 2;
+    const halo = c.createRadialGradient(0, 0, 0, 0, 0, glow);
+    halo.addColorStop(0, flash ? '#75ffffb0' : '#56e5ff66');
     halo.addColorStop(1, '#33bbff00');
     c.fillStyle = halo;
-    c.fillRect(-33, -32, 66, 66);
-    // Twin pilots under a faceted canopy.
-    oval(0, -3, 13, 11, '#130e35');
-    oval(0, -3, 11, 10, '#8affef');
-    oval(0, -2, 10, 9, '#155373');
-    for (const side of [-1, 1]) {
-      const px = side*5;
-      oval(px, -5, 3, 4, '#aaffce');
-      dot(px+side, -5, 1, '#16113a');
-      dot(px-side, -5, 1, '#16113a');
-      for (let j = 0; j < 29; j++) {
-        const h = round(7 - j*.19), v = round(1 - 8*(j/28)**3);
-        box(side*j, v-h, 1, 2*h+3, '#120f34');
-        box(side*j, v-h+1, 1, h, '#8065c4');
-        box(side*j, v-h+1, 1, 1, '#dfdbff');
-        box(side*j, v+1, 1, 2, '#43348a');
-        if (j%5 === 2) box(side*j, v, 2, 1, flash ? '#fffbc9' : '#7cfaff');
-      }
-      dot(28*side, -7, 1, '#ff997a');
-    }
-    oval(0, 6, 8, 3, '#18153c');
-    oval(0, 7, 6, 1, flash ? '#ffffff' : '#4fe7ff');
+    c.fillRect(-glow, -glow, 2 * glow, 2 * glow);
+    box(-half, -1, 2 * half + 1, 2, '#12162e');
+    box(1 - half, 1, 2 * half - 1, 1, '#243651');
+    box(-half, -1, 2 * half, 1, '#9dabc5');
+    box(-2, -2, 4, 1, '#667e9f');
+    box(-2, -2, 2, 1, '#e1fbff');
+    box(half, -1, 1, 1, '#ffa96b');
+    box(-1, 1, 3, 1, flash ? '#ffffff' : '#4fe7ff');
   } else {
     c.beginPath();
     c.arc(0, 0, r, 0, tau);

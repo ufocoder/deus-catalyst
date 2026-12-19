@@ -1,4 +1,5 @@
 import type { Report } from '../game/progress';
+import { turnFocus } from '../game/observation';
 import { createEffect, For, on, Show } from 'solid-js';
 
 export function ObservationTabs<T extends string>(props: {
@@ -7,13 +8,14 @@ export function ObservationTabs<T extends string>(props: {
   select: (tab: T) => void;
   labels?: Record<T, string>;
   source?: T;
-  focus?: T;
+  focus?: (target?: T) => T | undefined;
   turn?: Report;
 }) {
   const name = (tab: T) => props.labels?.[tab] ?? tab;
-  // Focus the event once per turn, so players can still explore other tabs.
+  // Restore the subject of the decision once, leaving manual navigation free.
   createEffect(on(() => props.turn, () => {
-    const target = props.focus ?? props.source;
+    const mode = turnFocus(props.tabs, props.source, props.turn?.mode);
+    const target = props.focus?.(mode) ?? mode;
     if (target) props.select(target);
     if (props.source) document.dispatchEvent(new Event('deus-alert'));
   }));
