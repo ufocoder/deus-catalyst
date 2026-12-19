@@ -60,7 +60,8 @@ export default function Transitions(props: { game: Game }) {
                   ? <Specimen {...props.game.encounterSpecimen()} fullscreen />
                   : isFilm(kind)
                   ? <HabitatFilm scene={kind} specimen={appearanceFrame().specimen}
-                      choices={props.game.community()?.choices} finish={finishScene} />
+                      choices={props.game.screen() === 'foundation' ? props.game.foundation()?.choices : props.game.community()?.choices}
+                      finish={finishScene} />
                   : kind === 'planet'
                   ? <Planet world={props.game.planet()} decisions={props.game.decisions()}
                       stats={props.game.stats()} era={props.game.screen() === 'civilization' ? 'city' : appearanceFrame().era}

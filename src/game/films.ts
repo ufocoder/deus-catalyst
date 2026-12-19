@@ -2,7 +2,8 @@ import type { HabitatScene } from '../morphology.ts';
 
 export type CreatureFilm = 'first-meal' | 'nerve-pulse' | 'imitation';
 export type SocietyFilm = 'gathering' | 'succession' | 'settling';
-export type Film = HabitatScene | CreatureFilm | SocietyFilm;
+export type FoundationFilm = 'harvest' | 'crossing' | 'beacons';
+export type Film = HabitatScene | CreatureFilm | SocietyFilm | FoundationFilm;
 
 export const filmSeconds = {
   'first-shore': 7,
@@ -13,6 +14,9 @@ export const filmSeconds = {
   gathering: 6.5,
   succession: 6.5,
   settling: 6.5,
+  harvest: 6.5,
+  crossing: 6.5,
+  beacons: 6.5,
 } satisfies Record<Film, number>;
 
 export function isFilm(scene: string): scene is Film {

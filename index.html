@@ -60,24 +60,7 @@
         </section>
       </div>
     </div>
-    <article class="game-guide" aria-labelledby="guide-title">
-      <noscript><p>{{startup.requiresJavaScript}}</p></noscript>
-      <h2 id="guide-title">{{guide.title}}</h2>
-      <p>{{guide.summary}}</p>
-      <p>{{guide.choices}}</p>
-      <p>{{guide.difficulty}}</p>
-      <h3>{{guide.episodes}}</h3>
-      <ol>
-        <li>{{missions.origins}}</li>
-        <li>{{missions.cells}}</li>
-        <li>{{missions.creatures}}</li>
-        <li>{{missions.mind}}</li>
-        <li>{{missions.society}}</li>
-        <li>{{missions.civilization}}</li>
-        <li>{{missions.space}}</li>
-      </ol>
-      <a href="#root">{{guide.back}} ↑</a>
-    </article>
+    <noscript><p>{{startup.requiresJavaScript}}</p></noscript>
     <div id="startup" role="progressbar" aria-label="{{startup.loading}}"
       data-failed="{{startup.failed}}" data-retry="{{startup.retry}}"
       data-resume="{{startup.resume}}" data-restart="{{actions.restart}}"></div>

@@ -1,5 +1,6 @@
 import { msg, formatText } from '../locales/index.ts';
 import { charter, type Charter, type Community } from './community.ts';
+import type { FoundationFilm } from './films.ts';
 import type { Mind } from './mind.ts';
 import type { SettlementPlan } from './settlements.ts';
 
@@ -14,6 +15,7 @@ type Dilemma = {
   question: string;
   options: [Option, Option, Option];
   danger?: string;
+  film?: FoundationFilm;
   // A past decision can mitigate the next crisis, even when the player waits.
   protection?: { turn: number; choice: number; resource: number; gain: number; note: string };
 };
@@ -43,6 +45,7 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
   const friends = !mind.isolated && (mind.singers >= 8 || mind.weavers >= 8);
   return [
     {
+      film: 'harvest',
       title: msg.foundation.food.title, story: formatText(msg.foundation.food.story, { arrival, discovery }),
       question: msg.foundation.food.question,
       options: [
@@ -108,6 +111,7 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
       ],
     },
     {
+      film: 'crossing',
       title: msg.foundation.brokenRoute.title, danger: msg.hazards.catastrophe, story: formatText(msg.foundation.brokenRoute.story, { disaster }),
       question: msg.foundation.brokenRoute.question,
       protection: { turn: 4, choice: 1, resource: 2, gain: 8, note: msg.foundation.brokenRoute.protection },
@@ -173,6 +177,7 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
       ],
     },
     {
+      film: 'beacons',
       title: msg.foundation.nightSignals.title, story: msg.foundation.nightSignals.story,
       question: msg.foundation.nightSignals.question,
       options: [
@@ -224,6 +229,7 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
       formatText(msg.foundation.failure, { resources: risks.map(i => resources[i]).join('», «') })) : undefined;
   return {
     next: { ...state, scores, choices: [...state.choices, choice] },
+    film: choice === 3 || failure ? undefined : step.film,
     label, note: (help ? help.note + ' ' : '') + outcome, failure, risks,
     advice: last && choice === 3 ? msg.foundation.advice : foundationAdvice[risks[0]],
     duration: choice === 3 ? foundationTime.wait : foundationTime.decision,

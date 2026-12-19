@@ -812,7 +812,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
 
   function applySettlement(choice: number) {
     const state = foundation();
-    if (!state || deathCause() || screen() !== 'foundation') return;
+    if (!state || scene() || deathCause() || screen() !== 'foundation') return;
     const step = settlements()[state.choices.length];
     if (!step) return;
     const turn = townOptions()[choice];
@@ -825,6 +825,8 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
       setSurvived(true);
       setDeathCause(turn.failure);
       log(turn.failure);
+    } else if (turn.film && !goal() && !reduced()) {
+      setScene(turn.film);
     }
     if (turn.failure || turn.next.choices.length === settlements().length) window.scrollTo(0, 0);
   }

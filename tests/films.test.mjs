@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { creatureFilm, filmSeconds, isFilm, societyFilm } from '../src/game/films.ts';
 import { anatomyPath, cellTurns, evolutionRoutes } from '../src/scenarios/evolution.ts';
+import { foundationStory, settle } from '../src/game/foundation.ts';
 import { socialStory } from '../src/game/community.ts';
 import { msg } from '../src/locales/index.ts';
 
@@ -38,6 +39,27 @@ test('Общество показывает последствия трёх ре
             ['settling', msg.community.meetingPlace.title],
           ],
     );
+  }
+});
+
+test('В шестом эпизоде три сцены следуют за решениями о пище, переправе и сигналах', () => {
+  for (const medium of ['land', 'water', 'ice', 'air']) {
+    const story = foundationStory(medium, {});
+    for (const choice of [0, 1, 2, 3]) {
+      const scenes = story.flatMap((step, index) => {
+        const state = { scores: [80, 80, 80, 80], choices: Array(index).fill(0) };
+        const { film } = settle(state, story, choice);
+        return film ? [[film, step.title]] : [];
+      });
+      assert.deepEqual(scenes, choice === 3 ? [] : [
+        ['harvest', msg.foundation.food.title],
+        ['crossing', msg.foundation.brokenRoute.title],
+        ['beacons', msg.foundation.nightSignals.title],
+      ]);
+    }
+    const loss = settle({ scores: [1, 80, 80, 80], choices: Array(7).fill(0) }, story, 0);
+    assert.ok(loss.failure);
+    assert.equal(loss.film, undefined);
   }
 });
 

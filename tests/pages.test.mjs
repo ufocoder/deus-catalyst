@@ -25,8 +25,9 @@ test('GitHub Pages build serves a static Russian cover and a separate game dicti
   assert.equal(game['@type'], 'VideoGame');
   assert.equal(game.inLanguage, 'ru');
   assert.equal(game.description, ru.meta.description);
-  assert.ok(page.includes(ru.guide.summary));
-  assert.equal(page.match(/<li>/g).length, 7);
+  assert.doesNotMatch(page, /game-guide|Как играть|Эпизоды игры|<ol>/);
+  assert.ok(!page.includes(ru.missions.origins.title));
+  assert.ok(page.includes(ru.startup.requiresJavaScript));
   assert.ok(new URL(game.url).pathname.endsWith('/ru/'));
   assert.ok(files.get('sitemap.xml').source.includes(`<loc>${game.url}</loc>`));
   assert.ok(files.has(new URL(game.image).pathname.split('/').pop()));

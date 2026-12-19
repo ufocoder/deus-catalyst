@@ -8,7 +8,6 @@ import './prologue.css';
 
 // The cover and loading controls are available even if the game bundle fails.
 const cover = document.getElementById('cover')!;
-const guide = document.querySelector<HTMLElement>('.game-guide')!;
 const labels = document.getElementById('startup')!.dataset;
 
 export default function Prologue(props: {
@@ -80,11 +79,6 @@ export default function Prologue(props: {
     if (props.searching) startFlight();
   });
 
-  createEffect(() => {
-    guide.hidden = choosing() || props.started;
-    if (guide.hidden) window.scrollTo(0, 0);
-  });
-
   onMount(() => {
     let last = 0;
     function spin(now: number) {
@@ -111,7 +105,6 @@ export default function Prologue(props: {
       if (
         !props.introText || props.started || choosing() || flying() || event.defaultPrevented ||
         event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey ||
-        guide.contains(document.activeElement) ||
         ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'PageUp', 'PageDown', 'Home', 'End',
           'ArrowUp', 'ArrowDown'].includes(event.key)
       ) return;
@@ -169,9 +162,12 @@ export default function Prologue(props: {
               srcset={`${newWorldBanner} 720w, ${newWorldBannerLarge} 1080w`}
               src={newWorldBanner}
             />
-            <p>{text.role}</p>
-            <p>{text.decisions}</p>
-            <p>{text.persistence}</p>
+            <div class="intro-story">
+              <p>{text.role}</p>
+              <p>{text.decisions}</p>
+              <p>{text.persistence}</p>
+            </div>
+            <p class="intro-short">{text.short}</p>
             <h2 id="difficulty-title">{text.difficulty}</h2>
             <div class="difficulty-options" role="group" aria-labelledby="difficulty-title">
               <button class="primary-action" disabled={flying()} onClick={() => startFlight('normal')}>

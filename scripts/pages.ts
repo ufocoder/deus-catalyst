@@ -104,12 +104,7 @@ export function gamePages(): Plugin {
           'meta.description': text.meta.description,
           'actions.restart': text.actions.restart,
         };
-        for (const section of ['startup', 'guide'] as const) {
-          for (const [key, value] of Object.entries(text[section])) values[`${section}.${key}`] = value;
-        }
-        for (const [key, mission] of Object.entries(text.missions)) {
-          if (typeof mission === 'object' && 'title' in mission) values[`missions.${key}`] = mission.title;
-        }
+        for (const [key, value] of Object.entries(text.startup)) values[`startup.${key}`] = value;
         const content = page.replace(/\{\{([\w.]+)\}\}/g, (_, key: string) => {
           const value = values[key];
           if (typeof value !== 'string') throw new Error(`Missing ${lang} page text: ${key}`);

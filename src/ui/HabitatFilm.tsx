@@ -6,6 +6,7 @@ import { W, H } from '../render/habitatFilm/landscape';
 import { firstFlight } from '../render/habitatFilm/flight';
 import { firstShore } from '../render/habitatFilm/shore';
 import { evolutionFilm } from '../render/habitatFilm/evolution';
+import { foundationFilm } from '../render/habitatFilm/foundation';
 import { societyFilm } from '../render/habitatFilm/society';
 
 export default function HabitatFilm(props: {
@@ -20,14 +21,23 @@ export default function HabitatFilm(props: {
   const duration = filmSeconds[scene];
   onMount(() => {
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-    const paint =
-      scene === 'first-shore'
-        ? firstShore(ctx, props.specimen)
-        : scene === 'first-flight'
-          ? firstFlight(ctx, props.specimen)
-          : scene === 'gathering' || scene === 'succession' || scene === 'settling'
-            ? societyFilm(ctx, props.specimen, scene, props.choices!)
-            : evolutionFilm(ctx, props.specimen, scene);
+    const specimen = props.specimen;
+    function renderer() {
+      switch (scene) {
+        case 'first-shore': return firstShore(ctx, specimen);
+        case 'first-flight': return firstFlight(ctx, specimen);
+        case 'gathering':
+        case 'succession':
+        case 'settling':
+          return societyFilm(ctx, specimen, scene, props.choices!);
+        case 'harvest':
+        case 'crossing':
+        case 'beacons':
+          return foundationFilm(ctx, specimen, scene, props.choices!.at(-1)!);
+        default: return evolutionFilm(ctx, specimen, scene);
+      }
+    }
+    const paint = renderer();
     const start = performance.now();
     let frame = -1;
     let request = 0;
