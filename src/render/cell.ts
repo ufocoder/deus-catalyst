@@ -5,11 +5,13 @@ import { bell } from './cellMotion';
 import { light } from './hazardLight';
 import { type SpecimenState, tau } from './specimen';
 
+export const specializedColony = { ring: 8, inner: 1, orbit: 44, radius: 15, coreRadius: 22 };
+
 const cellLayouts = [
   { ring: 1, inner: 0, orbit: 0, radius: 52 },
   { ring: 3, inner: 0, orbit: 42, radius: 25 },
   { ring: 6, inner: 0, orbit: 39, radius: 17 },
-  { ring: 8, inner: 1, orbit: 44, radius: 15 },
+  specializedColony,
   { ring: 10, inner: 4, orbit: 52, radius: 14 },
 ];
 
@@ -23,22 +25,8 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
   const inner = layout?.inner ?? 0;
   const count = layout ? layout.ring + inner : colony ? 3 + p.phase : division === 0 ? 2 : division === 2 ? 4 : 1;
   const dense = layout && layout.ring >= 6;
-  const mineral = p.chemistry[15] === 1;
   const turn = p.hazard === 'tear' ? .08 + .08 * sin(t * .56) : t * .05;
   const contraction = (angle: number) => mode === 'rhythm' ? (.5 + .5 * cos(angle - t * 1.8)) ** 4 : 0;
-  if (dense) {
-    // Keep a narrow band of contact visible between neighbouring cells.
-    c.beginPath();
-    for (let j = p.hazard === 'tear' ? 1 : 0; j < layout.ring; j++) {
-      const a = turn + tau * j / layout.ring;
-      const orbit = layout.orbit - 8 * contraction(a);
-      c.lineTo(90 + cos(a) * orbit, 90 + sin(a) * orbit);
-    }
-    if (p.hazard !== 'tear') c.closePath();
-    c.strokeStyle = mineral ? '#714050' : '#216773';
-    c.lineWidth = 6;
-    c.stroke();
-  }
   for (let j = 0; j < count; j++) {
     const core = j < inner;
     const angle = (tau * (core ? j : j - inner)) / (core ? inner : count - inner) + turn;
@@ -52,7 +40,7 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
     }
     let x = 90 + cos(angle) * orbit,
       y = 90 + sin(angle) * orbit + sin(t + j) * (dense ? .6 : 2);
-    const r = core ? (inner === 1 ? 22 : 12) : layout?.radius ?? (colony
+    const r = core ? (inner === 1 ? specializedColony.coreRadius : 12) : layout?.radius ?? (colony
       ? 22 - p.phase * 2
       : count === 2
         ? 33
