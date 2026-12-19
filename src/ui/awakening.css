@@ -14,6 +14,11 @@
   object-fit: contain;
   mask-image: radial-gradient(ellipse closest-side, #000 68%, transparent);
 }
+.cell-portrait .community, .mission-art .community {
+  display: block;
+  height: auto;
+  max-height: 100%;
+}
 .viewport .community {
   position: absolute;
   inset: 0;

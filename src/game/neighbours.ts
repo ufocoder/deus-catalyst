@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { bodyForm, creatureForm, forms, gait, gaitOptions, speciesName } from '../morphology.ts';
 import { newNiche, type Gait } from './locomotion.ts';
 import { hash } from '../render/noise.ts';
@@ -40,17 +41,11 @@ export function neighbours(home: World, player: readonly number[]) {
     // Keep distinct silhouettes even when the habitat limits both to the same gaits.
     path[28] = home.kind === 'giant' ? options.indexOf(i ? 'sail' : 'jet')
       : Math.floor(hash(home.terrainSeed + i * 97, home.slot + 28) * options.length);
-    return { id, path, shape: bodyForm(home, path), name: i ? 'Ткачи' : 'Певцы' };
+    return { id, path, shape: bodyForm(home, path), name: i ? msg.species.weavers : msg.species.singers };
   });
 }
 
-const adaptations: Record<Gait, string> = {
-  sail: 'Воздушный парус', winged: 'Мембранные крылья', jet: 'Реактивное движение',
-  arms: 'Хватательные щупальца', rays: 'Подвижные лучи', sole: 'Мускулистая подошва',
-  roll: 'Катящийся панцирь', snake: 'Гибкое тело', many: 'Ряды коротких ног',
-  crab: 'Парные клешни', piston: 'Опорные конечности', jump: 'Прыжковые ноги',
-  hoof: 'Копыта', upright: 'Прямая стойка', spider: 'Восемь ног', paws: 'Четыре лапы', bird: 'Когтистые ноги',
-};
+const adaptations: Record<Gait, string> = msg.neighbours.adaptations;
 
 export function neighbourStage(home: World, lineage: readonly number[], player: readonly number[]) {
   // Anatomy slots open out of order. Mirror only unlocked slots, never the player's choices.

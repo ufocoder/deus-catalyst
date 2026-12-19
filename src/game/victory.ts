@@ -1,15 +1,9 @@
+import { msg, formatText } from '../locales/index.ts';
 import type { Horizon } from './horizons.ts';
 
-export type Victory = { horizon: Horizon; elapsed: string; species: string };
+export type Victory = { ending?: string; horizon: Horizon; elapsed: string; species: string };
 
-const achievements: Record<Horizon, string> = {
-  flight: 'вывести первый корабль на орбиту родной планеты',
-  machines: 'создать искусственную жизнь и запустить зонд фон Неймана',
-  wanderers: 'научить свой вид жить в открытом космосе без кораблей',
-  seeds: 'зародить жизнь в другой звёздной системе',
-  digital: 'перенести сознание целого вида в цифровой мир',
-  contact: 'начать диалог с цивилизацией у далёкой звезды',
-};
+const achievements: Record<Horizon, string> = msg.victory.achievements;
 
 export function projectLink(address: string) {
   const { hostname, origin, pathname } = new URL(address);
@@ -18,6 +12,6 @@ export function projectLink(address: string) {
   return origin + pathname.replace(/\/index\.html$/, '/');
 }
 
-export function victoryMessage({ horizon, elapsed, species }: Victory, link: string) {
-  return `За ${elapsed} мне удалось вырастить из одной клетки целую цивилизацию и ${achievements[horizon]}!\n\n${species} · DEUS: CATALYST\n${link}`;
+export function victoryMessage({ horizon, elapsed, species, ending }: Victory, link: string) {
+  return formatText(msg.victory.shareMessage, { elapsed, achievement: achievements[horizon], ending: ending ? ending + ' · ' : '', species, link });
 }

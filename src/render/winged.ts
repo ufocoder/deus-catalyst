@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import type { Appearance } from './appearance';
 import type { Specialization } from '../morphology';
 import { pixelBrush } from './specimen';
@@ -10,11 +11,11 @@ export function drawSpecialist(
 ) {
   const { sin, PI } = Math;
   const { box, oval, dot } = pixelBrush(c);
-  const beetle = form === 'Панцирник',
-    dragon = form === 'Четырёхкрыл';
-  const insect = dragon || beetle || form === 'Шестиног';
-  const swimmer = form === 'Ластокрыл',
-    soaring = form === 'Планер';
+  const beetle = form === msg.forms.armoured,
+    dragon = form === msg.forms.fourWinged;
+  const insect = dragon || beetle || form === msg.forms.sixLegged;
+  const swimmer = form === msg.forms.flipper,
+    soaring = form === msg.forms.glider;
   const { colors: [shade, , base, light, tip], pigment: accent } = look;
   const ink = '#060f24';
   function line(x: number, y: number, u: number, v: number, r: number, color: string) {
@@ -25,7 +26,7 @@ export function drawSpecialist(
     }
   }
   c.translate(0, Math.round(sin(t * (insect ? 3 : 2)) * (dragon ? 5 : insect ? 1 : 4)));
-  if (form === 'Аэростат') {
+  if (form === msg.forms.balloon) {
     for (let j = -4; j <= 4; j++) {
       const length = 62 - Math.abs(j) * 5;
       for (let i = 0; i < length; i++) {
@@ -45,7 +46,7 @@ export function drawSpecialist(
     }
     return;
   }
-  if (form === 'Светолов') {
+  if (form === msg.forms.lightTrap) {
     for (const side of [-1, 1]) {
       for (let i = 0; i <= 50; i++) {
         const x = side * (13 + i * 0.7 + 5 * sin(i * 0.12 + t));
@@ -69,7 +70,7 @@ export function drawSpecialist(
     }
     return;
   }
-  if (form === 'Парусник') {
+  if (form === msg.forms.sail) {
     for (let i = 0; i <= 88; i++) {
       const x = i - 44;
       const h = Math.round((1 - i / 88) * 54 * Math.min(1, i / 16) + 2 * sin(t + i / 8));

@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { For, Show, createMemo, createSignal, useContext } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { MobileDetailsSlot } from './GamePanels';
@@ -16,17 +17,17 @@ export default function Neighbours(p: { game: Game; stage: number; contact?: num
   function note(id: 'singers' | 'weavers') {
     const trust = p.game.neighbours()[id];
     if (id === 'singers') {
-      if (trust < 0) return 'При приближении твоего вида трели обрываются. Стая уходит в укрытие.';
-      if (trust > 0) return 'Певцы замедляют ход и ждут, пока твои существа догонят стаю.';
+      if (trust < 0) return msg.neighboursView.singers.hostile;
+      if (trust > 0) return msg.neighboursView.singers.neutral;
       return p.stage >= 7 && !isolated(p.game.origin())
-        ? 'Молодые перенимают мелодии старших и узнают по ним дорогу.'
-        : 'Стая узнаёт своих по коротким трелям.';
+        ? msg.neighboursView.singers.allied
+        : msg.neighboursView.singers.young;
     }
-    if (trust < 0) return 'Заметив твоих существ, ткачи сворачивают сети и уносят улов.';
-    if (trust > 0) return 'Ткачи спокойно чинят сети рядом с твоими существами.';
+    if (trust < 0) return msg.neighboursView.weavers.hostile;
+    if (trust > 0) return msg.neighboursView.weavers.neutral;
     return p.stage >= 7 && !isolated(p.game.origin())
-      ? 'Семьи вместе плетут сети и обучают этому детёнышей.'
-      : 'Гибкие нити задерживают частицы пищи.';
+      ? msg.neighboursView.weavers.allied
+      : msg.neighboursView.weavers.young;
   }
   const slot = useContext(MobileDetailsSlot);
   let dialog!: HTMLDialogElement;
@@ -48,13 +49,13 @@ export default function Neighbours(p: { game: Game; stage: number; contact?: num
     <button class="scene-details-button" aria-haspopup="dialog" onClick={() => {
       setOpen(true);
       dialog.showModal();
-    }}>Показать другие виды</button>
+    }}>{msg.actions.neighbours}</button>
   );
 
   return (
     <Show when={p.contact === undefined} fallback={
       <details class="neighbours" open onToggle={e => setOpen(e.currentTarget.open)}>
-        <summary>Знакомый вид</summary>
+        <summary>{msg.neighboursView.known}</summary>
         <Show when={open()}><SpeciesList /></Show>
       </details>
     }>
@@ -66,8 +67,8 @@ export default function Neighbours(p: { game: Game; stage: number; contact?: num
         onClick={event => { if (event.target === dialog) dialog.close(); }}>
         <div>
           <header>
-            <h2 id="species-title" tabIndex={-1} autofocus>Открытые виды</h2>
-            <button aria-label="Закрыть список видов" onClick={() => dialog.close()}>×</button>
+            <h2 id="species-title" tabIndex={-1} autofocus>{msg.neighboursView.discovered}</h2>
+            <button aria-label={msg.neighboursView.close} onClick={() => dialog.close()}>×</button>
           </header>
           <div class="journal-content">
             <Show when={open()}><SpeciesList /></Show>

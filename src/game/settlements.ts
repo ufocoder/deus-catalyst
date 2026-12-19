@@ -1,18 +1,19 @@
+import { msg } from '../locales/index.ts';
 import { bodyForm, creatureHabitat, specialization, type Habitat } from '../morphology.ts';
 import type { World } from '../world.ts';
 import { hash } from '../render/noise.ts';
 
 const regions = {
-  water: ['Коралловый риф', 'Лес водорослей', 'Глубоководные источники', 'Светящаяся лагуна'],
-  land: ['Красные скалы', 'Речная долина', 'Грибной лес', 'Каменные шпили'],
-  air: ['Золотые облака', 'Грозовой фронт', 'Полярное сияние', 'Парящие острова'],
-  ice: ['Ледяной свод', 'Кристальные гроты', 'Тёплые ключи', 'Голубые разломы'],
+  water: [msg.settlements.region.reef, msg.settlements.region.kelp, msg.settlements.region.vents, msg.settlements.region.lagoon],
+  land: [msg.settlements.region.rocks, msg.settlements.region.valley, msg.settlements.region.fungi, msg.settlements.region.spikes],
+  air: [msg.settlements.region.clouds, msg.settlements.region.storm, msg.settlements.region.aurora, msg.settlements.region.islands],
+  ice: [msg.settlements.region.ice, msg.settlements.region.grotto, msg.settlements.region.springs, msg.settlements.region.rifts],
 } as const;
 const houses = {
-  water: ['Спиральные раковины', 'Коралловые башни', 'Жемчужные купола', 'Раковины-веера'],
-  land: ['Ярусные дома', 'Скальные залы', 'Дома на деревьях', 'Башни из глины'],
-  air: ['Воздушные гнёзда', 'Парусные платформы', 'Связки коконов', 'Крылатые дома'],
-  ice: ['Залы в своде', 'Ледяные шпили', 'Подвесные капсулы', 'Купола у дна'],
+  water: [msg.settlements.house.shell, msg.settlements.house.coral, msg.settlements.house.pearl, msg.settlements.house.fan],
+  land: [msg.settlements.house.terraces, msg.settlements.house.cliffs, msg.settlements.house.trees, msg.settlements.house.clay],
+  air: [msg.settlements.house.nests, msg.settlements.house.sails, msg.settlements.house.cocoons, msg.settlements.house.wings],
+  ice: [msg.settlements.house.vault, msg.settlements.house.spire, msg.settlements.house.capsules, msg.settlements.house.domes],
 } as const;
 
 export function settlementPlan(w: World, b: readonly number[], env: Habitat = creatureHabitat(w, b)) {
@@ -47,13 +48,13 @@ export function cityPlan(w: World, biology: readonly number[]) {
 
 export type CityPlan = ReturnType<typeof cityPlan>;
 
-// The fourth option was appended to «Научный город» to keep existing saves intact.
+// The fourth option was appended to the science city decision to keep existing saves intact.
 export function isHighTechCity(path: readonly number[]) {
   return path[3] === 3;
 }
 
 export function cityName(site: CityPlan['site'], path: readonly number[]) {
-  if (isHighTechCity(path)) return 'Города в стиле хай-тек';
-  const habitat = { water: 'Подводные', land: 'Наземные', air: 'Воздушные', mountain: 'Горные' }[site];
-  return habitat + (path[3] === 1 ? ' промышленные города' : ' города');
+  if (isHighTechCity(path)) return msg.settlements.highTech;
+  const habitat = { water: msg.settlements.water, land: msg.settlements.land, air: msg.settlements.air, mountain: msg.settlements.mountain }[site];
+  return habitat + (path[3] === 1 ? msg.settlements.industrial : msg.settlements.cities);
 }

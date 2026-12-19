@@ -1,3 +1,5 @@
+import { msg } from '../locales/index.ts';
+import { legacyEnding } from '../game/civilizationLegacy';
 import { governments } from '../game/paths';
 import { formatAge } from '../presentation';
 import { planetNames } from '../game/indicators';
@@ -16,31 +18,34 @@ export default function VoyageResult(props: { game: Game }) {
 
   const g = props.game;
   const turns =
-    g.decisions().length + g.biologyChoices().length + (g.heritage()?.choices.length ?? 0) + (g.foundation()?.choices.length ?? 0) + g.civilTurns();
+    g.decisions().length + g.biologyChoices().length + (g.heritage()?.choices.length ?? 0) + (g.community()?.choices.length ?? 0) + (g.foundation()?.choices.length ?? 0) + g.civilTurns();
   let statistics!: HTMLDialogElement;
   const species = () => speciesName(creatureForm(g.origin(), g.biology()));
   const elapsed = () => formatAge(g.age() - g.origin().initialAge);
   const Statistics = () => (
     <>
-      <dl class="voyage-stats" aria-label="Статистика игры">
+      <dl class="voyage-stats" aria-label={msg.voyageResult.statistics}>
         <div>
-          <dt>Родной мир</dt>
+          <dt>{msg.voyageResult.home}</dt>
           <dd>{planetNames[g.origin().kind]}</dd>
         </div>
         <div>
-          <dt>Форма существа</dt>
+          <dt>{msg.voyageResult.form}</dt>
           <dd>{species()}</dd>
         </div>
+        <Show when={g.foundation()?.charter}>{pact =>
+          <div><dt>{msg.voyageResult.society}</dt><dd>{pact().name}</dd></div>
+        }</Show>
         <div>
-          <dt>Управление</dt>
+          <dt>{msg.voyageResult.government}</dt>
           <dd>{g.course() ? governments[g.course()!] : '—'}</dd>
         </div>
         <div>
-          <dt>Прошло времени</dt>
+          <dt>{msg.voyageResult.elapsed}</dt>
           <dd>{elapsed()}</dd>
         </div>
         <div>
-          <dt>Всего ходов</dt>
+          <dt>{msg.voyageResult.turns}</dt>
           <dd>{turns}</dd>
         </div>
       </dl>
@@ -50,8 +55,8 @@ export default function VoyageResult(props: { game: Game }) {
   if (screen() === 'stranded') {
     return (
       <section class="failure-screen voyage">
-        <div class="eyebrow">Шестой эпизод</div>
-        <h1>Проект остановлен<span>.</span></h1>
+        <div class="eyebrow">{msg.voyageResult.complete}</div>
+        <h1>{msg.voyageResult.failed}<span>.</span></h1>
         <p>{history().at(-1)?.text} {g.last()?.advice}</p>
         <Show
           when={props.game.lostCity()}
@@ -76,19 +81,18 @@ export default function VoyageResult(props: { game: Game }) {
     );
   }
 
+  const variant = legacyEnding(g.foundation(), g.horizon());
   let artwork!: HTMLCanvasElement;
   return (
-    <SummaryLayout label="Поздравляем с прохождением игры!" title={projects[g.horizon()].title}
+    <SummaryLayout label={msg.voyageResult.congratulations} title={variant?.title ?? projects[g.horizon()].title}
       description={history().at(-1)?.text}
       artwork={<Finale game={g} scene={g.horizon()} onReady={(canvas) => (artwork = canvas)} />}>
       <EpisodeTime game={g} />
-      <div class="voyage-time">Время прохождения · <span>{elapsed()}</span></div>
+      <div class="voyage-time">{msg.voyageResult.duration} <span>{elapsed()}</span></div>
       <button class="voyage-summary" aria-haspopup="dialog" onClick={() => statistics.showModal()}>
         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
           <path d="M1 8h3v7H1zM6 1h3v14H6zM11 5h3v10h-3z" />
-        </svg>
-        Показать статистику
-      </button>
+        </svg>{msg.voyageResult.show}</button>
       <dialog
         ref={statistics}
         class="final-log voyage-dialog"
@@ -96,8 +100,8 @@ export default function VoyageResult(props: { game: Game }) {
         onClick={e => { if (e.target === statistics) statistics.close(); }}
       >
         <header>
-          <h2 id="statistics-title">Статистика игры</h2>
-          <button aria-label="Закрыть статистику" onClick={() => statistics.close()}>×</button>
+          <h2 id="statistics-title">{msg.voyageResult.statistics}</h2>
+          <button aria-label={msg.voyageResult.close} onClick={() => statistics.close()}>×</button>
         </header>
         <div class="journal-content">
           <Statistics />
@@ -105,6 +109,7 @@ export default function VoyageResult(props: { game: Game }) {
       </dialog>
       <ResultActions game={g} hideNote>
         <ShareResult
+          ending={variant?.title}
           horizon={g.horizon()}
           elapsed={elapsed()}
           species={species()}

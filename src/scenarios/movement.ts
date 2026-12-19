@@ -1,80 +1,81 @@
+import { msg, formatText } from '../locales/index.ts';
 import { movementChoice } from '../game/locomotion.ts';
 import { gaitOptions, canSpecialize, movementOptions, type Specialization } from '../morphology.ts';
 import type { World } from '../world.ts';
 import type { Choice, Step } from '../game/types.ts';
 
 const adaptations: Record<Specialization, Choice> = {
-  Парусник: {
-    label: 'Поднять парус над спиной',
+  [msg.forms.sail]: {
+    label: msg.movement.sail.label,
     effect: { mutability: 7, ecosystem: -4 },
-    note: 'Парусники меняют наклон гребня и перелетают с берега на берег.',
+    note: msg.movement.sail.note,
   },
-  Светолов: {
-    label: 'Заманивать добычу светящимися усиками',
+  [msg.forms.lightTrap]: {
+    label: msg.movement.lightTrap.label,
     effect: { vitality: 8, ecosystem: -5 },
-    note: 'Подо льдом мелкие обитатели плывут к мерцающим усикам светолова.',
+    note: msg.movement.lightTrap.note,
   },
-  Аэростат: {
-    label: 'Вырастить воздушные мешки',
+  [msg.forms.balloon]: {
+    label: msg.movement.balloon.label,
     effect: { vitality: 6, mutability: -3 },
-    note: 'Воздушные мешки удерживают аэростата в облаках даже при слабом ветре.',
+    note: msg.movement.balloon.note,
   },
-  Прямоход: {
-    label: 'Встать на две ноги и освободить руки',
+  [msg.forms.upright]: {
+    label: msg.movement.upright.label,
     effect: { intellect: 8, mutability: -5 },
-    note: 'Прямоходы научились переносить пищу в руках, но теперь им труднее лазать по скалам.',
+    note: msg.movement.upright.note,
   },
-  Планер: {
-    label: 'Планировать на широких перепонках',
+  [msg.forms.glider]: {
+    label: msg.movement.glider.label,
     effect: { vitality: 7, mutability: -4 },
-    note: 'Планеры экономят силы, но зависят от восходящих потоков.',
+    note: msg.movement.glider.note,
   },
-  Махокрыл: {
-    label: 'Развить мощные мышцы крыльев',
+  [msg.forms.flapper]: {
+    label: msg.movement.flapper.label,
     effect: { vitality: -6, mutability: 9 },
-    note: 'Махокрылы сами набирают высоту, расходуя больше энергии.',
+    note: msg.movement.flapper.note,
   },
-  Шестиног: {
-    label: 'Развить три пары цепких ног',
+  [msg.forms.sixLegged]: {
+    label: msg.movement.sixLegged.label,
     effect: { vitality: 7, mutability: -5 },
-    note: 'Шестиноги удерживаются на неровностях даже в сильном потоке.',
+    note: msg.movement.sixLegged.note,
   },
-  Панцирник: {
-    label: 'Укрепить сегменты наружного панциря',
+  [msg.forms.armoured]: {
+    label: msg.movement.armoured.label,
     effect: { vitality: 10, mutability: -7 },
-    note: 'Панцирники выдерживают удары, но тяжёлые пластины мешают двигаться.',
+    note: msg.movement.armoured.note,
   },
-  Четырёхкрыл: {
-    label: 'Развить шесть ног и две пары крыльев',
+  [msg.forms.fourWinged]: {
+    label: msg.movement.fourWinged.label,
     effect: { intellect: 8, vitality: -6 },
-    note: 'Четырёхкрылы учатся согласовывать взмахи и зависать над кормом.',
+    note: msg.movement.fourWinged.note,
   },
-  Ластокрыл: {
-    label: 'Превратить боковые выросты в ласты',
+  [msg.forms.flipper]: {
+    label: msg.movement.flipper.label,
     effect: { mutability: 9, vitality: -4 },
-    note: 'Ластокрылы маневрируют под ледяным сводом.',
+    note: msg.movement.flipper.note,
   },
 };
 
 export function movementStep(step: Step, home: World, path: readonly number[]): Step {
   if (step.stage === 1 && step.phase === 3) {
     const extra = path[2] === 0
-      ? { label: 'Вырастить венец из пластин', effect: { vitality: 6, mutability: -4 },
-          note: 'Пластины сомкнулись вокруг центра колонии и защитили её от ударов.' }
-      : { label: 'Сплести гибкие нити в косу', effect: { mutability: 7, vitality: -4 },
-          note: 'Нити сплелись в гибкое тело, которое протискивается в узкие щели.' };
+      ? { label: msg.movement.crown.label, effect: { vitality: 6, mutability: -4 },
+          note: msg.movement.crown.note }
+      : { label: msg.movement.braid.label, effect: { mutability: 7, vitality: -4 },
+          note: msg.movement.braid.note };
     return { ...step, choices: [...step.choices, extra] };
   }
   if (step.stage !== 6) return step;
   if (step.phase === 0) return withNewNiche(step, home, path);
   const modes = gaitOptions(home, path);
   if (step.phase === 1 && modes.length) {
-    const terrain = home.kind === 'icy' ? 'Подо льдом течение срывает потомков с опоры.'
-      : home.kind === 'giant' ? 'Потоки то сближают, то разбрасывают плавучие колонии.'
-      : home.gravity >= 10 ? 'Сильное притяжение прижимает тело к камням.'
-      : 'Между кормовыми участками лежат гребни скал и глубокие щели.';
-    return { ...step, view: 'creature', title: 'Способ передвижения',
-      text: terrain + ' Как потомки доберутся до пищи?',
+    const terrain = home.kind === 'icy' ? msg.movement.terrain.ice
+      : home.kind === 'giant' ? msg.movement.terrain.air
+      : home.gravity >= 10 ? msg.movement.terrain.gravity
+      : msg.movement.terrain.land;
+    return { ...step, view: 'creature', title: msg.movement.gaitTitle,
+      text: formatText(msg.movement.gaitPrompt, { terrain }),
       choices: modes.map(id => movementChoice(id, home)) };
   }
   if (!canSpecialize(home, path)) return step;
@@ -82,20 +83,20 @@ export function movementStep(step: Step, home: World, path: readonly number[]): 
   const options = movementOptions(home, path);
   if (step.phase !== 1 || !options.length) return step;
   const story =
-    options.includes('Прямоход')
-      ? 'На берегу одни потомки цепляются за камни, другие встают на задние ноги и подбирают пищу передними конечностями.'
-      : options[0] === 'Шестиног'
-      ? 'У потомков появились сочленённые ноги и плотные покровы. Одни лучше цепляются за опору, другие легче перемещаются между убежищами.'
+    options.includes(msg.forms.upright)
+      ? msg.movement.shore
+      : options[0] === msg.forms.sixLegged
+      ? msg.movement.traits
       : ice
-        ? 'Широкие выросты помогают плыть, а цепкие конечности позволяют держаться за лёд.'
+        ? msg.movement.wings
         : home.gravity >= 10
-          ? 'При сильном притяжении активный полёт требует много энергии. Широкие крылья помогают использовать восходящие потоки.'
-          : 'Потомки с широкими перепонками подолгу парят. Другие научились менять направление взмахами крыльев.';
+          ? msg.movement.gravity
+          : msg.movement.broad;
   const choices = options.map((form) => adaptations[form]);
   return {
     ...step,
-    title: 'Способ передвижения',
-    text: story + ' Какую особенность унаследуют потомки?',
+    title: msg.movement.gaitTitle,
+    text: formatText(msg.movement.inheritance, { story }),
     choices,
   };
 }
@@ -104,38 +105,38 @@ function withNewNiche(step: Step, home: World, path: readonly number[]): Step {
   const ice = home.kind === 'icy', gas = home.kind === 'giant';
   if (canSpecialize(home, path)) {
     const habitat = ice
-      ? 'Течения выносят потомков к нижней стороне льда.'
+      ? msg.movement.current
       : gas
-        ? 'В облаках дрейфуют колонии, на которых можно жить и кормиться.'
-        : 'За многие поколения часть потомков освоила влажные берега. Лёгкие особи с боковыми выростами всё дольше удерживаются в воздухе после прыжка.';
+        ? msg.movement.clouds
+        : msg.movement.generations;
     const labels = [
-      gas ? 'Освоить разные ярусы облаков' : 'Приспособиться к разным глубинам',
-      ice ? 'Освоить толщу воды подо льдом' : 'Освоить воздушные потоки',
+      gas ? msg.movement.layers : msg.movement.adapt,
+      ice ? msg.movement.water : msg.movement.air,
       gas
-        ? 'Жить на дрейфующих колониях'
+        ? msg.movement.drift
         : ice
-          ? 'Закрепиться в трещинах льда'
-          : 'Освоить расщелины на берегу',
+          ? msg.movement.attach
+          : msg.movement.cracks,
     ];
     step = {
       ...step,
       view: 'creature',
-      title: 'Новые среды',
-      text: habitat + ' На рост цепких конечностей для жизни на опоре уйдёт часть запасов. Где поселятся потомки?',
+      title: msg.movement.habitatTitle,
+      text: formatText(msg.movement.habitatPrompt, { habitat }),
       choices: step.choices.map((choice, i) => ({
         ...choice,
         label: labels[i],
         note: [
-          gas ? 'В каждом ярусе облаков выжили те, кому подошла его температура.' : 'На каждой глубине выжили те, кто приспособился к местным условиям.',
-          'Боковые выросты стали шире и подвижнее.',
-          'Потомки освоили новые опоры. На рост цепких конечностей ушла часть запасов.',
+          gas ? msg.movement.layersOutcome : msg.movement.depthOutcome,
+          msg.movement.extensions,
+          msg.movement.habitatOutcome,
         ][i],
       })),
     };
   }
-  const label = ice ? 'Исследовать подлёдные скалы' : gas ? 'Перемещаться между парящими колониями' : 'Освоить скалистый берег';
+  const label = ice ? msg.movement.explore : gas ? msg.movement.travel : msg.movement.cliffs;
   return { ...step, view: home.kind === 'rocky' ? 'creature' : step.view, choices: [...step.choices, {
     label, effect: { mutability: 6, vitality: -4 },
-    note: gas ? 'Потомки ищут пищу между парящими колониями.' : 'Потомки ищут опору на скалах.',
+    note: gas ? msg.movement.search : msg.movement.climb,
   }] };
 }

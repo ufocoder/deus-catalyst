@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { hash } from './noise.ts';
 import { flightMoons, type FlightSky } from './flightMoons.ts';
 import { projects } from '../game/horizons.ts';
@@ -261,22 +262,22 @@ export function flightShots(world: FlightSky) {
   const count = world.moons.length;
   const mountainView =
     count === 0
-      ? { name: 'Старт над горами', caption: 'Корабль взлетает над горной обсерваторией в закатном небе.' }
+      ? { name: msg.flightShots.mountains, caption: msg.flightShots.launch }
       : count === 1
-        ? { name: 'На фоне луны', caption: 'Корабль проходит на фоне огромной луны над горами.' }
-        : { name: 'На фоне лун', caption: 'Корабль проходит на фоне ближайшей из лун над горами.' };
+        ? { name: msg.flightShots.moon, caption: msg.flightShots.crossing }
+        : { name: msg.flightShots.moons, caption: msg.flightShots.flyby };
   return [
-    { name: 'Взлёт над заливом', caption: projects.flight.caption, stillTime: 0, paint: undefined },
+    { name: msg.flightShots.bay, caption: projects.flight.caption, stillTime: 0, paint: undefined },
     { ...mountainView, stillTime: 6, paint: transit(world) },
     {
-      name: 'Разделение ступеней',
-      caption: 'Над краем планеты от корабля отделяется отработавшая ступень.',
+      name: msg.flightShots.separation,
+      caption: msg.flightShots.edge,
       stillTime: 6,
       paint: separation,
     },
     {
-      name: 'Первый виток',
-      caption: 'Над краем планеты восходит звезда. По солнечным батареям корабля скользит золотой блик.',
+      name: msg.flightShots.orbit,
+      caption: msg.flightShots.planet,
       stillTime: 8,
       paint: orbit(world),
     },

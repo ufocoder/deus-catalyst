@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { createContext, createEffect, createSignal, on, onCleanup, onMount, type JSX } from 'solid-js';
 import { viewTransition } from './viewTransition';
 import type { Report } from '../game/progress';
@@ -48,12 +49,10 @@ export default function GamePanels(props: { turn?: Report; children: JSX.Element
       </MobileDetailsSlot.Provider>
       <div class="decision-bar">
         <button class="back-to-world" onClick={() => switchPanel(false)}>
-          <span aria-hidden="true">←</span> Вернуться к наблюдению
-        </button>
+          <span aria-hidden="true">←</span> {msg.gamePanels.observe}</button>
         <div class="mobile-details" ref={setSlot} />
         <div class="mobile-details" ref={setLineageSlot} />
-        <button ref={next} class="primary-action" onClick={() => switchPanel(true)}>
-          Перейти к действию <span aria-hidden="true">→</span>
+        <button ref={next} class="primary-action" onClick={() => switchPanel(true)}>{msg.gamePanels.act} <span aria-hidden="true">→</span>
         </button>
       </div>
     </div>

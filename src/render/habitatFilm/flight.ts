@@ -1,3 +1,4 @@
+import { msg } from '../../locales/index.ts';
 import type { SpecimenState } from '../specimen';
 import { filmCreature } from './filmCreature';
 import { specialization, gait } from '../../morphology';
@@ -28,7 +29,7 @@ export function firstFlight(c: CanvasRenderingContext2D, specimen: SpecimenState
   // At the first choice, the population has membranes but no specialized gait yet.
   const specialized = specialization(specimen.home, specimen.biology);
   const visitor =
-    gait(specimen.home, specimen.biology) || (specialized && specialized !== 'Планер')
+    gait(specimen.home, specimen.biology) || (specialized && specialized !== msg.forms.glider)
       ? filmCreature(c, specimen)
       : undefined;
   const airSky = bake(() => sky(true), 425, 240);

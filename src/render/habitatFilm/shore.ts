@@ -1,3 +1,4 @@
+import { msg } from '../../locales/index.ts';
 import { bodyForm } from '../../morphology';
 import type { SpecimenState } from '../specimen';
 import { filmCreature } from './filmCreature';
@@ -28,7 +29,7 @@ export function firstShore(c: CanvasRenderingContext2D, specimen: SpecimenState)
   } = filmArt(c);
   const rays = 5 + (Math.floor(specimen.home.terrainSeed) % 3);
   const visitor =
-    bodyForm(specimen.home, specimen.biology) === 'Звезда' ? undefined : filmCreature(c, specimen);
+    bodyForm(specimen.home, specimen.biology) === msg.forms.star ? undefined : filmCreature(c, specimen);
   function star(x: number, y: number, t: number, walk: number, dry: number, reach: number, cam: number) {
     const arms = [];
     for (let i = 0; i < rays; i++) {

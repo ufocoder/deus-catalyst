@@ -1,3 +1,4 @@
+import { msg, formatText, eventName } from '../locales/index.ts';
 import Neighbours from './Neighbours';
 import { ObservationTabs } from './Feedback';
 import { eventSource, evolutionFocus, observationEra, observationHazard } from '../game/observation';
@@ -35,19 +36,19 @@ export default function Observation(props: { game: Game }) {
     } : undefined);
   });
   const cellStory = [
-    'Клетка поглощает питательные вещества через оболочку и делится, когда накопит достаточно энергии.',
+    msg.observationView.absorption,
     undefined,
-    'После деления клетки остаются вместе. Внутри колонии они защищены от внешней среды, но получают меньше пищи.',
-    'Разные части колонии выполняют свою работу. Одни клетки защищают соседей, другие передают им питательные вещества.',
-    'Слои клеток растут с разной скоростью. От направления роста зависит форма будущего организма.',
+    msg.observationView.colony,
+    msg.observationView.specialization,
+    msg.observationView.layers,
   ];
   const cellDescription = () => {
     if (current().chapter === 2) return cellStory[cellStage(props.game.stepIndex())];
     switch (decisions()[15]) {
-      case 0: return 'Гибкая мембрана удерживает крупные молекулы внутри клетки. Здесь они чаще встречаются и вступают в реакции.';
-      case 1: return 'Кристаллы образуют жёсткий каркас вокруг клетки. Через промежутки между ними внутрь проникают мелкие молекулы.';
-      case 2: return 'Цепочки остаются в растворе. Без оболочки течение легко разносит их в разные стороны.';
-      default: return 'Молекулы собираются на границе капли. Пока оболочка не замкнулась, часть продуктов реакций уходит наружу.';
+      case 0: return msg.observationView.lipid;
+      case 1: return msg.observationView.crystal;
+      case 2: return msg.observationView.unprotected;
+      default: return msg.observationView.assembly;
     }
   };
   const stage = () => episode() === 1 ? 0 : (current().stage ?? 0);
@@ -69,10 +70,10 @@ export default function Observation(props: { game: Game }) {
   const cellDanger = () => hazard()?.effect === 'competition' || hazard()?.effect === 'predator';
   const eventTitle = () => {
     if (!source()) return;
-    if (cellDanger()) return 'Опасное событие';
+    if (cellDanger()) return msg.observationView.hazard;
     if (hazard()) return hazard()?.title;
-    if (current().era === 'radiation') return 'Вспышка звезды';
-    if (current().era) return current().title.replace(/^Событие: (.)/, (_, first: string) => first.toUpperCase());
+    if (current().era === 'radiation') return msg.observationView.flare;
+    if (current().era) return eventName(current().title, true);
     if (influence()?.danger) return influence()?.title;
     return planetWarning()?.title;
   };
@@ -94,13 +95,13 @@ export default function Observation(props: { game: Game }) {
     }
     const risks = props.game.activeStats().filter(({id}) =>
       props.game.forecasts().some(f => f.stats[id] < stats()[id]));
-    return 'Под угрозой ' + (risks.map(stat => stat.short.toLowerCase()).join(', ') || 'среда обитания');
+    return formatText(msg.status.threatened, { risks: (risks.map(stat => stat.short.toLowerCase()).join(', ') || msg.observationView.habitat) });
   };
   const headings = {
-    star: 'Звёздная система',
-    planet: 'Планета',
-    cell: 'Клетка под микроскопом',
-    creature: 'Наблюдение за видом',
+    star: msg.observationView.star,
+    planet: msg.tabs.planet,
+    cell: msg.observationView.cell,
+    creature: msg.observationView.creature,
   };
 
   return (
@@ -108,7 +109,7 @@ export default function Observation(props: { game: Game }) {
       <ObservationTabs
         tabs={episode() === 2 || subject() === 'cell' ? ['star', 'planet', lifeView()] : ['star', 'planet']}
         selected={view()} select={setObservation}
-        labels={{star: 'Система', planet: 'Планета', cell: 'Клетка', creature: 'Существо'}}
+        labels={{star: msg.tabs.system, planet: msg.tabs.planet, cell: msg.tabs.cell, creature: msg.tabs.creature}}
         source={source()} focus={focus} turn={props.game.last()}
       />
       <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} system={view() === 'star'}
@@ -122,7 +123,7 @@ export default function Observation(props: { game: Game }) {
               home={origin()}
               kind={lifeView()}
               hazard={specimenHazard()}
-              title={current().era ? 'Представитель вида' : current().title}
+              title={current().era ? msg.observationView.species : current().title}
               chemistry={decisions()}
               biology={biology()}
               intellect={stats().intellect}
@@ -152,7 +153,7 @@ export default function Observation(props: { game: Game }) {
         chemistry={decisions()}>
         <Show when={view() === 'cell'} fallback={creatureText(origin(), biology(), stage())}>
           {cellDescription()}
-          {episode() === 2 && !current().chapter && ' После деления соседние клетки могут обмениваться веществами и делить работу.'}
+          {episode() === 2 && !current().chapter && msg.observationView.division}
         </Show>
       </SceneDetails>
       <Show when={episode() === 2 && view() === 'creature' &&

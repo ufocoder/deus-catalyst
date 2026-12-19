@@ -1,15 +1,14 @@
+import { msg, formatText } from '../locales/index.ts';
 import { mindDisaster } from '../game/journal';
-import { settlementStart, firstContact } from '../game/mindPeriods';
+import { firstContact } from '../game/mindPeriods';
 import Neighbours from './Neighbours';
 import { ChapterSummary } from './EpisodeSummary';
 import { mindMode } from '../game/observation';
 import DecisionControls from './DecisionControls';
-import { cognition, creatureText, groupText, shelters } from './sceneText';
+import { cognition, creatureText, groupText } from './sceneText';
 import { ObservationTabs } from './Feedback';
 import GamePanels from './GamePanels';
 import { report } from '../game/progress';
-import { settlementPlan } from '../game/settlements';
-import Finale from './Finale';
 import { createMemo, createSignal, Show } from 'solid-js';
 import { curriculum, faculties, learn, lessons, paths, relations, target } from '../game/mind';
 import type { Game } from '../game/createGame';
@@ -24,22 +23,19 @@ export default function Awakening({ game: g }: { game: Game }) {
   const [mind, setMind] = createSignal(g.mind() ?? g.initialMind());
   const icons = ['M7 0h2v3H7zM3 5h10v6H3zM6 12h4v3H6z','M1 2h14v9H8l-4 4v-4H1z','M3 2h3v4H3zM10 2h3v4h-3zM1 8h14v5H1z','M1 2h6v12H1zM9 2h6v12H9z'];
   const path = mind().path;
-  const plan = settlementPlan(g.origin(), g.biology());
   const expanded = !!mind().expanded;
   const steps = curriculum(path, g.origin().kind, mind().isolated, expanded, g.mindEvents());
   const contactStart = expanded ? firstContact : 3;
-  const villageStart = expanded ? settlementStart : 8;
   const index = () => mind().choices.length;
   const finished = () => index() === steps.length;
   const step = () => steps[Math.min(index(), steps.length - 1)];
   const freezeStart = createMemo(() => step().event === 'freeze' ? performance.now() / 1000 : undefined);
-  const source = () => step().event ? 'Планета' : step().scarcity ? 'Группа' : undefined;
-  const [view, setView] = createSignal<string>(source() ?? mindMode(index(), step().scarcity, expanded));
+  const source = () => step().event ? msg.tabs.planet : step().scarcity ? msg.tabs.group : undefined;
+  const [view, setView] = createSignal<string>(source() ?? mindMode(index(), step().scarcity));
   const options = createMemo(() =>
     [0, 1, 2, 3].map((i) => learn(mind(), step(), i, index() === steps.length - 1)),
   );
-  const views = ['Система', 'Планета', 'Существо', 'Группа'];
-  const settlementViews = [...views, 'Поселение'];
+  const views = [msg.tabs.system, msg.tabs.planet, msg.tabs.creature, msg.tabs.group];
   function applyChoice(i: number) {
     const result = options()[i];
     if (!result) return;
@@ -53,11 +49,11 @@ export default function Awakening({ game: g }: { game: Game }) {
     if (!g.spendMindTime(result.duration, result.label)) return;
     const best = faculties.map((_, j) => result.next.scores[j] - mind().scores[j]);
     const lead = best.indexOf(Math.max(...best));
-    const mode = step().event ? 'Планета' : mindMode(index(), step().scarcity, expanded);
-    g.setLast({ ...report(result.label, result.support || result.outcome || 'Без практики навыки ослабли.',
+    const mode = step().event ? msg.tabs.planet : mindMode(index(), step().scarcity);
+    g.setLast({ ...report(result.label, result.support || result.outcome || msg.awakening.lostPractice,
       result.duration, faculties, mind().scores, result.next.scores,
-      result.extinct && result.risks.includes(2) ? 'Поддерживай сплочённость на уровне 20 или выше, чтобы группа могла добывать пищу.' :
-      'Развивай ' + ['интеллект', 'коммуникацию', 'сплочённость', 'культуру'][result.risks[0] ?? lead] + ' заранее, чтобы к концу эпизода набрать хотя бы 50 по каждой шкале.', step().title),
+      result.extinct && result.risks.includes(2) ? msg.awakening.cohesionAdvice :
+      formatText(msg.awakening.skillAdvice, { skill: [msg.awakening.intellect, msg.awakening.language, msg.awakening.cohesion, msg.awakening.culture][result.risks[0] ?? lead] }), step().title),
       mode });
     if (result.failure && result.ending) return g.loseMind(result.failure, result.extinct, result.ending);
 
@@ -70,33 +66,32 @@ export default function Awakening({ game: g }: { game: Game }) {
     <Show
       when={!finished()}
       fallback={
-        <ChapterSummary game={g} label="Четвёртый эпизод завершён" title="Первое поселение"
-          description={<>Теперь молодые учатся у разных семей и дополняют открытия предков. {relations(mind())}</>}
-          artwork={<Finale game={g} scene="village" />}
-          next="К пятому эпизоду" advance={() => g.beginFoundation(mind())}>
-          <p>{plan.place} · {plan.architecture}</p>
-          <p>Общий язык для обмена знаниями и опыт строительства первых домов.</p>
+        <ChapterSummary game={g} label={msg.awakening.completed} title={msg.awakening.firstGroup}
+          description={<>{msg.awakening.summary} {relations(mind())}</>}
+          artwork={<Community game={g} mind={mind()} />}
+          next={msg.awakening.next} advance={() => g.beginCommunity(mind())}>
+          <p>{paths[path][0]}</p>
+          <p>{msg.awakening.sharedLanguage}</p>
         </ChapterSummary>
       }
     >
       <section class="play-screen awakening">
         <GamePanels turn={g.last()}>
           <section class="world-panel">
-            <ObservationTabs tabs={index() >= villageStart ? settlementViews : views}
+            <ObservationTabs tabs={views}
               selected={view()} select={setView} source={source()} turn={g.last()}
             />
             <SceneView
-              threat={view() === source() ? (step().event ? step().title : 'Нехватка пищи') : undefined}
-              detail={step().scarcity ? 'Для выживания группы нужно хотя бы 20 сплочённости.' : undefined}
+              threat={view() === source() ? (step().event ? step().title : msg.awakening.scarcity) : undefined}
+              detail={step().scarcity ? msg.awakening.survival : undefined}
               game={g}
-              planet={view() === 'Планета'}
-              creature={view() === 'Существо'}
-              system={view() === 'Система'}
-              caption={view() === 'Поселение' ? [plan.place, plan.architecture]
-                : view() === 'Группа' ? [paths[path][0], 'Преимущество: ' + faculties[paths[path][5]].toLowerCase()]
+              planet={view() === msg.tabs.planet}
+              creature={view() === msg.tabs.creature}
+              system={view() === msg.tabs.system}
+              caption={view() === msg.tabs.group ? [paths[path][0], formatText(msg.awakening.advantage, { skill: faculties[paths[path][5]].toLowerCase() })]
                 : undefined}
             >
-              <Show when={view() === 'Планета' || view() === 'Система'}>
+              <Show when={view() === msg.tabs.planet || view() === msg.tabs.system}>
                 <Planet
                   world={g.planet()}
                   decisions={g.decisions()}
@@ -104,11 +99,11 @@ export default function Awakening({ game: g }: { game: Game }) {
                   mindEvent={step().event}
                   freezeStart={freezeStart()}
                   era={step().event === 'freeze' ? 'ice' : 'biosphere'}
-                  onHome={() => setView('Планета')} star={view() === 'Система'}
+                  onHome={() => setView(msg.tabs.planet)} star={view() === msg.tabs.system}
                   live
                 />
               </Show>
-              <Show when={view() === 'Существо'}>
+              <Show when={view() === msg.tabs.creature}>
                 <Specimen
                   home={g.origin()}
                   kind="creature"
@@ -121,26 +116,23 @@ export default function Awakening({ game: g }: { game: Game }) {
                   intellect={g.stats().intellect}
                 />
               </Show>
-              <Show when={view() === 'Группа'}>
+              <Show when={view() === msg.tabs.group}>
                 <Community game={g} mind={mind()} scarcity={step().scarcity} />
-              </Show>
-              <Show when={view() === 'Поселение' && index()} keyed>
-                {(stage) => <Finale game={g} scene="village" stage={expanded ? 8 + Math.floor((stage - villageStart) / 2) : stage} />}
               </Show>
             </SceneView>
             <SceneDetails
               world={g.planet()}
               mode={view()}
               turn={g.last()}
-              planet={view() === 'Планета'}
-              system={view() === 'Система'}
+              planet={view() === msg.tabs.planet}
+              system={view() === msg.tabs.system}
               chemistry={g.decisions()}
             >
-              {view() === 'Существо'
+              {view() === msg.tabs.creature
                 ? creatureText(g.origin(), g.biology()) + ' ' + cognition[path]
-                : view() === 'Поселение' ? shelters[plan.medium] + ' ' + relations(mind()) : groupText(mind())}
+                : groupText(mind())}
             </SceneDetails>
-            <Show when={!mind().isolated && (index() === contactStart || index() === contactStart + 1) && view() === 'Группа'} keyed>
+            <Show when={!mind().isolated && (index() === contactStart || index() === contactStart + 1) && view() === msg.tabs.group} keyed>
               <Neighbours game={g} stage={10} contact={index() - contactStart} />
             </Show>
           </section>

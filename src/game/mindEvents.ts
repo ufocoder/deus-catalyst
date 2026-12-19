@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import type { World } from '../world.ts';
 import type { Lesson } from './mind.ts';
 
@@ -12,64 +13,64 @@ export type MindEvents = ReturnType<typeof rollMindEvents>;
 
 const crises: Record<Exclude<MindEvent, 'visitors'>, Lesson> = {
   meteor: {
-    event: 'meteor', title: 'Метеоритный дождь',
-    story: 'Обломки раскаляются в небе. После каждого удара до убежищ доходит волна, а между падениями проходит всё меньше времени.',
-    question: 'Как вывести группу из опасной зоны?',
+    event: 'meteor', title: msg.mindEvents.meteor.title,
+    story: msg.mindEvents.meteor.story,
+    question: msg.mindEvents.meteor.question,
     options: [
-      ['Вычислить интервалы между ударами', [6, -2, 1, -3]],
-      ['Передавать сигнал от укрытия к укрытию', [-3, 5, 4, -2]],
-      ['Спасать прежде всего запасы и орудия', [2, -2, -8, 6]],
+      [msg.mindEvents.meteor.choice1.label, [6, -2, 1, -3]],
+      [msg.mindEvents.meteor.choice2.label, [-3, 5, 4, -2]],
+      [msg.mindEvents.meteor.choice3.label, [2, -2, -8, 6]],
     ],
-    outcomes: ['Разведчики провели семьи между ударами.', 'Сигналы помогли найти отставших.', 'Орудия уцелели, но часть семей осталась без помощи.'],
+    outcomes: [msg.mindEvents.meteor.choice1.outcome, msg.mindEvents.meteor.choice2.outcome, msg.mindEvents.meteor.choice3.outcome],
   },
   flood: {
-    event: 'flood', title: 'Глобальное наводнение',
-    story: 'Вода затопила низины по всей планете. Мутные потоки смывают запасы и уносят знакомые ориентиры.',
-    question: 'Как сохранить связь между семьями?',
+    event: 'flood', title: msg.mindEvents.flood.title,
+    story: msg.mindEvents.flood.story,
+    question: msg.mindEvents.flood.question,
     options: [
-      ['Найти тихие участки по движению воды', [5, -2, 2, -3]],
-      ['Проложить путь из меток', [-2, 5, -3, 5]],
-      ['Собрать всех в одном убежище', [-3, 1, 7, -4]],
+      [msg.mindEvents.flood.choice1.label, [5, -2, 2, -3]],
+      [msg.mindEvents.flood.choice2.label, [-2, 5, -3, 5]],
+      [msg.mindEvents.flood.choice3.label, [-3, 1, 7, -4]],
     ],
-    outcomes: ['Семьи переждали разлив вдали от стремнины.', 'Молодые научились находить путь по меткам.', 'Группа воссоединилась, но пришлось бросить часть орудий.'],
+    outcomes: [msg.mindEvents.flood.choice1.outcome, msg.mindEvents.flood.choice2.outcome, msg.mindEvents.flood.choice3.outcome],
   },
   freeze: {
-    event: 'freeze', title: 'Глобальное похолодание',
-    story: 'С каждым сезоном становится холоднее. Пища исчезает с привычных мест, и на переход к новым кормовым участкам остаётся мало сил.',
-    question: 'Как пережить долгий холод?',
+    event: 'freeze', title: msg.mindEvents.freeze.title,
+    story: msg.mindEvents.freeze.story,
+    question: msg.mindEvents.freeze.question,
     options: [
-      ['Проследить за тёплыми потоками', [5, -3, 2, -2]],
-      ['Делить пищу и двигаться вместе', [-3, 2, 6, -2]],
-      ['Восстановить старые способы хранения', [2, -2, -4, 7]],
+      [msg.mindEvents.freeze.choice1.label, [5, -3, 2, -2]],
+      [msg.mindEvents.freeze.choice2.label, [-3, 2, 6, -2]],
+      [msg.mindEvents.freeze.choice3.label, [2, -2, -4, 7]],
     ],
-    outcomes: ['Разведчики нашли тёплый поток и новую пищу.', 'Семьи делились последними запасами.', 'Старинный приём спас часть припасов.'],
+    outcomes: [msg.mindEvents.freeze.choice1.outcome, msg.mindEvents.freeze.choice2.outcome, msg.mindEvents.freeze.choice3.outcome],
   },
   vortex: {
-    event: 'vortex', title: 'Планетарный вихрь',
-    story: 'Над облаками вырос вихрь шириной в полпланеты. Встречные потоки растягивают стаю и заглушают сигналы.',
-    question: 'Как пройти мимо вихря?',
+    event: 'vortex', title: msg.mindEvents.vortex.title,
+    story: msg.mindEvents.vortex.story,
+    question: msg.mindEvents.vortex.question,
     options: [
-      ['Искать разрыв между потоками', [6, -2, 1, -3]],
-      ['Сомкнуть строй вокруг молодых', [-3, 2, 6, -2]],
-      ['Передавать сигналы короткими сериями', [-2, 6, -3, 4]],
+      [msg.mindEvents.vortex.choice1.label, [6, -2, 1, -3]],
+      [msg.mindEvents.vortex.choice2.label, [-3, 2, 6, -2]],
+      [msg.mindEvents.vortex.choice3.label, [-2, 6, -3, 4]],
     ],
-    outcomes: ['Стая проскользнула между потоками.', 'Взрослые укрыли молодых от порывов.', 'Короткие сигналы пробились сквозь гул.'],
+    outcomes: [msg.mindEvents.vortex.choice1.outcome, msg.mindEvents.vortex.choice2.outcome, msg.mindEvents.vortex.choice3.outcome],
   },
 };
 
 const visit: Lesson = {
-  event: 'visitors', title: 'Гости с другой звезды',
-  story: 'Над планетой остановился корабль. Три вспышки, пауза, ещё три. Когда группа повторяет ритм, пришельцы меняют рисунок огней.',
-  question: 'Как ответить на приглашение к контакту?',
+  event: 'visitors', title: msg.mindEvents.visitors.title,
+  story: msg.mindEvents.visitors.story,
+  question: msg.mindEvents.visitors.question,
   options: [
-    ['Обменяться знаками и картами неба', [2, 8, -5, 4]],
-    ['Изучать сигналы из укрытия', [7, -4, -2, 4]],
-    ['Прекратить сигналы и укрыть семьи', [-3, -4, 8, 1]],
+    [msg.mindEvents.visitors.choice1.label, [2, 8, -5, 4]],
+    [msg.mindEvents.visitors.choice2.label, [7, -4, -2, 4]],
+    [msg.mindEvents.visitors.choice3.label, [-3, -4, 8, 1]],
   ],
   outcomes: [
-    'Гости оставили карту звёзд. В следующем эпизоде связь получит +4.',
-    'Наблюдатели расшифровали ритм маяка. В следующем эпизоде наука получит +3.',
-    'Корабль ушёл. Совместное решение укрепило доверие. В следующем эпизоде единство получит +2.',
+    msg.mindEvents.visitors.choice1.outcome,
+    msg.mindEvents.visitors.choice2.outcome,
+    msg.mindEvents.visitors.choice3.outcome,
   ],
 };
 

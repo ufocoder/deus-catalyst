@@ -1,3 +1,5 @@
+import { msg, formatText } from '../locales/index.ts';
+import { legacyEnding } from './civilizationLegacy.ts';
 import { cityDisaster, type JournalRecord } from './journal.ts';
 import { advance, campaign, founding, nextCityDecision, readiness, repair, repairs } from '../society.ts';
 import type { System } from '../world.ts';
@@ -8,8 +10,9 @@ import { cityPlan } from './settlements.ts';
 import type { Stats } from './types.ts';
 
 export const mindStrategy = '2213111121211131232112211';
+export const communityStrategy = '1333122223213231';
 export const foundationStrategy = '2232122231321231';
-export const episodeNumbers = [1, 2, 3, 4, 5, 6] as const;
+export const episodeNumbers = [1, 2, 3, 4, 5, 6, 7] as const;
 export type EpisodeNumber = typeof episodeNumbers[number];
 export type PreviewResult = 'complete' | Horizon;
 
@@ -19,8 +22,8 @@ export function readPreview(params: URLSearchParams): Preview {
   let episode = episodeNumbers.find(n => String(n) === params.get('episode'));
   const value = params.get('result');
   const victory = routes.flat().find(route => route === value);
-  if (episode === 5 && victory) episode = 6; // Preserve links to existing finale previews.
-  const result: PreviewResult | undefined = episode === 6
+  if ((episode === 5 || episode === 6) && victory) episode = 7; // Preserve links to existing finale previews.
+  const result: PreviewResult | undefined = episode === 7
     ? victory
     : episode && value === 'complete' ? 'complete' : undefined;
   return { episode, result };
@@ -46,10 +49,11 @@ export function previewVictory(world: System, stats: Stats, biology: readonly nu
   for (let n = 0; n < 2; n++) {
     const [missing] = readiness(society.levels, project.goals);
     if (missing === undefined) break;
-    entries.push({ text: 'Подготовка · ' + repairs[missing] });
+    entries.push({ text: formatText(msg.journal.preparation, { repair: repairs[missing] }) });
     society = repair(society, missing);
   }
   if (readiness(society.levels, project.goals).length) throw new Error('Unfinished preview: ' + horizon);
-  entries.push({ text: 'Финал · ' + project.action + ' — ' + project.caption });
+  const ending = legacyEnding(foundation, horizon);
+  entries.push({ text: formatText(msg.journal.finale, { action: (ending?.action ?? project.action), title: (ending?.title ?? project.title) }) });
   return { society, entries };
 }

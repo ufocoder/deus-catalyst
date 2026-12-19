@@ -1,3 +1,4 @@
+import { msg, formatText } from '../locales/index.ts';
 import { Show } from 'solid-js';
 import StableText from './StableText';
 import { remainingTime, stars } from '../game/stars';
@@ -5,18 +6,18 @@ import type { System, World } from '../world';
 
 
 const warnings = [
-  'Здесь звезда расширится до появления первой клетки.',
-  'Даже если жизнь зародится, цивилизация не успеет покинуть планету.',
-  'Чтобы успеть к старту, развивай сложность молекул и скорость адаптации.',
+  msg.starGuide.nova,
+  msg.starGuide.shortLife,
+  msg.starGuide.advice,
 ];
-const titles = stars.map(star => star.name + ' звезда · ' + star.type);
+const titles = stars.map(star => formatText(msg.starGuide.title, { name: star.name, type: star.type }));
 const descriptions = stars.flatMap(star =>
   star.type === 'A' || star.type === 'B'
     ? warnings.map(warning => star.hint + ' ' + warning)
     : [star.hint],
 );
-const novaGoal = 'Особая цель — спасти органику до взрыва';
-const chanceLabel = 'Средний шанс появления жизни — ';
+const novaGoal = msg.starGuide.mission;
+const chanceLabel = msg.starGuide.chance;
 
 export default function StarGuide(props: { world: System }) {
   const star = () => props.world.star;
@@ -32,7 +33,7 @@ export default function StarGuide(props: { world: System }) {
   return (
     <div class="star-guide" aria-live="polite">
       <h1>
-        <StableText variants={titles}>{star().name} звезда <span class="star-class">· {star().type}</span></StableText>
+        <StableText variants={titles}>{star().name} {msg.starGuide.star} <span class="star-class">· {star().type}</span></StableText>
       </h1>
       <p>
         <StableText variants={descriptions}>
@@ -46,16 +47,15 @@ export default function StarGuide(props: { world: System }) {
 export function SystemSummary(props: { world: World; average: number }) {
   return (
     <div class="system-caption" aria-live="polite">
-      <div>
-        Запас времени <b>{remainingTime(props.world.lifetime - props.world.initialAge)}</b>
+      <div>{msg.starGuide.remaining} <b>{remainingTime(props.world.lifetime - props.world.initialAge)}</b>
       </div>
       <div class="life-chance">
         <StableText variants={[novaGoal, chanceLabel + '99,9%']}>
-          {props.world.star.type === 'O' ? novaGoal : chanceLabel + props.average.toLocaleString('ru-RU') + '%'}
+          {props.world.star.type === 'O' ? novaGoal : chanceLabel + props.average.toLocaleString(msg.meta.numberLocale) + '%'}
         </StableText>
       </div>
       <Show when={props.world.organicBonus > 0}>
-        <div class="life-chance">Наследие сверхновой · Органика +{props.world.organicBonus}</div>
+        <div class="life-chance">{msg.starGuide.legacy}{props.world.organicBonus}</div>
       </Show>
     </div>
   );

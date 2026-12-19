@@ -1,12 +1,19 @@
 <!doctype html>
-<html lang="ru">
+<html lang="{{lang}}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no" />
     <meta name="theme-color" content="#030609" />
-    <meta name="description" content="DEUS: CATALYST — симулятор эволюции от рождения планеты до первого межпланетного полёта" />
+    <meta name="description" content="{{meta.description}}" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
-    <title>DEUS: CATALYST</title>
+    <title>{{meta.title}}</title>
+    <noscript>
+      <style>
+        #startup { display: none; }
+        #root .prologue, #root .legend { min-height: auto; }
+        #root .legend { display: block; padding-block: 36px; }
+      </style>
+    </noscript>
     <style>
       /* First paint, even before the game scripts arrive. */
       html, body { margin: 0; background: #030609; }
@@ -43,8 +50,37 @@
     </style>
   </head>
   <body>
-    <div id="root"></div>
-    <div id="startup" role="progressbar" aria-label="Загрузка игры"></div>
+    <div id="root">
+      <div class="prologue">
+        <section class="legend" translate="no">
+          <header id="cover">
+            <h1 lang="en">Deus <span>Catalyst</span></h1>
+            <p>{{startup.slogan}}</p>
+          </header>
+        </section>
+      </div>
+    </div>
+    <article class="game-guide" aria-labelledby="guide-title">
+      <noscript><p>{{startup.requiresJavaScript}}</p></noscript>
+      <h2 id="guide-title">{{guide.title}}</h2>
+      <p>{{guide.summary}}</p>
+      <p>{{guide.choices}}</p>
+      <p>{{guide.difficulty}}</p>
+      <h3>{{guide.episodes}}</h3>
+      <ol>
+        <li>{{missions.origins}}</li>
+        <li>{{missions.cells}}</li>
+        <li>{{missions.creatures}}</li>
+        <li>{{missions.mind}}</li>
+        <li>{{missions.society}}</li>
+        <li>{{missions.civilization}}</li>
+        <li>{{missions.space}}</li>
+      </ol>
+      <a href="#root">{{guide.back}} ↑</a>
+    </article>
+    <div id="startup" role="progressbar" aria-label="{{startup.loading}}"
+      data-failed="{{startup.failed}}" data-retry="{{startup.retry}}"
+      data-resume="{{startup.resume}}" data-restart="{{actions.restart}}"></div>
     <script type="module" src="/src/index.tsx"></script>
   </body>
 </html>

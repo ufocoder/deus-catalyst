@@ -1,3 +1,4 @@
+import { msg, formatText } from '../locales/index.ts';
 import { swipe } from './swipe';
 import { difficulty } from '../game/lifeChance';
 import StableText from './StableText';
@@ -13,18 +14,18 @@ import PlanetProfile from './PlanetProfile';
 
 function describe(world: System) {
   if (world.kind === 'giant')
-    return 'Твёрдой поверхности нет. Жизнь могла бы возникнуть в каплях воды, если восходящие потоки удержат их над горячими глубинами.';
-  if (world.kind === 'icy') return 'Под ледяной корой могут сохраняться карманы жидкой воды.';
+    return msg.planetSelection.gas;
+  if (world.kind === 'icy') return msg.planetSelection.ice;
   return [
-    'Воды мало. В небольших озёрах легче накапливается органика.',
-    'Когда кора остынет, здесь могут появиться моря с мелкими заливами.',
-    'После остывания планеты обширные океаны могут скрыть почти всю сушу. В таком объёме воды органические вещества легко рассеиваются.',
+    msg.planetSelection.dry,
+    msg.planetSelection.cooling,
+    msg.planetSelection.wet,
   ][world.water];
 }
 
 function climateDescription(world: System) {
   if (world.star.type === 'O')
-    return 'Чем меньше воды, тем выше начальная концентрация органики. Сильное притяжение повышает устойчивость молекул, а частые вспышки её снижают.';
+    return msg.planetSelection.waterLoss;
   return describe(world) + ' ' + selectionClimateHint(world);
 }
 
@@ -132,7 +133,7 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
     <Show
       when={selection() === 'planet'}
       fallback={
-        <section ref={overview} class="cosmos" aria-label="Выбор звёздной системы">
+        <section ref={overview} class="cosmos" aria-label={msg.planetSelection.system}>
           <StarGuide world={planet()} />
           <Planet
             world={planet()}
@@ -144,68 +145,57 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
           />
           <SystemSummary world={origin()} average={forecast().average} />
           <div class="cosmos-actions">
-            <button class="primary-action secondary" onClick={onSearch}>
-              Найти другую
-            </button>
-            <button class="primary-action" onClick={() => approachPlanet(origin().slot)}>
-              Выбрать текущую
-            </button>
+            <button class="primary-action secondary" onClick={onSearch}>{msg.planetSelection.reroll}</button>
+            <button class="primary-action" onClick={() => approachPlanet(origin().slot)}>{msg.planetSelection.accept}</button>
           </div>
         </section>
       }
     >
-      <section class="planet-picker" aria-label="Выбор планеты">
+      <section class="planet-picker" aria-label={msg.planetSelection.choose}>
         <div class="picker-heading" aria-live="polite">
-          <div class="orbit-order">{game.orbitNumber()}-я планета от звезды</div>
+          <div class="orbit-order">{formatText(msg.planetSelection.orbit, { number: game.orbitNumber() })}</div>
           <h1>
             <StableText variants={Object.values(planetNames)}>{planetNames[planet().kind]}</StableText>
           </h1>
           <Show when={!game.isNova()}>
             <div class="planet-chance">
-              <StableText variants={['Шанс зарождения жизни — 99,9%']}>
-                Шанс зарождения жизни — <b>{chance().toLocaleString('ru-RU')}%</b>
+              <StableText variants={[msg.planetSelection.chance]}>{msg.planetSelection.chanceDetails} <b>{chance().toLocaleString(msg.meta.numberLocale)}%</b>
               </StableText>
               <span class="planet-difficulty">{difficulty(chance())}</span>
             </div>
           </Show>
         </div>
         <div class="planet-carousel" {...gestures}>
-          <button disabled={candidates().length < 2} aria-label="Предыдущая планета" aria-keyshortcuts="ArrowLeft" onClick={() => move(-1)}>
+          <button disabled={candidates().length < 2} aria-label={msg.planetSelection.previous} aria-keyshortcuts="ArrowLeft" onClick={() => move(-1)}>
             ←
           </button>
           <Planet world={planet()} decisions={[]} stats={stats()} era="origins" live />
-          <button disabled={candidates().length < 2} aria-label="Следующая планета" aria-keyshortcuts="ArrowRight" onClick={() => move(1)}>
+          <button disabled={candidates().length < 2} aria-label={msg.planetSelection.next} aria-keyshortcuts="ArrowRight" onClick={() => move(1)}>
             →
           </button>
         </div>
         <div class="planet-info">
           <ul class="conditions">
-            <li data-risk={planet().water === 0}>{['Мало воды', 'Умеренный запас воды', 'Большой запас воды'][planet().water]}</li>
-            <li data-risk={planet().gravity < 6}>{planet().gravity < 6 ? 'Слабое притяжение' : planet().gravity >= 10 ? 'Сильное притяжение' : 'Умеренное притяжение'}</li>
-            <li data-risk={planet().sunlight !== 1}>{['Слабый нагрев', 'Умеренный нагрев', 'Сильный нагрев'][planet().sunlight]}</li>
-            <li data-risk={planet().flares === 2}>{['Редкие вспышки', 'Иногда бывают вспышки', 'Частые вспышки'][planet().flares]}</li>
+            <li data-risk={planet().water === 0}>{[msg.planetSelection.water.low, msg.planetSelection.water.medium, msg.planetSelection.water.high][planet().water]}</li>
+            <li data-risk={planet().gravity < 6}>{planet().gravity < 6 ? msg.planetSelection.gravity.low : planet().gravity >= 10 ? msg.planetSelection.gravity.high : msg.planetSelection.gravity.medium}</li>
+            <li data-risk={planet().sunlight !== 1}>{[msg.planetSelection.heat.low, msg.planetSelection.heat.medium, msg.planetSelection.heat.high][planet().sunlight]}</li>
+            <li data-risk={planet().flares === 2}>{[msg.planetSelection.flares.rare, msg.planetSelection.flares.periodic, msg.planetSelection.flares.frequent][planet().flares]}</li>
           </ul>
           <Show when={mobile()} fallback={<FullProfile />}>
             <dialog ref={profile} class="final-log" aria-labelledby="profile-title">
               <header>
                 <h2 id="profile-title" tabIndex={-1} autofocus>{planetNames[planet().kind]}</h2>
-                <button aria-label="Закрыть характеристики" onClick={() => profile?.close()}>×</button>
+                <button aria-label={msg.planetSelection.close} onClick={() => profile?.close()}>×</button>
               </header>
               <div class="journal-content"><FullProfile /></div>
             </dialog>
           </Show>
           <div class="cosmos-actions">
-            <button class="primary-action" onClick={enterEpisode}>
-              Выбрать планету
-            </button>
+            <button class="primary-action" onClick={enterEpisode}>{msg.planetSelection.select}</button>
             <Show when={mobile()}>
-              <button class="primary-action secondary" aria-haspopup="dialog" onClick={() => profile?.showModal()}>
-                Все характеристики
-              </button>
+              <button class="primary-action secondary" aria-haspopup="dialog" onClick={() => profile?.showModal()}>{msg.planetSelection.details}</button>
             </Show>
-            <button class="primary-action secondary" onClick={() => navigate('system')}>
-              Вернуться к звёздной системе
-            </button>
+            <button class="primary-action secondary" onClick={() => navigate('system')}>{msg.planetSelection.back}</button>
           </div>
         </div>
       </section>

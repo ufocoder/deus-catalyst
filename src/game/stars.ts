@@ -1,20 +1,21 @@
+import { msg, formatText } from '../locales/index.ts';
 import { formatAge } from '../presentation.ts';
 
 // Game balance, not a stellar population survey. Orbits scale with the
 // habitable zone, so the flux index describes heating on comparable orbits.
 export const stars = [
-  { type: 'M', name: 'Красная', min: 100000, max: 900000, light: 0, uv: 0,
-    hint: 'У звезды мало тепла, но вспышки часты. На близкой орбите ищи планету, где вода защитит молекулы от излучения.' },
-  { type: 'K', name: 'Оранжевая', min: 18000, max: 45000, light: 0, uv: 0,
-    hint: 'Звезда светит ровно и редко вспыхивает. На ближних орбитах у жизни есть миллиарды лет, чтобы развиться.' },
-  { type: 'G', name: 'Жёлтая', min: 7500, max: 11500, light: 1, uv: 0,
-    hint: 'Вблизи звезды вода испаряется, вдали замерзает. На средних орбитах у океанов больше шансов сохраниться.' },
-  { type: 'A', name: 'Белая', min: 1400, max: 2600, light: 2, uv: 1,
-    hint: 'Яркий свет быстро прогревает планеты. На мелководье ультрафиолет разрушает органику, а на глубине она лучше защищена.' },
-  { type: 'B', name: 'Бело-голубая', min: 300, max: 850, light: 2, uv: 2,
-    hint: 'Звезда быстро расходует топливо и излучает много ультрафиолета. Ищи укрытие для первых молекул под водой или льдом.' },
-  { type: 'O', name: 'Голубая', min: 4, max: 9, light: 2, uv: 3,
-    hint: 'Звезде осталось всего несколько миллионов лет. Она вспыхнет сверхновой раньше, чем на планетах появится первая клетка.' },
+  { type: 'M', name: msg.stars.M.name, min: 100000, max: 900000, light: 0, uv: 0,
+    hint: msg.stars.M.hint },
+  { type: 'K', name: msg.stars.K.name, min: 18000, max: 45000, light: 0, uv: 0,
+    hint: msg.stars.K.hint },
+  { type: 'G', name: msg.stars.G.name, min: 7500, max: 11500, light: 1, uv: 0,
+    hint: msg.stars.G.hint },
+  { type: 'A', name: msg.stars.A.name, min: 1400, max: 2600, light: 2, uv: 1,
+    hint: msg.stars.A.hint },
+  { type: 'B', name: msg.stars.B.name, min: 300, max: 850, light: 2, uv: 2,
+    hint: msg.stars.B.hint },
+  { type: 'O', name: msg.stars.O.name, min: 4, max: 9, light: 2, uv: 3,
+    hint: msg.stars.O.hint },
 ] as const;
 
 export type Star = typeof stars[number];
@@ -36,7 +37,7 @@ export function stellarProfile(star: Star, lifespan: number, activity: number) {
 }
 
 export function remainingTime(millions: number) {
-  if (millions < 1) return Math.max(0, Math.ceil(millions * 1000 - 1e-6)) + ' тыс. лет';
+  if (millions < 1) return formatText(msg.time.thousands, { count: Math.max(0, Math.ceil(millions * 1000 - 1e-6)) });
   return formatAge(Math.floor(millions));
 }
 
@@ -48,14 +49,15 @@ export function turnDuration(star: Star, duration: number, waiting: boolean, pro
 
 export function stellarEnding(star: Star, episode: number) {
   const event = star.type === 'O'
-    ? 'Звезда вспыхнула сверхновой. Ударная волна сорвала атмосферу планеты.'
-    : 'Звезда исчерпала водород в ядре и расширилась. Сильный нагрев уничтожил пригодную для жизни среду.';
+    ? msg.stars.explosion
+    : msg.stars.depleted;
   return event + ' ' + [
-    'Первая клетка так и не появилась.',
-    'Клетки не успели образовать единый организм.',
-    'Вид исчез, не успев создать цивилизацию.',
-    'Группы не успели основать первое поселение.',
-    'Поселения не успели объединиться в цивилизацию.',
-    'Последний сигнал с космодрома оборвался до старта.',
+    msg.stars.timeout.cell,
+    msg.stars.timeout.organism,
+    msg.stars.timeout.species,
+    msg.stars.timeout.mind,
+    msg.stars.timeout.community,
+    msg.stars.timeout.foundation,
+    msg.stars.timeout.space,
   ][episode - 1];
 }

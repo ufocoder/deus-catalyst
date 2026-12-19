@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { For, type JSX } from 'solid-js';
 
 type Props = {
@@ -15,7 +16,7 @@ export default function StoryPanel(props: Props) {
         <For each={props.prompts}>
           {prompt => (
             <div>
-              <div class="prompt-title decision-heading">Время решать</div>
+              <div class="prompt-title decision-heading">{msg.storyPanel.decide}</div>
               {prompt.story && <p class="stage-copy">{prompt.story}</p>}
               <div class="decision-question">{prompt.question}</div>
             </div>
@@ -23,7 +24,7 @@ export default function StoryPanel(props: Props) {
         </For>
       </div>
       <div class="active-prompt" aria-live="polite">
-        <h1 class="prompt-title decision-heading">Время решать</h1>
+        <h1 class="prompt-title decision-heading">{msg.storyPanel.decide}</h1>
         <div>{props.children}</div>
         <p class="decision-question" id="decision-prompt">{props.question}</p>
       </div>

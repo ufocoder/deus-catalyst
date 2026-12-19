@@ -1,3 +1,4 @@
+import { msg } from './locales/index.ts';
 import type { Difficulty } from './game/types';
 import type { Progress } from './game/progress';
 import Awakening from './ui/Awakening';
@@ -15,10 +16,12 @@ import EvolutionFailure from './ui/EvolutionFailure';
 import VoyageResult from './ui/VoyageResult';
 import './style.css';
 
+const SocialDevelopment = lazy(() => import('./ui/SocialDevelopment'));
 const Foundation = lazy(() => import('./ui/Foundation'));
 const Civilization = lazy(() => import('./Civilization'));
 
 export const preview = readPreview(new URLSearchParams(location.search));
+export const introText = msg.prologue;
 
 export function GameScreen(props: {
   difficulty?: Difficulty;
@@ -34,7 +37,7 @@ export function GameScreen(props: {
       <Show when={!game.rupture()}>
         <div inert={!!game.scene()}>
           <TopBar game={game} testing={!!preview.episode} />
-          <Show when={game.saveError()}><p role="alert">Браузер не смог сохранить историю.</p></Show>
+          <Show when={game.saveError()}><p role="alert">{msg.gameScreen.saveError}</p></Show>
           <Switch>
             <Match when={game.selecting()}>
               <PlanetSelection game={game} onSearch={() => props.search(game.findSystem)} />
@@ -56,6 +59,9 @@ export function GameScreen(props: {
             </Match>
             <Match when={game.screen() === 'mind'}>
               <Awakening game={game} />
+            </Match>
+            <Match when={game.screen() === 'community'}>
+              <SocialDevelopment game={game} />
             </Match>
             <Match when={game.screen() === 'foundation'}>
               <Foundation game={game} />

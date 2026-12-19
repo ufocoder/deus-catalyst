@@ -55,6 +55,20 @@
   letter-spacing: .06em;
 }
 .press-key::after { content: ''; position: absolute; inset: 0; }
+.game-guide {
+  width: min(100% - 44px, 650px);
+  margin: 0 auto;
+  padding: 36px 0 56px;
+  border-top: 1px solid #263341;
+  font: 400 clamp(16px, 1.8vw, 18px)/1.6 system-ui, sans-serif;
+  color: #c3d0dd;
+}
+.game-guide :is(h2, h3) { margin: 0 0 16px; line-height: 1.25; color: white; }
+.game-guide h3 { margin-top: 32px; }
+.game-guide ol { padding-left: 1.6em; }
+.game-guide li { padding-left: 6px; margin-bottom: 6px; }
+.game-guide li::marker { color: var(--cyan); }
+.game-guide a { display: inline-block; padding: 12px 0; color: var(--action); text-underline-offset: 4px; }
 .game-intro {
   width: min(100% - 44px, 650px);
   padding-block: 36px;
@@ -170,7 +184,6 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .prologue:not(.transit):has(.legend) canvas { animation: arrive .85s ease-out both; }
-  .legend header { animation: arrive .55s ease-out both; }
   .legend .start-actions, .game-intro { animation: arrive .45s ease-out; }
   .game-intro.flying { animation: none; }
   .press-key { animation: arrive .45s ease-out, key-pulse 2.8s .45s ease-in-out infinite; }

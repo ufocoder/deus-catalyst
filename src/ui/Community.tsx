@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { drawScarcity } from '../render/groupHazards';
 import { toolsStep } from '../game/mindPeriods';
 import { drawBiome } from '../render/biomes';
@@ -13,7 +14,26 @@ import { hash } from '../render/noise';
 import type { Game } from '../game/createGame';
 import type { Mind } from '../game/mind';
 
-export default function Community(p: { game: Game; mind: Mind; scarcity?: boolean }) {
+function socialGroup(choices: number[]) {
+  const way = choices[0], leader = choices[4];
+  if (choices.length >= 9) {
+    // The groups draw closer when they merge and keep separate camps after a pact.
+    const gap = choices[8] === 0 ? 34 : 56;
+    return [-1, 1].flatMap(side => [
+      [120 + gap * side, 80, 68], [120 + (gap + 28) * side, 110, 53],
+      [120 + (gap - 21) * side, 120, 45], [120 + gap * side, 132, 32],
+    ]);
+  }
+  if (leader === 0 || choices[7] === 0)
+    return [[120,82,103],[56,98,61],[184,98,61],[81,130,38],[159,130,38]];
+  if (leader === 1) return [[85,83,79],[155,83,79],[52,123,48],[120,128,50],[188,123,48]];
+  if (leader === 2) return [[120,66,59],[65,87,61],[175,87,61],[88,128,57],[152,128,57]];
+  if (way === 2) return [[44,77,49],[189,86,54],[114,119,70]];
+  if (way === 0) return [[85,81,75],[155,81,75],[119,116,55],[72,129,42],[164,129,42]];
+  return [[60,88,77],[176,83,76],[112,128,56]];
+}
+
+export default function Community(p: { game: Game; mind: Mind; scarcity?: boolean; social?: number[] }) {
   let canvas!: HTMLCanvasElement;
   createEffect(() => {
     const world = p.game.origin(),
@@ -27,7 +47,8 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     const grounded = env === 'land' || m.path === 'swarm';
     const tool = m.expanded ? toolsStep : 2;
     const scarcity = p.scarcity;
-    const showing = !scarcity && stage > tool && m.choices[tool] <= 1;
+    const social = p.social;
+    const showing = !social && !scarcity && stage > tool && m.choices[tool] <= 1;
     const moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const strike = moving && stage === tool + 1;
     const start = performance.now() / 1000;
@@ -44,7 +65,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       solitary: true,
       stage: 10,
       phase: 4,
-      title: 'Группа',
+      title: msg.tabs.group,
       intellect: p.game.stats().intellect,
     };
     const sky = c.createLinearGradient(0, 0, 0, 157);
@@ -57,6 +78,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     fade.addColorStop(0.24, 'black');
     fade.addColorStop(0.86, 'black');
     fade.addColorStop(1, 'transparent');
+    const formation = social && socialGroup(social);
     function frame(t: number) {
       c.fillStyle = sky;
       c.fillRect(0, 0, 240, 168);
@@ -80,7 +102,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       drawBiome(c, plan);
       paint(creature, state, t, true);
       const hunger = scarcity ? drawScarcity(c, env, t) : 0;
-      const positions = [
+      const positions = formation ?? [
         [73, 87, 92],
         [167, 87, 92],
         [117, 132, 57],
@@ -89,6 +111,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       ].slice(0, stage >= 4 ? 5 : 3);
       const edge = silhouette(creature);
       const contacts = positions.map(([x, cy, size], i) => {
+        if (social?.[0] === 1 && social.length < 5) x += (120 - x) * .22 * Math.sin(t * .7);
         x += (x - 120) * .17 * hunger;
         cy += (i < 2 ? 10 : 4) * hunger;
         const scale = size / 180;
@@ -133,7 +156,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       height="168"
       ref={canvas}
       role="img"
-      aria-label={p.scarcity ? 'Группа сородичей остаётся без пищи' : 'Группа сородичей'}
+      aria-label={p.scarcity ? msg.groupView.kin : msg.groupView.group}
     />
   );
 }

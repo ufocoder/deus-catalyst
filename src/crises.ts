@@ -1,41 +1,42 @@
+import { msg, formatText } from './locales/index.ts';
 import type { Decision, Society } from './society.ts';
 import type { System } from './world.ts';
 
 const disasters = {
   tsunami: [
-    'Цунами',
-    'Подводное землетрясение вызвало волну. Низкие кварталы у побережья затоплены.',
-    'Перевести жителей на возвышенности',
+    msg.crises.tsunami.title,
+    msg.crises.tsunami.story,
+    msg.crises.tsunami.rescue,
   ],
   eruption: [
-    'Извержение вулкана',
-    'Пепел закрыл небо. Лава подступает к жилым кварталам.',
-    'Вывести жителей из долины',
+    msg.crises.eruption.title,
+    msg.crises.eruption.story,
+    msg.crises.eruption.rescue,
   ],
   meteor: [
-    'Падение метеорита',
-    'Удар разрушил транспортный узел. Пылевое облако накрыло соседние поселения.',
-    'Открыть убежища и наладить доставку воды',
+    msg.crises.meteor.title,
+    msg.crises.meteor.story,
+    msg.crises.meteor.rescue,
   ],
   fracture: [
-    'Разлом ледяного свода',
-    'Свод раскололся. Поток талой воды отрезал несколько куполов от городских станций.',
-    'Переселить семьи в соседние купола',
+    msg.crises.fracture.title,
+    msg.crises.fracture.story,
+    msg.crises.fracture.rescue,
   ],
   flood: [
-    'Прорыв подлёдного озера',
-    'Вода затопила тоннели между поселениями. Насосы работают на пределе.',
-    'Закрыть шлюзы и откачать воду',
+    msg.crises.flood.title,
+    msg.crises.flood.story,
+    msg.crises.flood.rescue,
   ],
   vortex: [
-    'Штормовой фронт',
-    'Нисходящие потоки уносят жилые платформы в горячие слои атмосферы.',
-    'Поднять платформы в спокойный слой',
+    msg.crises.vortex.title,
+    msg.crises.vortex.story,
+    msg.crises.vortex.rescue,
   ],
   lightning: [
-    'Грозовой пояс',
-    'Разряды в облаках вывели из строя станции. Жилые платформы теряют высоту.',
-    'Переключить платформы на резервное питание',
+    msg.crises.lightning.title,
+    msg.crises.lightning.story,
+    msg.crises.lightning.rescue,
   ],
 };
 export function hazard(
@@ -60,24 +61,24 @@ export function crisis(world: System, s: Society): Decision | undefined {
     const damage = prepared ? 0 : vulnerable ? 16 : 8;
     const story =
       description +
-      (vulnerable ? ' Застройка сосредоточена в зоне бедствия.' : ' Соседние районы могут помочь.') +
-      (prepared ? ' Система оповещения и местные склады позволяют спасти все кварталы.' : s.technology === 0 ? ' Раннее предупреждение вдвое снизит ущерб.' : '');
+      (vulnerable ? msg.crises.impact.vulnerable : msg.crises.impact.neighbours) +
+      (prepared ? msg.crises.impact.warning : s.technology === 0 ? msg.crises.impact.early : '');
     return {
       event: 'disaster',
       title,
       story,
-      question: 'Как помочь городам?',
+      question: msg.crises.impact.question,
       options: [
-        [rescue, [6, 6, -damage, 0, -4], prepared ? 'Все кварталы защищены. Помощь пришла вовремя.' : 'Жители спасены. На восстановление ушли резервы.'],
+        [rescue, [6, 6, -damage, 0, -4], prepared ? msg.crises.impact.safe : msg.crises.impact.rescued],
         [
-          'Направить помощь в столицу',
+          msg.crises.impact.sendHelp,
           [-9, -9, Math.min(0, -damage + 4), -4, 0],
-          'Окраины потеряли дома. Совет обвинили в пристрастии.',
+          msg.crises.impact.distrust,
         ],
         [
-          'Спасти только центральные мастерские',
+          msg.crises.impact.centre,
           [-16, -16, -damage - 4, -6, 2],
-          'Окраины объединились против столицы.',
+          msg.crises.impact.rebellion,
         ],
       ],
     };
@@ -87,25 +88,24 @@ export function crisis(world: System, s: Society): Decision | undefined {
     const exposed = path[7] === 1 || path[4] === 2;
     return {
       event: 'storm',
-      title: 'Звёздная буря',
+      title: msg.crises.storm.title,
       story:
-        shielded ? 'Обсерватории заранее заметили звёздную бурю. Городские накопители готовы питать резервные линии.' :
-        'Поток заряженных частиц нарушил работу орбитальных ретрансляторов. ' +
-        (exposed
-          ? 'Из-за зависимости от единого центра связь пропала сразу в нескольких городах.'
-          : 'Резервные узлы поддерживают связь между городами.'),
-      question: shielded ? 'Как сохранить связь во время бури?' : 'Как поддержать отрезанные районы?',
+        shielded ? msg.crises.storm.storyWarned :
+        formatText(msg.crises.storm.disruption, { impact: (exposed
+          ? msg.crises.storm.storyVulnerable
+          : msg.crises.storm.storyDefault) }),
+      question: shielded ? msg.crises.storm.questionWarned : msg.crises.storm.questionVulnerable,
       options: [
         [
-          'Подключить резервные линии',
+          msg.crises.storm.choice1.label,
           [2, 2, 0, shielded ? 0 : exposed ? -9 : -2, -4],
-          shielded ? 'Ни один город не потерял связь.' : 'Города восстановили обмен сообщениями.',
+          shielded ? msg.crises.storm.choice1.outcomeWarned : msg.crises.storm.choice1.outcomeVulnerable,
         ],
-        ['Отдать местным советам управление сетью', [4, 4, -4, -5, 2], 'Советы наладили местную связь.'],
+        [msg.crises.storm.choice2.label, [4, 4, -4, -5, 2], msg.crises.storm.choice2.outcome],
         [
-          'Отключить окраины ради столицы',
+          msg.crises.storm.choice3.label,
           [-10, -10, 0, -9, 6],
-          'Сородичи на окраинах потребовали независимости.',
+          msg.crises.storm.choice3.outcome,
         ],
       ],
     };
@@ -116,22 +116,21 @@ export function crisis(world: System, s: Society): Decision | undefined {
     (events.disaster === 2 || events.storm === 2 || Math.min(science, unity) < 45)
   ) {
     const opponents = events.storm === 2 || events.disaster === 2
-      ? 'Семьи, оставшиеся без помощи после катастрофы, и рабочие мастерских'
-      : 'Жители окраин и городские общины';
+      ? msg.crises.displaced
+      : msg.crises.suburbs;
     return {
       event: 'coalition',
-      title: 'Раскол совета',
+      title: msg.crises.councilSplit.title,
       story:
-        opponents +
-        ' остановили поставки. Они требуют права участвовать в распределении ресурсов.',
-      question: 'Как ответить коалиции?',
+        formatText(msg.crises.councilSplit.story, { opponents }),
+      question: msg.crises.councilSplit.question,
       options: [
-        ['Разделить власть в совете', [15, 15, -5, 0, -3], 'Совместный совет возобновил поставки.'],
-        ['Созвать независимый съезд городов', [8, 8, 0, -6, 0], 'Города договорились о новых правилах.'],
+        [msg.crises.councilSplit.choice1.label, [15, 15, -5, 0, -3], msg.crises.councilSplit.choice1.outcome],
+        [msg.crises.councilSplit.choice2.label, [8, 8, 0, -6, 0], msg.crises.councilSplit.choice2.outcome],
         [
-          'Отвергнуть требования и начать войну',
+          msg.crises.councilSplit.choice3.label,
           [-7, -7, -12, -6, -5],
-          'Началась война. Городские службы остаются без работников и ресурсов.',
+          msg.crises.councilSplit.choice3.outcome,
         ],
       ],
     };
@@ -139,39 +138,39 @@ export function crisis(world: System, s: Society): Decision | undefined {
   if (at === 11 && events.council === undefined && events.coalition !== 2) {
     return {
       event: 'council',
-      title: 'Угроза гражданской войны',
+      title: msg.crises.warThreat.title,
       story:
-        'Часть общин требует потратить запасы экспедиции на строительство жилья. Города отказываются выполнять решения столицы.',
-      question: 'Как разрешить спор о расходах?',
+        msg.crises.warThreat.story,
+      question: msg.crises.warThreat.question,
       options: [
         [
-          'Гарантировать жильё всем общинам',
+          msg.crises.warThreat.choice1.label,
           [3, 3, -4, 0, -3],
-          'Общины приняли долгосрочный план строительства.',
+          msg.crises.warThreat.choice1.outcome,
         ],
-        ['Передать часть бюджета городам', [1, 1, -6, -2, 0], 'Города вернулись к переговорам.'],
-        ['Подавить протест силой', [-9, -9, -12, -8, -6], 'Началась гражданская война.'],
+        [msg.crises.warThreat.choice2.label, [1, 1, -6, -2, 0], msg.crises.warThreat.choice2.outcome],
+        [msg.crises.warThreat.choice3.label, [-9, -9, -12, -8, -6], msg.crises.warThreat.choice3.outcome],
       ],
     };
   }
   if ((events.coalition === 2 || events.council === 2) && events.war === undefined) {
     return {
       event: 'war',
-      title: events.council === 2 ? 'Гражданская война' : 'Война с коалицией',
+      title: events.council === 2 ? msg.crises.civilWar.titleWar : msg.crises.civilWar.titleUnrest,
       story:
-        'Сражения остановили перевозки. Беженцы заполнили уцелевшие кварталы. Без мира проект придётся остановить.',
-      question: 'Как закончить войну?',
+        msg.crises.civilWar.story,
+      question: msg.crises.civilWar.question,
       options: [
         [
-          'Согласиться на перемирие и восстановить районы',
+          msg.crises.civilWar.choice1.label,
           [12, 12, 4, 0, -7],
-          'Стороны прекратили боевые действия и начали восстановление.',
+          msg.crises.civilWar.choice1.outcome,
         ],
-        ['Признать автономию городов', [7, 7, -4, -4, 0], 'Города сохранили общий космический проект.'],
+        [msg.crises.civilWar.choice2.label, [7, 7, -4, -4, 0], msg.crises.civilWar.choice2.outcome],
         [
-          'Продолжить войну до полной победы',
+          msg.crises.civilWar.choice3.label,
           [-25, -25, -30, -24, -20],
-          'Города разорвали соглашение. Экспедицию отменили.',
+          msg.crises.civilWar.choice3.outcome,
         ],
       ],
     };

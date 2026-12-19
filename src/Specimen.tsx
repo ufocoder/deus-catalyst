@@ -1,3 +1,4 @@
+import { msg } from './locales/index.ts';
 import type { SpecimenState } from './render/specimen';
 import { groupScene } from './render/groupHazards';
 import { cellEncounter, paint } from './render/paint';
@@ -79,9 +80,9 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean }
         aria-label={
           cellEncounter(props)?.caption ??
           (props.hazard === 'epidemic'
-            ? 'Болезнь передаётся от особи к особи'
+            ? msg.specimen.infection
             : props.hazard === 'split'
-              ? 'Общины расходятся на два лагеря'
+              ? msg.specimen.split
               : props.title)
         }
       />

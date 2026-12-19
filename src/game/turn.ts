@@ -1,3 +1,4 @@
+import { msg, formatText } from '../locales/index.ts';
 import { depletionScene, loss } from './aftermath.ts';
 import { coldStress, stellarStress } from './orbitalClimate.ts';
 import { turnDuration } from './stars.ts';
@@ -23,11 +24,11 @@ function seeded(seed: number) {
 
 export function inheritedTraits(s: Stats) {
   const traits: string[] = [];
-  if (s.energy >= 88) traits.push('ТЕРМОФИЛ');
-  if (s.energy <= 40) traits.push('КРИОФИЛ');
-  if (s.concentration >= 88) traits.push('ЛИПИДНЫЙ МАГНАТ');
-  if (s.complexity >= 82 && s.stability <= 45) traits.push('ГИПЕРМУТАТОР');
-  if (s.stability >= 88) traits.push('УСТОЙЧИВОСТЬ К ИЗЛУЧЕНИЮ');
+  if (s.energy >= 88) traits.push(msg.traits.thermophile);
+  if (s.energy <= 40) traits.push(msg.traits.cryophile);
+  if (s.concentration >= 88) traits.push(msg.traits.lipids);
+  if (s.complexity >= 82 && s.stability <= 45) traits.push(msg.traits.mutator);
+  if (s.stability >= 88) traits.push(msg.traits.radiation);
   return traits;
 }
 export function initialPopulation(stats: Stats) {
@@ -61,9 +62,9 @@ export function waitingChoice(run: number, index: number, stats: Stats, episode:
     deltas[id] = Math.round(random() * 10 - 6);
   });
   return {
-    label: 'Ожидать',
+    label: msg.turn.wait,
     effect: deltas,
-    note: 'Среда меняется сама. Неопределённость оставляет след в эволюции.',
+    note: msg.turn.environment,
   };
 }
 
@@ -79,14 +80,14 @@ type Turn = {
 function applyInheritedTraits(next: Stats, step: Step, world: System) {
   const traits = inheritedTraits(next);
   const climate = step.stage === 8 && step.phase === 0;
-  if (traits.includes('ТЕРМОФИЛ') && climate) next.mutability = clamp(next.mutability + 10);
-  if (traits.includes('КРИОФИЛ') && (climate || (step.era === 'eruption' && world.kind !== 'giant')))
+  if (traits.includes(msg.traits.thermophile) && climate) next.mutability = clamp(next.mutability + 10);
+  if (traits.includes(msg.traits.cryophile) && (climate || (step.era === 'eruption' && world.kind !== 'giant')))
     next.intellect = clamp(next.intellect + 8);
-  if (traits.includes('ЛИПИДНЫЙ МАГНАТ') && step.stage === 8 && step.phase === 3)
+  if (traits.includes(msg.traits.lipids) && step.stage === 8 && step.phase === 3)
     next.vitality = clamp(next.vitality + 20);
-  if (traits.includes('УСТОЙЧИВОСТЬ К ИЗЛУЧЕНИЮ') && step.era === 'radiation')
+  if (traits.includes(msg.traits.radiation) && step.era === 'radiation')
     next.vitality = clamp(next.vitality + 15);
-  if (traits.includes('ГИПЕРМУТАТОР')) {
+  if (traits.includes(msg.traits.mutator)) {
     next.mutability = clamp(next.mutability + 5);
     next.intellect = clamp(next.intellect - 1);
   }
@@ -114,8 +115,8 @@ function applyEnvironment(
       next.energy = clamp(next.energy - loss.energy);
       if (loss.stability || loss.energy) {
         const changes = [];
-        if (loss.stability) changes.push('Излучение звезды снижает устойчивость молекул на ' + loss.stability);
-        if (loss.energy) changes.push('Слабый нагрев снижает энергию реакций на ' + loss.energy);
+        if (loss.stability) changes.push(formatText(msg.turn.radiation, { loss: loss.stability }));
+        if (loss.energy) changes.push(formatText(msg.turn.cold, { loss: loss.energy }));
         return ' ' + changes.join('. ') + '.';
       }
     }
@@ -197,10 +198,10 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
     ? loss(depletionScene(dead.id, step, !!stress), choice.effect[dead.id] === -100
       ? choice.note
       : stress && dead.id === 'stability'
-        ? 'Излучение звезды разрушило последние устойчивые молекулы.'
+        ? msg.turn.stellarRadiation
         : stress && dead.id === 'energy'
-          ? 'В холодной среде иссякла энергия для реакций.'
-          : `Шкала «${dead.label}» упала до нуля.`, dead.id)
+          ? msg.turn.cooling
+          : formatText(msg.turn.depleted, { stat: dead.label }), dead.id)
     : episode === 1
       ? chemistryOutcome(decisions, next, world)
       : biologyFailure(population, next, step.stage, step.phase, step.era, world.kind, traits, step.chapter);
@@ -212,7 +213,7 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
   const elapsed = turnDuration(world.star, duration, option < 0, episode === 1 ? stats.complexity : stats.mutability) * (1 + cooling * 0.5);
   const shape =
     episode === 2 && step.stage === 1 && step.phase === 3 && !reason
-      ? ' Форма тела — ' + speciesName(bodyForm(world, traits)) + '.'
+      ? formatText(msg.turn.shape, { form: speciesName(bodyForm(world, traits)) })
       : '';
   const entry = `${step.title} · ${choice.label} — ${reason ?? choice.note}${stress}${impact}${shape}`;
   return {

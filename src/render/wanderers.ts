@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { creatureForm, forms } from '../morphology.ts';
 import type { World } from '../world.ts';
 import { tau } from './specimen.ts';
@@ -248,14 +249,14 @@ const thread: PixelScene = ({ space, globe, sun, glow, glint, line, oval, dot })
 
 export function wandererScene(world: World, biology: readonly number[]) {
   const species = creatureForm(world, biology);
-  if (species === 'Восьмирукий' || species === 'Перепончатый восьмирукий') return 'octopus';
+  if (species === msg.forms.octopus || species === msg.forms.webbedOctopus) return 'octopus';
   if (forms[2].some((form) => form === species)) return 'thread';
   return forms[1].some((form) => form === species) ? 'rosette' : 'wanderers';
 }
 
 export const sails = { rosette, octopus, thread, wanderers };
 export const wandererCaptions = {
-  thread: 'Световая нить. Между двумя колониями детёныш разворачивает золотистую ленту паруса.',
-  rosette: 'Солнечный венец. Детёныш раскрывает шесть золотых лепестков между взрослыми странниками.',
-  octopus: 'Живой купол. Восьмирукие странники расправляют паруса над планетой. Рядом плывёт детёныш.',
+  thread: msg.wanderers.thread,
+  rosette: msg.wanderers.corona,
+  octopus: msg.wanderers.dome,
 };

@@ -34,7 +34,7 @@ export default function App() {
   return (
     <>
       <Prologue
-        ready={!!game()}
+        introText={game()?.introText}
         failed={failed()}
         resume={saved && (() => setStart('resume'))}
         started={!!mode()}

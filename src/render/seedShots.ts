@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { projects } from '../game/horizons.ts';
 import { ease } from './hazardLight.ts';
 import { hash } from './noise.ts';
@@ -312,22 +313,22 @@ const greenPlanet: PixelScene = ({ space, glow, sun, oval, dot, line, box }) => 
 };
 
 export const seedShots = [
-  { name: 'Запуск капсул', caption: projects.seeds.caption, stillTime: 4, paint: undefined },
+  { name: msg.seedShots.launch, caption: projects.seeds.caption, stillTime: 4, paint: undefined },
   {
-    name: 'Светящийся прилив',
-    caption: 'Капсула раскрывается на мелководье. От неё по ночной бухте расходятся волны бирюзового света.',
+    name: msg.seedShots.tide,
+    caption: msg.seedShots.capsule,
     stillTime: 11,
     paint: tide,
   },
   {
-    name: 'Воздушный сад',
-    caption: 'Над облаками чужого мира поднимаются первые растения. В лучах звезды они раскрывают листья.',
+    name: msg.seedShots.garden,
+    caption: msg.seedShots.clouds,
     stillTime: 10,
     paint: garden,
   },
   {
-    name: 'Зелёная планета',
-    caption: 'С орбиты видно, как зеленеют материки. Спутник передаёт сигнал домой.',
+    name: msg.seedShots.planet,
+    caption: msg.seedShots.orbit,
     stillTime: 10.7,
     paint: greenPlanet,
   },

@@ -1,3 +1,4 @@
+import { msg, formatText } from './locales/index.ts';
 import { drawDebris, drawEscape, iceFront } from './render/orbitalHazards';
 import { drawPlume } from './render/hazards';
 import type { Impact } from './game/observation';
@@ -29,14 +30,14 @@ type PlanetProps = {
 };
 
 export function surfaceName(d: readonly number[]) {
-  if (!d.length) return 'Океан магмы';
-  if (d.length < 3) return ['Застывающая кора', 'Базальтовая кора', 'Лавовые поля'][d[0]] ?? 'Молодая кора';
-  if (d.length < 6) return ['Мелководье', 'Глубокие бассейны', 'Первые озёра'][d[2]] ?? 'Первые водоёмы';
-  if (d[7] === 2) return 'Сухие отмели';
-  if (d[6] === 1) return 'Тёплые озёра';
-  if (d[6] === 2 || d[5] === 1) return 'Открытый океан';
-  if (d[5] === 2) return 'Каменистый берег';
-  return d[5] === 0 ? 'Горячие источники' : 'Мелководье';
+  if (!d.length) return msg.planet.surface.magma;
+  if (d.length < 3) return [msg.planet.surface.cooling, msg.planet.surface.basalt, msg.planet.surface.lava][d[0]] ?? msg.planet.surface.young;
+  if (d.length < 6) return [msg.planet.surface.shallows, msg.planet.surface.basins, msg.planet.surface.lakes][d[2]] ?? msg.planet.surface.ponds;
+  if (d[7] === 2) return msg.planet.surface.dry;
+  if (d[6] === 1) return msg.planet.surface.warm;
+  if (d[6] === 2 || d[5] === 1) return msg.planet.surface.ocean;
+  if (d[5] === 2) return msg.planet.surface.shore;
+  return d[5] === 0 ? msg.planet.surface.springs : msg.planet.surface.shallows;
 }
 
 export default function Planet(props: PlanetProps) {
@@ -211,20 +212,20 @@ export default function Planet(props: PlanetProps) {
         ref={canvas}
         role="img"
         aria-label={
-          props.effect === 'debris' ? 'Поток обломков от газового гиганта к планете'
-            : props.effect === 'escape' ? 'Атмосферные газы уносит в космос'
-            : !props.star && props.freezeStart !== undefined ? 'Лёд распространяется от полюсов к экватору'
+          props.effect === 'debris' ? msg.planet.debris
+            : props.effect === 'escape' ? msg.planet.escape
+            : !props.star && props.freezeStart !== undefined ? msg.planet.freeze
             : approaching()
-            ? 'Комета летит к планете'
-            : props.star && props.era === 'radiation' ? 'Вспышка звезды направляет волну излучения к планете'
-            : !props.star && props.era === 'eruption' ? (props.world.kind === 'giant' ? 'Буря в облаках планеты' : 'Облако над местом извержения')
+            ? msg.planet.comet
+            : props.star && props.era === 'radiation' ? msg.planet.flare
+            : !props.star && props.era === 'eruption' ? (props.world.kind === 'giant' ? msg.planet.storm : msg.planet.eruption)
             : props.star === 'overview'
-            ? 'Звезда и планеты на орбитах'
+            ? msg.planet.system
             : props.star
-              ? `Звезда и планеты на орбитах. Соседей — ${props.world.bodies.length}`
-              : props.mindEvent === 'visitors' ? 'Корабль пришельцев передаёт световые сигналы над планетой'
+              ? formatText(msg.planet.systemNeighbours, { count: props.world.bodies.length })
+              : props.mindEvent === 'visitors' ? msg.planet.visitors
               : props.era
-                ? 'Поверхность планеты'
+                ? msg.planet.surfaceLabel
                 : surfaceName(props.decisions)
         }
       />
@@ -239,13 +240,13 @@ export default function Planet(props: PlanetProps) {
               ref={button => { targets.set(slot, button); placeTargets(); }}
               onPointerEnter={inspect} onPointerLeave={clear} onFocus={inspect} onBlur={clear}
               onClick={() => home() ? props.onHome?.() : inspect()}
-              aria-label={home() ? 'Твой мир · открыть планету' : planetNames[props.world.bodies.find(b => b.slot === slot)?.kind ?? 'rocky'] + ' · орбита ' + orbitNumber(slot)}>
-              <Show when={home()}><span>Твой мир</span></Show>
+              aria-label={home() ? msg.planet.openHome : formatText(msg.planet.neighbourOrbit, { planet: planetNames[props.world.bodies.find(b => b.slot === slot)?.kind ?? 'rocky'], orbit: orbitNumber(slot) })}>
+              <Show when={home()}><span>{msg.planet.home}</span></Show>
             </button>;
           }}
         </For>
         <Show when={inspected()}>{body => <div class="neighbor-info" role="status">
-          <strong>{planetNames[body().kind]} · Орбита {orbitNumber(body().slot)}</strong>
+          <strong>{planetNames[body().kind]} {msg.planet.orbit} {orbitNumber(body().slot)}</strong>
           <span>{systemNotes(props.world)[body().kind]}</span>
         </div>}</Show>
       </Show>
@@ -257,7 +258,7 @@ export default function Planet(props: PlanetProps) {
               type="button"
               class="orbit-target"
               data-slot={body.slot}
-              aria-label={planetNames[body.kind] + ', орбита ' + (props.world.candidates.indexOf(body) + 1)}
+              aria-label={formatText(msg.planet.selectableOrbit, { planet: planetNames[body.kind], orbit: (props.world.candidates.indexOf(body) + 1) })}
               ref={button => {
                 targets.set(body.slot, button);
                 placeTargets();

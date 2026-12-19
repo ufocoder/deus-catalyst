@@ -1,3 +1,4 @@
+import { msg, formatText } from '../locales/index.ts';
 import { atmosphere, type System } from '../world.ts';
 
 // Gameplay thresholds for vulnerable water reservoirs, not absolute temperatures.
@@ -6,21 +7,21 @@ export function orbitalClimate(w: System, path: readonly number[]) {
     if (!w.tidalHeat && w.flux < 0.14 && w.volcanism === 0 && path[1] !== 1 && path[0] !== 0)
       return {
         risk: 'freeze',
-        summary: 'Без тепла из недр трещины промерзают.', hint: 'На этой далёкой орбите трещины промерзают. Сохрани тепло недр или открой горячие источники.',
-        loss: 'Вдали от звезды вода в трещинах замёрзла. Тепла из недр не хватило.',
+        summary: msg.orbitalClimate.ice.noHeat, hint: msg.orbitalClimate.ice.distant,
+        loss: msg.orbitalClimate.ice.freeze,
       } as const;
     return {
-      summary: 'На дне тепло поддерживает химические реакции.', hint: 'Свет почти не проникает под лёд. Источники тепла на дне могут поддерживать химические реакции.',
+      summary: msg.orbitalClimate.ice.bottom, hint: msg.orbitalClimate.ice.dark,
     };
   }
   if (w.kind === 'giant') {
     if (w.flux < 0.3)
       return {
         risk: 'freeze',
-        summary: 'Капли замерзают у верхней границы облаков.', hint: 'Звезда слабо нагревает облака. У верхней границы капли замерзают, глубже они остаются жидкими.',
-        loss: 'У верхней границы облаков капли замёрзли. Реакции в жидкой воде прекратились.',
+        summary: msg.orbitalClimate.gas.freeze, hint: msg.orbitalClimate.gas.dim,
+        loss: msg.orbitalClimate.gas.upper,
       } as const;
-    return { summary: 'В тёплых облаках капли остаются жидкими.', hint: 'Свет прогревает верхние облака. В тёплом слое капли могут оставаться жидкими.' };
+    return { summary: msg.orbitalClimate.gas.warm, hint: msg.orbitalClimate.gas.bright };
   }
   const air = atmosphere(w, path);
   const warming = air.gas === 0 ? 0 : Math.min(0.35, air.pressure * 0.09);
@@ -28,16 +29,16 @@ export function orbitalClimate(w: System, path: readonly number[]) {
   if (heat > 1.55)
     return {
       risk: 'heat',
-      summary: 'Мелкие водоёмы быстро испаряются.', hint: 'Сильный нагрев грозит испарением мелких водоёмов. Глубокие бассейны дольше сохранят воду.',
-      loss: 'Звезда слишком сильно нагревала мелкие водоёмы. Вода испарилась до того, как успела накопиться органика.',
+      summary: msg.orbitalClimate.rock.shallow, hint: msg.orbitalClimate.rock.hot,
+      loss: msg.orbitalClimate.rock.scorching,
     } as const;
   if (heat < 0.56)
     return {
       risk: 'freeze',
-      summary: 'Подо льдом глубоких водоёмов может сохраниться вода.', hint: 'Звезда даёт мало тепла. Мелкие водоёмы промерзают, а подо льдом глубоких бассейнов вода может сохраниться.',
-      loss: 'Слабого нагрева на этой орбите не хватило. Мелкие водоёмы промёрзли до дна.',
+      summary: msg.orbitalClimate.rock.deep, hint: msg.orbitalClimate.rock.cold,
+      loss: msg.orbitalClimate.rock.cool,
     } as const;
-  return { summary: 'Нагрев позволяет воде оставаться жидкой.', hint: 'При таком нагреве после остывания коры на поверхности может сохраниться жидкая вода.' };
+  return { summary: msg.orbitalClimate.rock.warm, hint: msg.orbitalClimate.rock.temperate };
 }
 
 export function selectionClimateHint(world: System) {
@@ -45,9 +46,9 @@ export function selectionClimateHint(world: System) {
   const beyondIce = world.candidates.some((body) => body.kind === 'icy' && body.slot < world.slot);
   if (world.kind !== 'rocky' || !beyondIce) return climate.hint;
 
-  const formation = 'Ледяная соседка ближе к звезде, но эта планета ещё хранит тепло столкновений. Её поверхность пока расплавлена.';
+  const formation = msg.orbitalClimate.icyNeighbour;
   return climate.risk === 'freeze'
-    ? formation + ' Когда кора остынет, мелкие водоёмы могут промёрзнуть до дна.'
+    ? formatText(msg.orbitalClimate.frozenPonds, { formation })
     : formation + ' ' + climate.hint;
 }
 

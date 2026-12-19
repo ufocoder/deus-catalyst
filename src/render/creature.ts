@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { drawShoreForm } from './shore';
 import { drawLocomotion } from './locomotion';
 import { drawHumanoid } from './humanoid';
@@ -40,7 +41,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     const size = scale * (group ? 0.85 : 0.96);
     c.scale(mirror ? -size : size, size);
     if (specialist) {
-      if (specialist === 'Прямоход') drawHumanoid(c, t, look, heavy);
+      if (specialist === msg.forms.upright) drawHumanoid(c, t, look, heavy);
       else drawSpecialist(c, t, specialist, look);
       c.restore();
       return;
@@ -50,7 +51,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       c.restore();
       return;
     }
-    const octopod = form === 'Восьмирукий' || form === 'Перепончатый восьмирукий';
+    const octopod = form === msg.forms.octopus || form === msg.forms.webbedOctopus;
     if (mode && !(octopod && mode === 'arms')) drawLocomotion(c, mode, t, look, heavy, rays);
     if (mode === 'spider' || mode === 'upright') {
       if (mode === 'upright') drawHumanoid(c, t, look, heavy, true);
@@ -58,13 +59,13 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       return;
     }
     if (octopod) {
-      drawOctopod(c, p, t, form === 'Перепончатый восьмирукий', look);
+      drawOctopod(c, p, t, form === msg.forms.webbedOctopus, look);
       c.restore();
       return;
     }
     const grounded = land && !mode;
-    const polyp = grounded && form === 'Ветвистый полип';
-    const rooted = polyp || (grounded && (form === 'Веер' || form === 'Сеть отростков'));
+    const polyp = grounded && form === msg.forms.polyp;
+    const rooted = polyp || (grounded && (form === msg.forms.fan || form === msg.forms.network));
     if (rooted) {
       // The crown sways above a fixed, spreading holdfast.
       const sway = 3 * sin(t * 1.3);
@@ -80,7 +81,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         }
       }
       c.translate(sway, 0);
-    } else if (grounded && form === 'Сегментированное тело') {
+    } else if (grounded && form === msg.forms.segmented) {
       // Splayed legs share a ground line. Only the knees flex while at rest.
       for (const side of [-1, 1]) {
         for (let j = 0; j < 3; j++) {
@@ -105,7 +106,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         }
       }
       c.scale(1, .64);
-    } else if (grounded && (bilateral || form === 'Плетёнка' || form === 'Спираль')) {
+    } else if (grounded && (bilateral || form === msg.forms.braid || form === msg.forms.spiral)) {
       oval(0, 12, 41, 15, shadow);
       oval(0, 12, 38, 13, base);
       oval(0, 13, 33, 10, skin);
@@ -127,58 +128,58 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         y = v * r;
       let k = 1;
       switch (form) {
-        case 'Листовидное тело':
+        case msg.forms.leaf:
           return { x: 54 * x * width, y: height * (32 * y * (1 - 0.65 * Math.abs(x)) + 4 * sin(3 * x + t)) };
-        case 'Сегментированное тело':
+        case msg.forms.segmented:
           return { x: 54 * x * width, y: height * (y * (21 + 4 * cos(20 * x)) + 7 * sin(4 * x + t)) };
-        case 'Ленточное тело':
+        case msg.forms.ribbon:
           return { x: 56 * x * width, y: height * (13 * y + 16 * sin(5 * x + t * 2)) };
-        case 'Крыловидное тело':
+        case msg.forms.wing:
           return {
             x: width * (34 * x - 15 * y * y),
             y: height * y * (22 + 37 * Math.abs(x) * 2 + 3 * sin(t)),
           };
-        case 'Веретенообразное тело':
+        case msg.forms.spindle:
           return { x: rx * x, y: ry * y * (1 + 0.58 * x) + 3 * sin(5 * x + t) };
-        case 'Венечник':
+        case msg.forms.crown:
           k = 0.83 + (0.25 + 0.09 * sin(t * 2)) * cos(10 * a);
           break;
-        case 'Плетёнка':
+        case msg.forms.braid:
           return { x: 54 * x, y: 17 * y + 9 * sin(x * 5 + t) };
-        case 'Звезда':
+        case msg.forms.star:
           k = 0.8 + (0.28 + 0.1 * maturity) * cos(rays * a);
           break;
-        case 'Медуза':
+        case msg.forms.jellyfish:
           return {
             x: 46 * x * width * (1 + 0.06 * sin(t * 3)),
             y: height * (y < 0 ? 37 * y : 10 * y + 2 * cos(16 * x)) - 10,
           };
-        case 'Ветвистый полип':
+        case msg.forms.polyp:
           k = 0.51 + 0.12 * cos(rays * a);
           break;
-        case 'Розетка':
+        case msg.forms.rosette:
           k = 0.72 + 0.4 * Math.abs(cos((rays * a) / 2)) ** 0.45;
           break;
-        case 'Лучистый диск':
+        case msg.forms.rayDisc:
           k = 0.83 + 0.04 * cos(a * 18 + t);
           break;
-        case 'Амёба':
+        case msg.forms.amoeba:
           k = 0.94 + 0.15 * wave + 0.15 * cos(5 * a - t * 1.4) + 0.04 * sin(8 * a + t);
           break;
-        case 'Колония пузырьков':
+        case msg.forms.bubbles:
           k = 0.66 + 0.09 * sin(5 * a + t);
           break;
-        case 'Спираль': {
+        case msg.forms.spiral: {
           const angle = a + 2.7 * r + 0.14 * sin(t);
           const radius = r * (37 + 10 * cos(a) + 6 * sin(3 * a + t));
           return { x: width * radius * cos(angle), y: height * radius * sin(angle) };
         }
-        case 'Веер':
+        case msg.forms.fan:
           return { x: width * 43 * x * (1 - 0.83 * y), y: height * (38 * y + 5 * cos(16 * x + t) * r) };
-        case 'Сеть отростков':
+        case msg.forms.network:
           k = 0.56 + 0.12 * wave;
           break;
-        case 'Зачаток тела':
+        case msg.forms.embryo:
           k = 1 + 0.055 * sin(a * 6 + t) + 0.045 * cos(3 * a - t);
       }
       return { x: rx * x * k, y: ry * y * k };
@@ -194,7 +195,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       c.fill();
     }
     // Distinct growth patterns visible even before the nervous system evolves.
-    if (form === 'Медуза') {
+    if (form === msg.forms.jellyfish) {
       for (let j = -4; j <= 4; j++) {
         const length = 53 - 6 * Math.abs(j) + 6 * sin(j * 4 + t);
         for (let i = 0; i < length; i++) {
@@ -203,8 +204,8 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         }
       }
     }
-    if (form === 'Ветвистый полип' || form === 'Сеть отростков' || form === 'Лучистый диск') {
-      const disk = form === 'Лучистый диск',
+    if (form === msg.forms.polyp || form === msg.forms.network || form === msg.forms.rayDisc) {
+      const disk = form === msg.forms.rayDisc,
         n = disk ? 24 : radial ? rays : 9;
       function branch(x: number, y: number, a: number, len: number, depth: number, phase: number) {
         for (let i = 0; i < len; i++) {
@@ -237,7 +238,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         );
       }
     }
-    if (form === 'Колония пузырьков') {
+    if (form === msg.forms.bubbles) {
       for (let j = 0; j < 9; j++) {
         const a = (tau * j) / 9 + 0.08 * sin(t + j);
         const x = cos(a) * 32 * width,
@@ -269,7 +270,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       }
     }
     // Paired swimming lobes, short supports or trailing luminous ribbons.
-    if (!mode && !land && !gas && maturity > 0 && (bilateral || form === 'Амёба' || form === 'Звезда')) {
+    if (!mode && !land && !gas && maturity > 0 && (bilateral || form === msg.forms.amoeba || form === msg.forms.star)) {
       const pairs = radial ? rays : 6;
       for (let i = 0; i < pairs; i++) {
         const a = radial ? (tau * i) / pairs : PI * (0.32 + 0.18 * (i % 3) + (i >= 3 ? 1 : 0));
@@ -315,7 +316,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         dot(x - 1, y - 1, tissue ? 2 : 1, (i + row) % (b[5] === 0 ? 2 : 3) === 0 ? pigment : accent);
       }
     }
-    if (form === 'Венечник') {
+    if (form === msg.forms.crown) {
       for (let j = 0; j < 10; j++) {
         const a = j * tau / 10;
         for (let i = 9; i >= 2; i--) {
@@ -325,7 +326,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         }
       }
     }
-    if (form === 'Плетёнка') {
+    if (form === msg.forms.braid) {
       for (let x = -52; x <= 52; x++) {
         const phase = x * 0.12 + t * 1.5;
         const strands = [0, tau / 3, 2 * tau / 3].map(offset => phase + offset);
@@ -338,14 +339,14 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         }
       }
     }
-    if (form === 'Спираль') {
+    if (form === msg.forms.spiral) {
       for (let j = 0; j < 170; j++) {
         const a = j * 0.078 + t * 0.25,
           r = 4 + j * 0.139;
         dot(cos(a) * r, sin(a) * r, 2, rim);
       }
     }
-    if (land && !rooted && (hard || form === 'Сегментированное тело')) {
+    if (land && !rooted && (hard || form === msg.forms.segmented)) {
       const plates = radial ? rays : 6;
       for (let i = 0; i < plates; i++) {
         const a = i * tau / plates;

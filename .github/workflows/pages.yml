@@ -28,9 +28,11 @@ jobs:
       - name: Add Yandex Metrika to the production site
         if: github.ref == 'refs/heads/main'
         run: |
-          sed -i '/<body>/r .github/metrika.html' dist/index.html
-          grep -Fq 'mc.yandex.ru/metrika/tag.js?id=115143601' dist/index.html
-          grep -Fq 'mc.yandex.ru/watch/115143601' dist/index.html
+          for page in dist/*/index.html; do
+            sed -i '/<body>/r .github/metrika.html' "$page"
+            grep -Fq 'mc.yandex.ru/metrika/tag.js?id=115143601' "$page"
+            grep -Fq 'mc.yandex.ru/watch/115143601' "$page"
+          done
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

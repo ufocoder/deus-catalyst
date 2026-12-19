@@ -1,3 +1,4 @@
+import { msg, formatText } from '../locales/index.ts';
 import { Show } from 'solid-js';
 import type { ChoiceMotion } from '../game/choiceMotion';
 import { statStatus } from '../game/indicators';
@@ -20,10 +21,10 @@ type Props = Reading & {
 };
 
 const statusLabels = {
-  neutral: 'Без целевого значения',
-  below: 'Ниже цели',
-  reached: 'Цель достигнута',
-  hot: 'Риск перегрева',
+  neutral: msg.statMeter.neutral,
+  below: msg.statMeter.below,
+  reached: msg.statMeter.reached,
+  hot: msg.statMeter.hot,
 };
 
 export default function StatMeter(props: Props) {
@@ -37,7 +38,7 @@ export default function StatMeter(props: Props) {
       data-unlocked={props.unlocked || undefined}
       aria-expanded={props.open}
       aria-controls="stat-description"
-      aria-label={`${props.label}, ${value()} из 100, ${statusLabels[status()]}${props.target === undefined ? '' : ', минимум ' + props.target}`}
+      aria-label={formatText(msg.statMeter.status, { label: props.label, value: value(), status: statusLabels[status()], minimum: props.target === undefined ? '' : formatText(msg.statMeter.minimum, { target: props.target }) })}
       onClick={props.onToggle}
       onBlur={props.onClose}
     >

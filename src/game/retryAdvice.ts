@@ -1,27 +1,28 @@
+import { msg, formatText } from '../locales/index.ts';
 import type { AftermathScene } from './aftermath';
 
 const tips: Partial<Record<AftermathScene, string>> = {
-  energy: 'Сохрани источник энергии для сборки новых молекул.',
-  heat: 'Укрепи молекулярные связи, прежде чем усиливать нагрев.',
-  fragments: 'Повысь устойчивость молекул, прежде чем удлинять цепочки.',
-  radiation: 'Укрой молекулы от излучения до следующей вспышки.',
-  dilute: 'Собери органику в небольшом объёме воды, чтобы молекулы чаще встречались.',
-  ice: 'Сохрани приток тепла под ледяной корой.',
-  vapor: 'Удерживай капли в тёплом слое облаков.',
-  frost: 'Оставь капли в глубине тёплого слоя, где вода не замерзает.',
-  starvation: 'Запаси больше органики перед делением клетки.',
-  mutation: 'Повысь точность копирования, чтобы потомки сохранили наследственную информацию.',
-  uniform: 'Сохрани разнообразие клеток, чтобы часть из них пережила перемены.',
-  rupture: 'Укрепи оболочку до следующего деления.',
-  famine: 'Сохрани несколько источников пищи на случай нехватки корма.',
-  infection: 'Раздели популяцию на группы, чтобы замедлить распространение болезни.',
+  energy: msg.retryAdvice.energy,
+  heat: msg.retryAdvice.heat,
+  fragments: msg.retryAdvice.fragments,
+  radiation: msg.retryAdvice.radiation,
+  dilute: msg.retryAdvice.dilute,
+  ice: msg.retryAdvice.ice,
+  vapor: msg.retryAdvice.vapor,
+  frost: msg.retryAdvice.frost,
+  starvation: msg.retryAdvice.starvation,
+  mutation: msg.retryAdvice.mutation,
+  uniform: msg.retryAdvice.uniform,
+  rupture: msg.retryAdvice.rupture,
+  famine: msg.retryAdvice.famine,
+  infection: msg.retryAdvice.infection,
 };
 
 export function retryAdvice(art: AftermathScene | undefined, episode: number, step: number, alternative?: string) {
   if (art === 'vapor' && step === 1)
-    return 'В следующий раз поддержи восходящие потоки, чтобы капли остались в облаках.';
-  if (alternative) return 'Чтобы пройти этот этап, попробуй вариант «' + alternative + '».';
+    return msg.retryAdvice.updraft;
+  if (alternative) return formatText(msg.retryAdvice.alternative, { alternative });
   return (art && tips[art]) ?? (episode === 1
-    ? 'Попробуй другую последовательность решений или выбери планету с более мягкими условиями.'
-    : 'Заранее помоги виду приспособиться к переменам и сохрани запас пищи.');
+    ? msg.retryAdvice.chemistry
+    : msg.retryAdvice.evolution);
 }

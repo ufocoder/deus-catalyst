@@ -1,4 +1,8 @@
+import { msg, formatText } from '../locales/index.ts';
 import { novaDuration, novaMission } from '../game/supernova';
+import { cityDuration } from '../game/civilizationLegacy';
+import { socialTime } from '../game/community';
+import Community from './Community';
 import { foundationTime } from '../game/foundation';
 import Settlement from './Settlement';
 import { turnTimeRanges } from '../game/turn';
@@ -9,87 +13,67 @@ import Planet from '../Planet';
 import Specimen from '../Specimen';
 import { Show } from 'solid-js';
 export const missions = {
-  1: {
-    title: 'Зарождение жизни',
-    copy: 'Помоги первой клетке вырасти, разделиться и передать свои признаки потомкам.',
-    win: 'Выбери, как клетка будет хранить наследственную информацию и получать энергию.',
-  },
-  2: {
-    title: 'От клетки к организму',
-    copy: 'Помоги одиночным клеткам объединиться в колонию. Распредели работу между клетками, вырасти ткани и выбери форму первого организма.',
-    win: 'Сохрани связь между клетками после деления и обеспечь колонию пищей.',
-  },
-  3: {
-    title: 'Эволюция существ',
-    copy: 'Развей органы и нервную систему, освой новые места обитания и научи детёнышей распознавать опасность.',
-    win: 'Переживи катаклизмы и научи детёнышей передавать опыт следующему поколению.',
-  },
-  4: {
-    title: 'Пробуждение разума',
-    copy: 'Пройди путь от первых догадок до общего языка и поселения.',
-    win: 'Сохрани сплочённость группы во время голода и основай первое поселение.',
-  },
-  5: {
-    title: 'Создание цивилизации',
-    copy: 'Помоги первому поселению прокормить жителей, наладить обмен с соседями и вырастить город.',
-    win: 'Переживи кризисы и помоги поселениям заключить общий договор.',
-  },
-  6: {
-    title: 'Путь к звёздам',
-    copy: 'Помоги общинам решить, как делить ресурсы, пережить катастрофы и вместе найти путь к звёздам.',
-    win: 'Сохрани единство общин и заверши выбранный проект, пока звезда не погасла.',
-  },
+  1: msg.missions.origins,
+  2: msg.missions.cells,
+  3: msg.missions.creatures,
+  4: msg.missions.mind,
+  5: msg.missions.society,
+  6: msg.missions.civilization,
+  7: msg.missions.space,
   nova: {
     title: novaMission[0],
     copy: novaMission[1],
-    win: 'Накопи запас органики и помоги сложным молекулам пережить взрыв звезды.',
+    win: msg.missions.nova.win,
   },
 };
 
 function turnTime(millions: number) {
-  if (millions < 1) return Math.round(millions * 1000) + ' тыс. лет';
-  return millions.toLocaleString('ru-RU', { maximumFractionDigits: 3 }) + ' млн лет';
+  if (millions < 1) return formatText(msg.time.thousands, { count: Math.round(millions * 1000) });
+  return formatText(msg.time.millions, { count: millions.toLocaleString(msg.meta.numberLocale, { maximumFractionDigits: 3 }) });
 }
 
 function timeRange({ min, max }: { min: number; max: number }, compact = false) {
   if (min === max) return turnTime(min);
   if (compact && (min < 1) === (max < 1)) {
-    const start = min < 1 ? Math.round(min * 1000) : min.toLocaleString('ru-RU');
+    const start = min < 1 ? Math.round(min * 1000) : min.toLocaleString(msg.meta.numberLocale);
     return `${start}–${turnTime(max)}`;
   }
-  const lower = min < 1 ? Math.round(min * 1000) + ' тыс.' : min.toLocaleString('ru-RU');
-  return `от ${lower} до ${turnTime(max)}`;
+  const lower = min < 1 ? formatText(msg.missions.thousands, { count: Math.round(min * 1000) }) : min.toLocaleString(msg.meta.numberLocale);
+  return formatText(msg.missions.range, { min: lower, max: turnTime(max) });
 }
 
 function timeRule(g: Game, n: EpisodeNumber) {
-  if (n === 5) return `Решение занимает ${turnTime(foundationTime.decision)}, ожидание — ${turnTime(foundationTime.wait)}.`;
-  if (n === 6) return 'Ход занимает 10 тысяч лет.';
-  if (n === 4) return 'Решение занимает 40 тысяч лет, ожидание — 52 тысячи.';
+  if (n === 5 || n === 6) {
+    const time = n === 5 ? socialTime : foundationTime;
+    return formatText(msg.missions.decisionTime, { decision: turnTime(time.decision), wait: turnTime(time.wait) });
+  }
+  if (n === 7) return formatText(msg.missions.spaceTime, { duration: turnTime(cityDuration(g.foundation())) });
+  if (n === 4) return msg.missions.mindTime;
   if (g.isNova()) {
     const world = g.planet();
-    return `Решение занимает ${turnTime(novaDuration(world, false))}, ожидание — ${turnTime(novaDuration(world, true))}.`;
+    return formatText(msg.missions.decisionTime, { decision: turnTime(novaDuration(world, false)), wait: turnTime(novaDuration(world, true)) });
   }
   if (n === 1) {
     const forecasts = g.forecasts();
     const waiting = forecasts.at(-1);
     if (!waiting) return '';
-    return `Длительность одного решения займёт ${turnTime(forecasts[0].elapsed)}, ожидание — ${turnTime(waiting.elapsed)}.`;
+    return formatText(msg.missions.decisionRange, { decision: turnTime(forecasts[0].elapsed), wait: turnTime(waiting.elapsed) });
   }
   const { regular, disaster } = turnTimeRanges(g.planet(), g.biologyRoute(), n);
-  if (!disaster) return `Длительность одного решения займёт ${timeRange(regular.decision)}, ожидание — ${timeRange(regular.wait)}.`;
+  if (!disaster) return formatText(msg.missions.decisionRange, { decision: timeRange(regular.decision), wait: timeRange(regular.wait) });
   return (
-    <table class="turn-times" aria-label="Длительность хода">
+    <table class="turn-times" aria-label={msg.missions.turnDuration}>
       <thead>
-        <tr><th scope="col">Тип хода</th><th scope="col">Решение</th><th scope="col">Ожидание</th></tr>
+        <tr><th scope="col">{msg.missions.kind}</th><th scope="col">{msg.missions.decision}</th><th scope="col">{msg.missions.wait}</th></tr>
       </thead>
       <tbody>
         <tr>
-          <th scope="row">Обычный</th>
+          <th scope="row">{msg.missions.regular}</th>
           <td>{timeRange(regular.decision, true)}</td>
           <td>{timeRange(regular.wait, true)}</td>
         </tr>
         <tr>
-          <th scope="row">Катаклизм</th>
+          <th scope="row">{msg.missions.catastrophe}</th>
           <td>{timeRange(disaster.decision, true)}</td>
           <td>{timeRange(disaster.wait, true)}</td>
         </tr>
@@ -101,14 +85,15 @@ function timeRule(g: Game, n: EpisodeNumber) {
 export default function EpisodeGoal({ game: g, number: n }: { game: Game; number: EpisodeNumber }) {
   const legacy = n === 2 && !g.biologyRoute()[0].chapter;
   const { title, copy, win } = g.isNova() ? missions.nova : legacy ? {
-    title: 'От клетки к существу',
-    copy: 'Помоги клеткам образовать единое тело. Проведи новый вид через катастрофы и научи взрослых передавать опыт детёнышам.',
+    title: msg.missions.legacy.title,
+    copy: msg.missions.legacy.description,
     win: missions[3].win,
   } : missions[n];
   return (
     <section class="mission episode-goal">
       <div class="mission-art">
-        <Show when={n !== 5} fallback={<Settlement game={g} turns={0} />}>
+        <Show when={n !== 5} fallback={<Community game={g} mind={g.heritage()!} />} >
+        <Show when={n !== 6} fallback={<Settlement game={g} turns={0} />}>
           <Show
             when={n !== 1}
             fallback={<Planet world={g.planet()} decisions={g.decisions()} stats={g.stats()} era="origins" live />}
@@ -126,14 +111,15 @@ export default function EpisodeGoal({ game: g, number: n }: { game: Game; number
             />
           </Show>
         </Show>
+        </Show>
       </div>
       <div>
-        <div class="eyebrow">{g.isNova() ? 'Особая миссия' : 'Цель эпизода'}</div>
+        <div class="eyebrow">{g.isNova() ? msg.missions.specialGoal : msg.missions.episodeGoal}</div>
         <h1>{title}</h1>
         <p>{copy}</p>
         <section class="win-conditions">
-          <h2>Условия победы</h2>
-          <p>{win} Удерживай характеристики в заданном диапазоне.</p>
+          <h2>{msg.missions.winConditions}</h2>
+          <p>{win} {msg.missions.maintain}</p>
         </section>
         <StellarClock world={g.planet()} />
         <div class="time-rule">{timeRule(g, n)}</div>
@@ -145,8 +131,7 @@ export default function EpisodeGoal({ game: g, number: n }: { game: Game; number
             g.setGoal(undefined);
             window.scrollTo(0, 0);
           }}
-        >
-          Начать эпизод <span>→</span>
+        >{msg.missions.start} <span>→</span>
         </button>
       </footer>
     </section>

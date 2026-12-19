@@ -1,4 +1,4 @@
-import { settlementStart } from './mindPeriods.ts';
+import { msg } from '../locales/index.ts';
 import type { Era, Step, View, Stats, Stat } from './types';
 import type { Report } from './progress';
 
@@ -39,14 +39,14 @@ export function evolutionFocus(
 }
 
 const hazards = {
-  debris: { tab: 'star', title: 'Поток обломков' },
-  escape: { tab: 'planet', title: 'Потеря атмосферы' },
-  freeze: { tab: 'planet', title: 'Похолодание' },
-  impurities: { tab: 'cell', title: 'Вредные примеси' },
-  competition: { tab: 'cell', title: 'Конкуренция за пищу' },
-  predator: { tab: 'cell', title: 'Нападение хищника' },
-  tear: { tab: 'cell', title: 'Разрыв колонии' },
-  epidemic: { tab: 'creature', title: 'Эпидемия' },
+  debris: { tab: 'star', title: msg.hazards.debris },
+  escape: { tab: 'planet', title: msg.hazards.escape },
+  freeze: { tab: 'planet', title: msg.hazards.freeze },
+  impurities: { tab: 'cell', title: msg.hazards.impurities },
+  competition: { tab: 'cell', title: msg.hazards.competition },
+  predator: { tab: 'cell', title: msg.hazards.predator },
+  tear: { tab: 'cell', title: msg.hazards.tear },
+  epidemic: { tab: 'creature', title: msg.hazards.epidemic },
 } as const;
 
 // Use the same event for the warning, focus and animation, even if
@@ -109,38 +109,38 @@ export function eventSource(era?: Era, influence?: { danger: boolean }, planetWa
   if (planetWarning) return 'planet';
 }
 
-export function mindMode(index: number, scarcity?: boolean, expanded = true) {
-  if (scarcity) return 'Группа';
-  return index >= (expanded ? settlementStart : 8) ? 'Поселение' : index >= 2 ? 'Группа' : 'Существо';
+export function mindMode(index: number, scarcity?: boolean) {
+  if (scarcity) return msg.tabs.group;
+  return index >= 2 ? msg.tabs.group : msg.tabs.creature;
 }
 
 export function crisisMode(event?: string) {
   switch (event) {
-    case 'disaster': return 'Планета';
-    case 'storm': return 'Система';
+    case 'disaster': return msg.tabs.planet;
+    case 'storm': return msg.tabs.system;
     case 'coalition':
-    case 'council': return 'Общины';
+    case 'council': return msg.tabs.communities;
     case 'war':
-    case 'blackout': return 'Города';
+    case 'blackout': return msg.tabs.cities;
   }
 }
 
 // A skipped turn has no authored outcome. Describe the largest actual change,
 // including the effects of the environment and limits on each stat.
 const drift: Record<Stat, [string, string]> = {
-  energy: ['Реакциям стало не хватать энергии.', 'Появилось больше энергии для реакций.'],
-  concentration: ['Органические вещества рассеялись.', 'В одном месте скопилось больше органики.'],
-  complexity: ['Часть сложных молекул распалась.', 'Молекулы соединились в более длинные цепочки.'],
-  stability: ['Молекулярные связи стали хрупче.', 'Уцелели самые прочные связи.'],
-  vitality: ['Популяция ослабла.', 'Потомки оказались выносливее предков.'],
-  mutability: ['Виду всё труднее приспособиться к переменам.', 'Потомки быстрее привыкают к новым условиям.'],
-  ecosystem: ['Корма осталось меньше.', 'Запасы пищи успели восстановиться.'],
-  intellect: ['Часть привычных навыков забылась.', 'Молодые переняли опыт старших.'],
+  energy: [msg.observation.drift.energy.decrease, msg.observation.drift.energy.increase],
+  concentration: [msg.observation.drift.concentration.decrease, msg.observation.drift.concentration.increase],
+  complexity: [msg.observation.drift.complexity.decrease, msg.observation.drift.complexity.increase],
+  stability: [msg.observation.drift.stability.decrease, msg.observation.drift.stability.increase],
+  vitality: [msg.observation.drift.vitality.decrease, msg.observation.drift.vitality.increase],
+  mutability: [msg.observation.drift.mutability.decrease, msg.observation.drift.mutability.increase],
+  ecosystem: [msg.observation.drift.ecosystem.decrease, msg.observation.drift.ecosystem.increase],
+  intellect: [msg.observation.drift.intellect.decrease, msg.observation.drift.intellect.increase],
 };
 
 export function driftText(before: Stats, after: Stats, visible: readonly { id: Stat }[]) {
   let largest = 0;
-  let text = 'За это время мало что изменилось.';
+  let text = msg.observation.unchanged;
   for (const { id } of visible) {
     const delta = after[id] - before[id];
     if (Math.abs(delta) <= largest) continue;

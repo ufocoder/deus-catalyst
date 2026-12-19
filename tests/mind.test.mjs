@@ -22,7 +22,7 @@ function play(path, kind, choices, population = stats) {
   return m;
 }
 
-test('Поселение достижимо на всех путях даже при низких исходных показателях', () => {
+test('Группа формируется на всех путях даже при низких исходных показателях', () => {
   for (const path of Object.keys(paths))
     for (const kind of ['rocky', 'giant', 'icy'])
       play(path, kind, '2213111121211131232112211', { intellect: 1, vitality: 1, ecosystem: 1, mutability: 1 });

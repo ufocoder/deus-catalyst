@@ -1,10 +1,12 @@
+import { msg, formatText } from '../locales/index.ts';
+import { charter, type Charter, type Community } from './community.ts';
 import type { Mind } from './mind.ts';
 import type { SettlementPlan } from './settlements.ts';
 
-export const resources = ['Запасы', 'Ремёсла', 'Обмен', 'Доверие'];
+export const resources = [msg.foundation.resources.food, msg.foundation.resources.craft, msg.foundation.resources.trade, msg.foundation.resources.trust];
 export const foundationGoal = 50;
 export const foundationTime = { decision: 0.01, wait: 0.013 };
-export type Foundation = { scores: number[]; choices: number[] };
+export type Foundation = { scores: number[]; choices: number[]; charter?: Charter };
 type Option = [label: string, change: [number, number, number, number], outcome: string];
 type Dilemma = {
   title: string;
@@ -16,215 +18,224 @@ type Dilemma = {
   protection?: { turn: number; choice: number; resource: number; gain: number; note: string };
 };
 
-export function firstSettlement(mind: Mind): Foundation {
-  // Culture preserves food preparation, reasoning supports tools, language enables trade.
-  return { scores: [3, 0, 1, 2].map(i => 35 + Math.round((mind.scores[i] - 50) / 5)), choices: [] };
+export function communityBonuses(community: Community, pact: Charter) {
+  // Prosperity feeds the stores, autonomy helps crafts, order protects trade.
+  const bonuses = [3, 1, 2, 0].map(stat => Math.floor((community.scores[stat] - 50) / 6));
+  bonuses[pact.resource] += 5;
+  bonuses[[3, 2, 1][pact.value]] += 3;
+  return bonuses;
 }
 
-const surroundings = {
-  land: ['Семьи заметили, что у старых стоянок всходят съедобные семена.', 'Засеять участки у домов', 'Паводок смыл переправу между поселениями.', 'Построить подвесной мост'],
-  water: ['На обломках старых жилищ быстро разрастаются съедобные водоросли.', 'Вырастить подводные сады', 'Сильное течение сорвало направляющие тросы между поселениями.', 'Закрепить тросы на дне'],
-  air: ['На оболочках жилищ оседают питательные споры из верхних слоёв облаков.', 'Растянуть сети для спор', 'Вихрь разметал цепь парящих станций между поселениями.', 'Поставить станции с парусами'],
-  ice: ['В трещинах под ледяным сводом растут колонии съедобных микробов.', 'Развести колонии в гротах', 'Сдвиг льда закрыл проход между поселениями.', 'Проложить обходной тоннель'],
-};
+export function firstSettlement(mind: Mind, community?: Community): Foundation {
+  // Culture preserves food preparation, reasoning supports tools, language enables trade.
+  const scores = [3, 0, 1, 2].map(i => 35 + Math.round((mind.scores[i] - 50) / 5));
+  if (!community) return { scores, choices: [] };
+  const pact = charter(community, mind);
+  communityBonuses(community, pact).forEach((bonus, i) => scores[i] += bonus);
+  return { scores, choices: [], charter: pact };
+}
 
-export function foundationStory(medium: SettlementPlan['medium'], mind: Mind): Dilemma[] {
-  const [discovery, harvest, disaster, rebuild] = surroundings[medium];
-  const neighbours = mind.isolated ? 'Жители дальних поселений' : 'Певцы и Ткачи';
+export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pact?: Charter): Dilemma[] {
+  const { discovery, harvest, disaster, rebuild } = msg.foundation.surroundings[medium];
+  const arrival = pact?.home === 2 ? msg.foundation.arrival.nomads
+    : pact?.way === 2 ? msg.foundation.arrival.solitary : '';
+  const neighbours = mind.isolated ? msg.foundation.neighbours.distant : msg.foundation.neighbours.allies;
   const friends = !mind.isolated && (mind.singers >= 8 || mind.weavers >= 8);
   return [
     {
-      title: 'Пища у порога', story: discovery + ' За едой по-прежнему уходят на целый сезон.',
-      question: 'Как обеспечить поселение пищей?',
+      title: msg.foundation.food.title, story: formatText(msg.foundation.food.story, { arrival, discovery }),
+      question: msg.foundation.food.question,
       options: [
-        [harvest, [12, 3, -6, 0], 'Еда теперь рядом. В дальний путь отправляется меньше семей.'],
-        ['Сделать ловушки для мелкой добычи', [5, 10, 0, -6], 'Ловушки работают без присмотра. Несколько семей заняли лучшие места.'],
-        ['Обмениваться уловом с соседями', [4, -4, 9, 3], 'Соседи приносят пищу в разные сезоны. У мастеров меньше времени на опыты.'],
+        [harvest, [12, 3, -6, 0], msg.foundation.food.choice1.outcome],
+        [msg.foundation.food.choice2.label, [5, 10, 0, -6], msg.foundation.food.choice2.outcome],
+        [msg.foundation.food.choice3.label, [4, -4, 9, 3], msg.foundation.food.choice3.outcome],
       ],
     },
     {
-      title: 'Первый излишек', story: 'Впервые к концу сезона осталась еда. В тесных домах она быстро портится.',
-      question: 'Куда убрать излишки?',
+      title: msg.foundation.surplus.title, story: msg.foundation.surplus.story,
+      question: msg.foundation.surplus.question,
       options: [
-        ['Построить одно большое хранилище', [12, -5, 0, 3], 'Всё собрано под одной крышей. Каждая семья видит, сколько осталось.'],
-        ['Разнести припасы по малым складам', [6, 7, -5, 0], 'Семьи научились запечатывать отдельные кладовые.'],
-        ['Отдать часть в долг соседям', [-6, 0, 11, 5], 'Соседи обещали вернуть долг в скудный сезон.'],
+        [msg.foundation.surplus.choice1.label, [12, -5, 0, 3], msg.foundation.surplus.choice1.outcome],
+        [msg.foundation.surplus.choice2.label, [6, 7, -5, 0], msg.foundation.surplus.choice2.outcome],
+        [msg.foundation.surplus.choice3.label, [-6, 0, 11, 5], msg.foundation.surplus.choice3.outcome],
       ],
     },
     {
-      title: 'Секрет мастера', story: 'Одна семья делает инструменты, которые служат вдвое дольше обычных. Остальные просят научить их.',
-      question: 'Как передавать секрет ремесла?',
+      title: msg.foundation.craft.title, story: msg.foundation.craft.story,
+      question: msg.foundation.craft.question,
       options: [
-        ['Взять учеников из каждой семьи', [-6, 8, 0, 7], 'Пока ученики осваивают дело, их кормит всё поселение.'],
-        ['Поручить всё одной мастерской', [5, 10, 0, -7], 'Работа ускорилась, но остальные зависят от одной семьи.'],
-        ['Менять обучение на припасы', [7, 0, 8, -6], 'Издалека привозят еду. Бедные семьи не могут оплатить обучение.'],
+        [msg.foundation.craft.choice1.label, [-6, 8, 0, 7], msg.foundation.craft.choice1.outcome],
+        [msg.foundation.craft.choice2.label, [5, 10, 0, -7], msg.foundation.craft.choice2.outcome],
+        [msg.foundation.craft.choice3.label, [7, 0, 8, -6], msg.foundation.craft.choice3.outcome],
       ],
     },
     {
-      title: 'Порча припасов', danger: 'Голод',
-      story: 'В кладовой нашли налёт. Из-за него пища горчит. До нового сбора ещё долго.',
-      question: 'Как пережить скудный сезон?',
-      protection: { turn: 1, choice: 1, resource: 0, gain: 8, note: 'В отдельных кладовых еда уцелела.' },
+      title: msg.foundation.suppliesSpoil.title, danger: msg.hazards.hunger,
+      story: msg.foundation.suppliesSpoil.story,
+      question: msg.foundation.suppliesSpoil.question,
+      protection: { turn: 1, choice: 1, resource: 0, gain: 8, note: msg.foundation.suppliesSpoil.protection },
       options: [
-        ['Уничтожить испорченное и поделить остаток', [-12, 0, 0, 11], 'Каждый получил долю. Кладовые почти опустели.'],
-        ['Срочно выменять еду на инструменты', [7, -9, 6, 0], 'Еды хватит, но мастерским придётся заново делать инструменты.'],
-        ['Отделить пригодную пищу и изучить налёт', [-6, 12, 0, -4], 'Мастера выяснили, как распознать порчу. Проверка задержала выдачу еды.'],
+        [msg.foundation.suppliesSpoil.choice1.label, [-12, 0, 0, 11], msg.foundation.suppliesSpoil.choice1.outcome],
+        [msg.foundation.suppliesSpoil.choice2.label, [7, -9, 6, 0], msg.foundation.suppliesSpoil.choice2.outcome],
+        [msg.foundation.suppliesSpoil.choice3.label, [-6, 12, 0, -4], msg.foundation.suppliesSpoil.choice3.outcome],
       ],
     },
     {
-      title: 'Дальние пути', story: 'Несколько поселений хотят обмениваться припасами круглый год. Путь между ними легко потерять.',
-      question: 'Что поможет путникам?',
+      title: msg.foundation.tradeRoutes.title, story: msg.foundation.tradeRoutes.story,
+      question: msg.foundation.tradeRoutes.question,
       options: [
-        ['Оставить цепочку световых знаков', [-5, 4, 11, 0], 'Знаки видны издалека. За ними приходится постоянно следить.'],
-        ['Обучить проводников запасному пути', [-4, 0, 8, 5], 'Две группы проводников научились обходить опасные участки.'],
-        ['Поставить склады на полпути', [10, -5, 4, 0], 'Путникам больше не нужно брать с собой весь запас еды.'],
+        [msg.foundation.tradeRoutes.choice1.label, [-5, 4, 11, 0], msg.foundation.tradeRoutes.choice1.outcome],
+        [msg.foundation.tradeRoutes.choice2.label, [-4, 0, 8, 5], msg.foundation.tradeRoutes.choice2.outcome],
+        [msg.foundation.tradeRoutes.choice3.label, [10, -5, 4, 0], msg.foundation.tradeRoutes.choice3.outcome],
       ],
     },
     {
-      title: 'Долги', story: 'Старейшины помнят разные условия одной сделки. Обе стороны уверены, что уже выплатили долг.',
-      question: 'Как закреплять договорённости?',
+      title: msg.foundation.debts.title, story: msg.foundation.debts.story,
+      question: msg.foundation.debts.question,
       options: [
-        ['Выдавать сторонам парные метки', [0, 7, 8, -5], 'Половинки метки совпадают только у участников сделки. Старейшины теряют влияние.'],
-        ['Вести общую книгу обмена', [-5, 0, 7, 7], 'Теперь любой может сверить запись. Хранителям книги нужен паёк.'],
-        ['Рассчитываться сразу', [8, 0, -7, 7], 'Обмануть стало сложнее, но дальние сделки срываются.'],
+        [msg.foundation.debts.choice1.label, [0, 7, 8, -5], msg.foundation.debts.choice1.outcome],
+        [msg.foundation.debts.choice2.label, [-5, 0, 7, 7], msg.foundation.debts.choice2.outcome],
+        [msg.foundation.debts.choice3.label, [8, 0, -7, 7], msg.foundation.debts.choice3.outcome],
       ],
     },
     {
-      title: 'Гости на торге', story: neighbours + ' принесли незнакомые волокна. Они прочнее всего, что умеют делать местные мастера.',
-      question: 'На каких условиях принять гостей?',
+      title: msg.foundation.guests.title, story: formatText(msg.foundation.guests.story, { neighbours }),
+      question: msg.foundation.guests.question,
       options: [
-        ['Открыть общую мастерскую', [-7, friends ? 15 : 10, 4, 1], friends ? 'Старые союзники сразу показали способ плетения.' : 'Гости остались на сезон и показали, как сплетать волокна.'],
-        ['Обменять волокна на еду', [-6, 4, 12, 0], 'Поставки начались сразу. Способ изготовления остался у гостей.'],
-        ['Разрешить торг только через местные семьи', [7, 0, -6, 8], 'Поселение обеспечено заказами, но часть гостей ушла.'],
+        [msg.foundation.guests.choice1.label, [-7, friends ? 15 : 10, 4, 1], friends ? msg.foundation.guests.choice1.outcomeAllies : msg.foundation.guests.choice1.outcomeDefault],
+        [msg.foundation.guests.choice2.label, [-6, 4, 12, 0], msg.foundation.guests.choice2.outcome],
+        [msg.foundation.guests.choice3.label, [7, 0, -6, 8], msg.foundation.guests.choice3.outcome],
       ],
     },
     {
-      title: 'Разорванный путь', danger: 'Катастрофа', story: disaster + ' У соседей заканчивается еда.',
-      question: 'Как восстановить сообщение?',
-      protection: { turn: 4, choice: 1, resource: 2, gain: 8, note: 'Проводники нашли знакомый обход.' },
+      title: msg.foundation.brokenRoute.title, danger: msg.hazards.catastrophe, story: formatText(msg.foundation.brokenRoute.story, { disaster }),
+      question: msg.foundation.brokenRoute.question,
+      protection: { turn: 4, choice: 1, resource: 2, gain: 8, note: msg.foundation.brokenRoute.protection },
       options: [
-        [rebuild, [-9, 9, 5, 0], 'Первые грузы прошли по новому пути. Строители израсходовали много припасов.'],
-        ['Послать разведчиков с продовольствием', [-7, 0, 3, 10], 'Соседи встретили разведчиков и помогли им вернуться.'],
-        ['Разобрать часть мастерских на материалы', [6, -10, 9, 0], 'Поставки возобновились. Несколько мастерских пустуют.'],
+        [rebuild, [-9, 9, 5, 0], msg.foundation.brokenRoute.choice1.outcome],
+        [msg.foundation.brokenRoute.choice2.label, [-7, 0, 3, 10], msg.foundation.brokenRoute.choice2.outcome],
+        [msg.foundation.brokenRoute.choice3.label, [6, -10, 9, 0], msg.foundation.brokenRoute.choice3.outcome],
       ],
     },
     {
-      title: 'Место встречи', story: 'На перекрёстке путей семьи стали оставаться после торга. Временный лагерь обрастает домами.',
-      question: 'Что построить в центре?',
+      title: msg.foundation.gathering.title, story: msg.foundation.gathering.story,
+      question: msg.foundation.gathering.question,
       options: [
-        ['Крытый рынок', [4, 0, 12, -6], 'Купцы торгуют круглый год. Места достались самым богатым.'],
-        ['Общий зал для собраний', [-5, 0, 3, 12], 'Даже у маленьких поселений появился голос в спорах.'],
-        ['Двор мастеров', [0, 12, -5, 3], 'Мастера делят инструменты. Рынок пришлось перенести на окраину.'],
+        [msg.foundation.gathering.choice1.label, [4, 0, 12, -6], msg.foundation.gathering.choice1.outcome],
+        [msg.foundation.gathering.choice2.label, [-5, 0, 3, 12], msg.foundation.gathering.choice2.outcome],
+        [msg.foundation.gathering.choice3.label, [0, 12, -5, 3], msg.foundation.gathering.choice3.outcome],
       ],
     },
     {
-      title: 'Общественные работы', story: 'Переходы между домами ветшают. Все ими пользуются, но каждая семья ждёт, что чинить придут другие.',
-      question: 'Кто возьмёт на себя ремонт?',
+      title: msg.foundation.publicWorks.title, story: msg.foundation.publicWorks.story,
+      question: msg.foundation.publicWorks.question,
       options: [
-        ['Установить очередь для всех семей', [5, -4, 0, 9], 'Расходы поделили поровну. Неопытным работникам часто приходится начинать заново.'],
-        ['Содержать артель за общий счёт', [-7, 12, 4, 0], 'У артели появились собственные инструменты и ученики.'],
-        ['Брать плату за проход', [10, 5, -5, -2], 'Ремонт оплачен. Путники ищут бесплатные обходы.'],
+        [msg.foundation.publicWorks.choice1.label, [5, -4, 0, 9], msg.foundation.publicWorks.choice1.outcome],
+        [msg.foundation.publicWorks.choice2.label, [-7, 12, 4, 0], msg.foundation.publicWorks.choice2.outcome],
+        [msg.foundation.publicWorks.choice3.label, [10, 5, -5, -2], msg.foundation.publicWorks.choice3.outcome],
       ],
     },
     {
-      title: 'Новые соседи', story: 'Часть семей переселилась к торгу. В старых поселениях некому собирать пищу.',
-      question: 'Как сохранить связь с прежним домом?',
+      title: msg.foundation.neighbours.title, story: msg.foundation.neighbours.story,
+      question: msg.foundation.neighbours.question,
       options: [
-        ['Возвращаться на время сбора', [12, -6, 0, 4], 'Урожай собран. В мастерских на время стихла работа.'],
-        ['Отправлять в поселения новые инструменты', [6, -5, 9, 0], 'Несколько семей теперь справляются с работой целой артели.'],
-        ['Дать переселенцам право на долю от торговли', [-5, 0, 5, 10], 'Родственники получают часть выручки и охотнее принимают караваны.'],
+        [msg.foundation.neighbours.choice1.label, [12, -6, 0, 4], msg.foundation.neighbours.choice1.outcome],
+        [msg.foundation.neighbours.choice2.label, [6, -5, 9, 0], msg.foundation.neighbours.choice2.outcome],
+        [msg.foundation.neighbours.choice3.label, [-5, 0, 5, 10], msg.foundation.neighbours.choice3.outcome],
       ],
     },
     {
-      title: 'Поддельные долги', danger: 'Раскол', story: 'Сразу несколько семей требуют одну партию припасов. Кто-то подделал знаки долга.',
-      question: 'Как вернуть доверие к сделкам?',
-      protection: { turn: 5, choice: 1, resource: 3, gain: 8, note: 'В общей книге нашлась исходная запись.' },
+      title: msg.foundation.forgery.title, danger: msg.foundation.forgery.danger, story: msg.foundation.forgery.story,
+      question: msg.foundation.forgery.question,
+      protection: { turn: 5, choice: 1, resource: 3, gain: 8, note: msg.foundation.forgery.protection },
       options: [
-        ['Возместить потери из общего запаса', [-11, 0, 4, 9], 'Обманутые семьи вернулись к торгу. Резерв заметно уменьшился.'],
-        ['Ввести сложную печать мастеров', [0, 9, 5, -9], 'Печать трудно подделать. Пострадавшим не вернули их долю.'],
-        ['Остановить торг и выслушать свидетелей', [0, 0, -9, 13], 'Подлог раскрыт. За время разбирательства несколько караванов ушли.'],
+        [msg.foundation.forgery.choice1.label, [-11, 0, 4, 9], msg.foundation.forgery.choice1.outcome],
+        [msg.foundation.forgery.choice2.label, [0, 9, 5, -9], msg.foundation.forgery.choice2.outcome],
+        [msg.foundation.forgery.choice3.label, [0, 0, -9, 13], msg.foundation.forgery.choice3.outcome],
       ],
     },
     {
-      title: 'Счёт сезонов', story: 'Время сбора меняется. Старые приметы подвели уже дважды, но в записях разных поселений есть закономерность.',
-      question: 'Как составить календарь?',
+      title: msg.foundation.calendar.title, story: msg.foundation.calendar.story,
+      question: msg.foundation.calendar.question,
       options: [
-        ['Собрать записи со всех поселений', [9, 0, 7, -5], 'Общий календарь помог спасти урожай. Не все признали новые сроки.'],
-        ['Сделать прибор для наблюдений', [-6, 12, 0, 3], 'Мастера научились предсказывать смену сезонов.'],
-        ['Обучить семьи вести наблюдения', [7, 3, -5, 5], 'У каждого поселения теперь есть свой календарь. Согласовать дни торга стало труднее.'],
+        [msg.foundation.calendar.choice1.label, [9, 0, 7, -5], msg.foundation.calendar.choice1.outcome],
+        [msg.foundation.calendar.choice2.label, [-6, 12, 0, 3], msg.foundation.calendar.choice2.outcome],
+        [msg.foundation.calendar.choice3.label, [7, 3, -5, 5], msg.foundation.calendar.choice3.outcome],
       ],
     },
     {
-      title: 'Школа', story: 'Учеников больше, чем наставников. За место в мастерской уже предлагают целый сезонный запас пищи.',
-      question: 'Кому откроют двери школы?',
+      title: msg.foundation.school.title, story: msg.foundation.school.story,
+      question: msg.foundation.school.question,
       options: [
-        ['Послать учителей в дальние поселения', [-5, 0, 9, 6], 'Наставники увезли с собой припасы и вернулись с новыми знакомствами.'],
-        ['Учить всех по очереди', [0, 5, -5, 10], 'Каждая семья получила место, но купцам приходится ждать новых помощников.'],
-        ['Принимать за плату припасами', [12, 4, 0, -7], 'Школа может кормить учеников. Бедные семьи остались за порогом.'],
+        [msg.foundation.school.choice1.label, [-5, 0, 9, 6], msg.foundation.school.choice1.outcome],
+        [msg.foundation.school.choice2.label, [0, 5, -5, 10], msg.foundation.school.choice2.outcome],
+        [msg.foundation.school.choice3.label, [12, 4, 0, -7], msg.foundation.school.choice3.outcome],
       ],
     },
     {
-      title: 'Ночной путь', story: 'На дальнем краю поселения погасли сигнальные огни. Из-за одной поломки остановились сразу три каравана.',
-      question: 'Как сделать сигналы надёжнее?',
+      title: msg.foundation.nightSignals.title, story: msg.foundation.nightSignals.story,
+      question: msg.foundation.nightSignals.question,
       options: [
-        ['Собрать запасные источники света', [-6, 8, 8, 0], 'У каждого поста есть сменный светильник.'],
-        ['Поставить дежурных из соседних семей', [0, -4, 5, 9], 'Дежурные подают сигналы вручную. Мастерам достаётся меньше помощников.'],
-        ['Освещать только путь к складам', [12, 3, -6, 0], 'Припасы прибывают вовремя. Остальным приходится ждать рассвета.'],
+        [msg.foundation.nightSignals.choice1.label, [-6, 8, 8, 0], msg.foundation.nightSignals.choice1.outcome],
+        [msg.foundation.nightSignals.choice2.label, [0, -4, 5, 9], msg.foundation.nightSignals.choice2.outcome],
+        [msg.foundation.nightSignals.choice3.label, [12, 3, -6, 0], msg.foundation.nightSignals.choice3.outcome],
       ],
     },
     {
-      title: 'Общий договор', story: 'На месте старого торга вырос первый город. Соседние поселения хотят сохранить свои обычаи и вместе защищаться от бедствий.',
-      question: 'Что станет основой их союза?',
+      title: msg.foundation.treaty.title, story: msg.foundation.treaty.story,
+      question: msg.foundation.treaty.question,
       options: [
-        ['Взаимопомощь в голодные годы', [7, 0, 0, 7], 'Каждое поселение обязалось открыть склады, когда соседям грозит голод.'],
-        ['Общие мастерские и школы', [0, 10, 0, 4], 'Мастера договорились принимать учеников из всех поселений.'],
-        ['Свободный обмен между поселениями', [3, 0, 11, 0], 'Караваны могут пройти от края до края обитаемого мира.'],
+        [msg.foundation.treaty.choice1.label, [7, 0, 0, 7], msg.foundation.treaty.choice1.outcome],
+        [msg.foundation.treaty.choice2.label, [0, 10, 0, 4], msg.foundation.treaty.choice2.outcome],
+        [msg.foundation.treaty.choice3.label, [3, 0, 11, 0], msg.foundation.treaty.choice3.outcome],
       ],
     },
   ];
 }
 
 export const foundationAdvice = [
-  'Развивай местные источники пищи и оставляй часть урожая в резерве.',
-  'Обучай учеников и снабжай мастерские инструментами.',
-  'Поддерживай торговые пути и договаривайся с соседями.',
-  'Дели расходы между семьями и давай им голос в спорах.',
+  msg.foundation.foundationAdvice.food,
+  msg.foundation.foundationAdvice.craft,
+  msg.foundation.foundationAdvice.trade,
+  msg.foundation.foundationAdvice.trust,
 ];
 const setbacks = [
-  'Склады опустели. Семьи оставили город и вернулись к поискам пищи.',
-  'Последние мастерские закрылись. Некому было чинить переходы между домами.',
-  'Караваны перестали приходить. Дальние поселения оказались отрезаны друг от друга.',
-  'Семьи перестали соблюдать договоры. Каждая община стала жить сама по себе.',
+  msg.foundation.setbacks.food,
+  msg.foundation.setbacks.craft,
+  msg.foundation.setbacks.trade,
+  msg.foundation.setbacks.trust,
 ];
 
 export function settle(state: Foundation, story: Dilemma[], choice: number) {
   const index = state.choices.length;
   const step = story[index];
   const last = index === story.length - 1;
-  const wait: Option = ['Не вмешиваться', [-3, -3, -3, -3], 'Пока семьи ждали, запасы таяли, а связи между поселениями слабели.'];
+  const wait: Option = [msg.actions.wait, [-3, -3, -3, -3], msg.foundation.wait];
   const [label, delta, outcome] = choice === 3 ? wait : step.options[choice];
   const p = step.protection;
   const help = p && state.choices[p.turn] === p.choice ? p : undefined;
   const scores = state.scores.map((n, i) =>
     Math.min(100, Math.max(0, n + delta[i] + (help?.resource === i ? help.gain : 0))));
   const risks = scores.flatMap((score, i) => score === 0 || (last && score < foundationGoal) ? [i] : []);
-  const failure = last && choice === 3 ? 'Поселения так и не заключили договор.'
+  const failure = last && choice === 3 ? msg.foundation.noTreaty
     : risks.length ? (scores[risks[0]] === 0 ? setbacks[risks[0]] :
-      'Союз распался. Не удалось развить «' + risks.map(i => resources[i]).join('», «') + '».') : undefined;
+      formatText(msg.foundation.failure, { resources: risks.map(i => resources[i]).join('», «') })) : undefined;
   return {
-    next: { scores, choices: [...state.choices, choice] },
+    next: { ...state, scores, choices: [...state.choices, choice] },
     label, note: (help ? help.note + ' ' : '') + outcome, failure, risks,
-    advice: last && choice === 3 ? 'Помоги общинам выбрать условия союза.' : foundationAdvice[risks[0]],
+    advice: last && choice === 3 ? msg.foundation.advice : foundationAdvice[risks[0]],
     duration: choice === 3 ? foundationTime.wait : foundationTime.decision,
   };
 }
 
-export const treaties = ['Взаимопомощь', 'Общие школы', 'Свободный обмен'];
+export const treaties = [msg.foundation.treaties.aid, msg.foundation.treaties.schools, msg.foundation.treaties.exchange];
 
 // In the order of the five domains in the space episode.
 export function foundationBonuses(state: Foundation) {
   const [food, craft, trade, trust] = state.scores.map(n => Math.floor((n - foundationGoal) / 5));
   const treaty = state.choices.at(-1);
-  return [craft + (treaty === 1 ? 4 : 0), trust + (treaty === 0 ? 4 : 0),
+  const bonuses = [craft + (treaty === 1 ? 4 : 0), trust + (treaty === 0 ? 4 : 0),
     food, trade + (treaty === 2 ? 4 : 0), Math.floor((food + craft) / 2)];
+  if (state.charter) bonuses[state.charter.domain] += 4;
+  return bonuses;
 }

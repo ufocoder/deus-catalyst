@@ -1,49 +1,50 @@
+import { msg, formatText } from './locales/index.ts';
 import { newNiche, type Gait } from './game/locomotion.ts';
 import type { World } from './world';
 
 export const forms = [
   [
-    'Листовидное тело',
-    'Сегментированное тело',
-    'Ленточное тело',
-    'Крыловидное тело',
-    'Веретенообразное тело',
-    'Восьмирукий',
-    'Перепончатый восьмирукий',
+    msg.forms.leaf,
+    msg.forms.segmented,
+    msg.forms.ribbon,
+    msg.forms.wing,
+    msg.forms.spindle,
+    msg.forms.octopus,
+    msg.forms.webbedOctopus,
   ],
-  ['Звезда', 'Медуза', 'Ветвистый полип', 'Розетка', 'Лучистый диск', 'Венечник'],
-  ['Амёба', 'Колония пузырьков', 'Спираль', 'Веер', 'Сеть отростков', 'Плетёнка'],
+  [msg.forms.star, msg.forms.jellyfish, msg.forms.polyp, msg.forms.rosette, msg.forms.rayDisc, msg.forms.crown],
+  [msg.forms.amoeba, msg.forms.bubbles, msg.forms.spiral, msg.forms.fan, msg.forms.network, msg.forms.braid],
 ] as const;
 
-export type Form = (typeof forms)[number][number] | 'Зачаток тела';
+export type Form = (typeof forms)[number][number] | typeof msg.forms.embryo;
 
 // The first three decisions set the growth pattern. Each habitat favours
 // different shapes, while all variants remain reachable on each planet.
 export function bodyForm(home: World, choices: readonly number[], symmetry = choices[3]): Form {
-  if (symmetry === undefined) return 'Зачаток тела';
+  if (symmetry === undefined) return msg.forms.embryo;
   const [colony, roles, shell] = choices;
-  if (symmetry === 3) return shell === 0 ? 'Венечник' : 'Плетёнка';
+  if (symmetry === 3) return shell === 0 ? msg.forms.crown : msg.forms.braid;
   const habitat =
     home.kind === 'giant' ? 1 : home.kind === 'icy' ? 2 : home.water === 0 ? 3 : home.gravity >= 10 ? 4 : 0;
   const family = symmetry < 0 ? (habitat + Math.max(0, roles)) % 3 : symmetry;
   if (family === 0 && roles === 1 && shell === 1 && colony >= 0)
-    return colony === 1 ? 'Восьмирукий' : 'Перепончатый восьмирукий';
+    return colony === 1 ? msg.forms.octopus : msg.forms.webbedOctopus;
   const growth = (colony === 1 ? 2 : 0) + (roles === 1 ? 1 : roles === 2 ? 3 : 0) + (shell === 1 ? 2 : 0);
   return forms[family][(growth + habitat) % 5];
 }
 
 // These are later specializations of the bilateral body plan.
 export const specializations = [
-  'Планер',
-  'Махокрыл',
-  'Шестиног',
-  'Панцирник',
-  'Четырёхкрыл',
-  'Ластокрыл',
-  'Прямоход',
-  'Парусник',
-  'Светолов',
-  'Аэростат',
+  msg.forms.glider,
+  msg.forms.flapper,
+  msg.forms.sixLegged,
+  msg.forms.armoured,
+  msg.forms.fourWinged,
+  msg.forms.flipper,
+  msg.forms.upright,
+  msg.forms.sail,
+  msg.forms.lightTrap,
+  msg.forms.balloon,
 ] as const;
 export type Specialization = (typeof specializations)[number];
 const nicheIndex = 27;
@@ -58,11 +59,11 @@ export function movementOptions(home: World, path: readonly number[]): readonly 
   const icy = home.kind === 'icy';
   switch (path[nicheIndex]) {
     case 1:
-      if (icy) return ['Ластокрыл', 'Шестиног', 'Панцирник', 'Светолов'];
-      return ['Планер', 'Махокрыл', 'Четырёхкрыл', home.kind === 'giant' ? 'Аэростат' : 'Парусник'];
+      if (icy) return [msg.forms.flipper, msg.forms.sixLegged, msg.forms.armoured, msg.forms.lightTrap];
+      return [msg.forms.glider, msg.forms.flapper, msg.forms.fourWinged, home.kind === 'giant' ? msg.forms.balloon : msg.forms.sail];
     case 2:
-      if (home.kind === 'rocky') return ['Шестиног', 'Четырёхкрыл', 'Панцирник', 'Прямоход'];
-      return ['Шестиног', icy ? 'Ластокрыл' : 'Четырёхкрыл', 'Панцирник'];
+      if (home.kind === 'rocky') return [msg.forms.sixLegged, msg.forms.fourWinged, msg.forms.armoured, msg.forms.upright];
+      return [msg.forms.sixLegged, icy ? msg.forms.flipper : msg.forms.fourWinged, msg.forms.armoured];
     default:
       return [];
   }
@@ -87,15 +88,15 @@ export function creatureHabitat(home: World, choices: readonly number[], stage =
   }
   const form = bodyForm(home, choices),
     movement = specialization(home, choices);
-  if (movement === 'Шестиног' || movement === 'Панцирник' || movement === 'Прямоход') return 'land';
-  if (movement === 'Ластокрыл') return 'water';
+  if (movement === msg.forms.sixLegged || movement === msg.forms.armoured || movement === msg.forms.upright) return 'land';
+  if (movement === msg.forms.flipper) return 'water';
   if (movement) return 'air';
-  if (form === 'Медуза' || form === 'Восьмирукий' || form === 'Перепончатый восьмирукий') return 'water';
+  if (form === msg.forms.jellyfish || form === msg.forms.octopus || form === msg.forms.webbedOctopus) return 'water';
   if (canSpecialize(home, choices)) {
     if (choices[27] === 1) return 'air';
     if (choices[27] === 2) return 'land';
   }
-  if (form === 'Крыловидное тело' && choices.length > 27) return 'air';
+  if (form === msg.forms.wing && choices.length > 27) return 'air';
   return home.water === 2 ? 'water' : 'land';
 }
 
@@ -116,10 +117,10 @@ export function gaitOptions(home: World, path: readonly number[]): Gait[] {
   const form = bodyForm(home, path);
   if (home.kind === 'giant') return ['sail', 'jet', 'winged'];
   if (home.kind === 'icy') return ['jet', 'arms', 'piston', 'crab'];
-  if (form === 'Восьмирукий' || form === 'Перепончатый восьмирукий') return ['arms', 'jet', 'sole'];
+  if (form === msg.forms.octopus || form === msg.forms.webbedOctopus) return ['arms', 'jet', 'sole'];
   if (forms[1].some(f => f === form)) return ['rays', 'crab', 'piston', 'spider'];
   if (forms[2].some(f => f === form)) return ['sole', 'snake', 'roll', 'arms'];
-  if (form === 'Сегментированное тело' || form === 'Ленточное тело') return ['many', 'snake', 'spider', 'winged'];
+  if (form === msg.forms.segmented || form === msg.forms.ribbon) return ['many', 'snake', 'spider', 'winged'];
   return ['paws', 'hoof', home.gravity >= 10 ? 'upright' : 'jump', home.gravity >= 10 ? 'piston' : 'bird'];
 }
 
@@ -129,9 +130,9 @@ export function gait(home: World, path: readonly number[]): Gait | undefined {
 
 export function creatureForm(home: World, path: readonly number[]) {
   switch (gait(home, path)) {
-    case 'spider': return 'Паукообразное';
-    case 'paws': return 'Гребнехвост';
-    case 'bird': return 'Веерокрыл';
+    case 'spider': return msg.forms.spider;
+    case 'paws': return msg.forms.combTail;
+    case 'bird': return msg.forms.fanWing;
   }
   return specialization(home, path) ?? bodyForm(home, path);
 }
@@ -139,11 +140,11 @@ export function creatureForm(home: World, path: readonly number[]) {
 // Keep the underlying form stable: it also seeds the settlement and colour palette.
 export function speciesName(form: ReturnType<typeof creatureForm>) {
   switch (form) {
-    case 'Восьмирукий':
-    case 'Перепончатый восьмирукий':
-      return form + ' вид';
-    case 'Паукообразное':
-      return 'Паукообразный вид';
+    case msg.forms.octopus:
+    case msg.forms.webbedOctopus:
+      return formatText(msg.morphology.octopusSpecies, { form });
+    case msg.forms.spider:
+      return msg.morphology.spiderSpecies;
     default:
       return form;
   }

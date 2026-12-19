@@ -1,6 +1,7 @@
+import { msg } from './locales/index.ts';
 export const themes = {
   void: {
-    title: 'Первозданная пустота',
+    title: msg.soundtrack.planet,
     bpm: 42,
     chords: [
       [33, 45, 52, 59],
@@ -14,7 +15,7 @@ export const themes = {
     ],
   },
   stars: {
-    title: 'Рождение звёзд',
+    title: msg.soundtrack.stars,
     bpm: 54,
     chords: [
       [36, 52, 55, 62],
@@ -28,7 +29,7 @@ export const themes = {
     ],
   },
   cell: {
-    title: 'Капля жизни',
+    title: msg.soundtrack.life,
     bpm: 60,
     chords: [
       [38, 50, 57, 64],
@@ -42,7 +43,7 @@ export const themes = {
     ],
   },
   mind: {
-    title: 'Древний разум',
+    title: msg.soundtrack.mind,
     bpm: 49,
     chords: [
       [38, 53, 57, 60],
@@ -56,7 +57,7 @@ export const themes = {
     ],
   },
   loss: {
-    title: 'Космическое одиночество',
+    title: msg.soundtrack.space,
     bpm: 46,
     chords: [
       [33, 48, 52, 59],

@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import ResultActions from './ResultActions';
 import type { Game } from '../game/createGame';
 import { novaOutcome } from '../game/supernova';
@@ -8,12 +9,12 @@ export default function NovaResult({ game }: { game: Game }) {
   const { bonus, message } = novaOutcome(game.stats());
   if (bonus) {
     return (
-      <SummaryLayout label="Миссия завершена" title="Наследие сверхновой" description={message}
+      <SummaryLayout label={msg.novaResult.complete} title={msg.novaResult.title} description={message}
         artwork={<Aftermath game={game} />}>
         <EpisodeTime game={game} />
         <div class="inherited-effects">
-          <h2>Что унаследуют планеты новой системы</h2>
-          <p class="trait-effect"><b>+{bonus}</b><span>к запасу органики на каждой планете</span></p>
+          <h2>{msg.novaResult.inheritance}</h2>
+          <p class="trait-effect"><b>+{bonus}</b><span>{msg.novaResult.organic}</span></p>
         </div>
         <ResultActions game={game} />
       </SummaryLayout>
@@ -21,8 +22,8 @@ export default function NovaResult({ game }: { game: Game }) {
   }
   return (
     <section class="failure-screen">
-      <h1>Последняя вспышка<span>.</span></h1>
-      <p>{message} До вспышки доведи сложность хотя бы до 60, устойчивость до 40 и органику до 35.</p>
+      <h1>{msg.novaResult.flash}<span>.</span></h1>
+      <p>{message} {msg.novaResult.time}</p>
       <Aftermath game={game} />
       <ResultActions game={game} />
     </section>

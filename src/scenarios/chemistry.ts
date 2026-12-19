@@ -1,553 +1,259 @@
-import type { Step } from '../game/types.ts';
+import { msg, type ChoiceText } from '../locales/index.ts';
+import type { Choice, Step } from '../game/types.ts';
+
+function choice({ label, outcome }: ChoiceText, effect: Choice['effect']): Choice {
+  return { label, effect, note: outcome };
+}
+
 export const steps: Step[] = [
   {
-    title: 'Рождение планеты',
-    text: 'Удары расплавили породы. Тяжёлые металлы опустились к центру и образовали ядро. Как быстро остынет расплавленная поверхность?',
+    title: msg.chemistry.planetBirth.title,
+    text: msg.chemistry.planetBirth.story,
     scene: 'magma',
     choices: [
-      {
-        label: 'Дать расплаву остыть',
-        effect: { energy: -8, stability: 12 },
-        note: 'На поверхности застывают первые участки коры. Под ними породы ещё расплавлены.',
-      },
-      {
-        label: 'Ускорить потерю тепла',
-        effect: { energy: -16, stability: 18, concentration: -5 },
-        note: 'Поверхность быстрее покрывается твёрдой корой.',
-      },
-      {
-        label: 'Продолжить крупные столкновения',
-        effect: { energy: 16, complexity: 5, stability: -14 },
-        note: 'Новые удары вновь расплавляют участки коры.',
-      },
+      choice(msg.chemistry.planetBirth.choice1, { energy: -8, stability: 12 }),
+      choice(msg.chemistry.planetBirth.choice2, { energy: -16, stability: 18, concentration: -5 }),
+      choice(msg.chemistry.planetBirth.choice3, { energy: 16, complexity: 5, stability: -14 }),
     ],
   },
   {
-    title: 'Паровая атмосфера',
-    text: 'Из остывающей магмы выделяются водяной пар, углекислый газ и азот. Свободного кислорода почти нет. Насколько плотной будет первая атмосфера?',
+    title: msg.chemistry.steam.title,
+    text: msg.chemistry.steam.story,
     scene: 'magma',
     choices: [
-      {
-        label: 'Сохранить плотную атмосферу',
-        effect: { concentration: 12, stability: 5 },
-        note: 'Водяной пар и углекислый газ замедляют потерю тепла.',
-      },
-      {
-        label: 'Усилить вулканические выбросы',
-        effect: { energy: 8, complexity: -5, stability: -12 },
-        note: 'Новые извержения добавляют в атмосферу пар и газы. Состав воздуха меняется.',
-      },
-      {
-        label: 'Допустить потерю части газов',
-        effect: { energy: -12, concentration: -12, stability: -8 },
-        note: 'Удары выбивают часть атмосферы. Поверхность быстрее теряет тепло.',
-      },
+      choice(msg.chemistry.steam.choice1, { concentration: 12, stability: 5 }),
+      choice(msg.chemistry.steam.choice2, { energy: 8, complexity: -5, stability: -12 }),
+      choice(msg.chemistry.steam.choice3, { energy: -12, concentration: -12, stability: -8 }),
     ],
   },
   {
-    title: 'Первые океаны',
-    text: 'Между крупными ударами кора успевает остыть. Водяной пар конденсируется, дожди заполняют низины. Где будет скапливаться вода?',
+    title: msg.chemistry.oceans.title,
+    text: msg.chemistry.oceans.story,
     scene: 'magma',
     choices: [
-      {
-        label: 'В неглубоких впадинах',
-        effect: { concentration: 8, stability: 3 },
-        note: 'На мелководье вода быстрее испаряется, и растворённые вещества накапливаются.',
-      },
-      {
-        label: 'В глубоких бассейнах',
-        effect: { concentration: -6, stability: 12 },
-        note: 'Большие водоёмы медленнее нагреваются и остывают.',
-      },
-      {
-        label: 'В отдельных озёрах',
-        effect: { concentration: 5, stability: -3 },
-        note: 'Водоёмы разделены сушей. В каждом складываются свои условия.',
-      },
+      choice(msg.chemistry.oceans.choice1, { concentration: 8, stability: 3 }),
+      choice(msg.chemistry.oceans.choice2, { concentration: -6, stability: 12 }),
+      choice(msg.chemistry.oceans.choice3, { concentration: 5, stability: -3 }),
     ],
   },
   {
-    title: 'Вещество из космоса',
-    text: 'На планете уже есть вода. Кометы и метеориты могут принести ещё больше воды и органики, но каждый удар разогревает поверхность. Стоит ли рисковать остывшей корой ради воды и органики из космоса?',
+    title: msg.chemistry.spaceMatter.title,
+    text: msg.chemistry.spaceMatter.story,
     scene: 'space',
     choices: [
-      {
-        label: 'Допустить падение кометы',
-        effect: { concentration: 15, energy: 6, stability: -8 },
-        note: 'Часть льда испаряется при ударе. Некоторые соединения могут сохраниться.',
-      },
-      {
-        label: 'Допустить падение углеродистых метеоритов',
-        effect: { concentration: 8, complexity: 5 },
-        note: 'С метеоритами на планету попали органические молекулы, в том числе аминокислоты.',
-      },
-      {
-        label: 'Снизить частоту ударов',
-        effect: { stability: 10, concentration: -5 },
-        note: 'Поверхность реже нагревается от ударов, но извне поступает меньше вещества.',
-      },
+      choice(msg.chemistry.spaceMatter.choice1, { concentration: 15, energy: 6, stability: -8 }),
+      choice(msg.chemistry.spaceMatter.choice2, { concentration: 8, complexity: 5 }),
+      choice(msg.chemistry.spaceMatter.choice3, { stability: 10, concentration: -5 }),
     ],
   },
   {
-    title: 'Энергия для реакций',
-    text: 'Как именно возникла жизнь, неизвестно. В нашей истории из простых веществ начинают образовываться сложные молекулы. Что даст энергию для первых реакций?',
+    title: msg.chemistry.energy.title,
+    text: msg.chemistry.energy.story,
     scene: 'ocean',
     choices: [
-      {
-        label: 'Грозовые разряды',
-        effect: { energy: 14, complexity: 4, stability: -4 },
-        note: 'Разряды меняют состав газовой смеси. Дождь может перенести продукты реакций в воду.',
-      },
-      {
-        label: 'Ультрафиолет звезды',
-        effect: { energy: 10, complexity: 8, stability: -10 },
-        note: 'Свет запускает одни реакции и разрушает продукты других.',
-      },
-      {
-        label: 'Реакции воды с породами',
-        effect: { energy: 7, complexity: 5, stability: -4 },
-        note: 'При контакте воды с некоторыми породами образуется водород. Его реакции с другими веществами могут отдавать энергию.',
-      },
+      choice(msg.chemistry.energy.choice1, { energy: 14, complexity: 4, stability: -4 }),
+      choice(msg.chemistry.energy.choice2, { energy: 10, complexity: 8, stability: -10 }),
+      choice(msg.chemistry.energy.choice3, { energy: 7, complexity: 5, stability: -4 }),
     ],
   },
   {
-    title: 'Местная химия',
-    text: 'У берегов, в открытой воде и в порах горячих пород условия различаются. Где накопится больше всего органики?',
+    title: msg.chemistry.localChemistry.title,
+    text: msg.chemistry.localChemistry.story,
     scene: 'ocean',
     choices: [
-      {
-        label: 'У горячих источников',
-        effect: { concentration: 10, complexity: 4 },
-        note: 'Потоки воды переносят вещества через поры породы. Некоторые молекулы задерживаются внутри.',
-      },
-      {
-        label: 'В открытой воде',
-        effect: { stability: 10, concentration: -8 },
-        note: 'Большой объём воды сглаживает колебания температуры, но разбавляет раствор.',
-      },
-      {
-        label: 'В приливной зоне',
-        effect: { energy: 8, concentration: 5, stability: -7 },
-        note: 'При отливе часть воды остаётся в углублениях и испаряется.',
-      },
+      choice(msg.chemistry.localChemistry.choice1, { concentration: 10, complexity: 4 }),
+      choice(msg.chemistry.localChemistry.choice2, { stability: 10, concentration: -8 }),
+      choice(msg.chemistry.localChemistry.choice3, { energy: 8, concentration: 5, stability: -7 }),
     ],
   },
   {
-    title: 'Встреча молекул',
-    text: 'Даже в богатой органикой воде течение быстро разносит молекулы. Где молекулы вступят в реакцию?',
+    title: msg.chemistry.collisions.title,
+    text: msg.chemistry.collisions.story,
     scene: 'clay',
     choices: [
-      {
-        label: 'На глинистых отмелях',
-        effect: { complexity: 13, concentration: 8 },
-        note: 'Слои глины связывают молекулы и помогают собирать цепочки.',
-      },
-      {
-        label: 'В тёплых лужах',
-        effect: { concentration: 11, energy: 5, stability: -4 },
-        note: 'Испарение уплотняет раствор и оставляет молекулы на камнях.',
-      },
-      {
-        label: 'В открытом океане',
-        effect: { stability: 8, concentration: -10 },
-        note: 'Защищённая вода сохраняет соединения, но разбавляет их.',
-      },
+      choice(msg.chemistry.collisions.choice1, { complexity: 13, concentration: 8 }),
+      choice(msg.chemistry.collisions.choice2, { concentration: 11, energy: 5, stability: -4 }),
+      choice(msg.chemistry.collisions.choice3, { stability: 8, concentration: -10 }),
     ],
   },
   {
-    title: 'Циклы воды',
-    text: 'После отлива на берегу остаются лужи. Вода испаряется, и раствор становится всё более концентрированным. Дать лужам высохнуть или вернуть воду на отмель?',
+    title: msg.chemistry.waterCycles.title,
+    text: msg.chemistry.waterCycles.story,
     scene: 'clay',
     choices: [
-      {
-        label: 'Чередовать затопление и высыхание',
-        effect: { complexity: 13, concentration: 9, stability: -4 },
-        note: 'Каждое высыхание сближает молекулы и помогает им образовать связи.',
-      },
-      {
-        label: 'Сохранить уровень воды',
-        effect: { stability: 8, complexity: 4 },
-        note: 'Среда спокойна. Реакции идут медленнее, зато без резких потерь.',
-      },
-      {
-        label: 'Полностью высушить отмели',
-        effect: { energy: 8, stability: -18, concentration: -6 },
-        note: 'Цепочки образуются, но многие из них разрушаются без воды.',
-      },
+      choice(msg.chemistry.waterCycles.choice1, { complexity: 13, concentration: 9, stability: -4 }),
+      choice(msg.chemistry.waterCycles.choice2, { stability: 8, complexity: 4 }),
+      choice(msg.chemistry.waterCycles.choice3, { energy: 8, stability: -18, concentration: -6 }),
     ],
   },
   {
-    title: 'Минеральные катализаторы',
-    text: 'На поверхности минералов молекулы могут сближаться и быстрее вступать в реакции. Нужен ли катализатор для сборки первых цепочек?',
+    title: msg.chemistry.minerals.title,
+    text: msg.chemistry.minerals.story,
     scene: 'clay',
     choices: [
-      {
-        label: 'Использовать глину',
-        effect: { complexity: 14, stability: 4 },
-        note: 'Заряженные слои глины удерживают и упорядочивают органические соединения.',
-      },
-      {
-        label: 'Использовать вулканическое стекло',
-        effect: { complexity: 8, energy: 8, stability: -5 },
-        note: 'Пористое стекло ускоряет реакции, но рядом часто слишком жарко.',
-      },
-      {
-        label: 'Обойтись без катализатора',
-        effect: { stability: 6, complexity: -4 },
-        note: 'Без катализатора цепочки возникают редко, но среда остаётся спокойной.',
-      },
+      choice(msg.chemistry.minerals.choice1, { complexity: 14, stability: 4 }),
+      choice(msg.chemistry.minerals.choice2, { complexity: 8, energy: 8, stability: -5 }),
+      choice(msg.chemistry.minerals.choice3, { stability: 6, complexity: -4 }),
     ],
   },
   {
-    title: 'Насыщенность раствора',
-    text: 'Даже если весь океан беден органикой, в отдельных лужах её может быть много. Насколько насыщенным сделать раствор органики?',
+    title: msg.chemistry.saturation.title,
+    text: msg.chemistry.saturation.story,
     scene: 'ocean',
     choices: [
-      {
-        label: 'Повысить концентрацию',
-        effect: { concentration: 12, complexity: 4 },
-        note: 'Реагенты чаще встречаются и образуют новые связи.',
-      },
-      {
-        label: 'Разбавить раствор',
-        effect: { stability: 7, concentration: -16 },
-        note: 'В том же объёме воды теперь меньше молекул органики.',
-      },
-      {
-        label: 'Сохранить прежнюю концентрацию',
-        effect: { stability: 5, concentration: 5 },
-        note: 'Приток воды компенсирует испарение. Концентрация меняется медленно.',
-      },
+      choice(msg.chemistry.saturation.choice1, { concentration: 12, complexity: 4 }),
+      choice(msg.chemistry.saturation.choice2, { stability: 7, concentration: -16 }),
+      choice(msg.chemistry.saturation.choice3, { stability: 5, concentration: 5 }),
     ],
   },
   {
-    title: 'Рост цепочек',
-    text: 'В растворе появились короткие цепочки. Они редко встречаются, а новые связи между ними легко рвутся. Как соединить короткие цепочки в длинные?',
+    title: msg.chemistry.chains.title,
+    text: msg.chemistry.chains.story,
     scene: 'polymer',
     choices: [
-      {
-        label: 'Сблизить цепочки на глине',
-        effect: { complexity: 14, concentration: 5 },
-        note: 'Минералы располагают фрагменты рядом и помогают им соединяться.',
-      },
-      {
-        label: 'Оставить цепочки в воде',
-        effect: { stability: 7, complexity: -6 },
-        note: 'Цепочки сохраняются, но редко встречаются друг с другом.',
-      },
-      {
-        label: 'Нагреть отмели',
-        effect: { energy: 10, complexity: 7, stability: -10 },
-        note: 'Жар ускоряет реакции — и так же быстро разрушает их продукты.',
-      },
+      choice(msg.chemistry.chains.choice1, { complexity: 14, concentration: 5 }),
+      choice(msg.chemistry.chains.choice2, { stability: 7, complexity: -6 }),
+      choice(msg.chemistry.chains.choice3, { energy: 10, complexity: 7, stability: -10 }),
     ],
   },
   {
-    title: 'Катализатор реакций',
-    text: 'Кристаллы удерживают молекулы на поверхности, а в порах породы раствор дольше остаётся тёплым. Где продолжится сборка цепочек?',
+    title: msg.chemistry.catalyst.title,
+    text: msg.chemistry.catalyst.story,
     scene: 'polymer',
     choices: [
-      {
-        label: 'На кристаллах глины',
-        effect: { complexity: 12, stability: 5 },
-        note: 'Поверхность минерала удерживает катализаторы и продлевает их работу.',
-      },
-      {
-        label: 'В порах остывшего базальта',
-        effect: { complexity: 9, energy: 9, stability: -8 },
-        note: 'В порах могут задерживаться молекулы. При сильном нагреве часть цепочек распадается.',
-      },
-      {
-        label: 'В растворе без катализатора',
-        effect: { stability: 6, complexity: -5 },
-        note: 'Цепочки живут дольше, но почти не усложняются.',
-      },
+      choice(msg.chemistry.catalyst.choice1, { complexity: 12, stability: 5 }),
+      choice(msg.chemistry.catalyst.choice2, { complexity: 9, energy: 9, stability: -8 }),
+      choice(msg.chemistry.catalyst.choice3, { stability: 6, complexity: -5 }),
     ],
   },
   {
-    title: 'Циклы сборки',
-    text: 'Когда вода испаряется, молекулам легче соединяться. Но от сильного нагрева цепочки распадаются. Стоит ли ускорить сборку цепочек, рискуя разрушить уже готовые?',
+    title: msg.chemistry.assembly.title,
+    text: msg.chemistry.assembly.story,
     scene: 'polymer',
     choices: [
-      {
-        label: 'Чередовать высыхание и приливы',
-        effect: { complexity: 14, concentration: 6, stability: -4 },
-        note: 'Новые связи появляются при каждом цикле.',
-      },
-      {
-        label: 'Сохранить воду на отмели',
-        effect: { stability: 9, complexity: 3 },
-        note: 'Цепочки не пересыхают, но реакции идут спокойнее.',
-      },
-      {
-        label: 'Сильно нагреть раствор',
-        effect: { energy: 12, complexity: 6, stability: -16 },
-        note: 'Нагрев ускоряет некоторые реакции, в том числе распад цепочек.',
-      },
+      choice(msg.chemistry.assembly.choice1, { complexity: 14, concentration: 6, stability: -4 }),
+      choice(msg.chemistry.assembly.choice2, { stability: 9, complexity: 3 }),
+      choice(msg.chemistry.assembly.choice3, { energy: 12, complexity: 6, stability: -16 }),
     ],
   },
   {
-    title: 'РНК и пептиды',
-    text: 'Некоторые молекулы РНК ускоряют реакции. Рядом с ними могли появиться пептиды — короткие цепочки аминокислот. Какую роль в реакциях сыграют РНК и пептиды?',
+    title: msg.chemistry.rnaPeptides.title,
+    text: msg.chemistry.rnaPeptides.story,
     scene: 'polymer',
     choices: [
-      {
-        label: 'Поддержать форму РНК с помощью пептидов',
-        effect: { complexity: 12, stability: 8 },
-        note: 'Рядом с пептидами цепочки РНК дольше сохраняли форму.',
-      },
-      {
-        label: 'Сосредоточиться на пептидах',
-        effect: { complexity: 8, stability: -7 },
-        note: 'Пептиды могут влиять на ход реакций. Как передать их свойства дальше, пока неясно.',
-      },
-      {
-        label: 'Доверить РНК и хранение информации, и ускорение реакций',
-        effect: { complexity: 11, stability: -9 },
-        note: 'По одной из гипотез, РНК могла и хранить информацию, и ускорять реакции.',
-      },
+      choice(msg.chemistry.rnaPeptides.choice1, { complexity: 12, stability: 8 }),
+      choice(msg.chemistry.rnaPeptides.choice2, { complexity: 8, stability: -7 }),
+      choice(msg.chemistry.rnaPeptides.choice3, { complexity: 11, stability: -9 }),
     ],
   },
   {
-    title: 'Проверка цепочек',
-    text: 'Жар и движение воды разрушили большую часть длинных цепочек. Сохранить уцелевшие цепочки или начать сборку заново?',
+    title: msg.chemistry.chainTrial.title,
+    text: msg.chemistry.chainTrial.story,
     scene: 'polymer',
     choices: [
-      {
-        label: 'Закрепить цепочки на минералах',
-        effect: { stability: 11, complexity: 7 },
-        note: 'Часть цепочек дольше сохраняется на поверхности минералов.',
-      },
-      {
-        label: 'Дать им распасться',
-        effect: { energy: 5, complexity: -15 },
-        note: 'Часть цепочек распадается на короткие фрагменты.',
-      },
-      {
-        label: 'Снова нагреть раствор и отобрать стойкие цепочки',
-        effect: { complexity: 5, concentration: -3 },
-        note: 'Часть цепочек исчезает, а самые стойкие проходят новый отбор.',
-      },
+      choice(msg.chemistry.chainTrial.choice1, { stability: 11, complexity: 7 }),
+      choice(msg.chemistry.chainTrial.choice2, { energy: 5, complexity: -15 }),
+      choice(msg.chemistry.chainTrial.choice3, { complexity: 5, concentration: -3 }),
     ],
   },
   {
-    title: 'Граница протоклетки',
-    text: 'Некоторые молекулы в воде могут сами собираться в полые пузырьки. Внутри состав раствора может отличаться от окружающей воды. Чем отделить молекулы от окружающего раствора?',
+    title: msg.chemistry.membrane.title,
+    text: msg.chemistry.membrane.story,
     scene: 'cell',
     choices: [
-      {
-        label: 'Собрать пузырьки из жирных кислот',
-        effect: { stability: 14, complexity: 5 },
-        note: 'В подходящих условиях жирные кислоты образуют тонкую оболочку.',
-      },
-      {
-        label: 'Использовать минеральные поры',
-        effect: { stability: 8, concentration: -5 },
-        note: 'Стенки пор разделяют растворы на небольшие объёмы. Это ещё не клеточная мембрана.',
-      },
-      {
-        label: 'Оставить цепочки в растворе',
-        effect: { complexity: 5, stability: -14 },
-        note: 'Молекулы свободно перемещаются и легче рассеиваются.',
-      },
+      choice(msg.chemistry.membrane.choice1, { stability: 14, complexity: 5 }),
+      choice(msg.chemistry.membrane.choice2, { stability: 8, concentration: -5 }),
+      choice(msg.chemistry.membrane.choice3, { complexity: 5, stability: -14 }),
     ],
   },
   {
-    title: 'Захват молекул',
-    text: 'Когда оболочка пузырька замыкается, внутри остаётся капля раствора. Что оставить внутри пузырька?',
+    title: msg.chemistry.capture.title,
+    text: msg.chemistry.capture.story,
     scene: 'cell',
     choices: [
-      {
-        label: 'Захватить цепочку РНК',
-        effect: { complexity: 13, stability: 8 },
-        note: 'Цепочка оказалась внутри. Для её копирования нужны подходящие звенья и источник энергии.',
-      },
-      {
-        label: 'Оставить только воду',
-        effect: { stability: 4, complexity: -6 },
-        note: 'Оболочка есть, но наследственной информации внутри пока нет.',
-      },
-      {
-        label: 'Захватить пептиды',
-        effect: { complexity: 6, energy: 5, stability: -4 },
-        note: 'Внутри оказались короткие цепочки аминокислот. Сами по себе они не обеспечивают наследование.',
-      },
+      choice(msg.chemistry.capture.choice1, { complexity: 13, stability: 8 }),
+      choice(msg.chemistry.capture.choice2, { stability: 4, complexity: -6 }),
+      choice(msg.chemistry.capture.choice3, { complexity: 6, energy: 5, stability: -4 }),
     ],
   },
   {
-    title: 'Обмен веществ',
-    text: 'Внутри пузырька заканчивается пища. Через открытые поры поступают питательные вещества, но ускользают ионы. Насколько проницаемой сделать мембрану?',
+    title: msg.chemistry.metabolism.title,
+    text: msg.chemistry.metabolism.story,
     scene: 'cell',
     choices: [
-      {
-        label: 'Сделать мембрану проницаемой',
-        effect: { energy: 12, concentration: 4, stability: -4 },
-        note: 'Молекулы поступают внутрь, но часть содержимого утекает.',
-      },
-      {
-        label: 'Полностью закрыть поры',
-        effect: { stability: 13, energy: -12 },
-        note: 'Внутренность защищена, но без обмена реакции скоро остановятся.',
-      },
-      {
-        label: 'Пропускать только часть веществ',
-        effect: { energy: 7, stability: 6 },
-        note: 'Простые поры пропускают питание и удерживают крупные цепочки.',
-      },
+      choice(msg.chemistry.metabolism.choice1, { energy: 12, concentration: 4, stability: -4 }),
+      choice(msg.chemistry.metabolism.choice2, { stability: 13, energy: -12 }),
+      choice(msg.chemistry.metabolism.choice3, { energy: 7, stability: 6 }),
     ],
   },
   {
-    title: 'Рост и деление',
-    text: 'Течение растягивает растущие пузырьки. При делении каждый новый пузырёк получает лишь часть содержимого. Когда растущим пузырькам пора делиться?',
+    title: msg.chemistry.division.title,
+    text: msg.chemistry.division.story,
     scene: 'cell',
     choices: [
-      {
-        label: 'Разделить выросшие пузырьки надвое',
-        effect: { complexity: 10, energy: 5, stability: -5 },
-        note: 'Обе части получают оболочку, но лишь некоторые сохраняют исходный набор молекул.',
-      },
-      {
-        label: 'Реже делиться, давая оболочке окрепнуть',
-        effect: { stability: 8, complexity: -3 },
-        note: 'Пузырёк успевает укрепиться, но размножается редко.',
-      },
-      {
-        label: 'Дать течению разделить пузырьки',
-        effect: { complexity: 4, stability: -8, concentration: 3 },
-        note: 'Некоторые потомки получают нужные молекулы, остальные пусты.',
-      },
+      choice(msg.chemistry.division.choice1, { complexity: 10, energy: 5, stability: -5 }),
+      choice(msg.chemistry.division.choice2, { stability: 8, complexity: -3 }),
+      choice(msg.chemistry.division.choice3, { complexity: 4, stability: -8, concentration: 3 }),
     ],
   },
   {
-    title: 'Проблема наследования',
-    text: 'Представь, что в некоторых пузырьках РНК уже копируется. Одни копии выдерживают перемены, другие быстро распадаются. Какие пузырьки оставят потомство?',
+    title: msg.chemistry.heredity.title,
+    text: msg.chemistry.heredity.story,
     scene: 'cell',
     choices: [
-      {
-        label: 'Отобрать пузырьки с устойчивой РНК',
-        effect: { stability: 10, complexity: 7 },
-        note: 'Надёжные оболочки и цепочки чаще переживают следующий цикл.',
-      },
-      {
-        label: 'Сохранить разнообразие',
-        effect: { complexity: 8, concentration: 4, stability: -5 },
-        note: 'Разные варианты повышают шанс найти удачную комбинацию.',
-      },
-      {
-        label: 'Оставить всё случайности',
-        effect: { stability: -8, complexity: 4 },
-        note: 'Часть пузырьков исчезает. Выжившие получают новые сочетания.',
-      },
+      choice(msg.chemistry.heredity.choice1, { stability: 10, complexity: 7 }),
+      choice(msg.chemistry.heredity.choice2, { complexity: 8, concentration: 4, stability: -5 }),
+      choice(msg.chemistry.heredity.choice3, { stability: -8, complexity: 4 }),
     ],
   },
   {
-    title: 'Катализ',
-    text: 'От формы цепочки РНК зависит, как быстро идёт реакция. Короткие пептиды могут помочь ей сохранить форму. Стоит ли ускорять реакции внутри протоклетки?',
+    title: msg.chemistry.catalysis.title,
+    text: msg.chemistry.catalysis.story,
     scene: 'cell',
     choices: [
-      {
-        label: 'Соединить РНК с пептидами',
-        effect: { complexity: 12, energy: 5 },
-        note: 'Пептиды помогли РНК сохранить форму, и реакции внутри пузырька продолжились.',
-      },
-      {
-        label: 'Сохранить медленный катализ',
-        effect: { stability: 8, complexity: 4 },
-        note: 'Система развивается медленно, зато реже производит ошибки.',
-      },
-      {
-        label: 'Ускорить все реакции',
-        effect: { energy: 10, complexity: 8, stability: -12 },
-        note: 'Рост ускоряется, но ошибки копирования накапливаются.',
-      },
+      choice(msg.chemistry.catalysis.choice1, { complexity: 12, energy: 5 }),
+      choice(msg.chemistry.catalysis.choice2, { stability: 8, complexity: 4 }),
+      choice(msg.chemistry.catalysis.choice3, { energy: 10, complexity: 8, stability: -12 }),
     ],
   },
   {
-    title: 'Хранение информации',
-    text: 'В современных клетках ДНК хранит наследственную информацию. Когда и как произошёл переход к ДНК, неизвестно. Каким способом клетка передаст наследственную информацию потомкам?',
+    title: msg.chemistry.information.title,
+    text: msg.chemistry.information.story,
     scene: 'cell',
     choices: [
-      {
-        label: 'Хранить информацию в ДНК',
-        effect: { stability: 14, complexity: 6 },
-        note: 'Через много поколений клетки научились копировать ДНК. РНК сохранила другие функции.',
-      },
-      {
-        label: 'Продолжать использовать РНК',
-        effect: { complexity: 9, energy: 5, stability: -8 },
-        note: 'Система остаётся гибкой, но её память легко повреждается.',
-      },
-      {
-        label: 'Замедлить копирование',
-        effect: { stability: 9, complexity: -4 },
-        note: 'Ошибок меньше, но новые варианты почти не появляются.',
-      },
+      choice(msg.chemistry.information.choice1, { stability: 14, complexity: 6 }),
+      choice(msg.chemistry.information.choice2, { complexity: 9, energy: 5, stability: -8 }),
+      choice(msg.chemistry.information.choice3, { stability: 9, complexity: -4 }),
     ],
   },
   {
-    title: 'Энергия клетки',
-    text: 'Поток ионов может снабжать клетку энергией, пока по разные стороны мембраны сохраняется разница в их концентрации. Откуда клетка будет получать энергию?',
+    title: msg.chemistry.cellEnergy.title,
+    text: msg.chemistry.cellEnergy.story,
     scene: 'cell',
     choices: [
-      {
-        label: 'Использовать поток ионов',
-        effect: { energy: 14, complexity: 4 },
-        note: 'Поток ионов через оболочку стал питать реакции внутри клетки.',
-      },
-      {
-        label: 'Получать энергию из органики',
-        effect: { concentration: 8, energy: 5, stability: -4 },
-        note: 'Реакции с органическими веществами снабжают клетку энергией, пока хватает пищи.',
-      },
-      {
-        label: 'Сохранить прежний обмен',
-        effect: { energy: -13, stability: 5 },
-        note: 'Клетка сохранила привычный обмен. Энергия потока ионов осталась недоступной.',
-      },
+      choice(msg.chemistry.cellEnergy.choice1, { energy: 14, complexity: 4 }),
+      choice(msg.chemistry.cellEnergy.choice2, { concentration: 8, energy: 5, stability: -4 }),
+      choice(msg.chemistry.cellEnergy.choice3, { energy: -13, stability: 5 }),
     ],
   },
   {
-    title: 'Естественный отбор',
-    text: 'Редкие ошибки дают новые варианты. Если копирование и так неточно, избыток ошибок разрушит наследственную информацию. Насколько точно копировать наследственную информацию?',
+    title: msg.chemistry.selection.title,
+    text: msg.chemistry.selection.story,
     scene: 'cell',
     choices: [
-      {
-        label: 'Сохранить умеренную изменчивость',
-        effect: { complexity: 11, stability: 5 },
-        note: 'Наследственные различия сохраняются, и частота вариантов меняется от поколения к поколению.',
-      },
-      {
-        label: 'Повысить точность копирования',
-        effect: { stability: 13, complexity: -9 },
-        note: 'Исходная последовательность сохраняется чаще, а новые варианты возникают реже.',
-      },
-      {
-        label: 'Ускорить мутации',
-        effect: { complexity: 13, stability: -13 },
-        note: 'Появляется много вариантов, в том числе разрушительных.',
-      },
+      choice(msg.chemistry.selection.choice1, { complexity: 11, stability: 5 }),
+      choice(msg.chemistry.selection.choice2, { stability: 13, complexity: -9 }),
+      choice(msg.chemistry.selection.choice3, { complexity: 13, stability: -13 }),
     ],
   },
   {
-    title: 'Первые клеточные линии',
-    text: 'Протоклеткам предстоит пережить смену условий. Быстрый обмен требует много пищи, а изменчивость зависит от ошибок копирования. Какие протоклетки дадут начало будущему виду?',
+    title: msg.chemistry.lineages.title,
+    text: msg.chemistry.lineages.story,
     scene: 'lineage',
     choices: [
-      {
-        label: 'Линия с устойчивым наследованием',
-        effect: { energy: 6, concentration: 6, complexity: 6, stability: 8 },
-        note: 'Потомки сохраняют работающие сочетания признаков.',
-      },
-      {
-        label: 'Линия с высокой изменчивостью',
-        effect: { complexity: 7, stability: -3 },
-        note: 'Среди потомков встречается больше новых сочетаний признаков.',
-      },
-      {
-        label: 'Линия с активным обменом',
-        effect: { complexity: 5, energy: 3, stability: -12 },
-        note: 'Быстрые реакции требуют постоянного притока вещества и энергии.',
-      },
+      choice(msg.chemistry.lineages.choice1, { energy: 6, concentration: 6, complexity: 6, stability: 8 }),
+      choice(msg.chemistry.lineages.choice2, { complexity: 7, stability: -3 }),
+      choice(msg.chemistry.lineages.choice3, { complexity: 5, energy: 3, stability: -12 }),
     ],
   },
 ];
@@ -569,135 +275,135 @@ function alternateRoute(gas: boolean): Step[] {
   if (gas) {
     scene(
       0,
-      'Жизнь в облаках',
-      'В облаках газового гиганта появились капли воды. Если они опустятся слишком глубоко, то испарятся. Как изменить движение воздуха в облаках?',
+      msg.chemistry.gas.clouds.title,
+      msg.chemistry.gas.clouds.story,
       [
-        ['Поддержать восходящие потоки', 'Потоки удержали капли в прохладном слое облаков.'],
-        ['Ослабить движение воздуха', 'В затишье капли опустились в более горячие слои.'],
-        ['Усилить грозовые вихри', 'Вихри подхватили капли и разнесли их по облакам.'],
+        [msg.chemistry.gas.clouds.choice1.label, msg.chemistry.gas.clouds.choice1.outcome],
+        [msg.chemistry.gas.clouds.choice2.label, msg.chemistry.gas.clouds.choice2.outcome],
+        [msg.chemistry.gas.clouds.choice3.label, msg.chemistry.gas.clouds.choice3.outcome],
       ],
     );
-    scene(1, 'Водяной пар', 'Водяной пар оседает на каплях. Чем тяжелее капля, тем быстрее она падает. Дать каплям вырасти или сохранить мелкую взвесь?', [
-      ['Сохранить мелкие капли', 'Мелкие капли дольше остаются в воздухе.'],
-      ['Усилить конденсацию', 'Водяной пар осел на каплях, и они стали тяжелее.'],
-      ['Позволить каплям падать', 'На глубине часть капель испарилась.'],
+    scene(1, msg.chemistry.gas.vapour.title, msg.chemistry.gas.vapour.story, [
+      [msg.chemistry.gas.vapour.choice1.label, msg.chemistry.gas.vapour.choice1.outcome],
+      [msg.chemistry.gas.vapour.choice2.label, msg.chemistry.gas.vapour.choice2.outcome],
+      [msg.chemistry.gas.vapour.choice3.label, msg.chemistry.gas.vapour.choice3.outcome],
     ]);
-    scene(2, 'Пояс облаков', 'Верхние облака быстро остывают. В какой части облачного пояса продолжатся реакции?', [
-      ['У верхнего края облаков', 'У верхней границы облаков капли быстро остывают.'],
-      ['В глубине тёплого слоя', 'В тёплом слое капли дольше остаются жидкими.'],
-      ['В отдельных вихрях', 'В каждом вихре сложился свой состав раствора.'],
+    scene(2, msg.chemistry.gas.belt.title, msg.chemistry.gas.belt.story, [
+      [msg.chemistry.gas.belt.choice1.label, msg.chemistry.gas.belt.choice1.outcome],
+      [msg.chemistry.gas.belt.choice2.label, msg.chemistry.gas.belt.choice2.outcome],
+      [msg.chemistry.gas.belt.choice3.label, msg.chemistry.gas.belt.choice3.outcome],
     ]);
   } else {
     scene(
       0,
-      'Подо льдом',
-      'Свет звезды едва достигает ледяной коры. Внутреннее тепло может растопить лёд снизу. Как изменится ледяная кора планеты?',
+      msg.chemistry.ice.shelter.title,
+      msg.chemistry.ice.shelter.story,
       [
-        ['Сберечь тепло подо льдом', 'Под корой сохранилась жидкая вода.'],
-        ['Дать недрам остыть', 'Лёд стал толще, а подлёдный океан обмелел.'],
-        ['Расколоть кору ударами', 'Через разломы вода вышла на поверхность.'],
+        [msg.chemistry.ice.shelter.choice1.label, msg.chemistry.ice.shelter.choice1.outcome],
+        [msg.chemistry.ice.shelter.choice2.label, msg.chemistry.ice.shelter.choice2.outcome],
+        [msg.chemistry.ice.shelter.choice3.label, msg.chemistry.ice.shelter.choice3.outcome],
       ],
     );
     scene(
       1,
-      'Ледяная кора',
-      'Через трещины в ледяной коре уходит тепло, а вместе с водой на поверхность выносит растворённые вещества. Запечатать трещины или открыть воде путь на поверхность?',
+      msg.chemistry.ice.crust.title,
+      msg.chemistry.ice.crust.story,
       [
-        ['Закрыть трещины свежим льдом', 'Вода просочилась сквозь кору и замёрзла. Свежий лёд запечатал трещины, сохранив тепло под корой.'],
-        ['Открыть горячие источники', 'Вокруг источников лёд начал таять.'],
-        ['Истончить ледяную кору', 'Через тонкую кору тепло уходит быстрее.'],
+        [msg.chemistry.ice.crust.choice1.label, msg.chemistry.ice.crust.choice1.outcome],
+        [msg.chemistry.ice.crust.choice2.label, msg.chemistry.ice.crust.choice2.outcome],
+        [msg.chemistry.ice.crust.choice3.label, msg.chemistry.ice.crust.choice3.outcome],
       ],
     );
     scene(
       2,
-      'Подлёдный океан',
-      'Вода появилась подо льдом. Вблизи поверхности она быстро замерзает. Где сохранятся растворённые вещества?',
+      msg.chemistry.ice.ocean.title,
+      msg.chemistry.ice.ocean.story,
       [
-        ['В трещинах коры', 'В трещинах остались небольшие запасы раствора.'],
-        ['В глубине океана', 'Течения разнесли вещества по всему океану.'],
-        ['В карманах рассола', 'Между кристаллами льда скопился рассол.'],
+        [msg.chemistry.ice.ocean.choice1.label, msg.chemistry.ice.ocean.choice1.outcome],
+        [msg.chemistry.ice.ocean.choice2.label, msg.chemistry.ice.ocean.choice2.outcome],
+        [msg.chemistry.ice.ocean.choice3.label, msg.chemistry.ice.ocean.choice3.outcome],
       ],
     );
   }
   scene(
     3,
-    'Космическая пыль',
-    'Лёд и пыль приносят новые соединения. Сильные удары могут разрушить уже накопившиеся молекулы. Стоит ли пополнять запасы органики за счёт комет и пыли?',
+    msg.chemistry.alternate.dust.title,
+    msg.chemistry.alternate.dust.story,
     [
-      ['Допустить падение кометы', 'Комета принесла лёд и новые соединения.'],
-      ['Притянуть углеродистую пыль', 'На планету осела пыль, богатая углеродом.'],
-      ['Ограничить приток обломков', 'Удары стали реже, но и новых веществ поступает меньше.'],
+      [msg.chemistry.alternate.dust.choice1.label, msg.chemistry.alternate.dust.choice1.outcome],
+      [msg.chemistry.alternate.dust.choice2.label, msg.chemistry.alternate.dust.choice2.outcome],
+      [msg.chemistry.alternate.dust.choice3.label, msg.chemistry.alternate.dust.choice3.outcome],
     ],
   );
   scene(
     4,
-    'Энергия для реакций',
-    'Без притока энергии простые вещества почти не вступают в реакции. Что даст энергию для сборки сложных молекул?',
+    msg.chemistry.alternate.energy.title,
+    msg.chemistry.alternate.energy.story,
     gas
       ? [
-          ['Грозовые разряды', 'Молнии запустили реакции в облаках.'],
-          ['Свет звезды', 'Свет звезды запустил реакции в верхних слоях.'],
-          ['Тепло из глубины', 'Тёплые потоки поднялись из глубины.'],
+          [msg.chemistry.alternate.energy.gas.choice1.label, msg.chemistry.alternate.energy.gas.choice1.outcome],
+          [msg.chemistry.alternate.energy.gas.choice2.label, msg.chemistry.alternate.energy.gas.choice2.outcome],
+          [msg.chemistry.alternate.energy.gas.choice3.label, msg.chemistry.alternate.energy.gas.choice3.outcome],
         ]
       : [
-          ['Тепло недр', 'Тепло недр согрело воду у дна.'],
-          ['Свет в трещинах', 'Свет проник сквозь трещины во льду.'],
-          ['Реакции воды с породой', 'При контакте воды с породой выделилась энергия.'],
+          [msg.chemistry.alternate.energy.ice.choice1.label, msg.chemistry.alternate.energy.ice.choice1.outcome],
+          [msg.chemistry.alternate.energy.ice.choice2.label, msg.chemistry.alternate.energy.ice.choice2.outcome],
+          [msg.chemistry.alternate.energy.ice.choice3.label, msg.chemistry.alternate.energy.ice.choice3.outcome],
         ],
   );
   scene(
     5,
-    'Местная химия',
-    'В одних местах органические вещества быстро рассеиваются, в других задерживаются надолго. Где накопится органика?',
+    msg.chemistry.alternate.localChemistry.title,
+    msg.chemistry.alternate.localChemistry.story,
     gas
       ? [
-          ['На частицах пыли', 'Органика осела на пылинках.'],
-          ['В крупных каплях', 'В крупных каплях накопились органические вещества.'],
-          ['На краях облаков', 'Органика скопилась у границ облаков.'],
+          [msg.chemistry.alternate.localChemistry.gas.choice1.label, msg.chemistry.alternate.localChemistry.gas.choice1.outcome],
+          [msg.chemistry.alternate.localChemistry.gas.choice2.label, msg.chemistry.alternate.localChemistry.gas.choice2.outcome],
+          [msg.chemistry.alternate.localChemistry.gas.choice3.label, msg.chemistry.alternate.localChemistry.gas.choice3.outcome],
         ]
       : [
-          ['У горячих источников', 'Горячие потоки принесли органику со дна.'],
-          ['В толще воды', 'Течение разнесло органику по океану.'],
-          ['На границе со льдом', 'Органика скопилась под ледяной корой.'],
+          [msg.chemistry.alternate.localChemistry.ice.choice1.label, msg.chemistry.alternate.localChemistry.ice.choice1.outcome],
+          [msg.chemistry.alternate.localChemistry.ice.choice2.label, msg.chemistry.alternate.localChemistry.ice.choice2.outcome],
+          [msg.chemistry.alternate.localChemistry.ice.choice3.label, msg.chemistry.alternate.localChemistry.ice.choice3.outcome],
         ],
   );
-  scene(6, 'Встреча молекул', 'Мелкие частицы могут удерживать молекулы рядом. Где встретятся молекулы, чтобы вступить в реакцию?', [
-    ['На минеральной пыли', 'Молекулы закрепились на поверхности пылинок.'],
-    [gas ? 'В мелких каплях' : 'В карманах рассола', 'В небольшом объёме молекулы чаще встречаются.'],
-    ['В большом объёме воды', 'Молекулы рассеялись и реже встречаются.'],
+  scene(6, msg.chemistry.alternate.collisions.title, msg.chemistry.alternate.collisions.story, [
+    [msg.chemistry.alternate.collisions.choice1.label, msg.chemistry.alternate.collisions.choice1.outcome],
+    [gas ? msg.chemistry.alternate.collisions.choice2.labelGas : msg.chemistry.alternate.collisions.choice2.labelIce, msg.chemistry.alternate.collisions.choice2.outcome],
+    [msg.chemistry.alternate.collisions.choice3.label, msg.chemistry.alternate.collisions.choice3.outcome],
   ]);
   scene(
     7,
-    'Циклы воды',
+    msg.chemistry.alternate.waterCycles.title,
     gas
-      ? 'В сухих слоях облаков капли теряют воду, а раствор густеет. Дать каплям испариться или сохранить воду в облаках?'
-      : 'Между кристаллами льда остаются капли концентрированного раствора. Дать рассолу замёрзнуть или сохранить жидкую воду?',
+      ? msg.chemistry.alternate.waterCycles.storyGas
+      : msg.chemistry.alternate.waterCycles.storyIce,
     [
-      [gas ? 'Чередовать испарение и конденсацию' : 'Чередовать замерзание и оттаивание', 'Раствор то густеет, то разбавляется.'],
-      ['Сохранить объём воды', 'Концентрация раствора почти не изменилась.'],
-      [gas ? 'Испарить всю воду' : 'Заморозить всю воду', gas ? 'После испарения воды остались сухие частицы.' : 'Лёд сковал молекулы.'],
+      [gas ? msg.chemistry.alternate.waterCycles.choice1.labelGas : msg.chemistry.alternate.waterCycles.choice1.labelIce, msg.chemistry.alternate.waterCycles.choice1.outcome],
+      [msg.chemistry.alternate.waterCycles.choice2.label, msg.chemistry.alternate.waterCycles.choice2.outcome],
+      [gas ? msg.chemistry.alternate.waterCycles.choice3.labelGas : msg.chemistry.alternate.waterCycles.choice3.labelIce, gas ? msg.chemistry.alternate.waterCycles.choice3.outcomeGas : msg.chemistry.alternate.waterCycles.choice3.outcomeIce],
     ],
   );
-  scene(8, 'Минеральные частицы', 'На пылинках могут задерживаться молекулы. Какие частицы останутся в растворе?', [
-    ['Глинистая пыль', 'Молекулы задержались на частицах глины.'],
-    ['Частицы стекла', 'Часть молекул осела на стекле.'],
-    ['Раствор останется чистым', 'Молекулы остались в растворе.'],
+  scene(8, msg.chemistry.alternate.minerals.title, msg.chemistry.alternate.minerals.story, [
+    [msg.chemistry.alternate.minerals.choice1.label, msg.chemistry.alternate.minerals.choice1.outcome],
+    [msg.chemistry.alternate.minerals.choice2.label, msg.chemistry.alternate.minerals.choice2.outcome],
+    [msg.chemistry.alternate.minerals.choice3.label, msg.chemistry.alternate.minerals.choice3.outcome],
   ]);
-  route[9] = { ...steps[9], text: 'Чем меньше воды остаётся в растворе, тем чаще встречаются молекулы. Как изменится концентрация органики?' };
+  route[9] = { ...steps[9], text: msg.chemistry.alternate.saturation };
   route[10] = {
     ...steps[10],
-    choices: steps[10].choices.map((c, i) => (i === 2 ? { ...c, label: 'Нагреть раствор' } : c)),
+    choices: steps[10].choices.map((c, i) => (i === 2 ? { ...c, label: msg.chemistry.alternate.heat } : c)),
   };
   scene(
     12,
-    'Циклы сборки',
+    msg.chemistry.alternate.assembly.title,
     gas
-      ? 'Капли в облаках то испаряются, то растут. Сильный нагрев разрушает молекулярные цепочки. Стоит ли нагревать капли ради быстрой сборки цепочек?'
-      : 'Между кристаллами льда молекулы сближаются. Сильный нагрев разрушает их связи. При какой температуре продолжить сборку цепочек подо льдом?',
+      ? msg.chemistry.alternate.assembly.storyGas
+      : msg.chemistry.alternate.assembly.storyIce,
     [
-      [gas ? 'Чередовать испарение и конденсацию' : 'Чередовать замерзание и оттаивание', 'При каждом цикле звенья снова сближаются.'],
-      ['Сохранить постоянную температуру', 'Цепочки растут медленно, зато реже распадаются.'],
-      ['Сильно нагреть раствор', 'Нагрев ускорил реакции, но часть связей распалась.'],
+      [gas ? msg.chemistry.alternate.assembly.choice1.labelGas : msg.chemistry.alternate.assembly.choice1.labelIce, msg.chemistry.alternate.assembly.choice1.outcome],
+      [msg.chemistry.alternate.assembly.choice2.label, msg.chemistry.alternate.assembly.choice2.outcome],
+      [msg.chemistry.alternate.assembly.choice3.label, msg.chemistry.alternate.assembly.choice3.outcome],
     ],
   );
   return route;

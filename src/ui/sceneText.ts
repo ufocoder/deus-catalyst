@@ -1,3 +1,4 @@
+import { msg, formatText } from '../locales/index.ts';
 import { movementNote } from '../game/locomotion';
 import { target } from '../game/mind';
 import { creatureForm, creatureHabitat, gait } from '../morphology';
@@ -6,86 +7,74 @@ import type { Mind, MindPath } from '../game/mind';
 import type { SettlementPlan } from '../game/settlements';
 
 const anatomy: Record<ReturnType<typeof creatureForm>, string> = {
-  'Гребнехвост': 'Гибкий хвост удерживает равновесие на камнях. Вдоль спины тянется гребень с яркими кончиками.',
-  'Веерокрыл': 'Длинный клюв достаёт пищу из расщелин. Веер из длинных перьев помогает удерживать равновесие.',
-  'Паукообразное': 'Над головогрудью поднимается округлое брюшко с ярким узором. Мелкие боковые глаза замечают движение по краям поля зрения.',
-  'Зачаток тела': 'Клетки держатся вместе. От того, где они делятся быстрее, зависит будущая форма тела.',
-  'Листовидное тело': 'Тонкие края тела собирают питательные вещества. По складкам они попадают к клеткам в центре.',
-  'Сегментированное тело': 'Сегменты сокращаются по очереди. Волна движется вдоль тела и помогает огибать препятствия.',
-  'Ленточное тело': 'Длинное плоское тело складывается в петли и расправляется, когда впереди открывается проход.',
-  'Крыловидное тело': 'Две широкие лопасти меняют наклон независимо друг от друга. Достаточно приподнять одну, чтобы повернуть.',
-  'Веретенообразное тело': 'Тело сужается к обоим концам. Гибкий хвост помогает резко менять направление.',
-  'Восьмирукий': 'Каждая из восьми рук чувствует вкус и форму того, к чему прикасается. Пока одни удерживают добычу, другие нащупывают слабое место.',
-  'Перепончатый восьмирукий': 'Между восемью руками натянута тонкая перепонка. Раскинув руки, существо накрывает добычу, а затем стягивает края ловушки.',
-  'Звезда': 'Чувствительные кончики лучей обследуют пространство вокруг тела. Любой луч может повести за собой остальные.',
-  'Медуза': 'Под прозрачным куполом тянутся ловчие нити. При касании они сворачиваются и подтягивают добычу к центру.',
-  'Ветвистый полип': 'На концах ветвей раскрываются маленькие ловушки. Пища из одной ветви питает и соседние.',
-  'Розетка': 'Гибкие лепестки раскрываются вокруг ротового отверстия и смыкаются при касании.',
-  'Лучистый диск': 'По краю диска расположены чувствительные лучи. С их помощью существо замечает движение с любой стороны.',
-  'Амёба': 'Тело медленно меняет очертания. Два выроста обтекают частицу пищи и смыкаются за ней.',
-  'Колония пузырьков': 'Наружные пузырьки улавливают пищу. В глубине колонии растут новые клетки, защищённые соседями.',
-  'Спираль': 'При опасности тело сворачивается плотнее, пряча нежные ткани внутри витков.',
-  'Веер': 'Тонкие складки расходятся веером. Между ними задерживаются мелкие частицы пищи.',
-  'Сеть отростков': 'Тонкие отростки тянутся к источникам пищи. По перемычкам питательные вещества расходятся по всей сети.',
-  'Планер': 'Широкие крылья ловят восходящие потоки. Между ними существо скользит с небольшой потерей высоты.',
-  'Махокрыл': 'Частые взмахи позволяют зависнуть над добычей и резко броситься вниз.',
-  'Венечник': 'Вокруг рта раскрывается венец ребристых пластин. При малейшей опасности они смыкаются в прочный купол.',
-  'Плетёнка': 'Три гибкие нити обвивают друг друга. Поочерёдно сокращаясь, они проталкивают тело сквозь тесные щели.',
-  'Парусник': 'Высокий гребень ловит боковой ветер. Два длинных хвоста помогают удерживать курс.',
-  'Светолов': 'Светящиеся усики приманивают добычу в темноте подо льдом. Широкая пасть захлопывается при касании.',
-  'Аэростат': 'Три воздушных мешка держат тело на весу. Ловчие нити прочёсывают облака в поисках пищи.',
-  'Прямоход': 'Длинные ноги держат тело прямо. Большой палец смыкается с двумя другими, и существо может подхватить даже маленькое семя.',
-  'Шестиног': 'Шесть конечностей работают двумя тройками. Пока одна тройка ищет опору, другая удерживает тело.',
-  'Панцирник': 'Прочные пластины прикрывают спину. При опасности существо прячет под них мягкие части тела.',
-  'Четырёхкрыл': 'Передние крылья дают подъёмную силу, а задние помогают тормозить и разворачиваться.',
-  'Ластокрыл': 'Широкие ласты загребают воду, а на обратном взмахе складываются вдоль тела.',
+  [msg.forms.combTail]: msg.sceneText.forms.combTail,
+  [msg.forms.fanWing]: msg.sceneText.forms.fanWing,
+  [msg.forms.spider]: msg.sceneText.forms.spider,
+  [msg.forms.embryo]: msg.sceneText.forms.embryo,
+  [msg.forms.leaf]: msg.sceneText.forms.leaf,
+  [msg.forms.segmented]: msg.sceneText.forms.segmented,
+  [msg.forms.ribbon]: msg.sceneText.forms.ribbon,
+  [msg.forms.wing]: msg.sceneText.forms.wing,
+  [msg.forms.spindle]: msg.sceneText.forms.spindle,
+  [msg.forms.octopus]: msg.sceneText.forms.octopus,
+  [msg.forms.webbedOctopus]: msg.sceneText.forms.webbedOctopus,
+  [msg.forms.star]: msg.sceneText.forms.star,
+  [msg.forms.jellyfish]: msg.sceneText.forms.jellyfish,
+  [msg.forms.polyp]: msg.sceneText.forms.polyp,
+  [msg.forms.rosette]: msg.sceneText.forms.rosette,
+  [msg.forms.rayDisc]: msg.sceneText.forms.rayDisc,
+  [msg.forms.amoeba]: msg.sceneText.forms.amoeba,
+  [msg.forms.bubbles]: msg.sceneText.forms.bubbles,
+  [msg.forms.spiral]: msg.sceneText.forms.spiral,
+  [msg.forms.fan]: msg.sceneText.forms.fan,
+  [msg.forms.network]: msg.sceneText.forms.network,
+  [msg.forms.glider]: msg.sceneText.forms.glider,
+  [msg.forms.flapper]: msg.sceneText.forms.flapper,
+  [msg.forms.crown]: msg.sceneText.forms.crown,
+  [msg.forms.braid]: msg.sceneText.forms.braid,
+  [msg.forms.sail]: msg.sceneText.forms.sail,
+  [msg.forms.lightTrap]: msg.sceneText.forms.lightTrap,
+  [msg.forms.balloon]: msg.sceneText.forms.balloon,
+  [msg.forms.upright]: msg.sceneText.forms.upright,
+  [msg.forms.sixLegged]: msg.sceneText.forms.sixLegged,
+  [msg.forms.armoured]: msg.sceneText.forms.armoured,
+  [msg.forms.fourWinged]: msg.sceneText.forms.fourWinged,
+  [msg.forms.flipper]: msg.sceneText.forms.flipper,
 };
 
 export function creatureText(world: World, choices: readonly number[], stage?: number) {
   const shape = creatureForm(world, choices);
   const habitat = creatureHabitat(world, choices, stage);
-  const niche = world.kind === 'icy' ? 'Под ледяным сводом почти нет света. Движение воды выдаёт приближение соседей.'
-    : habitat === 'water' ? 'Течение приносит запахи издалека. По ним можно найти пищу даже в мутной воде.'
-    : habitat === 'air' ? 'Восходящие потоки поднимают пищу в верхние слои облаков. Когда ветер стихает, добыча уходит вниз.'
-    : world.water === 0 ? 'Влага дольше сохраняется в тени. В жаркие часы здесь собираются и добыча, и охотники.'
-    : 'Влажная почва сохраняет следы. По ним легко найти корм, но тем же путём могут прийти хищники.';
+  const niche = world.kind === 'icy' ? msg.sceneText.habitat.ice
+    : habitat === 'water' ? msg.sceneText.habitat.water
+    : habitat === 'air' ? msg.sceneText.habitat.air
+    : world.water === 0 ? msg.sceneText.habitat.humid
+    : msg.sceneText.habitat.land;
   const movement = gait(world, choices);
   return anatomy[shape] + ' ' + (movement ? movementNote(movement) : niche);
 }
 
-export const cognition: Record<MindPath, string> = {
-  arms: 'Сопоставляя ощущения разных рук, особи восьмирукого вида узнают знакомый предмет даже по отдельным фрагментам.',
-  swarm: 'Разведчики оставляют пахучие метки. Чем больше особей подтверждают находку, тем заметнее тропа для всего роя.',
-  sky: 'По ритму криков стая различает сигналы об опасности и о пище даже за плотной завесой облаков.',
-  water: 'Сравнивая эхо нескольких щелчков, существо угадывает форму скрытой полости.',
-  land: 'Следопыты запоминают, где обрывается тропа, и возвращаются туда после смены сезона.',
-  network: 'Импульсы достигают разных частей колонии в разное время. Так вся сеть узнаёт, откуда пришёл сигнал.',
-};
+export const cognition: Record<MindPath, string> = msg.sceneText.cognition;
 
 export function groupText({ scores }: Mind) {
   const skills = [
-    ['Новую находку пока трудно отличить от случайности.', 'Участники группы повторяют опыты и проверяют догадки друг друга.'],
-    ['Чтобы показать новый приём, приходится вести остальных к месту находки.', 'Знакомые сигналы позволяют объяснить приём на расстоянии.'],
-    ['Когда пищи мало, группа может распасться на соперничающие семьи.', 'Во время голода семьи делятся запасами и продолжают учить молодых.'],
-    ['С уходом опытных особей группа рискует потерять их открытия.', 'Молодые передают выученные приёмы следующему поколению.'],
+    [msg.sceneText.weak.reasoning, msg.sceneText.strong.reasoning],
+    [msg.sceneText.weak.language, msg.sceneText.strong.language],
+    [msg.sceneText.weak.cohesion, msg.sceneText.strong.cohesion],
+    [msg.sceneText.weak.culture, msg.sceneText.strong.culture],
   ];
   const best = scores.indexOf(Math.max(...scores));
   const weakest = scores.lastIndexOf(Math.min(...scores));
   if (scores[best] >= target && scores[weakest] < target) {
     const challenge = [
-      'группе пока трудно проверять догадки.',
-      'для обучения всё ещё нужен личный пример.',
-      'при нехватке пищи семьи могут поссориться.',
-      'открытия пока легко потерять со сменой поколений.',
+      msg.sceneText.challenge.reasoning,
+      msg.sceneText.challenge.language,
+      msg.sceneText.challenge.cohesion,
+      msg.sceneText.challenge.culture,
     ];
-    return skills[best][1].slice(0, -1) + ', но ' + challenge[weakest];
+    return formatText(msg.sceneText.contrast, { strength: skills[best][1].slice(0, -1), weakness: challenge[weakest] });
   }
   return [best, weakest].map(i => skills[i][Number(scores[i] >= target)]).join(' ');
 }
 
-export const shelters: Record<SettlementPlan['medium'], string> = {
-  ice: 'Место для жилья ищут вдали от свежих трещин. По звуку льда можно узнать о подвижках свода и вовремя перенести запасы.',
-  water: 'Входы в жилища удобно располагать с тихой стороны. Там течение слабее, и молодые могут учиться рядом со взрослыми.',
-  land: 'Тропы между укрытиями сходятся у общего хранилища. Здесь удобно обмениваться находками и показывать новые приёмы.',
-  air: 'Жилища приходится связывать гибкими тросами. Так порывы ветра могут разнести их лишь на длину связки.',
-};
+export const shelters: Record<SettlementPlan['medium'], string> = msg.sceneText.shelters;

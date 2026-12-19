@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { creatureForm, forms } from '../morphology.ts';
 import type { World } from '../world.ts';
 import { ease, light } from './hazardLight.ts';
@@ -7,15 +8,15 @@ import { pixelBrush, tau } from './specimen.ts';
 // Use the final species, including any specialization acquired after symmetry was chosen.
 export function digitalScene(world: World, biology: readonly number[]) {
   const species = creatureForm(world, biology);
-  if (species === 'Восьмирукий' || species === 'Перепончатый восьмирукий') return 'dialogue';
+  if (species === msg.forms.octopus || species === msg.forms.webbedOctopus) return 'dialogue';
   if (forms[1].some(form => form === species) || forms[2].some(form => form === species)) return 'tree';
   return 'network';
 }
 
 export const digitalCaptions = {
-  tree: 'Над городом светится Древо памяти. По его ветвям бегут импульсы.',
-  dialogue: 'Два цифровых восьмируких существа обмениваются сигналами. Между ними рождается третье.',
-  network: 'На ночной стороне планеты города обмениваются сигналами по световым дугам.',
+  tree: msg.digital.city,
+  dialogue: msg.digital.dialogue,
+  network: msg.digital.night,
 };
 
 type Point = [number, number];

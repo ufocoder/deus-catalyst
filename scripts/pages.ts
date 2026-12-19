@@ -1,0 +1,122 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { HtmlTagDescriptor, Plugin } from 'vite';
+import type ru from '../src/locales/ru.json';
+
+const fallback = 'ru';
+const preview = 'launch.png';
+
+function escapeHtml(text: string) {
+  return text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+function pageMetadata(site: string, lang: string, text: typeof ru, game: boolean): HtmlTagDescriptor[] {
+  const url = `${site}/${lang}/`;
+  const image = `${site}/${preview}`;
+  const { title, description, numberLocale, imageAlt, genre } = text.meta;
+  const properties = {
+    'og:type': 'website',
+    'og:title': title,
+    'og:description': description,
+    'og:locale': numberLocale.replace('-', '_'),
+    'og:url': url,
+    'og:image': image,
+    'og:image:width': '1200',
+    'og:image:height': '540',
+    'og:image:alt': imageAlt,
+  };
+  const tags: HtmlTagDescriptor[] = [
+    { tag: 'link', attrs: { rel: 'canonical', href: url } },
+    { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+    ...Object.entries(properties).map(([property, content]) => ({ tag: 'meta', attrs: { property, content } })),
+  ];
+  if (game) {
+    const data = {
+      '@context': 'https://schema.org',
+      '@type': 'VideoGame',
+      name: 'Deus Catalyst',
+      url, image, description, genre,
+      inLanguage: lang,
+      applicationCategory: 'GameApplication',
+      gamePlatform: 'Web browser',
+      playMode: 'https://schema.org/SinglePlayer',
+      isAccessibleForFree: true,
+    };
+    tags.push({
+      tag: 'script',
+      attrs: { type: 'application/ld+json' },
+      children: JSON.stringify(data).replaceAll('<', '\\u003c'),
+    });
+  }
+  // Keep the charset declaration at the start of each HTML document.
+  return tags.map(tag => ({ ...tag, injectTo: 'head' }));
+}
+
+export function gamePages(): Plugin {
+  const locales = resolve('src/locales');
+  const languages = readdirSync(locales)
+    .filter(file => /^[a-z]{2}\.json$/.test(file))
+    .map(file => file.slice(0, 2));
+  if (!languages.includes(fallback)) throw new Error('Missing default locale ' + fallback);
+  const template = resolve('index.html');
+  const entries = languages.map(language => resolve(language, 'index.html'));
+  const site = (process.env.VITE_PROJECT_URL || 'https://ufocoder.github.io/deus-catalyst').replace(/\/+$/, '');
+
+  return {
+    name: 'game-pages',
+    enforce: 'pre',
+    config: () => ({ build: { rollupOptions: { input: [template, ...entries] } } }),
+    // Let Vite resolve nested asset URLs for each page, including builds with --base=./.
+    resolveId(id) {
+      if (entries.includes(id)) return id;
+    },
+    load(id) {
+      if (entries.includes(id)) return readFileSync(template, 'utf8');
+    },
+    generateBundle() {
+      const urls = languages.map(lang => `  <url><loc>${escapeHtml(site)}/${lang}/</loc></url>`);
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sitemap.xml',
+        source: [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+          ...urls,
+          '</urlset>',
+        ].join('\n'),
+      });
+      this.emitFile({ type: 'asset', fileName: preview, source: readFileSync('.github/readme-launch.png') });
+    },
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, ctx) {
+        // Vite's development server falls back to index.html for language URLs.
+        const path = new URL(ctx.originalUrl || ctx.path, 'http://localhost').pathname;
+        const segment = path.replace(/\/(index\.html)?$/, '').split('/').pop();
+        const code = languages.find(language => language === segment);
+        const lang = code || fallback;
+        const text: typeof ru = JSON.parse(readFileSync(resolve(locales, lang + '.json'), 'utf8'));
+        const page = code ? html : readFileSync(resolve('scripts/redirect.html'), 'utf8');
+        const values: Record<string, string> = {
+          lang,
+          languages: languages.join(' '),
+          'meta.title': text.meta.title,
+          'meta.description': text.meta.description,
+          'actions.restart': text.actions.restart,
+        };
+        for (const section of ['startup', 'guide'] as const) {
+          for (const [key, value] of Object.entries(text[section])) values[`${section}.${key}`] = value;
+        }
+        for (const [key, mission] of Object.entries(text.missions)) {
+          if (typeof mission === 'object' && 'title' in mission) values[`missions.${key}`] = mission.title;
+        }
+        const content = page.replace(/\{\{([\w.]+)\}\}/g, (_, key: string) => {
+          const value = values[key];
+          if (typeof value !== 'string') throw new Error(`Missing ${lang} page text: ${key}`);
+          return escapeHtml(value);
+        });
+        return { html: content, tags: pageMetadata(site, lang, text, !!code) };
+      },
+    },
+  };
+}

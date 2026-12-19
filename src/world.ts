@@ -1,3 +1,4 @@
+import { msg, formatText } from './locales/index.ts';
 import { satellites, tidalEvent } from './game/satellites.ts';
 import { generateStar } from './game/stars.ts';
 type NeighborKind = 'rocky' | 'giant' | 'icy';
@@ -68,7 +69,7 @@ export function generateWorld(random: () => number = Math.random) {
   };
 }
 
-export const orbitalCollision = 'Две каменистые планеты столкнулись и слились.';
+export const orbitalCollision = msg.world.collision;
 
 export function systemAt(origin: World, age: number, years = origin.initialAge) {
   const phase = (age * 2 * Math.PI) / origin.cycle;
@@ -99,17 +100,17 @@ export function systemAt(origin: World, age: number, years = origin.initialAge) 
     if (age && o.birth === age)
       events.push(
         o.kind === 'rocky'
-          ? 'Из обломков собралась новая каменистая планета.'
-          : 'На окраине системы сформировалась ледяная планета.',
+          ? msg.world.newPlanet
+          : msg.world.outerPlanet,
       );
     if (o.end === age)
       events.push(
         o.kind === 'rocky'
           ? orbitalCollision
-          : 'После сближения с гигантом ледяная планета покинула систему.',
+          : msg.world.encounter,
       );
   }
-  if (age === origin.brightening && stellarLight > origin.stellarLight) events.push('Звезда стала ярче.');
+  if (age === origin.brightening && stellarLight > origin.stellarLight) events.push(msg.world.brighter);
   return { ...origin, remaining, late, home, baseFlares: origin.flares, stellarLight, age, flares, distance, flux, sunlight, neighbors, bodies, events };
 }
 
@@ -144,9 +145,9 @@ export function startingConditions(world: System) {
 export function systemNotes(w: System) {
   const { rocky, giant, icy } = w.neighbors;
   return {
-    rocky: ['Слабые колебания нагрева', 'Заметные перепады нагрева', 'Резкие перепады нагрева'][rocky - 1],
-    giant: giant < 0 ? 'Уводит часть обломков от нас' : 'Направляет обломки к нам',
-    icy: ['Редкие ледяные тела', 'Умеренный поток льда', 'Частые ледяные тела'][icy - 1],
+    rocky: [msg.world.rocky.mild, msg.world.rocky.moderate, msg.world.rocky.extreme][rocky - 1],
+    giant: giant < 0 ? msg.world.giant.protects : msg.world.giant.diverts,
+    icy: [msg.world.ice.rare, msg.world.ice.moderate, msg.world.ice.frequent][icy - 1],
   };
 }
 
@@ -158,9 +159,9 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
     if (!icy || chemistryStep === 0) return;
     return {
       danger: true,
-      title: 'Ледяной поток',
-      summary: 'Облака теряют устойчивость',
-      hint: 'Ледяные тела с внешних орбит несут воду и возмущают облачный слой.',
+      title: msg.world.iceStream.title,
+      summary: msg.world.iceStream.summary,
+      hint: msg.world.iceStream.hint,
       apply: (choice: number) =>
         era === 'comet'
           ? choice === 1
@@ -175,34 +176,32 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
     return {
       danger: giant > 0,
       debris: giant > 0,
-      title: giant < 0 ? 'Гравитационный щит' : 'Поток обломков',
-      summary: giant < 0 ? 'Меньше столкновений' : 'Выше риск столкновений',
+      title: giant < 0 ? msg.world.shield : msg.world.debris,
+      summary: giant < 0 ? msg.world.fewerHits : msg.world.moreHits,
       hint: giant < 0
-        ? 'Соседний газовый гигант отводит часть обломков, снижая риск крупных столкновений.'
-        : 'Газовый гигант направляет обломки к нам, повышая риск крупных столкновений.',
+        ? msg.world.giantNeighbour
+        : msg.world.giantRisk,
       apply: (choice: number) => (choice === 2 ? { stability: -4 * giant, energy: 2 * giant } : {}),
     };
   if (chemistryStep === 2 && rocky)
     return {
       danger: rocky >= 3,
-      title: 'Колебания орбиты',
-      summary: 'Нагрев меняется',
+      title: msg.world.orbitChange,
+      summary: msg.world.heatChange,
       hint:
         w.kind !== 'rocky'
-          ? 'Из-за соседних планет нагрев меняется. На глубине перепады слабее.'
-          : 'Каменистый сосед меняет вытянутость нашей орбиты. ' +
-            notes.rocky +
-            ' сильнее сказываются на мелководье.',
+          ? msg.world.nearby
+          : formatText(msg.world.shallowEffect, { effect: notes.rocky }),
       apply: (choice: number) => (choice === 1 ? {} : { stability: -3 * rocky }),
     };
   if (chemistryStep === 3)
     return {
       danger: icy >= 3 || giant > 0,
-      title: icy ? 'Ледяная бомбардировка' : 'Гравитация гиганта',
-      summary: icy ? 'Удары приносят воду' : giant < 0 ? 'Меньше обломков' : 'Больше обломков',
+      title: icy ? msg.world.bombardment : msg.world.gravity,
+      summary: icy ? msg.world.minerals : giant < 0 ? msg.world.lessDebris : msg.world.moreDebris,
       hint: icy
-        ? 'С дальних орбит к нам летят ледяные тела. Они приносят воду, но сильные удары разрушают молекулы.'
-        : 'Газовый гигант ' + notes.giant.toLowerCase() + '. Других ледяных планет поблизости нет.',
+        ? msg.world.distantOrbits
+        : formatText(msg.world.giantAlone, { effect: notes.giant.toLowerCase() }),
       apply: (choice: number) =>
         choice === 0
           ? { stability: -3 * icy - 2 * giant, concentration: 3 * icy }
@@ -213,32 +212,29 @@ export function orbitalEvent(w: System, chemistryStep: number, era?: string) {
   if (chemistryStep === 7 && rocky)
     return {
       danger: true,
-      title: 'Перепады нагрева',
-      summary: w.kind === 'rocky' ? 'Отмели могут пересохнуть' : 'Вода может замёрзнуть',
+      title: msg.world.temperature,
+      summary: w.kind === 'rocky' ? msg.world.dry : msg.world.freeze,
       hint:
         w.kind !== 'rocky'
-          ? 'Перепады нагрева мешают сохранить жидкую воду.'
-          : 'Из-за влияния каменистого соседа меняется нагрев отмелей. Полное высыхание опаснее обычного.',
+          ? msg.world.temperatureRisk
+          : msg.world.influence,
       apply: (choice: number) => (choice === 2 ? { stability: -4 * rocky } : {}),
     };
   if (era === 'comet')
     return {
       danger: true,
-      title: 'Кометный шлейф',
-      summary: icy ? 'За кометой летят льдины' : giant < 0 ? 'Меньше обломков' : 'Больше обломков',
+      title: msg.world.cometTrail,
+      summary: icy ? msg.world.cometIce : giant < 0 ? msg.world.lessDebris : msg.world.moreDebris,
       hint:
-        (icy ? 'За кометой тянется поток льда. ' : '') +
-        'Газовый гигант ' +
-        notes.giant.toLowerCase() +
-        '. Отклонить всю группу безопаснее.',
+        formatText(msg.world.cometGiant, { ice: (icy ? msg.world.iceTail : ''), effect: notes.giant.toLowerCase() }),
       apply: (choice: number) => (choice === 1 ? { vitality: -3 * (icy + giant), ecosystem: -2 * icy } : {}),
     };
   if (chemistryStep === -1 && era === 'climate' && rocky)
     return {
       danger: true,
-      title: 'Смена климата',
-      summary: 'Оседлые виды под угрозой',
-      hint: 'Каменистый сосед усиливает перепады нагрева. Оседлым популяциям труднее пережить смену климата.',
+      title: msg.world.climate,
+      summary: msg.world.sedentary,
+      hint: msg.world.neighbour,
       apply: (choice: number) => (choice === 2 ? { vitality: -5 * rocky } : {}),
     };
 }

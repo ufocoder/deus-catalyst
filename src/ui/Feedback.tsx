@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import type { Report } from '../game/progress';
 import { turnFocus } from '../game/observation';
 import { createEffect, For, on, Show } from 'solid-js';
@@ -21,10 +22,10 @@ export function ObservationTabs<T extends string>(props: {
   }));
   return (
     <div class="world-head">
-      <div class="view-switch" role="group" aria-label="Объект наблюдения">
+      <div class="view-switch" role="group" aria-label={msg.feedback.observation}>
         <For each={props.tabs}>{tab =>
           <button aria-pressed={props.selected === tab}
-            aria-description={props.source === tab ? 'Есть угроза' : undefined}
+            aria-description={props.source === tab ? msg.feedback.threat : undefined}
             classList={{ 'event-source': props.source === tab }} onClick={() => props.select(tab)}>
             <Show when={props.source === tab}><span aria-hidden="true">⚠</span></Show>
             {name(tab)}

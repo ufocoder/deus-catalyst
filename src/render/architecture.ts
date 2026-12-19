@@ -1,11 +1,12 @@
+import { msg } from '../locales/index.ts';
 import { bodyForm, forms, specialization } from '../morphology';
 import type { World } from '../world';
 import { pixelBrush } from './specimen';
 
 export function architecture(w: World, biology: readonly number[]) {
   const variant = specialization(w, biology);
-  if (variant === 'Шестиног' || variant === 'Панцирник' || variant === 'Четырёхкрыл') return 'hive';
-  if (variant === 'Планер' || variant === 'Махокрыл') return 'roost';
+  if (variant === msg.forms.sixLegged || variant === msg.forms.armoured || variant === msg.forms.fourWinged) return 'hive';
+  if (variant === msg.forms.glider || variant === msg.forms.flapper) return 'roost';
   const shape = bodyForm(w, biology);
   if (shape === forms[0][5] || shape === forms[0][6]) return 'arches';
   if (forms[1].some((v) => v === shape)) return 'radial';

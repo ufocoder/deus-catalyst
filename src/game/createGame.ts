@@ -1,3 +1,4 @@
+import { msg, formatText } from '../locales/index.ts';
 import { evolutionDisaster, mindDisaster, type JournalRecord } from './journal.ts';
 import { rollMindEvents } from './mindEvents.ts';
 import { isolated, neighbourHistory } from './neighbours';
@@ -10,7 +11,9 @@ import { habitatScene, type HabitatScene } from '../morphology';
 import { createChoiceMotion } from './choiceMotion.ts';
 import type { Course } from './paths';
 import { outcome, type Horizon } from './horizons';
-import { foundationStrategy, mindStrategy, previewVictory, type EpisodeNumber, type Preview } from './preview';
+import { cityDuration, legacyEnding } from './civilizationLegacy';
+import { meet, socialStory, organize, traits } from './community';
+import { communityStrategy, foundationStrategy, mindStrategy, previewVictory, type EpisodeNumber, type Preview } from './preview';
 import { firstSettlement, foundationStory, resources, settle } from './foundation';
 import { settlementPlan } from './settlements';
 import { awaken, curriculum, learn, mindPath, relations, type Mind, type MindEnding } from './mind.ts';
@@ -39,6 +42,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   const [last, setLast] = createSignal<Report>();
   const [lineage, setLineage] = createSignal<Progress['lineage']>([]);
   const [mind, setMind] = createSignal<Progress['mind']>();
+  const [community, setCommunity] = createSignal<Progress['community']>();
   const [foundation, setFoundation] = createSignal<Progress['foundation']>();
   const [city, setCity] = createSignal<Progress['city']>();
   const [saveError, setSaveError] = createSignal(false);
@@ -50,7 +54,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   function record(label: string, note: string, duration: number, next: Stats, advice?: string) {
     const list = activeStats();
     const mode = isNova() ? 'star' : decisionMode(episode(), current().era, subject());
-    if (label === 'Ожидать') note = driftText(stats(), next, list);
+    if (label === msg.createGame.wait) note = driftText(stats(), next, list);
     setLast({ ...report(label, note, duration, list.map(s => s.short), list.map(s => stats()[s.id]), list.map(s => next[s.id]), advice, current().title),
       mode });
   }
@@ -83,9 +87,13 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   const [failureArt, setFailureArt] = createSignal<AftermathScene>();
   const [deathCause, setDeathCause] = createSignal<string | null>(null);
   const [screen, setScreen] = createSignal<Progress['screen'] | 'flight'>('game');
+  const meetings = createMemo(() => {
+    const state = community(), mind = heritage();
+    return state && mind ? socialStory(state, mind) : [];
+  });
   const settlements = createMemo(() => {
     const mind = heritage();
-    return mind ? foundationStory(settlementPlan(origin(), biology()).medium, mind) : [];
+    return mind ? foundationStory(settlementPlan(origin(), biology()).medium, mind, foundation()?.charter) : [];
   });
   const [history, setHistory] = createSignal<JournalRecord[]>([]);
   function log(text: string, disaster?: string) {
@@ -195,9 +203,9 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   }
   function beginChemistry() {
     setHistory([]);
-    log(origin().star.name + ' звезда · Запас времени — ' + remainingTime(planet().remaining));
-    log('Выбор мира · ' + planetNames[origin().kind] + ' · Орбита ' + orbitNumber());
-    if (origin().organicBonus) log('Наследие сверхновой · Органика +' + origin().organicBonus);
+    log(formatText(msg.createGame.journalStar, { star: origin().star.name, time: remainingTime(planet().remaining) }));
+    log(formatText(msg.createGame.journalPlanet, { planet: planetNames[origin().kind], orbit: orbitNumber() }));
+    if (origin().organicBonus) log(formatText(msg.createGame.journalLegacy, { bonus: origin().organicBonus }));
     checkpoint = snapshot(1);
     setGoal(1);
     setSelection(null);
@@ -219,15 +227,15 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     if (stepIndex() === 2) {
       const climate = orbitalClimate(world, decisions());
       if (!climate.risk) return;
-      return { freeze: climate.risk === 'freeze', title: climate.risk === 'freeze' ? 'Похолодание' : 'Перегрев' };
+      return { freeze: climate.risk === 'freeze', title: climate.risk === 'freeze' ? msg.createGame.cold : msg.createGame.heat };
     }
     if (world.kind !== 'rocky') return;
     if (stepIndex() === 1) {
-      if (world.gravity < 6) return { escape: true, title: 'Потеря атмосферы' };
-      if (world.volcanism === 2 && world.sunlight === 2) return { title: 'Риск перегрева атмосферы' };
+      if (world.gravity < 6) return { escape: true, title: msg.createGame.escape };
+      if (world.volcanism === 2 && world.sunlight === 2) return { title: msg.createGame.overheating };
     }
     if (stepIndex() === 4 && world.flares === 2 && air().pressure < 1)
-      return { title: 'Вспышки звезды', flare: true };
+      return { title: msg.createGame.flares, flare: true };
   });
 
   function showChanges() {
@@ -252,17 +260,17 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
       const w = origin();
       const habitat =
         w.kind === 'giant'
-          ? 'По условиям этого мира колонию удерживают восходящие потоки.'
+          ? msg.createGame.specialRules
           : w.kind === 'icy'
-            ? 'Подо льдом на краях колонии светятся тонкие выросты.'
+            ? msg.createGame.iceHabitat
             : w.gravity >= 10
-              ? 'При сильном притяжении колония растёт вширь и остаётся плоской.'
+              ? msg.createGame.tidalHabitat
               : w.water === 0
-                ? 'В мелких водоёмах клетки образуют плотный слой.'
-                : 'В воде клетки образовали гибкий слой и двигаются вместе.';
+                ? msg.createGame.shallows
+                : msg.createGame.aquatic;
       return {
-        story: habitat + ' У этого простого организма ещё нет головы и органов чувств.',
-        question: 'Какую форму примет тело?',
+        story: formatText(msg.createGame.primitiveBody, { habitat }),
+        question: msg.createGame.bodyQuestion,
       };
     }
     return splitPrompt(step.text);
@@ -306,22 +314,22 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     const next = Math.min(world.lifetime, Math.round((age() + duration) * 1e6) / 1e6);
     setAge(next);
     if (next >= world.lifetime) {
-      setLast({label, event: 'Угасание звезды', note: '', duration: world.remaining, changes: [], advice: 'Выбирай короткие действия и проверяй запас времени во вкладке «Система».'});
+      setLast({label, event: msg.createGame.starFades, note: '', duration: world.remaining, changes: [], advice: msg.createGame.advice});
       const ending = stellarEnding(world.star, chapter);
-      log('Угасание звезды · ' + ending, 'Катастрофа');
+      log(formatText(msg.createGame.fading, { ending }), msg.hazards.catastrophe);
       setDeathCause(ending);
       window.scrollTo(0, 0);
       return false;
     }
     if (!world.late && planet().late)
-      log('Звезда стала ярче. Нагрев планеты усилился.');
+      log(msg.createGame.brightening);
     return true;
   }
 
   function chooseNova(choice: Choice, before: AppearanceFrame) {
     const option = current().choices.indexOf(choice);
     const result = novaTurn(planet(), stats(), choice, option < 0);
-    const entry = current().title + ' · ' + choice.label + ' — ' + (result.timely ? choice.note : 'Вспышка опередила действие.');
+    const entry = current().title + ' · ' + choice.label + ' — ' + (result.timely ? choice.note : msg.createGame.late);
     record(choice.label, choice.note, result.timely ? result.duration : planet().remaining, result.stats);
     setPrevious(stats());
     setStats(result.stats);
@@ -329,7 +337,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     if (result.timely) setDecisions(items => [...items, option]);
     if (!result.timely || stepIndex() + 1 === novaSteps.length) {
       setAge(origin().lifetime);
-      log('Сверхновая · ' + novaOutcome(result.stats).message, 'Катастрофа');
+      log(formatText(msg.createGame.nova, { outcome: novaOutcome(result.stats).message }), msg.hazards.catastrophe);
       setScreen('nova');
       window.scrollTo(0, 0);
       return;
@@ -392,7 +400,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     const safeIndex = result.reason
       ? forecasts().findIndex(next => !next.reason && next.elapsed < planet().remaining)
       : -1;
-    const alternative = safeIndex < 0 ? undefined : current().choices[safeIndex]?.label ?? 'Не вмешиваться';
+    const alternative = safeIndex < 0 ? undefined : current().choices[safeIndex]?.label ?? msg.actions.wait;
     log(result.entry, evolutionDisaster(current(), collision));
     if (!advanceTime(result.elapsed, current().chapter ?? episode(), choice.label)) return;
     const { reason } = result;
@@ -463,7 +471,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
 
   function recordSystemEvents() {
     const events = planet().events;
-    for (const text of events) log('Звёздная система · ' + text, text === orbitalCollision ? 'Катастрофа' : undefined);
+    for (const text of events) log(formatText(msg.createGame.system, { event: text }), text === orbitalCollision ? msg.hazards.catastrophe : undefined);
   }
 
   function wait() {
@@ -494,6 +502,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     const start = checkpoint;
     if (!start) return;
     const finished = ['legacy', 'organism', 'ending', 'flight', 'stranded', 'nova'].includes(screen()) ||
+      (screen() === 'community' && community()?.choices.length === meetings().length) ||
       (screen() === 'foundation' && foundation()?.choices.length === settlements().length) ||
       (screen() === 'mind' && mind()?.choices.length === curriculum(initialMind().path, origin().kind, isolated(origin()), !!mind()?.expanded).length);
     if (!deathCause() && !finished) return;
@@ -521,8 +530,10 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
       setMindEnding(undefined);
       setDeathCause(null);
       setSurvived(false);
-      if (start.number === 5) setFoundation(firstSettlement(heritage()!));
-      setScreen(start.number === 6 ? 'civilization' : start.number === 5 ? 'foundation' : start.number === 4 ? 'mind' : 'game');
+      if (start.number === 5) setCommunity(meet(heritage()!, origin().terrainSeed & 3));
+      if (start.number === 6) setFoundation(firstSettlement(heritage()!, community()));
+      setScreen(start.number === 7 ? 'civilization' : start.number === 6 ? 'foundation' :
+        start.number === 5 ? 'community' : start.number === 4 ? 'mind' : 'game');
       setGoal(start.number);
     });
     window.scrollTo(0, 0);
@@ -542,6 +553,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     resetChapter();
     setLineage([]);
     setHeritage(undefined);
+    setCommunity(undefined);
     setFoundation(undefined);
     setRupture(undefined);
     clearEffects();
@@ -585,7 +597,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     const inherited = nextStats();
     setStats({ ...stats(), ...inherited });
     setEpisode(2);
-    log('Второй эпизод · От клетки к организму');
+    log(msg.createGame.chapter.cells);
     setGoal(2);
     setStepIndex(0);
     recordSystemEvents();
@@ -600,7 +612,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     setPrevious(undefined);
     setStepIndex(cellTurns);
     setObservation('creature');
-    log('Третий эпизод · Эволюция существ');
+    log(msg.createGame.chapter.creatures);
     recordSystemEvents();
     checkpoint = snapshot(3);
     setGoal(3);
@@ -645,23 +657,27 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
       return showSummary('mind');
     }
 
-    beginFoundation(m);
+    beginCommunity(m);
     if (previewEpisode === 5 && !previewResult) return;
+    for (const key of communityStrategy) applyCommunity(Number(key) - 1);
+    if (previewEpisode === 5) return showSummary('community');
+    beginFoundation();
+    if (previewEpisode === 6 && !previewResult) return;
     for (const key of foundationStrategy) applySettlement(Number(key) - 1);
-    if (previewEpisode === 5) return showSummary('foundation');
+    if (previewEpisode === 6) return showSummary('foundation');
     beginCivilization();
     if (!previewResult || previewResult === 'complete') return;
     const { society, entries } = previewVictory(planet(), stats(), biology(), m, previewResult, foundation());
     setCivilTurns(entries.length);
     for (const entry of entries) {
       log(entry.text, entry.disaster);
-      if (!advanceTime(0.01, 6, previewResult)) throw new Error('Civilization preview failed');
+      if (!advanceTime(cityDuration(foundation()), 7, previewResult)) throw new Error('Civilization preview failed');
     }
     setGoal(undefined);
     finishCivilization(true, outcome(society), undefined, society.horizon, society.course);
   }
 
-  function showSummary(page: 'legacy' | 'organism' | 'ending' | 'mind' | 'foundation') {
+  function showSummary(page: 'legacy' | 'organism' | 'ending' | 'mind' | 'community' | 'foundation') {
     setGoal(undefined);
     setShownAge(age());
     setScreen(page);
@@ -703,7 +719,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   function beginMind() {
     resetChapter();
     clearEffects();
-    log('Четвёртый эпизод · Пробуждение разума');
+    log(msg.createGame.chapter.mind);
     setScreen('mind');
     checkpoint = snapshot(4);
     setGoal(4);
@@ -717,16 +733,46 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     log(reason);
     window.scrollTo(0, 0);
   }
-  function beginFoundation(m: Mind) {
+  function beginCommunity(m: Mind) {
     resetChapter();
     setHeritage(m);
-    setFoundation(firstSettlement(m));
+    setCommunity(meet(m, origin().terrainSeed & 3));
     clearEffects();
     log(relations(m));
-    log('Пятый эпизод · Создание цивилизации');
-    setScreen('foundation');
+    log(msg.createGame.chapter.society);
+    setScreen('community');
     checkpoint = snapshot(5);
     setGoal(5);
+    window.scrollTo(0, 0);
+  }
+
+  function applyCommunity(choice: number) {
+    const state = community();
+    if (!state || deathCause() || screen() !== 'community') return;
+    const step = meetings()[state.choices.length];
+    if (!step) return;
+    const turn = organize(state, meetings(), choice);
+    if (!advanceTime(turn.duration, 5, turn.label)) return;
+    const entry = report(turn.label, turn.note, turn.duration, traits, state.scores, turn.next.scores, turn.advice, step.title);
+    setLast({ ...entry, mode: msg.tabs.society });
+    log(step.title + ' · ' + turn.label + ' — ' + turn.note, step.danger);
+    setCommunity(turn.next);
+    if (turn.failure) {
+      setSurvived(true);
+      setDeathCause(turn.failure);
+      log(turn.failure);
+    }
+    if (turn.failure || turn.next.choices.length === meetings().length) window.scrollTo(0, 0);
+  }
+
+  function beginFoundation() {
+    resetChapter();
+    setFoundation(firstSettlement(heritage()!, community()));
+    clearEffects();
+    log(msg.createGame.chapter.civilization);
+    setScreen('foundation');
+    checkpoint = snapshot(6);
+    setGoal(6);
     window.scrollTo(0, 0);
   }
 
@@ -736,9 +782,9 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     const step = settlements()[state.choices.length];
     if (!step) return;
     const turn = settle(state, settlements(), choice);
-    if (!advanceTime(turn.duration, 5, turn.label)) return;
+    if (!advanceTime(turn.duration, 6, turn.label)) return;
     const entry = report(turn.label, turn.note, turn.duration, resources, state.scores, turn.next.scores, turn.advice, step.title);
-    setLast({ ...entry, mode: 'Поселения' });
+    setLast({ ...entry, mode: msg.tabs.settlements });
     log(step.title + ' · ' + turn.label + ' — ' + turn.note, step.danger);
     setFoundation(turn.next);
     if (turn.failure) {
@@ -753,17 +799,18 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     resetChapter();
     setLostCity(undefined);
     clearEffects();
-    log('Шестой эпизод · Путь к звёздам');
+    log(msg.createGame.chapter.space);
     setScreen('civilization');
-    checkpoint = snapshot(6);
-    setGoal(6);
+    checkpoint = snapshot(7);
+    setGoal(7);
     window.scrollTo(0, 0);
   }
   function finishCivilization(success: boolean, reason: string, lost?: LostCity, route?: Horizon, policy?: Course) {
     setCourse(policy ?? lost?.society.course);
     setHorizon(route ?? lost?.society.horizon ?? 'flight');
     setLostCity(lost);
-    log(reason);
+    const ending = success && route ? legacyEnding(foundation(), route) : undefined;
+    log(ending?.text ?? reason);
     setScreen(success ? 'flight' : 'stranded');
     window.scrollTo(0, 0);
   }
@@ -807,6 +854,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     setRun(saved.run);
     setMind(saved.mind);
     setHeritage(saved.heritage);
+    setCommunity(saved.community);
     setFoundation(saved.foundation);
     setCity(saved.city);
     setCivilTurns(saved.civilTurns);
@@ -829,7 +877,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     if (!checkpoint) return;
     setSaveError(!saveProgress({
       ...snapshot(checkpoint.number), checkpoint, difficulty, origin: origin(), episode: episode(), splitBiology: splitBiology(), screen: page,
-      goal: goal(), run: run(), mindEvents, mind: mind(), heritage: heritage(), foundation: foundation(), city: city(), civilTurns: civilTurns(),
+      goal: goal(), run: run(), mindEvents, mind: mind(), heritage: heritage(), community: community(), foundation: foundation(), city: city(), civilTurns: civilTurns(),
       last: last(), death: deathCause() ?? rupture()?.reason ?? pendingDeath(), survived: survived(),
       art: failureArt(), mindEnding: mindEnding(), lost: lostCity(), lineage: lineage(),
     }));
@@ -894,6 +942,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     beginMind,
     loseMind,
     spendMindTime: (duration: number, label: string) => advanceTime(duration, 4, label),
+    community, meetings, beginCommunity, applyCommunity,
     foundation, settlements, beginFoundation, applySettlement, beginCivilization,
     lostCity,
     horizon,
@@ -902,7 +951,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     finishCivilization,
     spendCivilizationTime: (label: string) => {
       setCivilTurns(n => n + 1);
-      return advanceTime(0.01, 6, label);
+      return advanceTime(cityDuration(foundation()), 7, label);
     },
     subject,
     musicTheme,

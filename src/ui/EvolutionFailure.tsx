@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { retryAdvice } from '../game/retryAdvice';
 import ResultActions from './ResultActions';
 import type { Game } from '../game/createGame';
@@ -15,16 +16,17 @@ export default function EvolutionFailure(props: { game: Game }) {
     <section class="failure-screen evolution-failure">
       <h1>
         {!props.game.planet().remaining
-          ? 'Последний свет'
+          ? msg.evolutionFailure.lastLight
           : episode() === 1
-            ? 'Жизнь так и не зародилась'
+            ? msg.evolutionFailure.noLife
+            : props.game.screen() === 'community' ? msg.evolutionFailure.society
             : props.game.screen() === 'foundation'
-              ? 'Поселения разобщены'
+              ? msg.evolutionFailure.settlements
               : props.game.screen() === 'mind' && survived()
-                ? 'Поселение не возникло'
+                ? msg.evolutionFailure.group
                 : survived()
-                  ? 'Эта ветвь не развилась дальше'
-                  : 'Вид вымер'}
+                  ? msg.evolutionFailure.branch
+                  : msg.evolutionFailure.extinction}
         <span>.</span>
       </h1>
       <p>{deathCause()} {advice()}</p>
@@ -35,7 +37,7 @@ export default function EvolutionFailure(props: { game: Game }) {
         <Finale
           game={props.game}
           scene={
-            props.game.screen() === 'foundation' ? 'split' :
+            ['community', 'foundation'].includes(props.game.screen()) ? 'split' :
               mindEnding() ?? (biology().length === 1 ? 'single' : current().stage === 3 ? 'reflex' : 'lineage')
           }
         />

@@ -1,3 +1,4 @@
+import { msg, formatText } from './locales/index.ts';
 import { direction, proposals, routes, type Horizon } from './game/horizons.ts';
 import { adaptCampaign, chooseCourse, courses, repairGain, technology, type Course } from './game/paths.ts';
 import { crisis } from './crises.ts';
@@ -6,7 +7,7 @@ import { type Mind } from './game/mind.ts';
 import type { System } from './world';
 import { foundationBonuses, type Foundation } from './game/foundation.ts';
 
-export const domains = ['Наука', 'Единство', 'Города', 'Связь', 'Энергия'];
+export const domains = [msg.cities.domains.science, msg.cities.domains.unity, msg.tabs.cities, msg.cities.domains.communication, msg.cities.domains.energy];
 export const goals = [55, 55, 60, 65, 65];
 type Levels = [number, number, number, number, number];
 export type Crisis = 'disaster' | 'storm' | 'coalition' | 'council' | 'war';
@@ -58,243 +59,241 @@ export function campaign(
   const clouds = w.kind === 'giant',
     ice = w.kind === 'icy';
   const [place, station, source] = {
-    air: ['в тихом поясе облаков', 'парящих платформ', 'Воздушные потоки вращают турбины'],
-    land: ['у опушки леса', 'наземных поселений', 'Ветер вращает турбины'],
-    mountain: ['на уступах над ущельем', 'горных поселений', 'Ветер на перевалах вращает турбины'],
+    air: [msg.cities.site.air.place, msg.cities.site.air.station, msg.cities.site.air.source],
+    land: [msg.cities.site.land.place, msg.cities.site.land.station, msg.cities.site.land.source],
+    mountain: [msg.cities.site.mountain.place, msg.cities.site.mountain.station, msg.cities.site.mountain.source],
     water: ice
-      ? ['под ледяным сводом', 'подлёдных поселений', 'Подлёдные течения вращают турбины']
-      : ['на дне моря', 'подводных поселений', 'Морские течения вращают турбины'],
+      ? [msg.cities.site.ice.place, msg.cities.site.ice.station, msg.cities.site.ice.source]
+      : [msg.cities.site.water.place, msg.cities.site.water.station, msg.cities.site.water.source],
   }[site];
   const abundant = clouds || ice || w.volcanism > 0;
   const story: Decision[] = [
     {
-      title: 'Первый совет',
-      story: 'Исследователи нашли признаки будущих катастроф. Жители хотят знать, почему часть продовольствия уходит на содержание обсерваторий.',
-      question: 'Как проверить прогнозы?',
+      title: msg.cities.council.title,
+      story: msg.cities.council.story,
+      question: msg.cities.council.question,
       options: [
-        ['Провести открытые наблюдения', [9, 9, 0, 9, -3], 'Общины сами убедились в опасности.'],
-        ['Создать закрытый научный центр', [19, -5, 0, 7, 0], 'Исследования ускорились, но в городах ходят слухи.'],
-        ['Довериться опыту старейшин', [-5, 19, 0, 10, 0], 'Жители поддержали старейшин. Новые наблюдения отложены.'],
+        [msg.cities.council.choice1.label, [9, 9, 0, 9, -3], msg.cities.council.choice1.outcome],
+        [msg.cities.council.choice2.label, [19, -5, 0, 7, 0], msg.cities.council.choice2.outcome],
+        [msg.cities.council.choice3.label, [-5, 19, 0, 10, 0], msg.cities.council.choice3.outcome],
       ],
     },
     {
-      title: 'Общие меры',
-      story: 'В разных городах длину измеряют по-разному. Детали одного и того же прибора не подходят друг к другу.',
-      question: 'Как избежать новой ошибки?',
+      title: msg.cities.measures.title,
+      story: msg.cities.measures.story,
+      question: msg.cities.measures.question,
       options: [
-        ['Сверить образцы во всех городах', [10, 10, 0, 10, -4], 'Города договорились о единой мере.'],
-        ['Принять стандарт лабораторий', [14, -8, 3, 14, 0], 'Мастерским пришлось заменить инструменты.'],
-        ['Сохранить местные меры', [-8, 14, 3, 14, 0], 'Города довольны, но расчёты приходится перепроверять.'],
+        [msg.cities.measures.choice1.label, [10, 10, 0, 10, -4], msg.cities.measures.choice1.outcome],
+        [msg.cities.measures.choice2.label, [14, -8, 3, 14, 0], msg.cities.measures.choice2.outcome],
+        [msg.cities.measures.choice3.label, [-8, 14, 3, 14, 0], msg.cities.measures.choice3.outcome],
       ],
     },
     {
-      title: 'Спор о земле',
-      story: 'На месте будущей лаборатории семьи собирают пищу. Без этого участка им придётся уйти.',
-      question: 'Кому достанется спорная территория?',
+      title: msg.cities.land.title,
+      story: msg.cities.land.story,
+      question: msg.cities.land.question,
       options: [
-        ['Оставить проход к угодьям', [11, 8, 7, 0, 0], 'Семьи сохранили доступ к пище.'],
-        ['Отдать участок лаборатории', [15, -12, 12, 0, 0], 'Часть семей покинула город.'],
-        ['Запретить строительство', [-19, 15, 16, 0, 5], 'Семьи сохранили угодья, исследователи лишились площадки.'],
+        [msg.cities.land.choice1.label, [11, 8, 7, 0, 0], msg.cities.land.choice1.outcome],
+        [msg.cities.land.choice2.label, [15, -12, 12, 0, 0], msg.cities.land.choice2.outcome],
+        [msg.cities.land.choice3.label, [-19, 15, 16, 0, 5], msg.cities.land.choice3.outcome],
       ],
     },
     {
-      title: 'Научный город',
+      title: msg.cities.science.title,
       story:
-        'Общины выбрали место ' +
-        place +
-        '. Учёным нужны тихие залы, а мастерам — просторные цеха.',
-      question: 'Как устроить город исследователей?',
+        formatText(msg.cities.science.story, { place }),
+      question: msg.cities.science.question,
       options: [
         [
-          'Соединить разные кварталы переходами',
+          msg.cities.science.choice1.label,
           [5, 5, 21, 3, -4],
-          'В центре города открылся общий зал совета.',
+          msg.cities.science.choice1.outcome,
         ],
         [
-          'Собрать шумные цеха рядом с лабораториями',
+          msg.cities.science.choice2.label,
           [-10, 7, 27, 0, 5],
-          'Цеха выросли рядом с лабораториями. От вибрации станков дрожат измерительные приборы.',
+          msg.cities.science.choice2.outcome,
         ],
         [
-          'Расселить семьи небольшими общинами',
+          msg.cities.science.choice3.label,
           [9, 0, 13, 6, 3],
-          'Общины обмениваются сообщениями на расстоянии.',
+          msg.cities.science.choice3.outcome,
         ],
         [
-          'Построить город в стиле хай-тек',
+          msg.cities.science.choice4.label,
           [8, 0, 18, 9, -7],
-          'Лаборатории в башнях обмениваются данными напрямую. На работу сети уходит больше энергии.',
+          msg.cities.science.choice4.outcome,
         ],
       ],
     },
     {
-      title: 'Новые города',
+      title: msg.cities.expansion.title,
       story:
-        'Вокруг столицы выросла сеть ' + station + '. Строители спорят, куда направить запасы материалов.',
-      question: 'Что свяжет новые города?',
+        formatText(msg.cities.expansion.story, { station }),
+      question: msg.cities.expansion.question,
       options: [
-        ['Общие дороги и грузовые станции', [0, 0, 19, 5, -4], 'Поставки идут даже в самые дальние районы.'],
-        ['Местные мастерские и склады', [2, 7, 14, 0, 8], 'Каждый город может заменить изношенные детали.'],
-        ['Только центральный порт', [-8, -8, 24, 0, 10], 'Столица богатеет, окраины теряют влияние.'],
+        [msg.cities.expansion.choice1.label, [0, 0, 19, 5, -4], msg.cities.expansion.choice1.outcome],
+        [msg.cities.expansion.choice2.label, [2, 7, 14, 0, 8], msg.cities.expansion.choice2.outcome],
+        [msg.cities.expansion.choice3.label, [-8, -8, 24, 0, 10], msg.cities.expansion.choice3.outcome],
       ],
     },
     {
-      title: 'Дальняя связь',
+      title: msg.cities.communications.title,
       story:
-        'Сигналы теряются между городами. Теперь нужно передавать и звук, и цвет, сохраняя смысл сообщений.',
-      question: 'Как передавать сообщения?',
+        msg.cities.communications.story,
+      question: msg.cities.communications.question,
       options: [
-        ['Кодировать звук и свет общими знаками', [4, 4, 0, 21, -4], 'Появилась единая цифровая сеть.'],
+        [msg.cities.communications.choice1.label, [4, 4, 0, 21, -4], msg.cities.communications.choice1.outcome],
         [
-          'Поставить звуковые ретрансляторы',
+          msg.cities.communications.choice2.label,
           [12, -6, 3, 15, 0],
-          'Передавать речь легко, но чертежи приходится доставлять отдельно.',
+          msg.cities.communications.choice2.outcome,
         ],
-        ['Проложить световые линии', [-6, 12, 0, 19, -2], 'Города передают изображения между городами.'],
+        [msg.cities.communications.choice3.label, [-6, 12, 0, 19, -2], msg.cities.communications.choice3.outcome],
       ],
     },
     {
-      title: 'Источники энергии',
-      story: source + '. Часть поселений хочет получать энергию независимо от движения среды.',
-      question: 'Во что вложить ресурсы?',
+      title: msg.cities.energy.title,
+      story: formatText(msg.cities.energy.story, { source }),
+      question: msg.cities.energy.question,
       options: [
         [
-          'Подключить турбины к общей сети',
+          msg.cities.energy.choice1.label,
           [0, 0, 3, 0, abundant ? 24 : 18],
-          'Города получили электричество от турбин.',
+          msg.cities.energy.choice1.outcome,
         ],
         [
           ice
-            ? 'Вывести коллекторы на поверхность льда'
+            ? msg.cities.energy.choice2.labelIce
             : site === 'air'
-              ? 'Собирать свет над облаками'
+              ? msg.cities.energy.choice2.labelAir
               : site === 'water'
-                ? 'Поднять коллекторы на поверхность моря'
-                : 'Построить солнечные станции',
+                ? msg.cities.energy.choice2.labelWater
+                : msg.cities.energy.choice2.labelLand,
           [0, 4, -3, 4, 14 + w.sunlight * 9],
-          'Станции начали снабжать города энергией. В тени их мощность падает.',
+          msg.cities.energy.choice2.outcome,
         ],
         [
-          'Использовать перепад температур',
+          msg.cities.energy.choice3.label,
           [4, 0, 0, 0, clouds ? 26 : 16 + w.volcanism * 5],
-          'Тепловые станции снабжают местные мастерские.',
+          msg.cities.energy.choice3.outcome,
         ],
       ],
     },
     {
-      title: 'Накопители',
-      blackout: 'Перебои с электричеством',
+      title: msg.cities.storage.title,
+      blackout: msg.cities.storage.blackout,
       story:
-        'В часы пик гаснут огни и замолкают передатчики. В другое время станции производят больше энергии, чем нужно.',
-      question: 'Как сохранить излишки?',
+        msg.cities.storage.story,
+      question: msg.cities.storage.question,
       options: [
-        ['Создать сеть городских накопителей', [3, 3, 5, 0, 19], 'Резерв распределён между городами.'],
+        [msg.cities.storage.choice1.label, [3, 3, 5, 0, 19], msg.cities.storage.choice1.outcome],
         [
-          'Построить одно крупное хранилище',
+          msg.cities.storage.choice2.label,
           [0, -6, 8, 0, 25],
-          'Общий запас велик, но зависит от одной станции.',
+          msg.cities.storage.choice2.outcome,
         ],
-        ['Ограничивать связь в часы пик', [-7, -7, 0, -12, 28], 'Запасы выросли ценой перебоев связи.'],
+        [msg.cities.storage.choice3.label, [-7, -7, 0, -12, 28], msg.cities.storage.choice3.outcome],
       ],
     },
     {
-      title: 'Повторное использование',
-      story: 'Мастерские нагревают окружающую среду. Жилым кварталам в это же время требуется тепло.',
-      question: 'Как использовать остаточное тепло?',
+      title: msg.cities.recycling.title,
+      story: msg.cities.recycling.story,
+      question: msg.cities.recycling.question,
       options: [
-        ['Передавать тепло жилым кварталам', [6, 5, 10, 0, 15], 'На обогрев уходит меньше электричества.'],
+        [msg.cities.recycling.choice1.label, [6, 5, 10, 0, 15], msg.cities.recycling.choice1.outcome],
         [
-          'Подогревать сырьё для новых изделий',
+          msg.cities.recycling.choice2.label,
           [0, 9, 15, 0, 12],
-          'Мастерские экономят энергию при обработке материалов.',
+          msg.cities.recycling.choice2.outcome,
         ],
         [
-          'Охлаждать только главный вычислитель',
+          msg.cities.recycling.choice3.label,
           [-8, -8, -4, 20, 5],
-          'Сеть ускорилась, но города теряют тепло.',
+          msg.cities.recycling.choice3.outcome,
         ],
       ],
     },
     {
-      title: 'Разрыв сети',
-      blackout: 'Дальние города потеряли связь',
+      title: msg.cities.blackout.title,
+      blackout: msg.cities.blackout.blackout,
       story:
         w.flares === 2
-          ? 'Вспышка звезды нарушила связь. Дальние города не отвечают.'
-          : 'После бури дальние города потеряли связь со столицей.',
-      question: 'Кто восстановит сеть?',
+          ? msg.cities.blackout.storyFlare
+          : msg.cities.blackout.storyStorm,
+      question: msg.cities.blackout.question,
       options: [
         [
-          'Дать каждому городу резервный канал',
+          msg.cities.blackout.choice1.label,
           [5, 5, 0, 19, -5],
-          'У каждого города есть обходной путь для сигнала.',
+          msg.cities.blackout.choice1.outcome,
         ],
-        ['Направить бригады инженеров', [14, -2, 7, 11, 0], 'Инженеры восстановили каналы и обучили местных мастеров.'],
+        [msg.cities.blackout.choice2.label, [14, -2, 7, 11, 0], msg.cities.blackout.choice2.outcome],
         ...(w.moons.length
           ? [
               [
-                'Развернуть орбитальную станцию связи',
+                msg.cities.blackout.lunarOption.label,
                 [2, 2, 0, 24, -9],
-                'Станция на орбите спутника передаёт сигналы между городами.',
+                msg.cities.blackout.lunarOption.outcome,
               ] as Option,
             ]
           : []),
-        ['Открыть городские архивы', [-2, 14, 0, 17, 0], 'Мастерские поделились схемами передатчиков.'],
+        [msg.cities.blackout.choice4.label, [-2, 14, 0, 17, 0], msg.cities.blackout.choice4.outcome],
       ],
     },
     {
-      title: 'Общая экспедиция',
+      title: msg.cities.expedition.title,
       story:
-        'Учёные хотят менять маршрут по ходу исследований. Города требуют заранее утвердить план полёта.',
-      question: 'Кто будет принимать решения в полёте?',
+        msg.cities.expedition.story,
+      question: msg.cities.expedition.question,
       options: [
         [
-          'Согласовать границы полномочий',
+          msg.cities.expedition.choice1.label,
           [13, 13, 0, 4, 0],
-          'Совет оставил экипажу право менять курс при опасности.',
+          msg.cities.expedition.choice1.outcome,
         ],
-        ['Передать решения исследователям', [18, -9, 0, 10, 0], 'Города требуют права голоса.'],
-        ['Доверить маршрут совету городов', [-9, 18, 8, 0, 5], 'Для каждого отклонения от плана нужно разрешение совета.'],
+        [msg.cities.expedition.choice2.label, [18, -9, 0, 10, 0], msg.cities.expedition.choice2.outcome],
+        [msg.cities.expedition.choice3.label, [-9, 18, 8, 0, 5], msg.cities.expedition.choice3.outcome],
       ],
     },
     {
-      title: 'Верфь',
+      title: msg.cities.shipyard.title,
       story: site === 'air'
-        ? 'Над бурями можно собрать корабль на плавучей верфи.'
+        ? msg.cities.shipyard.storyAir
         : ice
-          ? 'Города проложили выход сквозь лёд. На поверхности можно собрать корабль.'
+          ? msg.cities.shipyard.storyIce
           : site === 'water'
-            ? 'Корабль можно собрать на плавучей верфи над городом.'
-            : 'Города выбрали площадку для верфи вдали от поселений.',
-      question: 'Как построить корабль?',
+            ? msg.cities.shipyard.storyWater
+            : msg.cities.shipyard.storyLand,
+      question: msg.cities.shipyard.question,
       options: [
-        ['Собирать модули во всех городах', [3, 3, 14, 5, -5], 'Города доставили на верфь готовые модули.'],
-        ['Расширить столичные мастерские', [-6, -6, 23, 0, 0], 'Большая верфь закончила корпус в срок.'],
+        [msg.cities.shipyard.choice1.label, [3, 3, 14, 5, -5], msg.cities.shipyard.choice1.outcome],
+        [msg.cities.shipyard.choice2.label, [-6, -6, 23, 0, 0], msg.cities.shipyard.choice2.outcome],
         ...(w.moons.length
           ? [
               [
-                'Разместить исследовательскую базу на спутнике',
+                msg.cities.shipyard.lunarOption.label,
                 [5, 5, 6, 12, -8],
-                'На базе испытывают корабельные системы вдали от планеты.',
+                msg.cities.shipyard.lunarOption.outcome,
               ] as Option,
             ]
           : []),
-        ['Использовать материалы старых станций', [0, 0, 8, -6, 12], 'Старые станции стали частью корабля.'],
+        [msg.cities.shipyard.choice4.label, [0, 0, 8, -6, 12], msg.cities.shipyard.choice4.outcome],
       ],
     },
     {
-      title: 'Связь с домом',
+      title: msg.cities.homeSignal.title,
       story:
-        'На большом расстоянии ответ приходит с задержкой. Экипаж должен понимать сообщения с планеты даже при помехах.',
-      question: 'Что взять на борт?',
+        msg.cities.homeSignal.story,
+      question: msg.cities.homeSignal.question,
       options: [
         [
-          'Архив переводов и автономный передатчик',
+          msg.cities.homeSignal.choice1.label,
           [4, 4, 0, 16, -3],
-          'Экипаж может принимать решения без подсказок с планеты.',
+          msg.cities.homeSignal.choice1.outcome,
         ],
-        ['Компактные маяки и запасные батареи', [0, 0, 0, 7, 13], 'Маяки передают короткие сообщения.'],
-        ['Только приёмник столичной сети', [-8, -8, 0, -18, 19], 'Корабль не может отправить ответ.'],
+        [msg.cities.homeSignal.choice2.label, [0, 0, 0, 7, 13], msg.cities.homeSignal.choice2.outcome],
+        [msg.cities.homeSignal.choice3.label, [-8, -8, 0, -18, 19], msg.cities.homeSignal.choice3.outcome],
       ],
     },
   ];
@@ -328,9 +327,9 @@ export function advance(s: Society, decision: Decision, index: number): Society 
   }
   const path = decision.event ? s.path : [...s.path, index];
   const events = decision.event ? { ...s.events, [decision.event]: index } : s.events;
-  const failure = levels[0] === 0 ? 'Последние исследовательские центры закрылись.'
-    : levels[1] === 0 ? 'Города раскололись. Общий проект остановлен.'
-    : levels[4] === 0 ? 'Энергия закончилась. Города не смогли поддерживать общую сеть.'
+  const failure = levels[0] === 0 ? msg.cities.failure.research
+    : levels[1] === 0 ? msg.cities.failure.unity
+    : levels[4] === 0 ? msg.cities.failure.energy
     : undefined;
   return {
     ...s,
@@ -339,9 +338,9 @@ export function advance(s: Society, decision: Decision, index: number): Society 
     events,
     failure:
       events.war === 2
-        ? 'Война разрушила города. Экспедиция отменена.'
+        ? msg.cities.failure.war
         : levels[2] === 0
-          ? 'Последние города опустели. Работу некому продолжать.'
+          ? msg.cities.failure.cities
           : failure,
   };
 }
@@ -350,18 +349,18 @@ export function readiness(levels: Levels, targets = goals) {
   return levels.flatMap((v, i) => (v < targets[i] ? [i] : []));
 }
 export const repairs = [
-  'Открыть научные школы',
-  'Созвать совет общин',
-  'Расширить городские мастерские',
-  'Развернуть резервные передатчики',
-  'Пополнить городские накопители',
+  msg.cities.repairs.science,
+  msg.cities.repairs.unity,
+  msg.cities.repairs.cities,
+  msg.cities.repairs.communication,
+  msg.cities.repairs.energy,
 ];
 export const setbacks = [
-  'Исследователям не хватило времени на испытания.',
-  'Общины не смогли договориться о расходах.',
-  'Города не справились со сборкой корабля. Верфь осталась на планете.',
-  'Испытания выявили разрывы связи. Совет не разрешил экипажу покинуть планету.',
-  'Энергии не хватило бы и кораблю, и городам. Совет остановил запуск.',
+  msg.cities.setbacks.science,
+  msg.cities.setbacks.unity,
+  msg.cities.setbacks.cities,
+  msg.cities.setbacks.communication,
+  msg.cities.setbacks.energy,
 ];
 
 export function repair(society: Society, domain: number): Society {

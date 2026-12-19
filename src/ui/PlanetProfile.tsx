@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { atmosphere, startingConditions, systemAt } from '../world';
 import { chemistryStats } from '../game/indicators';
 import { journalAge } from '../game/journal';
@@ -14,67 +15,67 @@ export default function PlanetProfile({ game, initial }: { game: Game; initial?:
   return (
     <dl class="planet-profile">
       <Show when={start}>{world =>
-        <div><dt>Возраст планеты</dt><dd>{journalAge(world().initialAge)}</dd></div>
+        <div><dt>{msg.planetProfile.age}</dt><dd>{journalAge(world().initialAge)}</dd></div>
       }</Show>
       <div>
-        <dt>Запас воды</dt>
-        <dd>{['Малый', 'Средний', 'Большой'][planet().water]}</dd>
+        <dt>{msg.planetProfile.water.label}</dt>
+        <dd>{[msg.planetProfile.water.low, msg.planetProfile.water.medium, msg.planetProfile.water.high][planet().water]}</dd>
       </div>
       <div>
-        <dt>Притяжение</dt>
-        <dd>{planet().gravity < 6 ? 'Слабое' : planet().gravity >= 10 ? 'Сильное' : 'Умеренное'}</dd>
+        <dt>{msg.planetProfile.gravity.label}</dt>
+        <dd>{planet().gravity < 6 ? msg.planetProfile.gravity.low : planet().gravity >= 10 ? msg.planetProfile.gravity.high : msg.planetProfile.gravity.medium}</dd>
       </div>
       <Show when={game.isNova() && !initial} fallback={
         <>
           <div>
-            <dt>Расстояние до звезды</dt>
+            <dt>{msg.planetProfile.orbit.label}</dt>
             <dd>
-              {planet().distance < 0.9 ? 'Близко'
-                : planet().distance < 1.5 ? 'Среднее'
-                  : planet().distance < 2.5 ? 'Далеко' : 'Очень далеко'}
+              {planet().distance < 0.9 ? msg.planetProfile.orbit.close
+                : planet().distance < 1.5 ? msg.planetProfile.orbit.medium
+                  : planet().distance < 2.5 ? msg.planetProfile.orbit.far : msg.planetProfile.orbit.distant}
             </dd>
           </div>
           <div>
-            <dt>Свет звезды</dt>
-            <dd>{['Слабый', 'Умеренный', 'Яркий'][planet().sunlight]}</dd>
+            <dt>{msg.planetProfile.light.label}</dt>
+            <dd>{[msg.planetProfile.light.low, msg.planetProfile.light.medium, msg.planetProfile.light.high][planet().sunlight]}</dd>
           </div>
           <div>
             <dt>
-              <StableText variants={['Давление в облаках']}>
-                {planet().kind === 'icy' ? 'Вулканизм' : planet().kind === 'giant' ? 'Давление в облаках' : 'Давление'}
+              <StableText variants={[msg.planetProfile.cloudPressure]}>
+                {planet().kind === 'icy' ? msg.planetProfile.volcanism.label : planet().kind === 'giant' ? msg.planetProfile.cloudPressure : msg.planetProfile.pressure.label}
               </StableText>
             </dt>
             <dd>
               {planet().kind === 'icy'
-                ? ['Слабый', 'Умеренный', 'Сильный'][planet().volcanism]
-                : air().pressure < 1 ? 'Низкое' : air().pressure < 8 ? 'Умеренное' : 'Высокое'}
+                ? [msg.planetProfile.volcanism.low, msg.planetProfile.volcanism.medium, msg.planetProfile.volcanism.high][planet().volcanism]
+                : air().pressure < 1 ? msg.planetProfile.pressure.low : air().pressure < 8 ? msg.planetProfile.pressure.medium : msg.planetProfile.pressure.high}
             </dd>
           </div>
         </>
       }>
         <div>
-          <dt>Органика</dt>
+          <dt>{msg.planetProfile.organic}</dt>
           <dd>{game.stats().concentration} / 100</dd>
         </div>
         <div>
-          <dt>Сложность молекул</dt>
+          <dt>{msg.planetProfile.complexity}</dt>
           <dd>{game.stats().complexity} / 100</dd>
         </div>
         <div>
-          <dt>Устойчивость молекул</dt>
+          <dt>{msg.planetProfile.stability}</dt>
           <dd>{game.stats().stability} / 100</dd>
         </div>
       </Show>
       <div>
-        <dt>Вспышки звезды</dt>
-        <dd>{['Редкие', 'Периодические', 'Частые'][planet().flares]}</dd>
+        <dt>{msg.planetProfile.flares.label}</dt>
+        <dd>{[msg.planetProfile.flares.rare, msg.planetProfile.flares.periodic, msg.planetProfile.flares.frequent][planet().flares]}</dd>
       </div>
       <div>
-        <dt>Спутники</dt>
-        <dd>{planet().moons.length || 'Нет'}</dd>
+        <dt>{msg.planetProfile.moons}</dt>
+        <dd>{planet().moons.length || msg.planetProfile.none}</dd>
       </div>
       <div>
-        <dt>Приливы от спутников</dt>
+        <dt>{msg.planetProfile.tides}</dt>
         <dd>{tideLabel(planet().tide)}</dd>
       </div>
       <Show when={initialStats}>{stats =>

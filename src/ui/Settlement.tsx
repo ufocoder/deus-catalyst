@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { createEffect, onCleanup } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { settlementPlan } from '../game/settlements';
@@ -30,8 +31,13 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
       halo(168, 53, 47, '#ff964db0');
       oval(168, 53, 13, 13, '#ffe4a0');
     }
+    const choices = props.game.community()?.choices;
+    const power = choices?.[12];
+    const spread = power === 2 || choices?.[11] === 1 || choices?.[11] === 2;
+    const centre = power === 0 ? 27 : spread ? 12 : 20;
+    const side = spread ? 17 : 14;
     const districts = [
-      [130, 102, 20], [76, 115, 14], [184, 115, 14], [44, 88, 10], [216, 88, 10],
+      [130, 102, centre], [spread ? 60 : 76, 115, side], [spread ? 200 : 184, 115, side], [44, 88, 10], [216, 88, 10],
       [100, 79, 12], [160, 79, 12], [105, 137, 16], [155, 137, 16],
     ].slice(0, 3 + Math.floor(turns / 2.5));
     const roads: number[][] = [];
@@ -60,7 +66,7 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
     function frame(t: number) {
       c.drawImage(base, 0, 0);
       shimmer(t, danger ? .45 : 1);
-      if (turns >= 4 && danger !== 'Катастрофа') {
+      if (turns >= 4 && danger !== msg.hazards.catastrophe) {
         roads.forEach(([x, y, u, v], i) => {
           const a = .5 + .5 * Math.sin(t * .7 + i * 2);
           const px = x + a * (u - x), py = y + a * (v - y) + 10 * Math.sin(Math.PI * a) - 6;
@@ -79,5 +85,5 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
     onCleanup(() => clearInterval(timer));
   });
   return <canvas class="finale" ref={canvas} width="260" height="180" role="img"
-    aria-label={plan.place + ' · ' + (props.turns < 8 ? 'Поселения' : 'Первый город')} />;
+    aria-label={plan.place + ' · ' + (props.turns < 8 ? msg.tabs.settlements : msg.settlement.city)} />;
 }

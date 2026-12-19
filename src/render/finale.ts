@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { firstContact } from './contact';
 import { firstWord } from './firstWord';
 import { rhythm, secondVoice, twoWorlds } from './contactSignals';
@@ -21,17 +22,17 @@ import { silhouette } from './habitat';
 
 export type Ending = MindEnding | 'single' | 'reflex' | 'lineage' | 'teaching' | 'village' | Horizon;
 export const captions: Record<Ending, string> = {
-  memory: 'У расколотой плиты гаснут последние письмена. Рядом остались только детёныши.',
-  language: 'Две семьи подают разные световые сигналы из своих убежищ.',
-  split: 'Семьи расходятся по разные стороны пропасти.',
-  adaptation: 'У заброшенной ловушки больше нет добычи.',
-  scarcity: 'Буря уносит последние запасы пищи.',
-  exhaustion: 'Опустевшие гнёзда среди увядших растений.',
-  single: 'Разрозненные клетки дрейфуют в потоке.',
-  reflex: 'Простое существо реагирует на вспышки света.',
-  lineage: 'Отдельные поколения ищут пищу порознь.',
-  teaching: 'Детёныши повторяют за взрослым путь к пище.',
-  village: 'Зажигаются огни первого поселения.',
+  memory: msg.finale.brokenShell,
+  language: msg.finale.familySignals,
+  split: msg.finale.split,
+  adaptation: msg.finale.abandoned,
+  scarcity: msg.finale.storm,
+  exhaustion: msg.finale.emptyNests,
+  single: msg.finale.colonies,
+  reflex: msg.finale.organism,
+  lineage: msg.finale.generations,
+  teaching: msg.finale.offspring,
+  village: msg.finale.lights,
   flight: projects.flight.caption,
   contact: projects.contact.caption,
   digital: projects.digital.caption,
@@ -41,25 +42,25 @@ export const captions: Record<Ending, string> = {
 };
 
 const contactShots = [
-  { name: 'Ответ с неба', caption: captions.contact, stillTime: 6, paint: firstContact },
+  { name: msg.finale.skyReply, caption: captions.contact, stillTime: 6, paint: firstContact },
   {
-    name: 'Первое слово',
-    caption: 'Восьмирукое существо на берегу и светящийся образ лучевого над водой вместе рисуют созвездие.',
+    name: msg.finale.firstWord,
+    caption: msg.finale.octopus,
     stillTime: 11, paint: firstWord,
   },
   {
-    name: 'Общий ритм',
-    caption: 'Орбитальная антенна посылает два коротких импульса и один длинный. Далёкая звезда повторяет сигнал.',
+    name: msg.finale.rhythm,
+    caption: msg.finale.antenna,
     stillTime: 10.5, paint: rhythm,
   },
   {
-    name: 'Второй голос',
-    caption: 'Радиотелескоп поворачивается к звезде. Над заливом к бирюзовому сиянию присоединяется золотое, и в городе загораются окна.',
+    name: msg.finale.secondVoice,
+    caption: msg.finale.telescope,
     stillTime: 12, paint: secondVoice,
   },
   {
-    name: 'Два мира',
-    caption: 'Вышка на ледяной планете посылает три импульса. На другой планете отвечают в том же ритме.',
+    name: msg.finale.twoWorlds,
+    caption: msg.finale.tower,
     stillTime: 9.3, paint: twoWorlds,
   },
 ];
@@ -96,7 +97,7 @@ export function finale(
     water = env === 'water',
     air = env === 'air';
   const form = specialization(w, biology);
-  const settled = env === 'land' || form === 'Шестиног' || form === 'Панцирник';
+  const settled = env === 'land' || form === msg.forms.sixLegged || form === msg.forms.armoured;
   const abandoned = scene === 'exhaustion' || scene === 'scarcity';
   const split = scene === 'split';
   const tint =

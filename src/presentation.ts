@@ -1,3 +1,4 @@
+import { msg, formatText } from './locales/index.ts';
 // Fictional elapsed time, in millions of years. A crisis is brief compared with speciation.
 const chemistry = [
   12, 26, 44, 8, 24, 15, 9, 6, 18, 12, 42, 27, 8, 65, 16, 25, 7, 21, 14, 53, 38, 72, 43, 29, 61,
@@ -12,16 +13,14 @@ export function elapsedTime(index: number, stage?: number, phase?: number) {
 
 export function formatAge(millions: number) {
   const scale = millions >= 1000 ? 1000 : 1;
-  return (
-    (millions / scale).toLocaleString('ru-RU', { maximumFractionDigits: scale === 1 ? 1 : 3 }) +
-    (scale === 1 ? ' млн лет' : ' млрд лет')
-  );
+  const count = (millions / scale).toLocaleString(msg.meta.numberLocale, { maximumFractionDigits: scale === 1 ? 1 : 3 });
+  return scale === 1 ? formatText(msg.time.millions, { count }) : formatText(msg.time.billions, { count });
 }
 
 export function splitPrompt(text: string) {
   const parts = text.match(/^(.*[.!?])\s+([^.!?]+\?)$/);
   if (parts) return { story: parts[1], question: parts[2] };
-  return text.endsWith('?') ? { story: '', question: text } : { story: text, question: 'Как поступить?' };
+  return text.endsWith('?') ? { story: '', question: text } : { story: text, question: msg.presentation.question };
 }
 
 // Pixel silhouettes on a 16 × 16 grid.

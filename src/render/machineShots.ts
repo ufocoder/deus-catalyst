@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { nextGeneration } from './nextGeneration.ts';
 import { projects } from '../game/horizons.ts';
 import { ease } from './hazardLight.ts';
@@ -291,16 +292,16 @@ const copy: PixelScene = (brush) => {
 };
 
 export const machineShots = [
-  { name: 'Проводы', caption: projects.machines.caption, stillTime: 5, paint: departure },
+  { name: msg.machineShots.farewell, caption: projects.machines.caption, stillTime: 5, paint: departure },
   {
-    name: 'Первая копия',
-    caption: 'На астероиде зонд собирает свою копию. Новый зонд покидает мастерскую и отправляется дальше.',
+    name: msg.machineShots.copy,
+    caption: msg.machineShots.asteroid,
     stillTime: 8.5,
     paint: copy,
   },
   {
-    name: 'Новое поколение',
-    caption: 'На астероиде оживает копия зонда. Она раскрывает панели и покидает площадку.',
+    name: msg.machineShots.generation,
+    caption: msg.machineShots.replication,
     stillTime: 11.1,
     paint: nextGeneration,
   },

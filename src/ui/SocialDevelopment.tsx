@@ -1,0 +1,101 @@
+import { msg } from '../locales/index.ts';
+import { createMemo, createSignal, Show } from 'solid-js';
+import type { Game } from '../game/createGame';
+import { charter, homes, leaders, organize, socialGoal, socialPhases, succession, traits, values, ways } from '../game/community';
+import { communityBonuses, resources } from '../game/foundation';
+import { relations } from '../game/mind';
+import { domains } from '../society';
+import Planet from '../Planet';
+import { ChapterSummary } from './EpisodeSummary';
+import DecisionControls from './DecisionControls';
+import { ObservationTabs } from './Feedback';
+import GamePanels from './GamePanels';
+import { SceneView, SceneDetails } from './SceneView';
+import Settlement from './Settlement';
+import Community from './Community';
+import StoryPanel from './StoryPanel';
+
+const icons = [
+  'M1 3h4v4H1zM11 3h4v4h-4zM6 1h4v4H6zM0 9h5v5H0zM11 9h5v5h-5zM6 7h4v8H6z',
+  'M0 1l7 4v4L2 7zM16 1L9 5v4l5-2zM5 10h6l-3 6z',
+  'M7 0h2v2h5v2H9v9h4v2H3v-2h4V4H2V2h5zM3 5l3 5H0zM13 5l3 5h-6z',
+  'M1 6h3V3h3V1h2v2h3v3h3v9h-5V9H6v6H1z',
+];
+const descriptions = [
+  msg.communityView.description.cohesion,
+  msg.communityView.description.freedom,
+  msg.communityView.description.order,
+  msg.communityView.description.welfare,
+];
+
+export default function SocialDevelopment({ game: g }: { game: Game }) {
+  const state = () => g.community()!;
+  const mind = g.heritage()!;
+  const choices = () => state().choices;
+  const index = () => choices().length;
+  const step = () => g.meetings()[Math.min(index(), g.meetings().length - 1)];
+  const complete = () => index() === g.meetings().length;
+  const pact = () => charter(state(), mind);
+  const options = createMemo(() => complete() ? [] : [0,1,2,3].map(i => organize(state(), g.meetings(), i)));
+  const [view, setView] = createSignal(msg.tabs.society);
+  const system = () => view() === msg.tabs.system;
+  const planet = () => view() === msg.tabs.planet;
+  const people = () => view() === msg.tabs.society;
+  const facts = () => {
+    const c = choices();
+    if (index() > 12) return [homes[c[11]], stepOfPower(c[12])];
+    if (index() > 7) return [ways[c[0]], succession[c[7]]];
+    if (index() > 4) return [ways[c[0]], leaders[c[4]]];
+    return index() ? [ways[c[0]]] : [msg.communityView.firstGroup];
+  };
+  function stepOfPower(n: number) {
+    return [msg.communityView.ruler, msg.communityView.council, msg.communityView.selfRule, msg.communityView.customs][n];
+  }
+  return (
+    <Show when={!complete() || g.deathCause()} fallback={
+      <ChapterSummary game={g} label={msg.communityView.complete} title={msg.communityView.title}
+        description={g.last()?.note} artwork={<Settlement game={g} turns={0} />}
+        next={msg.communityView.next} advance={g.beginFoundation}>
+        <p>{ways[pact().way]} · {homes[pact().home]}</p>
+        <p>{msg.communityView.government} {pact().name.toLowerCase()}</p>
+        <p>{msg.communityView.value} {values[pact().value].toLowerCase()}</p>
+        <p>{relations(mind)}</p>
+        <p>{msg.communityView.settlements} {communityBonuses(state(), pact()).flatMap((bonus, i) =>
+          bonus ? ['+' + bonus + '\u00a0' + resources[i]] : []).join(' · ')}</p>
+        <p>{msg.communityView.space} <b>+4</b> {domains[pact().domain]}</p>
+      </ChapterSummary>
+    }>
+      <section class="play-screen awakening">
+        <GamePanels turn={g.last()}>
+          <section class="world-panel">
+            <ObservationTabs tabs={[msg.tabs.system,msg.tabs.planet,msg.tabs.society]} selected={view()} select={setView}
+              source={step().danger ? msg.tabs.society : undefined} turn={g.last()} />
+            <SceneView game={g} system={system()} planet={planet()}
+              caption={[socialPhases[Math.floor(index() / 4)]]}
+              threat={people() && step().danger ? step().title : undefined}>
+              <Show when={!people()}>
+                <Planet world={g.planet()} decisions={g.decisions()} stats={g.stats()} era="biosphere"
+                  star={system()} onHome={() => setView(msg.tabs.planet)} live />
+              </Show>
+              <Show when={people()}>
+                <Show when={index() < 12} fallback={<Settlement game={g} turns={0} danger={step().danger} />}>
+                  <Community game={g} mind={mind} social={choices()} scarcity={step().danger === msg.hazards.hunger} />
+                </Show>
+              </Show>
+            </SceneView>
+            <SceneDetails world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
+              chemistry={g.decisions()} facts={people() ? facts() : undefined}>
+              {index() === 0 ? msg.communityView.intro : ''}
+            </SceneDetails>
+          </section>
+          <StoryPanel prompts={g.meetings()} question={step().question}>
+            <p class="stage-copy">{step().story}</p>
+            <Show when={step().help}>{help => <p class="world-risk">{help()[2]}</p>}</Show>
+          </StoryPanel>
+          <DecisionControls game={g} options={options()} scores={state().scores} labels={traits}
+            descriptions={descriptions} icons={icons} target={socialGoal} apply={g.applyCommunity} />
+        </GamePanels>
+      </section>
+    </Show>
+  );
+}

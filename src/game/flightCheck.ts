@@ -1,13 +1,15 @@
-import { crisis } from '../crises.ts';
-import { advance, campaign, founding, readiness, repair } from '../society.ts';
+import { projects, projectStory } from './horizons.ts';
+import { advance, campaign, founding, nextCityDecision, readiness, repair } from '../society.ts';
 import { anatomyPath, evolutionRoutes } from '../scenarios/evolution.ts';
 import { movementStep } from '../scenarios/movement.ts';
 import { systemAt, type World } from '../world.ts';
 import { awaken, curriculum, learn, mindPath } from './mind.ts';
 import { isolated, neighbourHistory } from './neighbours.ts';
 import { firstSettlement, foundationStory, settle } from './foundation.ts';
-import { settlementPlan } from './settlements.ts';
-import { foundationStrategy, mindStrategy } from './preview.ts';
+import { cityPlan, settlementPlan } from './settlements.ts';
+import { cityDuration } from './civilizationLegacy.ts';
+import { meet, socialStory, organize } from './community.ts';
+import { communityStrategy, foundationStrategy, mindStrategy } from './preview.ts';
 import { initialPopulation, resolveTurn } from './turn.ts';
 import type { Choice, Stats } from './types.ts';
 
@@ -53,8 +55,15 @@ export function canLaunch(home: World, cell: FirstCell) {
       if (turn.failure || age >= home.lifetime) return false;
       mind = turn.next;
     }
-    let foundation = firstSettlement(mind);
-    const settlements = foundationStory(settlementPlan(home, body).medium, mind);
+    let community = meet(mind, home.terrainSeed & 3);
+    for (const key of communityStrategy) {
+      const turn = organize(community, socialStory(community, mind), Number(key) - 1);
+      age = Math.round((age + turn.duration) * 1e6) / 1e6;
+      if (turn.failure || age >= home.lifetime) return false;
+      community = turn.next;
+    }
+    let foundation = firstSettlement(mind, community);
+    const settlements = foundationStory(settlementPlan(home, body).medium, mind, foundation.charter);
     for (const key of foundationStrategy) {
       const turn = settle(foundation, settlements, Number(key) - 1);
       age = Math.round((age + turn.duration) * 1e6) / 1e6;
@@ -63,20 +72,22 @@ export function canLaunch(home: World, cell: FirstCell) {
     }
 
     const index = cell.chemistry.length + route.length - 1;
-    const story = campaign(systemAt(home, index, age), mind);
+    const world = systemAt(home, index, age);
+    // Pick the first course, research direction and project, including their turns.
+    const story = projectStory(campaign(world, mind, 'union', cityPlan(world, body).site), 'flight');
     let society = founding(stats.intellect, stats.ecosystem, body[17] === 0, mind, foundation);
+    const duration = cityDuration(foundation);
     let reserves = 2;
     while (age < home.lifetime) {
-      const decision = crisis(systemAt(home, index, age), society) ?? story[society.path.length];
-      // Every decision, repair and launch costs ten thousand years.
-      age = Math.round((age + 0.01) * 1e6) / 1e6;
+      const decision = nextCityDecision(systemAt(home, index, age), society, story);
+      age = Math.round((age + duration) * 1e6) / 1e6;
       if (age >= home.lifetime) return false;
       if (decision) {
         const conserveEnergy = !decision.event && [3, 12].includes(society.path.length);
         society = advance(society, decision, conserveEnergy ? 1 : 0);
         if (society.failure) return false;
       } else {
-        const [missing] = readiness(society.levels);
+        const [missing] = readiness(society.levels, projects.flight.goals);
         if (missing === undefined) return true;
         if (!reserves) return false;
         society = repair(society, missing);

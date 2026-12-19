@@ -1,64 +1,65 @@
+import { msg, formatText } from '../locales/index.ts';
 import { applyMindEvents, type Contact, type MindEvent, type MindEvents } from './mindEvents.ts';
 import { expandLessons, firstContact } from './mindPeriods.ts';
 import { bodyForm, specialization, creatureHabitat } from '../morphology.ts';
 import type { World } from '../world.ts';
 import type { Affinity, Population } from './types.ts';
 
-export const faculties = ['Интеллект', 'Коммуникация', 'Сплочённость', 'Культура'];
+export const faculties = [msg.mind.faculties.intellect, msg.mind.faculties.language, msg.mind.faculties.cohesion, msg.mind.faculties.culture];
 export const target = 50;
 export const lessons = [
-  'Помогает проверять догадки и находить новые способы добыть пищу.',
-  'Позволяет объяснять замысел тем, кто не видел события.',
-  'Помогает пережить нехватку пищи и разрешать споры.',
-  'Сохраняет открытия после смены поколений.',
+  msg.mind.lessons.intellect,
+  msg.mind.lessons.language,
+  msg.mind.lessons.cohesion,
+  msg.mind.lessons.culture,
 ];
 export const paths = {
   arms: [
-    'Разум восьмирукого вида',
-    'Каждая рука исследует свою щель. Две руки находят разные части одной раковины.',
-    'Сопоставить находки на ощупь',
-    'Поддеть створку обломком раковины',
-    'Повторить узор на коже',
+    msg.mind.paths.arms.name,
+    msg.mind.paths.arms.story,
+    msg.mind.paths.arms.explore,
+    msg.mind.paths.arms.tool,
+    msg.mind.paths.arms.answer,
     0,
   ],
   swarm: [
-    'Разум роя',
-    'Разведчики оставили разные пахучие следы. Только один ведёт к пище.',
-    'Сравнить следы нескольких разведчиков',
-    'Проложить мостик из волокон',
-    'Смешать два знакомых запаха',
+    msg.mind.paths.swarm.name,
+    msg.mind.paths.swarm.story,
+    msg.mind.paths.swarm.explore,
+    msg.mind.paths.swarm.tool,
+    msg.mind.paths.swarm.answer,
     2,
   ],
   sky: [
-    'Разум стаи',
-    'С высоты видны две стаи. Одна кружит над пищей, другая набирает высоту в потоке.',
-    'Сравнить полёт обеих стай',
-    'Подхватить добычу петлёй из волокон',
-    'Повторить ритм криков',
+    msg.mind.paths.sky.name,
+    msg.mind.paths.sky.story,
+    msg.mind.paths.sky.explore,
+    msg.mind.paths.sky.tool,
+    msg.mind.paths.sky.answer,
     1,
   ],
   water: [
-    'Разум глубин',
-    'Эхо от полости меняется. За тонкой стенкой может скрываться добыча.',
-    'Послать сигналы с разных сторон',
-    'Направить струю воды в щель',
-    'Повторить серию щелчков',
+    msg.mind.paths.water.name,
+    msg.mind.paths.water.story,
+    msg.mind.paths.water.explore,
+    msg.mind.paths.water.tool,
+    msg.mind.paths.water.answer,
     1,
   ],
   land: [
-    'Разум следопытов',
-    'На тропе появились незнакомые следы. К вечеру они исчезают у воды.',
-    'Сравнить следы на обоих берегах',
-    'Расколоть скорлупу камнем',
-    'Сложить знак из веток',
+    msg.mind.paths.land.name,
+    msg.mind.paths.land.story,
+    msg.mind.paths.land.explore,
+    msg.mind.paths.land.tool,
+    msg.mind.paths.land.answer,
     3,
   ],
   network: [
-    'Распределённый разум',
-    'Разные части колонии чувствуют изменения среды с задержкой. Вместе они могут определить направление потока.',
-    'Сопоставить импульсы всей сети',
-    'Сплести ловушку из волокон',
-    'Передать узор импульсов',
+    msg.mind.paths.network.name,
+    msg.mind.paths.network.story,
+    msg.mind.paths.network.explore,
+    msg.mind.paths.network.tool,
+    msg.mind.paths.network.answer,
     3,
   ],
 } as const;
@@ -66,9 +67,9 @@ export type MindPath = keyof typeof paths;
 export function mindPath(w: World, b: readonly number[]): MindPath {
   const shape = bodyForm(w, b);
   const movement = specialization(w, b);
-  if (shape.toLowerCase().includes('восьмирукий')) return 'arms';
-  if (movement === 'Шестиног' || movement === 'Панцирник') return 'swarm';
-  if (shape === 'Сеть отростков' || shape === 'Колония пузырьков' || shape === 'Ветвистый полип')
+  if (shape === msg.forms.octopus || shape === msg.forms.webbedOctopus) return 'arms';
+  if (movement === msg.forms.sixLegged || movement === msg.forms.armoured) return 'swarm';
+  if (shape === msg.forms.network || shape === msg.forms.bubbles || shape === msg.forms.polyp)
     return 'network';
   const environment = creatureHabitat(w, b);
   if (environment === 'air') return 'sky';
@@ -103,202 +104,199 @@ export function awaken(stats: Population, path: MindPath, affinity: Affinity = {
 
 export function curriculum(path: MindPath, kind: World['kind'], isolated = false, expanded = true, events?: MindEvents): Lesson[] {
   const [explored, usedTool, answered] = {
-    arms: ['На ощупь удалось собрать обе половинки одной раковины.', 'Осколок вошёл между створками, и раковина раскрылась.', 'На коже появился знакомый узор. Соседи ответили.'],
-    swarm: ['Следы нескольких разведчиков сошлись у пищи.', 'По сплетённому мостику рабочие добрались до корма.', 'Смесь знакомых запахов стала новым знаком.'],
-    sky: ['По полёту стаи разведчики отличили корм от восходящего потока.', 'Петля зацепила добычу прямо на лету.', 'В ответ прозвучал тот же ритм криков.'],
-    water: ['Эхо с двух сторон выдало полость в стене.', 'Струя воды вымыла добычу из щели.', 'В ответ послышалась знакомая серия щелчков.'],
-    land: ['На другом берегу разведчики нашли продолжение следа.', 'Под ударом камня скорлупа треснула.', 'У тропы появился первый знак из веток.'],
-    network: ['Сравнив импульсы, колония определила направление потока.', 'В сплетённую ловушку попала первая добыча.', 'Соседняя сеть повторила узор импульсов.'],
+    arms: [msg.mind.paths.arms.explored, msg.mind.paths.arms.usedTool, msg.mind.paths.arms.answered],
+    swarm: [msg.mind.paths.swarm.explored, msg.mind.paths.swarm.usedTool, msg.mind.paths.swarm.answered],
+    sky: [msg.mind.paths.sky.explored, msg.mind.paths.sky.usedTool, msg.mind.paths.sky.answered],
+    water: [msg.mind.paths.water.explored, msg.mind.paths.water.usedTool, msg.mind.paths.water.answered],
+    land: [msg.mind.paths.land.explored, msg.mind.paths.land.usedTool, msg.mind.paths.land.answered],
+    network: [msg.mind.paths.network.explored, msg.mind.paths.network.usedTool, msg.mind.paths.network.answered],
   }[path];
   const [, discovery, explore, tool, signal] = paths[path];
   const passage = {
-    giant: 'между грозовыми вихрями',
-    icy: 'под ледяным сводом',
-    rocky: 'вдоль берега',
+    giant: msg.mind.passage.giant,
+    icy: msg.mind.passage.icy,
+    rocky: msg.mind.passage.rocky,
   }[kind];
   const medium = {
-    arms: 'Старшие показывают сменой окраски, как раскрывать раковины. Молодые повторяют узоры, но не всегда понимают, к какому движению они относятся.',
+    arms: msg.mind.paths.arms.memory,
     swarm:
-      'Рабочие метят пути к корму. Со временем следы исчезают, а новые разведчики не знают старых дорог.',
-    sky: 'Ведущие стаи знают безопасные воздушные пути. Молодым предстоит впервые пройти их без взрослых.',
-    water: 'Старшие узнают по эху безопасные проходы. Детёныши пока путают тупики с поворотами.',
-    land: 'Старшие умеют выбирать камни для раскалывания скорлупы. Молодые берут первые попавшиеся, и камни крошатся.',
+      msg.mind.paths.swarm.memory,
+    sky: msg.mind.paths.sky.memory,
+    water: msg.mind.paths.water.memory,
+    land: msg.mind.paths.land.memory,
     network:
-      'После деления колонии дочерние сети теряют часть знакомых импульсов. Им приходится заново искать пищу.',
+      msg.mind.paths.network.memory,
   }[path];
   const refuge =
     kind === 'giant'
-      ? 'в спокойном потоке'
+      ? msg.mind.refuge.air
       : kind === 'icy'
-        ? 'у тёплого подлёдного источника'
-        : 'у защищённой бухты';
+        ? msg.mind.refuge.ice
+        : msg.mind.refuge.land;
   const storm =
     kind === 'giant'
-      ? 'Вихри унесли пищу в глубину.'
+      ? msg.mind.storm.air
       : kind === 'icy'
-        ? 'Лёд перекрыл путь к пище.'
-        : 'Буря уничтожила запасы пищи.';
+        ? msg.mind.storm.ice
+        : msg.mind.storm.land;
   const steps: Lesson[] = [
     {
-      title: 'Любопытство',
+      title: msg.mind.curiosity.title,
       story: discovery,
-      question: 'Как проверить догадку?',
+      question: msg.mind.curiosity.question,
       outcomes: [
         explored,
-        'Взрослые и молодые вместе заметили, что повторяется каждый раз.',
-        'Поиски принесли новые сведения, но группа выбилась из сил.',
+        msg.mind.curiosity.choice2.outcome,
+        msg.mind.curiosity.choice3.outcome,
       ],
       options: [
         [explore, [13, 0, -3, 4]],
-        ['Наблюдать вместе с молодыми', [4, 5, 4, 6]],
-        ['Отправить всех на поиски без отдыха', [16, 0, -15, 0]],
+        [msg.mind.curiosity.choice2.label, [4, 5, 4, 6]],
+        [msg.mind.curiosity.choice3.label, [16, 0, -15, 0]],
       ],
     },
     {
-      title: 'Память',
+      title: msg.mind.memory.title,
       story:
-        'Пища появляется в одном месте через равные промежутки времени. Старшие узнают нужный момент, а молодые часто опаздывают.',
-      question: 'Как группе узнавать время кормления?',
+        msg.mind.memory.story,
+      question: msg.mind.memory.question,
       outcomes: [
-        'Знаток запомнил время кормления. Без него молодые всё ещё опаздывают.',
-        'Сверив наблюдения, семьи научились предсказывать появление пищи.',
-        'Услышав знакомый сигнал, молодые вовремя пришли за едой.',
+        msg.mind.memory.choice1.outcome,
+        msg.mind.memory.choice2.outcome,
+        msg.mind.memory.choice3.outcome,
       ],
       options: [
-        ['Поручить расчёты одному знатоку без учеников', [9, -4, 0, -10]],
-        ['Сверять наблюдения всей группы', [5, 6, 3, 7]],
-        ['Повторять сигнал перед кормлением', [0, 10, 3, 5]],
+        [msg.mind.memory.choice1.label, [9, -4, 0, -10]],
+        [msg.mind.memory.choice2.label, [5, 6, 3, 7]],
+        [msg.mind.memory.choice3.label, [0, 10, 3, 5]],
       ],
     },
     {
-      title: 'Орудия',
+      title: msg.mind.tools.title,
       story:
-        'Одна особь добыла пищу с помощью орудия. Остальные видели добычу, но не поняли, как её достали.',
-      question: 'Как группа воспользуется открытием?',
+        msg.mind.tools.story,
+      question: msg.mind.tools.question,
       outcomes: [
         usedTool,
-        'Увидев каждое движение отдельно, ученики сумели повторить приём.',
-        'Добычу отняли, а секрет орудия остался у мастеров.',
+        msg.mind.tools.choice2.outcome,
+        msg.mind.tools.choice3.outcome,
       ],
       options: [
         [tool, [12, 0, -2, 7]],
-        ['Показать приём по частям', [3, 6, 3, 9]],
-        ['Отбирать добычу у умельцев', [0, -5, -16, -7]],
+        [msg.mind.tools.choice2.label, [3, 6, 3, 9]],
+        [msg.mind.tools.choice3.label, [0, -5, -16, -7]],
       ],
     },
     {
-      title: 'Первый разговор с певцами',
+      title: msg.mind.singers.title,
       story:
-        `Каждый сезон ${passage} кочуют певцы. На каждом повороте старшие выводят новый мотив, а молодые повторяют его. Сегодня в знакомой песне появилась пауза. Певцы ждут ответа.`,
-      question: 'Как ответить певцам?',
+        formatText(msg.mind.singers.story, { passage }),
+      question: msg.mind.singers.question,
       outcomes: [
         answered,
-        'В паузах между песнями зазвучали ответы. Соседи впервые поняли друг друга.',
-        'Певцы бросились в укрытие. Теперь они с недоверием слушают соседей.',
+        msg.mind.singers.choice2.outcome,
+        msg.mind.singers.choice3.outcome,
       ],
       options: [
         [signal, [3, 10, 2, 2], 5],
-        ['Чередовать свои сигналы с песнями', [1, 12, 4, 2], 10],
-        ['Отпугнуть их ложной тревогой', [7, -10, 5, 0], -12],
+        [msg.mind.singers.choice2.label, [1, 12, 4, 2], 10],
+        [msg.mind.singers.choice3.label, [7, -10, 5, 0], -12],
       ],
     },
     {
       scarcity: true,
-      title: 'Общая сеть с ткачами',
+      title: msg.mind.weavers.title,
       story:
-        storm +
-        ' Ткачи удерживают край последней уцелевшей сети. Другой край ускользает. Чтобы спасти улов, сеть нужно держать с двух сторон.',
-      question: 'Как разделить работу?',
+        formatText(msg.mind.weavers.story, { storm }),
+      question: msg.mind.weavers.question,
       outcomes: [
-        'С двух сторон сеть выдержала натиск. Улов разделили с ткачами.',
-        'Подсмотрев узел у ткачей, мастера сплели свою сеть.',
-        'Улов достался одной группе. Ткачи остались голодными.',
+        msg.mind.weavers.choice1.outcome,
+        msg.mind.weavers.choice2.outcome,
+        msg.mind.weavers.choice3.outcome,
       ],
       options: [
-        ['Держать сеть вместе с ткачами', [0, 4, 12, 3], 0, 10],
-        ['Сделать свою сеть по образцу', [9, 0, 2, 7]],
-        ['Забрать чужой улов', [0, -6, -12, 0], 0, -12],
+        [msg.mind.weavers.choice1.label, [0, 4, 12, 3], 0, 10],
+        [msg.mind.weavers.choice2.label, [9, 0, 2, 7]],
+        [msg.mind.weavers.choice3.label, [0, -6, -12, 0], 0, -12],
       ],
     },
     {
-      title: 'Самосознание',
+      title: msg.mind.awareness.title,
       story:
-        'Молодая особь замечает, что её движения меняют общий сигнал. Когда она замирает, часть узора исчезает.',
-      question: 'Как понять, какая часть узора зависит от неё?',
+        msg.mind.awareness.story,
+      question: msg.mind.awareness.question,
       outcomes: [
-        'Движение повторилось, и в общем узоре снова появился знакомый знак.',
-        'Меняясь местами, участники научились отличать свой сигнал от чужого.',
-        'Один голос заглушил соседей. Общий узор распался.',
+        msg.mind.awareness.choice1.outcome,
+        msg.mind.awareness.choice2.outcome,
+        msg.mind.awareness.choice3.outcome,
       ],
       options: [
-        ['Повторить движение и сравнить отклик', [11, 3, 0, 4]],
-        ['Поменяться ролями', [6, 5, 6, 2]],
-        ['Заглушить остальных', [8, -12, -8, 0]],
+        [msg.mind.awareness.choice1.label, [11, 3, 0, 4]],
+        [msg.mind.awareness.choice2.label, [6, 5, 6, 2]],
+        [msg.mind.awareness.choice3.label, [8, -12, -8, 0]],
       ],
     },
     {
-      title: 'Язык',
+      title: msg.mind.language.title,
       story:
-        'В песнях певцов у каждого места свой мотив. Вчера разведчики нашли опасный участок пути. Сегодня туда собираются молодые.',
-      question: 'Как предупредить молодых об опасности?',
+        msg.mind.language.story,
+      question: msg.mind.language.question,
       outcomes: [
-        'Молодые поняли, где и когда их ждёт опасность.',
-        'Певцы вплели предупреждение в песню о дороге.',
-        'Молодые остановились, но так и не узнали, где опасный участок.',
+        msg.mind.language.choice1.outcome,
+        msg.mind.language.choice2.outcome,
+        msg.mind.language.choice3.outcome,
       ],
       options: [
-        ['Соединить знаки места и времени', [6, 10, 0, 5], 4],
-        ['Сочинить с певцами рассказ о пути', [1, 8, 4, 6], 8],
-        ['Ограничиться криком тревоги', [0, -10, 5, -4], -6],
+        [msg.mind.language.choice1.label, [6, 10, 0, 5], 4],
+        [msg.mind.language.choice2.label, [1, 8, 4, 6], 8],
+        [msg.mind.language.choice3.label, [0, -10, 5, -4], -6],
       ],
     },
     {
-      title: 'Культура',
-      story: 'Ткачи записывают открытия узорами. ' + medium,
-      question: 'Что останется потомкам?',
+      title: msg.mind.culture.title,
+      story: formatText(msg.mind.culture.story, { medium }),
+      question: msg.mind.culture.question,
       outcomes: [
-        'Секрет сохранился в одной семье. Остальным пришлось начинать заново.',
-        'В общем архиве ткачей появились узоры с открытиями соседей.',
-        'Вчерашние ученики впервые повторили приём без помощи старших.',
+        msg.mind.culture.choice1.outcome,
+        msg.mind.culture.choice2.outcome,
+        msg.mind.culture.choice3.outcome,
       ],
       options: [
-        ['Хранить секреты в одной семье', [8, -5, -6, -12], 0, -7],
-        ['Создать общий архив с ткачами', [1, 5, 3, 13], 0, 9],
-        ['Учить молодых и проверять их навыки', [6, 2, 6, 9]],
+        [msg.mind.culture.choice1.label, [8, -5, -6, -12], 0, -7],
+        [msg.mind.culture.choice2.label, [1, 5, 3, 13], 0, 9],
+        [msg.mind.culture.choice3.label, [6, 2, 6, 9]],
       ],
     },
     {
-      title: 'Общество',
+      title: msg.mind.experience.title,
       story:
-        'Несколько групп претендуют на одно убежище. В старой песне певцов здесь остановка на пути домой. Ткачи предлагают делить убежище по сезонам.',
-      question: 'Кто установит правила?',
+        msg.mind.experience.story,
+      question: msg.mind.experience.question,
       outcomes: [
-        'Представители групп договорились, кому и когда пользоваться укрытием.',
-        'Хранители отвели в убежище место для странствующих певцов.',
-        'Мастера ткачей разделили время в убежище по сезонам.',
+        msg.mind.experience.choice1.outcome,
+        msg.mind.experience.choice2.outcome,
+        msg.mind.experience.choice3.outcome,
       ],
       options: [
-        ['Совет всех групп', [0, 6, 10, 2], 4, 4],
-        ['Хранители песен', [3, 7, 4, 3], 8, -6],
-        ['Мастера ткачей', [5, 2, 4, 6], -6, 8],
+        [msg.mind.experience.choice1.label, [0, 6, 10, 2], 4, 4],
+        [msg.mind.experience.choice2.label, [3, 7, 4, 3], 8, -6],
+        [msg.mind.experience.choice3.label, [5, 2, 4, 6], -6, 8],
       ],
     },
     {
-      title: 'Поселение',
+      title: msg.mind.reunion.title,
       story:
-        'Группы снова встретились ' +
-        refuge +
-        '. Здесь хватит ресурсов для постоянного поселения, если вместе заботиться о запасах и обучении.',
-      question: 'С чего начать поселение?',
+        formatText(msg.mind.reunion.story, { refuge }),
+      question: msg.mind.reunion.question,
       outcomes: [
-        'В первой школе вместе учатся дети разных семей.',
-        'У мастеров появилось место, где можно испытывать новые орудия.',
-        'Семьи снесли припасы в одно место и выбрали совет.',
+        msg.mind.reunion.choice1.outcome,
+        msg.mind.reunion.choice2.outcome,
+        msg.mind.reunion.choice3.outcome,
       ],
       options: [
-        ['Открыть школу для всех семей', [5, 5, 5, 7]],
-        ['Устроить мастерские изобретателей', [12, 1, 1, 8]],
-        ['Создать общий запас и совет', [1, 8, 12, 1]],
+        [msg.mind.reunion.choice1.label, [5, 5, 5, 7]],
+        [msg.mind.reunion.choice2.label, [12, 1, 1, 8]],
+        [msg.mind.reunion.choice3.label, [1, 8, 12, 1]],
       ],
     },
   ];
@@ -306,20 +304,20 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
 
   // Keep the learning curve while removing diplomacy on solitary worlds.
   const local: Record<number, [string, string, string, string[], Lesson['outcomes']]> = {
-    3: ['Первый диалог', 'Разведчики зовут группу к пище, но издалека их зов похож на сигнал тревоги.',
-      'Как различить сигналы?', [signal, 'Ввести ответный сигнал', 'Кричать громче остальных'],
-      [answered, 'Теперь разведчики ждут ответа и знают, что их услышали.', 'Крик стал громче, но его по-прежнему путают с тревогой.']],
-    4: ['Взаимопомощь', storm + ' У одной семьи остались припасы, другая знает путь к пище.',
-      'Как пережить голод?', ['Поделиться запасами и идти вместе', 'Отправить разведчиков', 'Забрать чужие припасы'],
-      ['Семьи разделили припасы и вместе добрались до пищи.', 'Разведчики нашли обходной путь к корму.', 'У одной семьи теперь есть еда. Другая осталась без припасов.']],
-    6: ['Язык', 'Молодые собираются на опасный участок пути. Простым криком нельзя объяснить, где им грозит беда.',
-      'Как предупредить молодых?', ['Соединить знаки места и времени', 'Показать путь с помощью меток', 'Ограничиться криком тревоги'],
-      ['Молодые поняли, где и когда их ждёт опасность.', 'Метки провели молодых мимо опасного участка.', 'Молодые остановились, но не поняли, чего опасаться.']],
-    7: ['Культура', medium, 'Как сохранить открытия?', ['Хранить секреты в семье', 'Создать общий архив', 'Обучать молодых на практике'],
-      ['Лишь одна семья помнит старый приём.', 'Записи об открытиях теперь доступны каждой семье.', 'Молодые освоили приём под присмотром старших.']],
-    8: ['Общество', 'Несколько семей нашли одно убежище. Каждая считает его своим.',
-      'Кто установит правила?', ['Совет всех семей', 'Старейшины', 'Мастера'],
-      ['Семьи договорились о правилах вместе.', 'Старейшины рассудили спор за укрытие.', 'Мастера взяли на себя заботу об укрытии.']],
+    3: [msg.mind.isolated.dialogue.title, msg.mind.isolated.dialogue.story,
+      msg.mind.isolated.dialogue.question, [signal, msg.mind.isolated.dialogue.choice2.label, msg.mind.isolated.dialogue.choice3.label],
+      [answered, msg.mind.isolated.dialogue.choice2.outcome, msg.mind.isolated.dialogue.choice3.outcome]],
+    4: [msg.mind.isolated.aid.title, formatText(msg.mind.isolated.aid.story, { storm }),
+      msg.mind.isolated.aid.question, [msg.mind.isolated.aid.choice1.label, msg.mind.isolated.aid.choice2.label, msg.mind.isolated.aid.choice3.label],
+      [msg.mind.isolated.aid.choice1.outcome, msg.mind.isolated.aid.choice2.outcome, msg.mind.isolated.aid.choice3.outcome]],
+    6: [msg.mind.isolated.language.title, msg.mind.isolated.language.story,
+      msg.mind.isolated.language.question, [msg.mind.isolated.language.choice1.label, msg.mind.isolated.language.choice2.label, msg.mind.isolated.language.choice3.label],
+      [msg.mind.isolated.language.choice1.outcome, msg.mind.isolated.language.choice2.outcome, msg.mind.isolated.language.choice3.outcome]],
+    7: [msg.mind.isolated.culture.title, medium, msg.mind.isolated.culture.question, [msg.mind.isolated.culture.choice1.label, msg.mind.isolated.culture.choice2.label, msg.mind.isolated.culture.choice3.label],
+      [msg.mind.isolated.culture.choice1.outcome, msg.mind.isolated.culture.choice2.outcome, msg.mind.isolated.culture.choice3.outcome]],
+    8: [msg.mind.isolated.experience.title, msg.mind.isolated.experience.story,
+      msg.mind.isolated.experience.question, [msg.mind.isolated.experience.choice1.label, msg.mind.isolated.experience.choice2.label, msg.mind.isolated.experience.choice3.label],
+      [msg.mind.isolated.experience.choice1.outcome, msg.mind.isolated.experience.choice2.outcome, msg.mind.isolated.experience.choice3.outcome]],
   };
   const core = isolated ? steps.map((step, i) => {
     if (!local[i]) return step;
@@ -335,13 +333,13 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
 const outcomes = ['adaptation','language','split','memory'] as const;
 export type MindEnding = typeof outcomes[number] | 'scarcity' | 'exhaustion';
 const losses = [
-  'Группа перестала проверять новые способы добычи пищи. После перемены условий привычные приёмы больше не помогли.',
-  'Изолированные группы утратили общий язык. Открытия остались в пределах отдельных семей.',
-  'Споры за пищу раскололи группу. Семьи разошлись и не смогли основать общее поселение.',
-  'Последние хранители навыков погибли, не успев обучить преемников. Потомки утратили их открытия.',
+  msg.mind.losses.intellect,
+  msg.mind.losses.language,
+  msg.mind.losses.cohesion,
+  msg.mind.losses.culture,
 ];
 export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
-  const wait: Option = ['Не вмешиваться', [-3, -3, -4, -4]];
+  const wait: Option = [msg.actions.wait, [-3, -3, -4, -4]];
   const [label, change, singers = 0, weavers = 0] = choice === 3 ? wait : lesson.options[choice];
   let delta = change;
   let support = '';
@@ -350,8 +348,8 @@ export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
     delta = [...delta];
     delta[1] += help(m.singers);
     delta[3] += help(m.weavers);
-    support = [m.singers >= 8 ? 'Певцы показали безопасный путь.' : m.singers < 0 ? 'Певцы скрыли свои маршруты.' : '',
-      m.weavers >= 8 ? 'Ткачи научили укреплять укрытия.' : m.weavers < 0 ? 'Ткачи отказались делиться опытом.' : ''].filter(Boolean).join(' ');
+    support = [m.singers >= 8 ? msg.mind.support.singers : m.singers < 0 ? msg.mind.hostility.singers : '',
+      m.weavers >= 8 ? msg.mind.support.weavers : m.weavers < 0 ? msg.mind.hostility.weavers : ''].filter(Boolean).join(' ');
   }
   const scores = m.scores.map((n, i) => Math.min(100, Math.max(0, n + delta[i])));
   const next: Mind = {
@@ -370,14 +368,14 @@ export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
     n === 0 || (last && n < target) || (i === 2 && (costly || hungry)) || (i === 0 && costly) ? [i] : [],
   );
   const warning = costly
-    ? 'На обучение не хватит пищи'
+    ? msg.mind.learningRisk
     : hungry
-      ? 'Группе не хватит сплочённости для совместной добычи'
+      ? msg.mind.cohesionRisk
       : undefined;
   const failure = costly
-    ? 'Обучение требовало всё больше энергии. Без взаимопомощи группе не хватило пищи для выживания.'
+    ? msg.mind.unaffordable
     : hungry
-      ? 'После перемены условий разрозненные группы не смогли добыть достаточно пищи. Популяция вымерла.'
+      ? msg.mind.exhausted
       : risks.length
         ? losses[risks[0]]
         : undefined;
@@ -391,14 +389,14 @@ export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
     risks,
     extinct: costly || hungry || scores[0] === 0,
     support,
-    outcome: lesson.outcomes[choice] ?? (lesson.event === 'visitors' ? 'Гости не дождались ответа и покинули орбиту.' : undefined),
+    outcome: lesson.outcomes[choice] ?? (lesson.event === 'visitors' ? msg.mind.visitorsMissed : undefined),
     duration: m.expanded ? (choice === 3 ? 0.052 : 0.04) : (choice === 3 ? 0.13 : 0.1),
   };
 }
 export function relations(m: Mind) {
-  if (m.isolated) return 'На планете только твой вид научился сохранять открытия поколений.';
+  if (m.isolated) return msg.mind.onlySpecies;
   const contact = m.expanded ? firstContact : 3;
-  if (m.choices.length <= contact) return 'Другие виды пока держатся в стороне.';
-  const attitude = (n: number) => (n >= 8 ? 'союзники' : n < 0 ? 'соперники' : 'нейтральны');
-  return 'Певцы — ' + attitude(m.singers) + (m.choices.length <= contact + 1 ? '.' : '. Ткачи — ' + attitude(m.weavers) + '.');
+  if (m.choices.length <= contact) return msg.mind.unknown;
+  const attitude = (n: number) => (n >= 8 ? msg.mind.allies : n < 0 ? msg.mind.rivals : msg.mind.neutral);
+  return formatText(msg.mind.relations, { singers: attitude(m.singers), weavers: (m.choices.length <= contact + 1 ? '.' : formatText(msg.mind.weaversRelation, { attitude: attitude(m.weavers) })) });
 }

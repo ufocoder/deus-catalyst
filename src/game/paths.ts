@@ -1,53 +1,50 @@
+import { msg } from '../locales/index.ts';
 import type { Decision, Society } from '../society.ts';
 import type { System } from '../world.ts';
 
 
 export const courses = ['union', 'partners', 'alone'] as const;
 export type Course = (typeof courses)[number];
-export const research = ['Мониторинг угроз', 'Автоматизация', 'Энергоэффективность'];
+export const research = [msg.paths.monitoring, msg.paths.automation, msg.paths.efficiency];
 // Keep the course keys stable for saved games.
-export const governments = { union: 'Общий совет', partners: 'Союз городов', alone: 'Единая столица' };
-export const endings = {
-  union: 'Корабль вышел на орбиту. В зале совета представители всех общин вместе слушают первое сообщение с борта.',
-  partners: 'Корабль вышел на орбиту. Города впервые соединили свои станции в одну сеть и вместе приняли сигнал.',
-  alone: 'Корабль вышел на орбиту. Столица передаёт первое сообщение экипажа во все поселения планеты.',
-};
+export const governments = msg.paths.governments;
+export const endings = msg.paths.endings;
 
 export function chooseCourse(): Decision {
   return {
     project: 'course',
-    title: 'Управление городами',
-    story: 'Поселения твоего вида выросли в города. Столица просит направить запасы в лаборатории, а на окраинах семьям негде жить.',
-    question: 'Кто решит, как расходовать общие запасы?',
+    title: msg.paths.government.title,
+    story: msg.paths.government.story,
+    question: msg.paths.government.question,
     options: [
-      ['Собрать совет всех общин', [2, 8, 0, 0, -2], 'Каждая община получила голос. На переговоры ушла часть запасов.'],
-      ['Оставить решения городам', [0, -3, 6, 3, 0], 'Города быстрее строят жильё, но пока не договорились об общих расходах.'],
-      ['Передать власть столице', [9, -8, 0, 0, 4], 'Столица объединила лаборатории. Жители окраин требуют представительства.'],
+      [msg.paths.government.choice1.label, [2, 8, 0, 0, -2], msg.paths.government.choice1.outcome],
+      [msg.paths.government.choice2.label, [0, -3, 6, 3, 0], msg.paths.government.choice2.outcome],
+      [msg.paths.government.choice3.label, [9, -8, 0, 0, 4], msg.paths.government.choice3.outcome],
     ],
   };
 }
 
 export const technology: Decision = {
   project: 'technology',
-  title: 'Исследования',
+  title: msg.paths.researchChoice.title,
   story:
-    'Первые города построены. Наблюдатели заметили признаки надвигающейся катастрофы. До неё хватит времени только на одну разработку.',
-  question: 'Какую технологию освоить?',
+    msg.paths.researchChoice.story,
+  question: msg.paths.researchChoice.question,
   options: [
     [
-      'Раннее предупреждение об угрозах',
+      msg.paths.researchChoice.choice1.label,
       [0, 0, 0, 6, -2],
-      'Оповещение вдвое снижает ущерб. Местные склады и распределённые резервы помогут избежать потерь.',
+      msg.paths.researchChoice.choice1.outcome,
     ],
     [
-      'Автоматическое строительство',
+      msg.paths.researchChoice.choice2.label,
       [0, 0, 10, 0, -2],
-      'Строители закончили новые кварталы. Ремонт городов даст 25 очков вместо 15.',
+      msg.paths.researchChoice.choice2.outcome,
     ],
     [
-      'Энергосберегающие сети',
+      msg.paths.researchChoice.choice3.label,
       [0, 0, 0, 0, 8],
-      'Города экономят энергию. Пополнение накопителей даст 25 очков вместо 15.',
+      msg.paths.researchChoice.choice3.outcome,
     ],
   ],
 };
@@ -59,87 +56,87 @@ export function adaptCampaign(story: Decision[], course: Course, w: System) {
   if (course === 'union') return story;
   if (course === 'partners') {
     story[0] = {
-      title: 'Обмен',
-      story: 'Каждый город сам устанавливает цены. Караваны простаивают из-за споров о том, сколько пищи стоит один инструмент.',
-      question: 'Как наладить обмен?',
+      title: msg.paths.trade.title,
+      story: msg.paths.trade.story,
+      question: msg.paths.trade.question,
       options: [
-        ['Согласовать меры и знаки обмена', [8, 8, 2, 10, -2], 'На границах открылись рынки.'],
-        ['Поручить расчёты учёным', [15, -4, 3, 12, -3], 'Новые меры точны, но не все общины им доверяют.'],
-        ['Отдать рынки местным мастерам', [-4, 15, 12, 2, -3], 'Мастера открыли склады для всех семей.'],
+        [msg.paths.trade.choice1.label, [8, 8, 2, 10, -2], msg.paths.trade.choice1.outcome],
+        [msg.paths.trade.choice2.label, [15, -4, 3, 12, -3], msg.paths.trade.choice2.outcome],
+        [msg.paths.trade.choice3.label, [-4, 15, 12, 2, -3], msg.paths.trade.choice3.outcome],
       ],
     };
     story[10] = {
-      title: 'Общая экспедиция',
-      story: 'Города построили разные части корабля. Теперь каждый требует поставить своего капитана.',
-      question: 'Как выбрать экипаж?',
+      title: msg.paths.expedition.title,
+      story: msg.paths.expedition.story,
+      question: msg.paths.expedition.question,
       options: [
-        ['Провести открытые испытания', [10, 10, 0, 6, -3], 'Города признали результаты и открыли свои станции для экипажа.'],
-        ['Отобрать лучших исследователей', [14, -5, 0, 8, 0], 'Малые города остались без представителей.'],
-        ['Выделить места всем городам', [-2, 14, 9, 0, 0], 'К проекту присоединились мастерские из всех городов.'],
+        [msg.paths.expedition.choice1.label, [10, 10, 0, 6, -3], msg.paths.expedition.choice1.outcome],
+        [msg.paths.expedition.choice2.label, [14, -5, 0, 8, 0], msg.paths.expedition.choice2.outcome],
+        [msg.paths.expedition.choice3.label, [-2, 14, 9, 0, 0], msg.paths.expedition.choice3.outcome],
       ],
     };
     return story;
   }
   story[0] = {
-    title: 'Столица и окраины',
-    story: 'Столица забрала лучших мастеров. В дальних поселениях некому учить молодых и ремонтировать дома.',
-    question: 'Как ответить на просьбы окраин?',
+    title: msg.paths.capital.title,
+    story: msg.paths.capital.story,
+    question: msg.paths.capital.question,
     options: [
-      ['Открыть школы для всех общин', [14, 9, 0, 5, -2], 'Молодые мастера остались работать в родных поселениях.'],
-      ['Собрать архивы в столице', [22, -5, 0, 8, -2], 'Архивы доступны только столице.'],
-      ['Отправить строителей на окраины', [0, 18, 8, 0, -2], 'Семьи возвращаются в поселения.'],
+      [msg.paths.capital.choice1.label, [14, 9, 0, 5, -2], msg.paths.capital.choice1.outcome],
+      [msg.paths.capital.choice2.label, [22, -5, 0, 8, -2], msg.paths.capital.choice2.outcome],
+      [msg.paths.capital.choice3.label, [0, 18, 8, 0, -2], msg.paths.capital.choice3.outcome],
     ],
   };
   story[1] = {
-    title: 'Обмен знаниями',
-    story: 'Мастерские заново открывают одни и те же способы обработки материалов.',
-    question: 'Как сохранить открытия?',
+    title: msg.paths.knowledge.title,
+    story: msg.paths.knowledge.story,
+    question: msg.paths.knowledge.question,
     options: [
-      ['Создать сеть библиотек', [12, 6, 0, 11, -2], 'Города делятся знаниями.'],
-      ['Собрать учёных в столице', [18, -7, 4, 0, 0], 'Окраины потеряли наставников.'],
-      ['Обучать мастеров на местах', [7, 12, 8, 0, 0], 'В каждом районе есть своя мастерская.'],
+      [msg.paths.knowledge.choice1.label, [12, 6, 0, 11, -2], msg.paths.knowledge.choice1.outcome],
+      [msg.paths.knowledge.choice2.label, [18, -7, 4, 0, 0], msg.paths.knowledge.choice2.outcome],
+      [msg.paths.knowledge.choice3.label, [7, 12, 8, 0, 0], msg.paths.knowledge.choice3.outcome],
     ],
   };
   story[2] = {
-    title: 'Общины',
-    story: 'Жители окраин требуют участия в управлении городами.',
-    question: 'Кто будет распределять ресурсы?',
+    title: msg.paths.communities.title,
+    story: msg.paths.communities.story,
+    question: msg.paths.communities.question,
     options: [
-      ['Выборный совет общин', [5, 15, 8, 3, 0], 'Общины приняли общий план.'],
-      ['Гильдия исследователей', [13, -6, 9, 5, 0], 'Лаборатории получили больше ресурсов.'],
-      ['Только столица', [-8, -17, 18, 0, 6], 'Окраины лишились влияния.'],
+      [msg.paths.communities.choice1.label, [5, 15, 8, 3, 0], msg.paths.communities.choice1.outcome],
+      [msg.paths.communities.choice2.label, [13, -6, 9, 5, 0], msg.paths.communities.choice2.outcome],
+      [msg.paths.communities.choice3.label, [-8, -17, 18, 0, 6], msg.paths.communities.choice3.outcome],
     ],
   };
   story[3].story =
-    'Общины выбирают план научного города. Жильё, лаборатории и мастерские должны делить общие ресурсы.';
-  story[3].options[1][2] = 'Шум мастерских вынудил перенести лаборатории.';
-  story[5].story = 'Удалённые лаборатории не могут обмениваться результатами исследований.';
-  story[5].options[1][2] = 'Звук проходит, но схемы приходится доставлять отдельно.';
-  story[5].options[2][2] = 'Города передают чертежи световыми импульсами.';
-  story[9].options[1] = ['Отправить инженеров из столицы', [8, -3, 6, 12, 0], 'Инженеры восстановили сеть.'];
+    msg.paths.communityPlan;
+  story[3].options[1][2] = msg.paths.noise;
+  story[5].story = msg.paths.remoteLabs;
+  story[5].options[1][2] = msg.paths.weakSound;
+  story[5].options[2][2] = msg.paths.blueprints;
+  story[9].options[1] = [msg.paths.sendEngineers, [8, -3, 6, 12, 0], msg.paths.repairEngineers];
   story[9].options[story[9].options.length - 1] = [
-    'Привлечь местных мастеров',
+    msg.paths.localMasters,
     [0, 12, 0, 15, 0],
-    'Сеть восстановили силами общин.',
+    msg.paths.repairLocal,
   ];
   story[10] = {
-    title: 'Испытания',
+    title: msg.paths.trials.title,
     story: w.moons.length
-      ? 'Первые аппараты передали снимки спутника. Пришло время испытать системы корабля.'
-      : 'Первый орбитальный аппарат передал снимки планеты. Пришло время испытать системы корабля.',
-    question: 'Как проверить корабль?',
+      ? msg.paths.trials.storyClouds
+      : msg.paths.trials.storyDefault,
+    question: msg.paths.trials.question,
     options: [
-      ['Провести беспилотный полёт', [12, 6, 0, 7, -4], 'Автоматика прошла испытания.'],
-      ['Испытать модули в городах', [6, 12, 6, 0, -2], 'Мастерские проверили модули.'],
+      [msg.paths.trials.choice1.label, [12, 6, 0, 7, -4], msg.paths.trials.choice1.outcome],
+      [msg.paths.trials.choice2.label, [6, 12, 6, 0, -2], msg.paths.trials.choice2.outcome],
       [
-        'Ограничиться расчётами',
+        msg.paths.trials.choice3.label,
         [4, -10, 0, 0, 7],
-        'Энергия сэкономлена, но экипаж сомневается в надёжности корабля.',
+        msg.paths.trials.choice3.outcome,
       ],
     ],
   };
   story[12].story =
-    'На большом расстоянии ответ приходит с задержкой. Экипажу нужны собственные средства связи и навигации.';
-  story[12].options[0][0] = 'Бортовой архив и автономный передатчик';
+    msg.paths.longDistance;
+  story[12].options[0][0] = msg.paths.archive;
   return story;
 }

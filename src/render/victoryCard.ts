@@ -1,3 +1,4 @@
+import { msg, formatText } from '../locales/index.ts';
 import { projects } from '../game/horizons';
 import type { Victory } from '../game/victory';
 import type { SpecimenState } from './specimen';
@@ -53,9 +54,9 @@ export function victoryCard(result: Victory, scene: HTMLCanvasElement, creature:
     c.font = `600 ${size}px system-ui, sans-serif`;
     c.fillText(text, center, y, card.width - 96);
   }
-  line('DEUS: CATALYST', 64, 32, '#80e6ac');
-  line(projects[result.horizon].title, 154, 76, '#f3f5f8');
+  line(msg.brand.title, 64, 32, '#80e6ac');
+  line(result.ending ?? projects[result.horizon].title, 154, 76, '#f3f5f8');
   line(result.species, 918, 52, '#86dff6');
-  line('От клетки до цивилизации за ' + result.elapsed, 1008, 40, '#f3f5f8');
+  line(formatText(msg.victoryCard.duration, { elapsed: result.elapsed }), 1008, 40, '#f3f5f8');
   return card.toDataURL('image/png');
 }

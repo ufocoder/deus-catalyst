@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import type { Game } from '../game/createGame';
 import { saveProgress } from '../game/progress';
 import { projects, routes } from '../game/horizons';
@@ -6,15 +7,15 @@ import Music from '../Music';
 import { missions } from './EpisodeGoal';
 import { createSignal, For, Show } from 'solid-js';
 
-const previewGroups = ['Начало', 'Завершение', 'Победы'] as const;
+const previewGroups = [msg.topBar.start, msg.topBar.completion, msg.topBar.victories] as const;
 
 export default function TopBar(props: { game: Game; testing: boolean }) {
   const { panel, setPanel, musicTheme } = props.game;
   const [resetFailed, setResetFailed] = createSignal(false);
   let dialog!: HTMLDialogElement;
   let title!: HTMLHeadingElement;
-  const titles = { settings: 'Меню', restart: 'Начать заново?', about: 'О проекте', testing: 'Тестирование' };
-  const [group, setGroup] = createSignal<typeof previewGroups[number]>('Начало');
+  const titles = { settings: msg.topBar.menu, restart: msg.topBar.restart, about: msg.topBar.about, testing: msg.topBar.testing };
+  const [group, setGroup] = createSignal<typeof previewGroups[number]>(msg.topBar.start);
   function navigate(episode?: EpisodeNumber, result?: PreviewResult) {
     const url = new URL(location.href);
     if (episode) url.searchParams.set('episode', String(episode));
@@ -39,8 +40,8 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
   }
   return (
     <header class="topbar">
-      <div class="wordmark">DEUS: CATALYST</div>
-      <button class="tool" aria-label="Меню" aria-haspopup="dialog" aria-expanded={!!panel()}
+      <div class="wordmark">{msg.brand.title}</div>
+      <button class="tool" aria-label={msg.topBar.menu} aria-haspopup="dialog" aria-expanded={!!panel()}
         onClick={() => show('settings')}>
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <path d="M1 4h18M1 10h18M1 16h18" stroke="currentColor" stroke-width="2" />
@@ -52,52 +53,52 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
         <div>
           <header>
             <h2 ref={title} id="menu-title" tabIndex={-1} autofocus>{titles[panel() ?? 'settings']}</h2>
-            <button aria-label="Закрыть" onClick={() => dialog.close()}>×</button>
+            <button aria-label={msg.actions.close} onClick={() => dialog.close()}>×</button>
           </header>
           <div hidden={panel() !== 'settings'}>
             <Music theme={musicTheme()} />
-            <button onClick={() => show('restart')}>Начать заново</button>
-            <button onClick={() => show('testing')}>Тестирование</button>
+            <button onClick={() => show('restart')}>{msg.actions.restart}</button>
+            <button onClick={() => show('testing')}>{msg.topBar.testing}</button>
             <Show when={props.testing}>
-              <button onClick={() => navigate()}>Выйти из тестирования</button>
+              <button onClick={() => navigate()}>{msg.topBar.exit}</button>
             </Show>
-            <button onClick={() => show('about')}>О проекте</button>
+            <button onClick={() => show('about')}>{msg.topBar.about}</button>
           </div>
           <Show when={panel() === 'testing'}>
-            <p>Тестовая игра не сохраняется и не влияет на основную историю.</p>
-            <div class="preview-groups" role="group" aria-label="Экраны игры">
+            <p>{msg.topBar.notice}</p>
+            <div class="preview-groups" role="group" aria-label={msg.topBar.screens}>
               <For each={previewGroups}>{name =>
                 <button aria-pressed={group() === name} onClick={() => setGroup(name)}>{name}</button>
               }</For>
             </div>
-            <Show when={group() !== 'Победы'} fallback={
+            <Show when={group() !== msg.topBar.victories} fallback={
               <For each={routes.flat()}>{route =>
-                <button onClick={() => navigate(6, route)}>{projects[route].title}</button>
+                <button onClick={() => navigate(7, route)}>{projects[route].title}</button>
               }</For>
             }>
               <For each={episodeNumbers}>{n =>
-                <Show when={n !== 6 || group() === 'Начало'} fallback={
-                  <button onClick={() => setGroup('Победы')}>6. Выбрать победу →</button>
+                <Show when={n !== 7 || group() === msg.topBar.start} fallback={
+                  <button onClick={() => setGroup(msg.topBar.victories)}>{msg.topBar.chooseVictory}</button>
                 }>
-                  <button onClick={() => navigate(n, group() === 'Начало' ? undefined : 'complete')}>
+                  <button onClick={() => navigate(n, group() === msg.topBar.start ? undefined : 'complete')}>
                     {n}. {missions[n].title}
                   </button>
                 </Show>
               }</For>
             </Show>
-            <button onClick={() => show('settings')}>← Назад в меню</button>
+            <button onClick={() => show('settings')}>{msg.topBar.back}</button>
           </Show>
           <Show when={panel() === 'about'}>
-            <p>Deus Catalyst — игра об эволюции. Выбери планету, создай условия для первой клетки и помоги её потомкам обрести разум. От твоих решений зависит, как жизнь достигнет других звёзд.</p>
-            <a href="https://github.com/ufocoder/deus-catalyst" target="_blank" rel="noopener noreferrer">Исходный код на GitHub ↗</a>
+            <p>{msg.topBar.description}</p>
+            <a href="https://github.com/ufocoder/deus-catalyst" target="_blank" rel="noopener noreferrer">{msg.topBar.source}</a>
           </Show>
           <Show when={panel() === 'restart'}>
             <p>{props.testing
-              ? 'Выйти из тестирования и вернуться на начальный экран?'
-              : 'Сохранённая история будет удалена. Вернуться на начальный экран?'}</p>
-            <Show when={resetFailed()}><p role="alert">Не удалось удалить сохранение. Попробуйте ещё раз.</p></Show>
-            <button onClick={() => dialog.close()}>Отмена</button>
-            <button class="restart-game" onClick={restart}>Начать заново</button>
+              ? msg.topBar.leaveTest
+              : msg.topBar.confirm}</p>
+            <Show when={resetFailed()}><p role="alert">{msg.topBar.failed}</p></Show>
+            <button onClick={() => dialog.close()}>{msg.topBar.cancel}</button>
+            <button class="restart-game" onClick={restart}>{msg.actions.restart}</button>
           </Show>
         </div>
       </dialog>

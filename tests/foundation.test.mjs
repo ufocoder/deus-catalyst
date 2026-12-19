@@ -65,7 +65,7 @@ test('Ожидание расходует время, истощение и не
   assert.match(end.failure, /Ремёсла/);
 });
 
-test('Сохранение отличает новый пятый эпизод от прежнего космического этапа', () => {
+test('Старые поселения и космические проекты получают номера 6 и 7 без потери решений', () => {
   let saved;
   globalThis.localStorage = { setItem: (_, data) => saved = data, getItem: () => saved };
   try {
@@ -74,12 +74,12 @@ test('Сохранение отличает новый пятый эпизод �
       stats:{}, history:[], lineage:[], age:12, decisions:[], biology:[], foundation, heritage:mind,
       origin:{star:{}, forecast:{planets:new Map()}} };
     saveProgress(data);
-    assert.deepEqual(readProgress(), data);
+    assert.deepEqual(readProgress(), { ...data, checkpoint: { number: 6, stats: {} } });
     for (const screen of ['civilization','stranded']) {
       saveProgress({ ...data, screen, goal:5, foundation:undefined });
       const migrated = readProgress();
-      assert.equal(migrated.checkpoint.number,6);
-      assert.equal(migrated.goal,6);
+      assert.equal(migrated.checkpoint.number,7);
+      assert.equal(migrated.goal,7);
       assert.equal(migrated.foundation, undefined);
       saveProgress(migrated);
       assert.deepEqual(readProgress(),migrated);

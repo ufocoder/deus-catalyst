@@ -1,12 +1,18 @@
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
+import type { msg } from '../locales/index.ts';
 import type { Difficulty } from '../game/types';
 import { drawStars, drawUniverse, galaxyFlight } from '../render/universe';
 import newWorldBanner from './new-world.webp';
 import newWorldBannerLarge from './new-world-1080.webp';
 import './prologue.css';
 
+// The cover and loading controls are available even if the game bundle fails.
+const cover = document.getElementById('cover')!;
+const guide = document.querySelector<HTMLElement>('.game-guide')!;
+const labels = document.getElementById('startup')!.dataset;
+
 export default function Prologue(props: {
-  ready: boolean;
+  introText?: typeof msg.prologue;
   failed: boolean;
   resume?: () => void;
   started: boolean;
@@ -74,6 +80,11 @@ export default function Prologue(props: {
     if (props.searching) startFlight();
   });
 
+  createEffect(() => {
+    guide.hidden = choosing() || props.started;
+    if (guide.hidden) window.scrollTo(0, 0);
+  });
+
   onMount(() => {
     let last = 0;
     function spin(now: number) {
@@ -98,9 +109,11 @@ export default function Prologue(props: {
     observer.observe(sky);
     function advance(event: KeyboardEvent) {
       if (
-        !props.ready || props.started || choosing() || flying() || event.defaultPrevented ||
+        !props.introText || props.started || choosing() || flying() || event.defaultPrevented ||
         event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey ||
-        ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(event.key)
+        guide.contains(document.activeElement) ||
+        ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'PageUp', 'PageDown', 'Home', 'End',
+          'ArrowUp', 'ArrowDown'].includes(event.key)
       ) return;
       if (props.resume) {
         if (event.target instanceof HTMLButtonElement || (event.key !== 'Enter' && event.key !== ' ')) return;
@@ -125,31 +138,28 @@ export default function Prologue(props: {
     <div class="prologue" classList={{ transit: props.started, searching: props.searching }}>
       <canvas ref={sky} aria-hidden="true" />
       <Show when={!props.started}>
-        <Show when={choosing()} fallback={
-          <section class="legend">
-            <header>
-              <h1 lang="en">Deus <span>Catalyst</span></h1>
-              <p>Создай жизнь и помоги ей покинуть дом</p>
-            </header>
+        <Show when={choosing() && props.introText} keyed fallback={
+          <section class="legend" translate="no">
+            {cover}
             <Show when={props.failed}>
               <div class="start-actions" role="alert">
-                <p>Не удалось загрузить игру.</p>
-                <button class="primary-action" onClick={() => location.reload()}>Повторить</button>
+                <p>{labels.failed}</p>
+                <button class="primary-action" onClick={() => location.reload()}>{labels.retry}</button>
               </div>
             </Show>
-            <Show when={props.ready}>
+            <Show when={props.introText}>
               <Show when={props.resume} fallback={
                 <button class="press-key" lang="en" onClick={showIntro}>Press any key</button>
               }>
                 <div class="start-actions">
-                  <button class="primary-action" onClick={() => props.resume?.()}>Продолжить историю</button>
-                  <button class="primary-action" onClick={showIntro}>Начать заново</button>
+                  <button class="primary-action" onClick={() => props.resume?.()}>{labels.resume}</button>
+                  <button class="primary-action" onClick={showIntro}>{labels.restart}</button>
                 </div>
               </Show>
             </Show>
           </section>
-        }>
-          <section class="game-intro" ref={intro} tabIndex={-1} aria-label="Вступление" classList={{ flying: flying() }}>
+        }>{text => (
+          <section class="game-intro" ref={intro} tabIndex={-1} aria-label={text.intro} classList={{ flying: flying() }}>
             <img
               class="intro-banner"
               width="720"
@@ -159,26 +169,26 @@ export default function Prologue(props: {
               srcset={`${newWorldBanner} 720w, ${newWorldBannerLarge} 1080w`}
               src={newWorldBanner}
             />
-            <p>Вы — незримая сила, направляющая эволюцию целой планеты. Посейте на ней жизнь, помогите первым клеткам выжить и проведите их далёких потомков к звёздам.</p>
-            <p>От ваших решений зависит, какой будет первая клетка, какие существа обретут разум и какие города они построят. Сумеете ли вы помочь их цивилизации пережить катастрофы и войны?</p>
-            <p>Не каждое решение приведёт к успеху. Если что-то пойдёт не так, не отчаивайтесь и попробуйте снова. Наградой за ваше упорство станут новые открытия, неожиданные повороты истории и удивительные формы жизни.</p>
-            <h2 id="difficulty-title">Выберите сложность</h2>
+            <p>{text.role}</p>
+            <p>{text.decisions}</p>
+            <p>{text.persistence}</p>
+            <h2 id="difficulty-title">{text.difficulty}</h2>
             <div class="difficulty-options" role="group" aria-labelledby="difficulty-title">
               <button class="primary-action" disabled={flying()} onClick={() => startFlight('normal')}>
-                <span>Легкая игра <small>(с подсказками)</small></span>
+                <span>{text.easy} <small>{text.hints}</small></span>
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M7 14v-4H4V9H2V7H1V4h3v1h2v1h1v2h1V5h1V3h2V2h4v3h-1v2h-2v1H9v6z" />
                 </svg>
               </button>
               <button class="primary-action" disabled={flying()} onClick={() => startFlight('hard')}>
-                <span>Сложная игра</span>
+                <span>{text.hard}</span>
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M7 1h2v2h2v2h1v3h1V6h1v6h-1v2h-2v1H9v-1h1v-3H9V9H8v2H7v1H6v2h1v1H5v-1H3v-2H2V8h1V6h1v2h1V6h1V4h1z" />
                 </svg>
               </button>
             </div>
           </section>
-        </Show>
+        )}</Show>
       </Show>
     </div>
   );

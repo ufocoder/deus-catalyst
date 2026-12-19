@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { onCleanup, onMount } from 'solid-js';
 import type { HabitatScene } from '../morphology';
 import type { SpecimenState } from '../render/specimen';
@@ -32,5 +33,5 @@ export default function HabitatFilm(props: {
     onCleanup(() => cancelAnimationFrame(request));
   });
   return <canvas ref={canvas} class="habitat-film" width={W} height={H} role="img"
-    aria-label={shore ? 'Первый выход на сушу' : 'Первый полёт'} />;
+    aria-label={shore ? msg.habitatFilm.shore : msg.habitatFilm.flight} />;
 }

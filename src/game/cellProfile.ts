@@ -1,3 +1,4 @@
+import { msg, formatText } from '../locales/index.ts';
 export const divisionTurn = 1;
 export const competitionTurn = 5;
 export const partnerTurn = 8;
@@ -20,43 +21,43 @@ export function cellProfile(
   evolution?: { choices: readonly number[]; traits: readonly string[]; legacy?: boolean },
 ) {
   const [, shell, cargo, exchange, division, , , memory, energy, mutation] = chemistry.slice(14);
-  const membrane = ['Липидная мембрана', 'Кристаллическая оболочка', 'Без оболочки'][shell];
-  const genome = memory === 0 ? 'ДНК' : memory === 1 || cargo === 0 ? 'РНК' : undefined;
+  const membrane = [msg.cellProfile.membrane.lipid, msg.cellProfile.membrane.crystal, msg.cellProfile.membrane.none][shell];
+  const genome = memory === 0 ? msg.cellProfile.dna : memory === 1 || cargo === 0 ? msg.cellProfile.rna : undefined;
 
   // Older saves start biology with the colony decision, skipping the single-cell route.
   const cells = evolution && !evolution.legacy ? evolution.choices : [];
   const traits = evolution?.traits ?? [];
-  const stages = ['Одиночная клетка', 'Группа клеток', 'Колония', 'Специализация клеток', 'Ткани'];
-  const organization = !evolution ? 'Протоклетка' : evolution.legacy
-    ? (evolution.choices.length ? 'Колония' : 'Группа клеток')
+  const stages = [msg.cellProfile.stage.single, msg.cellProfile.stage.group, msg.cellProfile.stage.colony, msg.cellProfile.stage.specialization, msg.cellProfile.stage.tissues];
+  const organization = !evolution ? msg.cellProfile.stage.proto : evolution.legacy
+    ? (evolution.choices.length ? msg.cellProfile.stage.colony : msg.cellProfile.stage.group)
     : stages[cellStage(cells.length)];
   const resistance = [
-    traits.includes('ТЕРМОФИЛ') && 'жаре',
-    traits.includes('КРИОФИЛ') && 'холоду',
-    traits.includes('УСТОЙЧИВОСТЬ К ИЗЛУЧЕНИЮ') && 'излучению',
-  ].filter(Boolean).join(' и ');
+    traits.includes(msg.traits.thermophile) && msg.cellProfile.heat,
+    traits.includes(msg.traits.cryophile) && msg.cellProfile.cold,
+    traits.includes(msg.traits.radiation) && msg.cellProfile.radiation,
+  ].filter(Boolean).join(msg.cellProfile.and);
 
   const attributes: [string, string][] = [];
   function add(label: string, value?: string) {
     if (value) attributes.push([label, value]);
   }
-  add('Организация', organization);
-  add('Проницаемость', ['Низкая', 'Регулируемая', 'Высокая'][cells[2]] ??
-    ['Высокая', 'Поры закрыты', 'Избирательная'][exchange]);
-  add('Источник энергии', ['Поток ионов', 'Органика'][energy]);
-  add('Частота мутаций', traits.includes('ГИПЕРМУТАТОР') ? 'Высокая' :
-    ['Умеренная', 'Низкая', 'Высокая'][mutation]);
-  const rhythm = ['Быстрый', 'После накопления запасов', 'Зависит от пищи'][cells[1]];
-  if (rhythm) add('Ритм деления', rhythm);
-  else add('Деление', ['Надвое', 'Редкое', 'Под действием течения'][division]);
-  add('Движение', ['Волна сокращений', 'За ведущими клетками', 'Дрейф'][cells[14]] ??
-    ['По следу пищи', 'Без движения', 'Поиск новых мест'][cells[3]] ??
-    (cells[0] === 1 ? 'За потоком пищи' : undefined));
-  add('Симбиоз', ['Постоянный', 'Временный', 'Нет'][cells[partnerTurn]]);
-  if (resistance) add('Устойчивость', 'К ' + resistance);
-  if (traits.includes('ЛИПИДНЫЙ МАГНАТ') || cells[6] === 2) add('Защита', 'Прочная оболочка');
+  add(msg.cellProfile.organization, organization);
+  add(msg.cellProfile.permeability, [msg.cellProfile.low, msg.cellProfile.regulated, msg.cellProfile.high][cells[2]] ??
+    [msg.cellProfile.high, msg.cellProfile.closed, msg.cellProfile.selective][exchange]);
+  add(msg.cellProfile.energy, [msg.cellProfile.ions, msg.cellProfile.organics][energy]);
+  add(msg.cellProfile.mutations, traits.includes(msg.traits.mutator) ? msg.cellProfile.high :
+    [msg.cellProfile.moderate, msg.cellProfile.low, msg.cellProfile.high][mutation]);
+  const rhythm = [msg.cellProfile.fast, msg.cellProfile.stored, msg.cellProfile.foodDependent][cells[1]];
+  if (rhythm) add(msg.cellProfile.rhythm, rhythm);
+  else add(msg.cellProfile.division, [msg.cellProfile.binary, msg.cellProfile.rare, msg.cellProfile.current][division]);
+  add(msg.cellProfile.movement, [msg.cellProfile.contraction, msg.cellProfile.leaders, msg.cellProfile.drift][cells[14]] ??
+    [msg.cellProfile.trail, msg.cellProfile.stationary, msg.cellProfile.search][cells[3]] ??
+    (cells[0] === 1 ? msg.cellProfile.follow : undefined));
+  add(msg.cellProfile.symbiosis, [msg.cellProfile.permanent, msg.cellProfile.temporary, msg.cellProfile.none][cells[partnerTurn]]);
+  if (resistance) add(msg.cellProfile.resistance, formatText(msg.cellProfile.resistantTo, { resistance }));
+  if (traits.includes(msg.traits.lipids) || cells[6] === 2) add(msg.cellProfile.protection, msg.cellProfile.tough);
 
-  const caption = [membrane ?? 'Оболочка формируется'];
+  const caption = [membrane ?? msg.cellProfile.forming];
   if (genome) caption.push(genome);
   return { caption, attributes };
 }

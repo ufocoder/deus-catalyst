@@ -1,3 +1,4 @@
+import { msg, formatText } from '../locales/index.ts';
 import { children, For, Show, type JSX } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { traitEffects } from '../game/indicators';
@@ -39,7 +40,7 @@ export function ChapterSummary(props: SummaryProps & { game: Game; next: string;
       <EpisodeTime game={props.game} />
       <Show when={effects()}>
         <div class="inherited-effects">
-          <h2>Что унаследуют потомки</h2>
+          <h2>{msg.episodeSummary.inheritance}</h2>
           {effects()}
         </div>
       </Show>
@@ -53,8 +54,8 @@ export function ChapterSummary(props: SummaryProps & { game: Game; next: string;
 
 export function EpisodeTime(props: { game: Game }) {
   const duration = () => Math.round(props.game.episodeElapsed() * 1e6) / 1e6;
-  return <div class="voyage-time episode-time">Этап занял <span>
-    {duration() < 1 ? Math.round(duration() * 1000) + ' тыс. лет' : formatAge(duration())}
+  return <div class="voyage-time episode-time">{msg.episodeSummary.duration} <span>
+    {duration() < 1 ? formatText(msg.time.thousands, { count: Math.round(duration() * 1000) }) : formatAge(duration())}
   </span></div>;
 }
 
@@ -63,11 +64,11 @@ export default function EpisodeSummary({ game }: { game: Game }) {
   if (screen() === 'legacy') {
     const effects = traitEffects(unlocked(), origin().kind);
     return (
-      <ChapterSummary game={game} label="Первый эпизод завершён" title="Клеточная жизнь"
-        description="Первые клетки растут, делятся и передают свои признаки потомкам."
-        artwork={<Specimen home={origin()} kind="cell" title="Первые клетки" chemistry={decisions()}
+      <ChapterSummary game={game} label={msg.episodeSummary.origins.complete} title={msg.episodeSummary.origins.title}
+        description={msg.episodeSummary.origins.description}
+        artwork={<Specimen home={origin()} kind="cell" title={msg.episodeSummary.origins.art} chemistry={decisions()}
           biology={biology()} stage={0} phase={0} intellect={0} />}
-        next="Ко второму эпизоду" advance={game.beginEpisodeTwo}>
+        next={msg.episodeSummary.origins.next} advance={game.beginEpisodeTwo}>
         {effects.length > 0 && <For each={effects}>{([amount, description]) =>
           <p class="trait-effect">
             <b classList={{ penalty: amount < 0 }}>{amount > 0 ? '+' : '−'}{Math.abs(amount)}</b>
@@ -82,13 +83,13 @@ export default function EpisodeSummary({ game }: { game: Game }) {
     const form = speciesName(bodyForm(origin(), biology()));
     const habitat = creatureHabitat(origin(), biology(), 1);
     return (
-      <ChapterSummary game={game} label="Второй эпизод завершён" title="Первый организм"
-        description="Клетки образовали ткани и теперь живут как единое целое."
+      <ChapterSummary game={game} label={msg.episodeSummary.cells.complete} title={msg.episodeSummary.cells.title}
+        description={msg.episodeSummary.cells.description}
         artwork={<Specimen home={origin()} kind="creature" title={form} chemistry={decisions()}
           biology={biology()} stage={1} phase={0} intellect={stats().intellect} />}
-        next="К третьему эпизоду" advance={game.beginCreatures}>
+        next={msg.episodeSummary.cells.next} advance={game.beginCreatures}>
         <p>{form}</p>
-        <p>{{ water: 'Жизнь в воде', air: 'Жизнь в облаках', land: 'Жизнь на суше' }[habitat]}</p>
+        <p>{{ water: msg.episodeSummary.water, air: msg.episodeSummary.clouds, land: msg.episodeSummary.land }[habitat]}</p>
       </ChapterSummary>
     );
   }
@@ -96,13 +97,13 @@ export default function EpisodeSummary({ game }: { game: Game }) {
   const path = paths[game.initialMind().path];
   const movement = specialization(origin(), biology());
   return (
-    <ChapterSummary game={game} title="Опыт поколений"
-      label={game.biologyRoute()[0].chapter ? 'Третий эпизод завершён' : 'Эволюция вида завершена'}
-      description="Взрослые учат детёнышей тому, что узнали сами. Теперь удачные приёмы переживают своих первооткрывателей."
+    <ChapterSummary game={game} title={msg.episodeSummary.experience}
+      label={game.biologyRoute()[0].chapter ? msg.episodeSummary.creatures.complete : msg.episodeSummary.creatures.legacy}
+      description={msg.episodeSummary.creatures.description}
       artwork={<Finale game={game} scene="teaching" />}
-      next="К четвёртому эпизоду" advance={game.beginMind}>
+      next={msg.episodeSummary.creatures.next} advance={game.beginMind}>
       <p>{path[0]}{movement && ' · ' + movement}</p>
-      <p>Преимущество в развитии — {faculties[path[5]].toLowerCase()}</p>
+      <p>{msg.episodeSummary.advantage} {faculties[path[5]].toLowerCase()}</p>
     </ChapterSummary>
   );
 }

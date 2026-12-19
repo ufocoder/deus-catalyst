@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { canLaunch, type FirstCell } from './flightCheck.ts';
 import { generateWorld, systemAt, startingConditions, type World } from '../world.ts';
 import { planetRoutes } from '../scenarios/chemistry.ts';
@@ -46,11 +47,11 @@ const minimumChance = 5;
 const startingChance = 20;
 
 export function difficulty(chance: number) {
-  if (chance < minimumChance) return 'Только наблюдение';
-  if (chance < startingChance) return 'Экстремальная сложность';
-  if (chance < 40) return 'Высокая сложность';
-  if (chance <= 60) return 'Средняя сложность';
-  return 'Благоприятные условия';
+  if (chance < minimumChance) return msg.lifeChance.watch;
+  if (chance < startingChance) return msg.lifeChance.extreme;
+  if (chance < 40) return msg.lifeChance.hard;
+  if (chance <= 60) return msg.lifeChance.medium;
+  return msg.lifeChance.favourable;
 }
 
 function evaluatePlanet(home: World, checkFlight: boolean) {
@@ -100,5 +101,5 @@ export function playableSystem(organicBonus = 0, generate = () => generateWorld(
     const home = starters.find(body => body.slot === world.slot) ?? starters[0];
     if (home) return { ...world, ...home, forecast };
   }
-  throw new Error('В резервной системе нет доступных планет.');
+  throw new Error(msg.lifeChance.backup);
 }

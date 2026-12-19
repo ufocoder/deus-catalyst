@@ -1,3 +1,4 @@
+import { msg, formatText } from '../locales/index.ts';
 import { Portal } from 'solid-js/web';
 import { MobileDetailsSlot } from './GamePanels';
 import { decisionText } from '../game/observation';
@@ -17,7 +18,7 @@ import { systemNotes, type System } from '../world';
 
 function starLifetime(world: System) {
   const left = world.remaining;
-  return left >= 10000 && !world.late ? 'около ' + Math.round(left / 1000) + ' млрд лет' : remainingTime(left);
+  return left >= 10000 && !world.late ? formatText(msg.sceneView.billions, { count: Math.round(left / 1000) }) : remainingTime(left);
 }
 
 export function SceneView(props: {
@@ -57,9 +58,9 @@ export function SceneView(props: {
         </Match>
         <Match when={props.system || props.planet}>
           <div class="scene-time scene-caption">
-            <Show when={props.system} fallback={<>Возраст планеты · <b>{formatAge(age())}</b></>}>
+            <Show when={props.system} fallback={<>{msg.sceneView.age} <b>{formatAge(age())}</b></>}>
               <span classList={{ urgent: props.game.planet().late }}>
-                {props.game.planet().late ? 'Звезда всё сильнее нагревает планету. До угасания' : 'Звезда просуществует ещё'}
+                {props.game.planet().late ? msg.sceneView.late : msg.sceneView.remaining}
                 {' '}<b>{starLifetime(props.game.planet())}</b>
               </span>
             </Show>
@@ -84,7 +85,7 @@ export function SceneView(props: {
   );
 }
 
-const habitats = { water: 'Водная среда', land: 'Наземная среда', air: 'Воздушная среда' };
+const habitats = { water: msg.sceneView.water, land: msg.sceneView.land, air: msg.sceneView.air };
 
 function creatureFacts(game: Game, stage?: number) {
   const home = game.origin(), choices = game.biology();
@@ -108,29 +109,29 @@ export function SceneDetails(props: Details) {
   const count = (kind: System['kind']) => props.world.bodies.filter(b => b.kind === kind).length;
   const orbit = () => props.world.bodies.filter(b => b.slot < props.world.home).length + 1;
   let dialog!: HTMLDialogElement;
-  const title = () => props.cell ? 'О клетке' : props.planet ? 'О планете' : 'О системе';
+  const title = () => props.cell ? msg.sceneView.aboutCell : props.planet ? msg.sceneView.aboutPlanet : msg.sceneView.aboutSystem;
   const slot = useContext(MobileDetailsSlot);
   const DetailsButton = () => (
     <button class="scene-details-button" aria-haspopup="dialog" onClick={() => dialog.showModal()}>
       {title()}
     </button>
   );
-  const names = { rocky: 'Каменистые', giant: 'Газовые', icy: 'Ледяные' };
+  const names = { rocky: msg.sceneView.rocky, giant: msg.sceneView.gas, icy: msg.sceneView.ice };
   const facts = createMemo(() => {
     const w = props.world;
-    if (props.system) return [w.star.name + ' звезда', 'Планет: ' + (w.bodies.length + 1)];
-    if (props.planet) return [planetNames[w.kind], 'Спутники: ' + (w.moons.length || 'нет')];
+    if (props.system) return [formatText(msg.sceneView.star, { name: w.star.name }), formatText(msg.sceneView.planetCount, { count: (w.bodies.length + 1) })];
+    if (props.planet) return [planetNames[w.kind], formatText(msg.sceneView.moonCount, { count: (w.moons.length || msg.sceneView.none) })];
     return props.cell?.caption ?? props.facts ?? [];
   });
   const planetText = () => {
     const w = props.world;
     const geology = w.kind === 'giant'
-      ? 'В глубине облаков растут давление и температура.'
+      ? msg.sceneView.clouds
       : w.kind === 'icy'
-        ? 'Лёд задерживает свет и сохраняет тепло.'
-        : ['Редкие извержения пополняют запас минералов.',
-           'Горячая вода растворяет минералы в трещинах коры.',
-           'Извержения обогащают атмосферу газами.'][w.volcanism];
+        ? msg.sceneView.frozen
+        : [msg.sceneView.dormant,
+           msg.sceneView.vents,
+           msg.sceneView.eruptions][w.volcanism];
     const climate = orbitalClimate(w, props.chemistry);
     return geology + ' ' + climateWithTides(w, climate, props.tidalEvent);
   };
@@ -143,7 +144,7 @@ export function SceneDetails(props: Details) {
   const Description = () => (
     <>
       <Show when={props.cell}>{profile =>
-        <dl class="scene-attributes cell-attributes" aria-label="Характеристики клетки">
+        <dl class="scene-attributes cell-attributes" aria-label={msg.sceneView.attributes}>
           <For each={profile().attributes}>{([label, value]) =>
             <div><dt>{label}</dt><dd>{value}</dd></div>
           }</For>
@@ -151,14 +152,14 @@ export function SceneDetails(props: Details) {
       }</Show>
       <Show when={props.system}>
         <p class="scene-description">
-          {{ M: 'Красная звезда слабо греет планеты.', K: 'Звезда долго светит ровно.',
-             G: 'На средних орбитах вода дольше остаётся жидкой.', A: 'На мелководье ультрафиолет разрушает органику.',
-             B: 'Звезда быстро расходует топливо.', O: 'Скоро звезда вспыхнет сверхновой.' }[props.world.star.type]}
-          {' '}{['Вспышки редки.', 'Иногда случаются вспышки.', 'Частые вспышки опасны для органики.'][props.world.flares]}
+          {{ M: msg.sceneView.stars.M, K: msg.sceneView.stars.K,
+             G: msg.sceneView.stars.G, A: msg.sceneView.stars.A,
+             B: msg.sceneView.stars.B, O: msg.sceneView.stars.O }[props.world.star.type]}
+          {' '}{[msg.sceneView.flares.rare, msg.sceneView.flares.occasional, msg.sceneView.flares.frequent][props.world.flares]}
         </p>
-        <section class="scene-info" aria-label="Состав системы">
+        <section class="scene-info" aria-label={msg.sceneView.system}>
           <div class="system-key">
-            <p><b>Класс {props.world.star.type}</b><span>Наша орбита · {orbit()}</span></p>
+            <p><b>{msg.sceneView.class} {props.world.star.type}</b><span>{msg.sceneView.orbit} {orbit()}</span></p>
             <For each={['rocky', 'giant', 'icy'] as const}>
               {kind => <Show when={count(kind)}>
                 <p class={kind}><b>{names[kind]} × {count(kind)}</b><span>{systemNotes(props.world)[kind]}</span></p>
@@ -170,10 +171,10 @@ export function SceneDetails(props: Details) {
       <Show when={props.planet}>
         <p class="scene-description">{planetText()}</p>
         <dl class="scene-attributes">
-          <div><dt>Запас воды</dt><dd>{['Малый', 'Средний', 'Большой'][props.world.water]}</dd></div>
-          <div><dt>Притяжение</dt><dd>{props.world.gravity < 6 ? 'Слабое' : props.world.gravity >= 10 ? 'Сильное' : 'Умеренное'}</dd></div>
-          <div><dt>Свет звезды</dt><dd>{['Слабый', 'Умеренный', 'Яркий'][props.world.sunlight]}</dd></div>
-          <div><dt>Приливы от спутников</dt><dd>{tideLabel(props.world.tide)}</dd></div>
+          <div><dt>{msg.sceneView.waterLabel}</dt><dd>{[msg.sceneView.waterLow, msg.sceneView.waterMedium, msg.sceneView.waterHigh][props.world.water]}</dd></div>
+          <div><dt>{msg.sceneView.gravity}</dt><dd>{props.world.gravity < 6 ? msg.sceneView.gravityLow : props.world.gravity >= 10 ? msg.sceneView.gravityHigh : msg.sceneView.gravityMedium}</dd></div>
+          <div><dt>{msg.sceneView.light}</dt><dd>{[msg.sceneView.lightLow, msg.sceneView.lightMedium, msg.sceneView.lightHigh][props.world.sunlight]}</dd></div>
+          <div><dt>{msg.sceneView.tides}</dt><dd>{tideLabel(props.world.tide)}</dd></div>
         </dl>
       </Show>
     </>
@@ -199,7 +200,7 @@ export function SceneDetails(props: Details) {
               <div>
                 <header>
                   <h2 id="scene-title" tabIndex={-1} autofocus>{title()}</h2>
-                  <button aria-label="Закрыть описание" onClick={() => dialog.close()}>×</button>
+                  <button aria-label={msg.sceneView.close} onClick={() => dialog.close()}>×</button>
                 </header>
                 <div class="journal-content">
                   <Facts />

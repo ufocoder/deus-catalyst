@@ -1,0 +1,47 @@
+import { msg } from '../locales/index.ts';
+import type { Foundation } from './foundation.ts';
+import type { Horizon } from './horizons.ts';
+
+// Age is measured in millions of years. Earlier saves keep their original clock.
+export function cityDuration(state?: Foundation) {
+  if (!state?.charter) return 0.01;
+  const { kind, value } = state.charter;
+  const treaty = state.choices.at(-1);
+  const coordination = ['collective','crown','experts','guild'].includes(kind) ? 9
+    : ['league','vote','solitary'].includes(kind) ? 11 : 10;
+  const prepared = state.scores.filter(n => n >= 65).length;
+  const agreement = treaty === [0,2,1][value];
+  return (coordination - Math.floor(prepared / 2) - Number(agreement)) / 1000;
+}
+
+// A treaty opens two possible epilogues. Earlier traditions can open another path.
+export function legacyEnding(state: Foundation | undefined, route: Horizon) {
+  if (!state?.charter) return;
+  const { kind, way, home } = state.charter;
+  const treaty = state.choices.at(-1);
+  switch (route) {
+    case 'flight':
+      if (treaty === 0 || kind === 'commune' || kind === 'league')
+        return msg.endings.flight;
+      break;
+    case 'machines':
+      if (treaty === 1 || kind === 'experts' || kind === 'guild')
+        return msg.endings.machines;
+      break;
+    case 'wanderers':
+      if (treaty === 2 || way === 2 || home === 2)
+        return msg.endings.wanderers;
+      break;
+    case 'seeds':
+      if (treaty === 0 || kind === 'symbiosis')
+        return msg.endings.seeds;
+      break;
+    case 'digital':
+      if (treaty === 1 || kind === 'memory' || kind === 'collective')
+        return msg.endings.digital;
+      break;
+    case 'contact':
+      if (treaty === 2 || kind === 'symbiosis' || kind === 'vote')
+        return msg.endings.contact;
+  }
+}

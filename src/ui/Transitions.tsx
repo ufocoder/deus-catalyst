@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import Aftermath from './Aftermath';
 import type { Game } from '../game/createGame';
 import type { AppearanceFrame } from '../render/visualChange';
@@ -39,8 +40,8 @@ export default function Transitions(props: { game: Game }) {
     <>
       <Show when={rupture()}>
         {(state) => (
-          <div class="rupture" role="status" aria-label="Протоклетка распадается">
-            <Specimen home={origin()} kind="cell" title="Распад протоклетки"
+          <div class="rupture" role="status" aria-label={msg.transitions.rupture}>
+            <Specimen home={origin()} kind="cell" title={msg.transitions.ruptureTitle}
               chemistry={state().cell} biology={[]} stage={0} phase={0} intellect={0}
               onRuptureEnd={finishRupture} />
           </div>
@@ -50,7 +51,7 @@ export default function Transitions(props: { game: Game }) {
         {kind => (
           <div class={'cinema ' + kind} role={skippable() ? 'button' : 'status'}
             tabIndex={skippable() ? 0 : undefined}
-            aria-label={skippable() ? 'Пропустить анимацию и перейти к наблюдению' : 'Вымирание'}
+            aria-label={skippable() ? msg.transitions.skip : msg.transitions.extinction}
             onClick={finishScene}>
             <Show when={kind !== 'extinction'} fallback={<Aftermath game={props.game} />}>
               <Show when={beforeScene()} keyed fallback={
@@ -66,7 +67,7 @@ export default function Transitions(props: { game: Game }) {
                   ? <ChangeLayer frame={appearanceFrame()} planet />
                   : <Specimen {...appearanceFrame().specimen} fullscreen={kind !== 'organic'}
                       moment={kind === 'cell' || kind === 'creature' ? 'change' : kind}
-                      title={kind === 'organic' ? 'Сборка молекулы' : 'Эволюция'} />
+                      title={kind === 'organic' ? msg.transitions.assembly : msg.transitions.evolution} />
               }>
                 {before => <>
                   <ChangeLayer frame={appearanceFrame()} planet={kind === 'planet'} />
@@ -74,7 +75,7 @@ export default function Transitions(props: { game: Game }) {
                 </>}
               </Show>
               <Show when={kind === 'organic'}>
-                <div class="molecule-caption">Образование органических молекул</div>
+                <div class="molecule-caption">{msg.transitions.organism}</div>
               </Show>
             </Show>
           </div>

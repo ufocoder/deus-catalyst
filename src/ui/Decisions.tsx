@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { novaGoal } from '../game/supernova';
 import ChoiceEffects from './ChoiceEffects';
 import { biologyTargets, inheritanceGoal, metabolismGoal } from '../survival';
@@ -11,13 +12,13 @@ import { symbols } from '../presentation';
 import { bodyForm, movementOptions, speciesName } from '../morphology';
 
 const hazards: Partial<Record<AftermathScene, string>> = {
-  heat: 'Перегрев', dilute: 'Потеря органики', fragments: 'Распад цепочек',
-  energy: 'Нехватка энергии', vapor: 'Испарение капель', frost: 'Замерзание капель',
-  drought: 'Пересыхание', ice: 'Замерзание воды', greenhouse: 'Парниковый эффект',
-  escape: 'Потеря атмосферы', empty: 'Потеря наследственного материала',
-  leak: 'Утечка через оболочку', division: 'Сбой деления', mutation: 'Ошибки копирования',
-  starvation: 'Нехватка питания', rupture: 'Разрушение оболочки',
-  uniform: 'Потеря разнообразия', impact: 'Разрушительный удар', radiation: 'Излучение',
+  heat: msg.decisions.heat, dilute: msg.decisions.dilute, fragments: msg.decisions.fragments,
+  energy: msg.decisions.energy, vapor: msg.decisions.vapor, frost: msg.decisions.frost,
+  drought: msg.decisions.drought, ice: msg.decisions.ice, greenhouse: msg.decisions.greenhouse,
+  escape: msg.decisions.escape, empty: msg.decisions.empty,
+  leak: msg.decisions.leak, division: msg.decisions.division, mutation: msg.decisions.mutation,
+  starvation: msg.decisions.starvation, rupture: msg.decisions.rupture,
+  uniform: msg.decisions.uniform, impact: msg.decisions.impact, radiation: msg.decisions.radiation,
 };
 
 export default function Decisions(props: { game: Game }) {
@@ -40,15 +41,15 @@ export default function Decisions(props: { game: Game }) {
     if (!props.game.showForecasts) return;
     const next = props.game.forecasts()[i];
     if (!next) return;
-    if (next.elapsed >= props.game.planet().remaining) return 'Не хватит времени';
+    if (next.elapsed >= props.game.planet().remaining) return msg.decisions.timeout;
     if (next.critical.length) {
       const risks = activeStats().filter(stat => next.critical.includes(stat.id));
-      return ['Риск поражения', ...risks.map(stat => stat.short)].join(' · ');
+      return [msg.decisions.risk, ...risks.map(stat => stat.short)].join(' · ');
     }
     if (!next.reason || episode() === 2) return;
     if (next.art === 'dilute' && next.chemistry.slice(-3).every(value => value === -1))
-      return 'Слишком долгое ожидание';
-    return (next.art && hazards[next.art]) || 'Развитие прервётся';
+      return msg.decisions.waitTooLong;
+    return (next.art && hazards[next.art]) || msg.decisions.interrupted;
   }
 
   return (
@@ -83,7 +84,7 @@ export default function Decisions(props: { game: Game }) {
           <button class="choice choice--wait" classList={{ selected: props.game.motion.pending()?.index === current().choices.length, hazardous: !!warning(current().choices.length) }} aria-keyshortcuts={String(current().choices.length + 1)} onClick={wait}>
             <span class="choice-index">{current().choices.length + 1}</span>
             <span class="choice-text">
-              {urgentWait() ? 'Не вмешиваться — времени почти нет' : 'Не вмешиваться'}
+              {urgentWait() ? msg.decisions.wait : msg.actions.wait}
               <Show when={warning(current().choices.length)}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
             </span>
             <Show when={props.game.showForecasts}><ChoiceEffects icons={icons()} labels={labels()} deltas={[]} wait /></Show>
@@ -107,7 +108,7 @@ function WorldStats(props: { game: Game }) {
     : activeStats());
 
   return (
-    <div class="stats-row" aria-label="Показатели эпизода">
+    <div class="stats-row" aria-label={msg.decisions.indicators}>
       <For each={activeStats()}>
         {(stat, i) => (
           <StatMeter

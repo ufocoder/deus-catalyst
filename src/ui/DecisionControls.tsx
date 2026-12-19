@@ -1,3 +1,4 @@
+import { msg, formatText } from '../locales/index.ts';
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
 import ChoiceEffects from './ChoiceEffects';
@@ -55,8 +56,8 @@ export default function DecisionControls(props: {
               {o.label}
               <Show when={g.showForecasts && (o.failure || o.support || timedOut(i()))}>
                 <small class="choice-risk" classList={{ support: !!o.support && !o.failure && !timedOut(i()) }}>
-                  {timedOut(i()) ? 'Не хватит времени' : o.warning || (o.failure
-                    ? (o.risks.length ? 'Поражение · ' + o.risks.map(j => props.labels[j]).join(', ') : 'Поражение')
+                  {timedOut(i()) ? msg.decisionControls.timeout : o.warning || (o.failure
+                    ? (o.risks.length ? formatText(msg.status.defeatRisks, { risks: o.risks.map(j => props.labels[j]).join(', ') }) : msg.status.defeat)
                     : o.support)}
                 </small>
               </Show>

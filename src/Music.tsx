@@ -1,3 +1,4 @@
+import { msg } from './locales/index.ts';
 import { score, type Theme } from './soundtrack';
 import { createSignal, onCleanup, onMount } from 'solid-js';
 
@@ -58,12 +59,9 @@ export default function Music(props: { theme: Theme }) {
   });
   return (
     <>
-      <button class="sound-toggle" role="switch" aria-label="Звук" aria-checked={enabled()} onClick={toggle}>
-        Звук
-        <span aria-hidden="true">{enabled() ? 'Включён' : 'Выключен'}</span>
+      <button class="sound-toggle" role="switch" aria-label={msg.music.sound} aria-checked={enabled()} onClick={toggle}>{msg.music.sound}<span aria-hidden="true">{enabled() ? msg.music.enabled : msg.music.disabled}</span>
       </button>
-      <label>
-        Громкость · {volume()}%
+      <label>{msg.music.volume} {volume()}%
         <input type="range" min="0" max="100" value={volume()} disabled={!enabled()}
           onInput={e => adjust(e.currentTarget.valueAsNumber)} />
       </label>

@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { createEffect, createSignal, on, onCleanup, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { captions, finale, shotsFor, type Ending } from '../render/finale';
@@ -66,13 +67,13 @@ export default function Finale({
       />
       <Show when={shots.length > 1 && game.screen() === 'flight'}>
         <div class="finale-views">
-          <button type="button" aria-label="Предыдущая сцена" onClick={() => changeShot(-1)}>
+          <button type="button" aria-label={msg.finale.previous} onClick={() => changeShot(-1)}>
             ‹
           </button>
           <span aria-live="polite">
             {shots[shotIndex()].name} · {shotIndex() + 1}/{shots.length}
           </span>
-          <button type="button" aria-label="Следующая сцена" onClick={() => changeShot(1)}>
+          <button type="button" aria-label={msg.finale.next} onClick={() => changeShot(1)}>
             ›
           </button>
         </div>

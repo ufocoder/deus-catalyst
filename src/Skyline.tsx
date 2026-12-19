@@ -1,3 +1,4 @@
+import { msg, formatText } from './locales/index.ts';
 import { launchDuration, shipyard } from './render/shipyard';
 import type { Incident } from './render/incident';
 import { cityName, cityPlan, isHighTechCity } from './game/settlements';
@@ -16,11 +17,11 @@ export default function Skyline(props: {
   launch?: () => void;
 }) {
   function description() {
-    if (props.launch) return 'Отлёт экспедиции';
+    if (props.launch) return msg.skyline.launch;
     const { site, place, architecture } = cityPlan(props.world, props.biology);
     const name = cityName(site, props.path);
     const scene = isHighTechCity(props.path) ? name : [name, place, architecture].join(' · ');
-    return props.incident === 'blackout' ? scene + ' · В районах гаснет свет' : scene;
+    return props.incident === 'blackout' ? formatText(msg.skyline.blackout, { scene }) : scene;
   }
   let canvas!: HTMLCanvasElement;
   createEffect(() => {

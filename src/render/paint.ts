@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { drawBiome } from '../render/biomes';
 import { settlementPlan } from '../game/settlements';
 import { silhouette, backdrop, foothold } from './habitat';
@@ -34,51 +35,51 @@ const encounters: Record<number, Encounter> = {
   [divisionTurn]: {
     draw: drawDivision,
     seconds: 10,
-    caption: 'Клетка копирует наследственный материал и делится надвое',
+    caption: msg.paint.replication,
     still: 6.7,
     fade: true,
   },
   [competitionTurn]: {
     draw: drawCompetition,
     seconds: 12,
-    caption: 'Две группы клеток соперничают за последние частицы пищи',
+    caption: msg.paint.competition,
     still: 6.1,
   },
   [partnerTurn]: {
     draw: drawPartner,
     seconds: 12,
-    caption: 'Крупная клетка поглощает мелкую и получает от неё питательные вещества',
+    caption: msg.paint.engulfment,
     still: 9.2,
   },
   [attackTurn]: {
     draw: drawAttack,
     seconds: 10,
-    caption: 'Хищник пытается оторвать крайнюю клетку от колонии',
+    caption: msg.paint.predator,
     still: 5.85,
   },
   [impulseTurn]: {
     draw: 'impulse',
     seconds: 6,
-    caption: 'Импульс проходит через колонию, и клетки по очереди сокращаются',
+    caption: msg.paint.pulse,
     still: 2.67,
   },
   [cavityTurn]: {
     draw: drawCavity,
     seconds: 10,
-    caption: 'Слой клеток образует полость вокруг частиц пищи',
+    caption: msg.paint.tissue,
     still: 5.35,
     fade: true,
   },
   [heartbeatTurn]: {
     draw: 'rhythm',
     seconds: 4,
-    caption: 'Сокращения передаются от клетки к клетке по краю колонии',
+    caption: msg.paint.contractions,
     still: 0.36,
   },
 };
 const hazards: Record<'impurities' | 'tear', Encounter> = {
-  impurities: { draw: 'normal', seconds: 5, still: 2.8, caption: 'Вредные примеси оседают на границе клетки' },
-  tear: { draw: 'normal', seconds: 7, still: 2.8, caption: 'Клетка отделяется от колонии' },
+  impurities: { draw: 'normal', seconds: 5, still: 2.8, caption: msg.paint.impurities },
+  tear: { draw: 'normal', seconds: 7, still: 2.8, caption: msg.paint.separation },
 };
 
 export function cellEncounter(p: SpecimenState) {

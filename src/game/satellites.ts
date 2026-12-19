@@ -1,3 +1,4 @@
+import { msg, formatText } from '../locales/index.ts';
 import type { System } from '../world.ts';
 import type { Effect } from './types.ts';
 
@@ -44,21 +45,21 @@ const moderateTideThreshold = 0.35;
 const strongTideThreshold = 1.1;
 
 export function tideLabel(tide: number) {
-  if (tide === 0) return 'Нет';
-  if (tide > strongTideThreshold) return 'Сильные';
-  return tide >= moderateTideThreshold ? 'Умеренные' : 'Слабые';
+  if (tide === 0) return msg.satellites.none;
+  if (tide > strongTideThreshold) return msg.satellites.strong;
+  return tide >= moderateTideThreshold ? msg.satellites.moderate : msg.satellites.weak;
 }
 
 export function climateWithTides(w: System, climate: { summary: string; risk?: string }, tidalEvent = false) {
   const text = climate.summary;
   if (tidalEvent || !w.moons.length || w.star.type === 'O') return text;
-  if (w.kind === 'icy' && w.tidalHeat) return text + ' Приливы согревают воду подо льдом.';
+  if (w.kind === 'icy' && w.tidalHeat) return formatText(msg.satellites.warming, { description: text });
   if (w.tide > strongTideThreshold) {
     return w.kind === 'rocky' && !climate.risk
-      ? 'Тепла достаточно для жидкой воды, но сильные приливы рассеивают органику.'
-      : text + ' Сильные приливы рассеивают органику.';
+      ? msg.satellites.warmEnough
+      : formatText(msg.satellites.dispersion, { description: text });
   }
-  if (w.kind === 'rocky' && w.tide >= moderateTideThreshold) return text + ' Отливы концентрируют органику на мелководье.';
+  if (w.kind === 'rocky' && w.tide >= moderateTideThreshold) return formatText(msg.satellites.concentration, { description: text });
   return text;
 }
 
@@ -67,19 +68,19 @@ export function tidalEvent(w: System) {
   const strong = w.tide > strongTideThreshold;
   const coast = w.kind === 'rocky';
   const ice = w.kind === 'icy';
-  const exposed = coast ? 'на отмелях' : ice ? 'у кромки льда' : 'на краях облаков';
+  const exposed = coast ? msg.satellites.shoals : ice ? msg.satellites.iceEdge : msg.satellites.clouds;
   return {
     tidal: true,
     danger: strong,
-    title: w.moons.length > 1 ? 'Приливы нескольких спутников' : 'Притяжение спутника',
-    summary: strong ? 'Сильное перемешивание' : w.tidalHeat ? 'Приливный нагрев' : 'Циклы приливов',
+    title: w.moons.length > 1 ? msg.satellites.multiple : msg.satellites.pull,
+    summary: strong ? msg.satellites.mixing : w.tidalHeat ? msg.satellites.heating : msg.satellites.cycles,
     hint: strong
-      ? 'Сильные течения рассеивают органику ' + exposed + '.'
+      ? formatText(msg.satellites.currents, { location: exposed })
       : coast
-        ? 'При отливе вода испаряется, и на отмелях накапливаются молекулы.'
+        ? msg.satellites.ebb
         : ice
-          ? 'Движение льда перемешивает воду и переносит вещества к границе со льдом.'
-          : 'Приливные потоки перемешивают капли на краях облаков.',
+          ? msg.satellites.iceMovement
+          : msg.satellites.tidalFlows,
     apply(choice: number): Effect {
       if (choice === 0 && w.tidalHeat) return { energy: 5 };
       if (choice !== 2) return {};

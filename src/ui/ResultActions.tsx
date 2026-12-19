@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import ReplayEpisode from './ReplayEpisode';
 import ResultIcon from './ResultIcon';
 import { Show, type JSX } from 'solid-js';
@@ -10,10 +11,9 @@ function canChangePlanet(game: Game) {
 
 export function ResultNote(props: { game: Game }) {
   return (
-    <div class="result-note">
-      Все решения сохранились в <Journal game={props.game} />.
+    <div class="result-note">{msg.resultActions.journal} <Journal game={props.game} />.
       <Show when={props.game.screen() !== 'flight' && !canChangePlanet(props.game)}>
-        <div>В новой системе можно выбрать другую планету.</div>
+        <div>{msg.resultActions.anotherSystem}</div>
       </Show>
     </div>
   );
@@ -30,18 +30,17 @@ export default function ResultActions(props: { game: Game; hideNote?: boolean; c
         <ReplayEpisode
           game={props.game}
           primary={retryIsPrimary()}
-          label={nova() ? 'Повторить миссию' : retryIsPrimary() ? 'Повторить эпизод' : undefined}
+          label={nova() ? msg.resultActions.retryMission : retryIsPrimary() ? msg.resultActions.retryEpisode : undefined}
         />
         <Show when={canChangePlanet(props.game)}>
-          <button type="button" class="reroll" onClick={props.game.changePlanet}>
-            Сменить планету <ResultIcon name="planet" />
+          <button type="button" class="reroll" onClick={props.game.changePlanet}>{msg.resultActions.changePlanet} <ResultIcon name="planet" />
           </button>
         </Show>
         <button
           class={retryIsPrimary() ? 'reroll' : 'primary-action'}
           onClick={() => (nova() ? props.game.followDust() : props.game.restart())}
         >
-          {nova() ? 'К новой системе' : won() ? 'Посеять жизнь заново' : 'Найти новый мир'}
+          {nova() ? msg.resultActions.newSystem : won() ? msg.resultActions.newLife : msg.resultActions.newWorld}
           <ResultIcon name={won() ? 'sprout' : 'next'} />
         </button>
         {props.children}
