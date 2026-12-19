@@ -82,8 +82,6 @@ export default function Awakening({ game: g }: { game: Game }) {
               selected={view()} select={setView} source={source()} turn={g.last()}
             />
             <SceneView
-              threat={view() === source() ? (step().event ? step().title : msg.awakening.scarcity) : undefined}
-              detail={step().scarcity ? msg.awakening.survival : undefined}
               game={g}
               planet={view() === msg.tabs.planet}
               creature={view() === msg.tabs.creature}
@@ -96,7 +94,7 @@ export default function Awakening({ game: g }: { game: Game }) {
                   world={g.planet()}
                   decisions={g.decisions()}
                   stats={g.stats()}
-                  mindEvent={step().event}
+                  mindEvent={view() === source() ? step().event : undefined}
                   freezeStart={freezeStart()}
                   era={step().event === 'freeze' ? 'ice' : 'biosphere'}
                   onHome={() => setView(msg.tabs.planet)} star={view() === msg.tabs.system}
@@ -120,7 +118,7 @@ export default function Awakening({ game: g }: { game: Game }) {
                 <Community game={g} mind={mind()} scarcity={step().scarcity} />
               </Show>
             </SceneView>
-            <SceneDetails
+            <SceneDetails event={view() === source() ? step() : undefined}
               world={g.planet()}
               mode={view()}
               turn={g.last()}
@@ -136,7 +134,7 @@ export default function Awakening({ game: g }: { game: Game }) {
               <Neighbours game={g} stage={10} contact={index() - contactStart} />
             </Show>
           </section>
-          <StoryPanel prompts={steps} question={step().question}>
+          <StoryPanel title={step().title} prompts={steps} question={step().question}>
             <p class="stage-copy">{step().story}</p>
           </StoryPanel>
           <DecisionControls game={g} options={options()} scores={mind().scores} labels={faculties}

@@ -2,9 +2,11 @@ import type { System } from '../world';
 import { hash } from './noise';
 
 // Draw the same inclined annulus at both map and surface scales.
+export const ringRadius = (radius: number) => radius * 1.68;
+
 export function drawRings(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, front: boolean) {
   const bands = ['#71556a', '#b48a7d', '#dbb38e', '#f4dbae', '#d2a080', '#987070', '', '#bb8d7b', '#efc99c', '#906876'];
-  const outer = radius * 1.68;
+  const outer = ringRadius(radius);
   const inner = radius * 1.19;
   const limit = Math.ceil(outer);
   for (let x = -limit; x <= limit; x++) {
@@ -26,7 +28,7 @@ export function drawRings(ctx: CanvasRenderingContext2D, cx: number, cy: number,
 const stone = ['#fff0c9', '#dcb49a', '#998090', '#594c69', '#28243e'];
 const frost = ['#e1ffff', '#9fd8ee', '#6398bc', '#30527a', '#18213e'];
 
-export function drawMoons(ctx: CanvasRenderingContext2D, world: System, radius: number, seconds: number) {
+export function drawMoons(ctx: CanvasRenderingContext2D, world: System, radius: number, seconds: number, tides = false) {
   const { width, height } = ctx.canvas;
   const scale = Math.min(width, height) / 160;
   const cx = Math.floor(width / 2), cy = Math.floor(height / 2);
@@ -34,8 +36,25 @@ export function drawMoons(ctx: CanvasRenderingContext2D, world: System, radius: 
   const outer = 72 * scale;
   const inner = radius + 10 * scale;
   const gap = world.moons.length > 1 ? (outer - inner) / (world.moons.length - 1) : 0;
+  const pull = (moon: System['moons'][number]) => moon.mass / moon.distance ** 3;
+  const dominant = tides && world.moons.reduce<typeof world.moons[number] | undefined>(
+    (best, moon) => !best || pull(moon) > pull(best) ? moon : best, undefined);
   for (const [index, moon] of world.moons.entries()) {
     const a = moon.phase + seconds * 0.065 / moon.distance ** 1.5;
+    if (moon === dominant) {
+      // Paired tidal bulges follow the moon on the near and far sides.
+      for (const side of [a, a + Math.PI]) {
+        for (let wave = 0; wave < 3; wave++) {
+          const phase = (seconds * .55 + wave / 3) % 1;
+          ctx.fillStyle = `rgba(133,239,255,${.85 * Math.sin(phase * Math.PI)})`;
+          for (let i = -32; i <= 32; i++) {
+            const angle = side + i / 80;
+            const distance = radius + (1 + phase * 7) * scale * Math.cos(i * Math.PI / 64);
+            ctx.fillRect(cx + Math.round(distance * Math.cos(angle)), cy + Math.round(distance * Math.sin(angle)), 2, 2);
+          }
+        }
+      }
+    }
     const orbit = world.moons.length === 1 ? (inner + outer) / 2 : inner + gap * index;
     const x = Math.round(orbit * Math.cos(a));
     const y = Math.round(orbit * Math.sin(a));

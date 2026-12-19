@@ -4,9 +4,29 @@ import { generateWorld, systemAt, startingConditions, type World } from '../worl
 import { planetRoutes } from '../scenarios/chemistry.ts';
 import { resolveTurn } from './turn.ts';
 
+export const chemistryStrategy = '1121111111111112131111111';
+
+// Only explicit rerolls count. Bound the wait once the discovery becomes possible.
+export function discoversLife(searches: number, random = Math.random) {
+  return searches > 10 && (searches >= 14 || random() < .25);
+}
+
+export function inhabitedWorld(): World {
+  // Keep the environment reproducible so both starting histories are playable.
+  const system = generateWorld(() => .5);
+  const earth = {
+    ...system.candidates[1], inhabited: true, radius: 6371, mass: 5.972e24, gravity: 9.81,
+    pressure: 1, moons: [{ mass: .6, distance: 1, phase: 1.8, eccentricity: .055, ice: false }],
+    tide: .6, tidalHeat: false,
+  };
+  system.candidates[1] = earth;
+  for (const body of system.orbits) body.phase = body.slot * 2.4;
+  return { ...system, ...earth };
+}
+
 // Reference strategy with occasional deviations, shared by the UI and balance runs.
 export function sampleRoute(random: () => number) {
-  return Array.from('1121111111111112131111111', key =>
+  return Array.from(chemistryStrategy, key =>
     random() < 0.1 ? Math.floor(random() * 3) : Number(key) - 1,
   );
 }

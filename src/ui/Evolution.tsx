@@ -14,7 +14,7 @@ export default function Evolution(props: { game: Game }) {
     <section class="play-screen">
       <GamePanels turn={props.game.last()}>
         <Observation game={props.game} />
-        <StoryPanel prompts={prompts()} question={prompt().question}>
+        <StoryPanel title={props.game.event()?.title ?? props.game.current().title} prompts={prompts()} question={prompt().question}>
           <Show when={prompt().story}>
             <p class="stage-copy">{prompt().story}</p>
           </Show>

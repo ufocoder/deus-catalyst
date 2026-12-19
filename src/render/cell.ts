@@ -1,19 +1,9 @@
 import { drawImpurities, pullCell } from './cellHazards';
-import { cellStage } from '../game/cellProfile';
+import { cellLayout } from './cellLayout';
 import { drawCellBody, membrane } from './cellBody';
 import { bell } from './cellMotion';
 import { light } from './hazardLight';
 import { type SpecimenState, tau } from './specimen';
-
-export const specializedColony = { ring: 8, inner: 1, orbit: 44, radius: 15, coreRadius: 22 };
-
-const cellLayouts = [
-  { ring: 1, inner: 0, orbit: 0, radius: 52 },
-  { ring: 3, inner: 0, orbit: 42, radius: 25 },
-  { ring: 6, inner: 0, orbit: 39, radius: 17 },
-  specializedColony,
-  { ring: 10, inner: 4, orbit: 52, radius: 14 },
-];
 
 export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: number, mode: 'normal' | 'isolated' | 'impulse' | 'rhythm') {
   const { sin, cos } = Math;
@@ -21,26 +11,27 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
   const progress = Math.min(1, t / 1.2);
   const colony = p.stage === 1;
   const division = p.chemistry[18];
-  const layout = p.cellTurn === undefined ? undefined : cellLayouts[cellStage(p.cellTurn)];
-  const inner = layout?.inner ?? 0;
-  const count = layout ? layout.ring + inner : colony ? 3 + p.phase : division === 0 ? 2 : division === 2 ? 4 : 1;
-  const dense = layout && layout.ring >= 6;
+  const layout = p.cellTurn === undefined ? undefined : cellLayout(p.cellTurn);
+  const count = layout?.length ?? (colony ? 3 + p.phase : division === 0 ? 2 : division === 2 ? 4 : 1);
+  const dense = !!layout && count >= 6;
+  const torn = p.hazard === 'tear' ? layout?.findIndex(cell => !cell.core) ?? 0 : -1;
   const turn = p.hazard === 'tear' ? .08 + .08 * sin(t * .56) : t * .05;
   const contraction = (angle: number) => mode === 'rhythm' ? (.5 + .5 * cos(angle - t * 1.8)) ** 4 : 0;
   for (let j = 0; j < count; j++) {
-    const core = j < inner;
-    const angle = (tau * (core ? j : j - inner)) / (core ? inner : count - inner) + turn;
+    const cell = layout?.[j];
+    const core = cell?.core ?? false;
+    const angle = (cell?.angle ?? tau * j / count) + turn;
     let orbit = colony
       ? p.moment === 'colony' ? 62 - 34 * progress : 28
       : (count === 1 ? 0 : count === 2 ? 40 : 43) * (p.moment === 'division' ? progress : 1);
-    if (layout) {
-      orbit = core ? (inner === 1 ? 0 : 20) : layout.orbit - 8 * contraction(angle);
-      if (layout.ring === 3) orbit += 5 * sin(t + j);
+    if (cell) {
+      orbit = cell.orbit - (core ? 0 : 8 * contraction(angle));
+      if (count === 3) orbit += 5 * sin(t + j);
       if (p.moment === 'colony') orbit += 23 * (1 - progress);
     }
     let x = 90 + cos(angle) * orbit,
       y = 90 + sin(angle) * orbit + sin(t + j) * (dense ? .6 : 2);
-    const r = core ? (inner === 1 ? specializedColony.coreRadius : 12) : layout?.radius ?? (colony
+    const r = cell?.radius ?? (colony
       ? 22 - p.phase * 2
       : count === 2
         ? 33
@@ -49,7 +40,7 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
           : division === 1
             ? 46
             : 56);
-    if (p.hazard === 'tear' && j === inner) [x, y] = pullCell(c, x, y, r, t);
+    if (j === torn) [x, y] = pullCell(c, x, y, r, t);
     const phase = t + j;
     // The signal travels across the existing colony. Each cell contracts just after it lights up.
     const delay = t % 6 - 2.7 - (x - 90) / 30;

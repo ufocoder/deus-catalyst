@@ -1,4 +1,5 @@
-import { specializedColony } from './cell';
+import { cavityTurn } from '../game/cellProfile';
+import { cellLayout, foldOrder } from './cellLayout';
 import { aqua, blue, drawCellBody, encounterSize, membrane, mineral, shell } from './cellBody';
 import { bell, mix, motionBrush, step, type Point } from './cellMotion';
 import { light } from './hazardLight';
@@ -38,9 +39,7 @@ function tissue(c: CanvasRenderingContext2D, chemistry: readonly number[]) {
   return { cell, primary, ...motionBrush(c) };
 }
 
-// Walk the previous colony from the left lip to the right. Cell 0 is the core.
-// Negative indices are daughters budding from the corresponding outer cell.
-const origins = [6, -5, 5, 4, -4, 3, 0, 2, -1, 1, 8, -8, 7];
+const colony = cellLayout(cavityTurn - 1);
 
 export function drawCavity(c: CanvasRenderingContext2D, chemistry: readonly number[], time: number) {
   const { cell, primary, link, mote } = tissue(c, chemistry);
@@ -51,29 +50,27 @@ export function drawCavity(c: CanvasRenderingContext2D, chemistry: readonly numb
     settle = step(t, 6.2, 9);
   const spread = step(t, 0.7, 3.35),
     mature = step(t, 1.05, 2.2),
-    shrink = step(t, 0.85, 2.85),
-    growth = step(t, 1.25, 2.7);
+    shrink = step(t, 0.85, 2.85);
   const scale = encounterSize / 180;
-  const n = origins.length;
+  const n = foldOrder.length;
   const half = mix(1.02, (PI * (n - 1)) / n, fold);
   const r = mix(10.2, 13.4, fold);
   // Keep neighbours touching as the open sheet bends into a ring.
   const ring = (r * 0.99) / sin(half / (n - 1));
   const cy = mix(161, 173, fold) - settle * 2 + 2 * sin(2 * b) - ring;
-  const nodes = origins.map((origin, i) => {
+  const nodes = foldOrder.map((source, i) => {
     const a = ((2 * i) / (n - 1) - 1) * half;
     const d = ring + 0.85 * cos(6 * a + 2 * b),
       angle = a + settle * 0.17;
-    const source = abs(origin), bud = origin < 0;
-    const start = ((source - 0.5) * tau) / specializedColony.ring + 0.05 * t;
-    const orbit = source === 0 ? 0 : specializedColony.orbit * scale;
+    const original = colony[source];
+    const start = original.angle + 0.05 * t;
+    const orbit = original.orbit * scale;
     const pos: Point = [
       120 + mix(orbit * cos(start), d * sin(angle), spread),
       mix(120 + orbit * sin(start), cy + d * cos(angle), spread),
     ];
-    const initial = source === 0 ? specializedColony.coreRadius : specializedColony.radius;
-    const radius = bud ? r * growth : mix(initial * scale, r, shrink);
-    return { pos, angle, radius, source, bud };
+    const radius = mix(original.radius * scale, r, shrink);
+    return { pos, angle, radius, source };
   });
   const joined = step(t, 2.8, 3.35);
   if (joined > 0) {
@@ -106,14 +103,13 @@ export function drawCavity(c: CanvasRenderingContext2D, chemistry: readonly numb
     const y = mix(mix(32 + i * 5, v, f) + 2 * sin(b * 2 + i * 3), py, age);
     mote(x, y, m * (1 - age * 0.5), step(t, 1.3, 2) * (1 - step(age, 0.75, 1)));
   });
-  nodes.forEach(({ pos, angle, radius, source, bud }, i) => {
-    if (radius < 2) return;
-    if (!bud && mature < 1) {
+  nodes.forEach(({ pos, angle, radius, source }, i) => {
+    if (mature < 1) {
       const [x, y] = pos;
       const phase = t + source;
       const edge = membrane(chemistry, radius, phase, true);
       drawCellBody(c, { x, y, r: radius, edge }, chemistry, phase, {
-        core: source === 0, dense: true, variant: chemistry[19] === 1 && source % 2 === 0,
+        core: colony[source].core, dense: true, variant: chemistry[19] === 1 && source % 2 === 0,
       });
       if (!mature) return;
       c.globalAlpha = mature;

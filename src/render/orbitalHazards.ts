@@ -8,7 +8,7 @@ export function iceFront(elapsed: number) {
   return .98 - .52 * ease(elapsed / 4);
 }
 
-// Bend the stream around the star between the current positions of the two planets.
+// Approach from space, skim past the giant and bend towards the home orbit.
 export function debrisPoint(
   cx: number,
   cy: number,
@@ -22,9 +22,13 @@ export function debrisPoint(
   const turn = atan2(sin(b - a), cos(b - a));
   const r0 = hypot(giant[0] - cx, giant[1] - cy);
   const r1 = hypot(home[0] - cx, home[1] - cy);
-  const bend = sin(v * Math.PI);
-  const angle = a + turn * v + (spread * 0.22 + 0.36 * Math.exp(-turn * turn * 2)) * bend;
-  const radius = r0 + (r1 - r0) * v + (22 + spread * 22) * bend;
+  const side = r0 > r1 ? 1 : -1;
+  const direction = turn < 0 ? -1 : 1;
+  const pass = r0 + side * ((giant[2] ?? 14) + 7 + spread * 8);
+  const u = (v - .3) / .7;
+  const bend = direction * (.42 + spread * .18) * Math.exp(-turn * turn);
+  const angle = a + turn * u + bend * (u < 0 ? u * Math.PI : sin(u * Math.PI));
+  const radius = u < 0 ? pass + side * 48 * u * u : pass + (r1 - pass) * u * u * (3 - 2 * u);
   return [cx + radius * cos(angle), cy + radius * sin(angle)];
 }
 export function drawDebris(c: CanvasRenderingContext2D, giant: number[], home: number[], t: number) {
@@ -40,7 +44,7 @@ export function drawDebris(c: CanvasRenderingContext2D, giant: number[], home: n
     const [u, v] = point(p);
     const bright = i % 3 === 0;
     c.globalAlpha =
-      ease((hypot(u - giant[0], v - giant[1]) - 13) / 14) * ease((hypot(u - home[0], v - home[1]) - 10) / 12);
+      ease(p / .08) * ease((hypot(u - home[0], v - home[1]) - (home[2] ?? 10)) / 12);
     if (!c.globalAlpha) continue;
     for (let j = 5; j > 0; j--) {
       const [a, b] = point(Math.max(0, p - j * 0.004));

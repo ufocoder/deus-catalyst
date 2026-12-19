@@ -54,7 +54,7 @@ export function generateWorld(random: () => number = Math.random) {
   const candidates = planets.map(body => {
     const distance = orbitalDistances[body.slot];
     const flux = luminosities[profile.stellarLight] / distance ** 2;
-    return { ...body, ...satellites(body, distance, flux) };
+    return { ...body, ...satellites(body, distance, flux), inhabited: false };
   });
   return {
     ...profile,

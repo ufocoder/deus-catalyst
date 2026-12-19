@@ -24,6 +24,7 @@ function describe(world: System) {
 }
 
 function climateDescription(world: System) {
+  if (world.inhabited) return msg.planetSelection.inhabited;
   if (world.star.type === 'O')
     return msg.planetSelection.waterLoss;
   return describe(world) + ' ' + selectionClimateHint(world);
@@ -40,6 +41,7 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
     selection,
     setSelection,
   } = game;
+  const inhabited = () => candidates().find(body => body.inhabited);
   const forecast = () => origin().forecast;
   const chance = () => forecast().planets.get(origin().slot)!;
   const move = (delta: number) => {
@@ -143,10 +145,14 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
             selectable={candidates()}
             onOrbit={approachPlanet}
           />
-          <SystemSummary world={origin()} average={forecast().average} />
+          <Show when={inhabited()} fallback={<SystemSummary world={origin()} average={forecast().average} />}>
+            <div class="system-caption" role="status"><b>{msg.planetSelection.discovery}</b></div>
+          </Show>
           <div class="cosmos-actions">
             <button class="primary-action secondary" onClick={onSearch}>{msg.planetSelection.reroll}</button>
-            <button class="primary-action" onClick={() => approachPlanet(origin().slot)}>{msg.planetSelection.accept}</button>
+            <button class="primary-action" onClick={() => approachPlanet(inhabited()?.slot ?? origin().slot)}>
+              {inhabited() ? msg.planetSelection.visit : msg.planetSelection.accept}
+            </button>
           </div>
         </section>
       }
@@ -155,9 +161,12 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
         <div class="picker-heading" aria-live="polite">
           <div class="orbit-order">{formatText(msg.planetSelection.orbit, { number: game.orbitNumber() })}</div>
           <h1>
-            <StableText variants={Object.values(planetNames)}>{planetNames[planet().kind]}</StableText>
+            <Show when={origin().inhabited} fallback={<StableText variants={Object.values(planetNames)}>{planetNames[planet().kind]}</StableText>}>
+              {msg.planetSelection.earthlike}
+            </Show>
           </h1>
-          <Show when={!game.isNova()}>
+          <Show when={origin().inhabited}><div class="planet-chance">{msg.planetSelection.chooseStage}</div></Show>
+          <Show when={!game.isNova() && !origin().inhabited}>
             <div class="planet-chance">
               <StableText variants={[msg.planetSelection.chance]}>{msg.planetSelection.chanceDetails} <b>{chance().toLocaleString(msg.meta.numberLocale)}%</b>
               </StableText>
@@ -169,7 +178,7 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
           <button disabled={candidates().length < 2} aria-label={msg.planetSelection.previous} aria-keyshortcuts="ArrowLeft" onClick={() => move(-1)}>
             ←
           </button>
-          <Planet world={planet()} decisions={[]} stats={stats()} era="origins" live />
+          <Planet world={planet()} decisions={[]} stats={stats()} era={origin().inhabited ? "biosphere" : "origins"} live />
           <button disabled={candidates().length < 2} aria-label={msg.planetSelection.next} aria-keyshortcuts="ArrowRight" onClick={() => move(1)}>
             →
           </button>
@@ -191,7 +200,12 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
             </dialog>
           </Show>
           <div class="cosmos-actions">
-            <button class="primary-action" onClick={enterEpisode}>{msg.planetSelection.select}</button>
+            <Show when={origin().inhabited} fallback={
+              <button class="primary-action" onClick={enterEpisode}>{msg.planetSelection.select}</button>
+            }>
+              <button class="primary-action" onClick={() => game.beginInhabited(2)}>{msg.planetSelection.cells}</button>
+              <button class="primary-action" onClick={() => game.beginInhabited(3)}>{msg.planetSelection.creatures}</button>
+            </Show>
             <Show when={mobile()}>
               <button class="primary-action secondary" aria-haspopup="dialog" onClick={() => profile?.showModal()}>{msg.planetSelection.details}</button>
             </Show>

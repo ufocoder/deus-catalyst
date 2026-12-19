@@ -1,7 +1,7 @@
-import { msg, formatText, eventName } from '../locales/index.ts';
+import { msg } from '../locales/index.ts';
 import Neighbours from './Neighbours';
 import { ObservationTabs } from './Feedback';
-import { eventSource, evolutionFocus, observationEra, observationHazard } from '../game/observation';
+import { evolutionFocus, observationEra } from '../game/observation';
 import { creatureText } from './sceneText';
 import { SceneView, SceneDetails } from './SceneView';
 import type { Game } from '../game/createGame';
@@ -19,13 +19,12 @@ export default function Observation(props: { game: Game }) {
     planet,
     stats,
     current,
-    influence,
+    event,
     subject,
     lifeView,
     setObservation,
     view,
     planetEra,
-    planetWarning,
   } = props.game;
   const cell = createMemo(() => {
     if (view() !== 'cell') return;
@@ -53,50 +52,19 @@ export default function Observation(props: { game: Game }) {
   };
   const stage = () => episode() === 1 ? 0 : (current().stage ?? 0);
   const cometStart = createMemo(() => planetEra() === 'comet' ? performance.now() / 1000 : undefined);
-  const tidal = () => 'tidal' in (influence() ?? {});
-  const hazard = createMemo(() => observationHazard(current(), influence(), planetWarning()));
-  const freezeStart = createMemo(() => hazard()?.effect === 'freeze' ? performance.now() / 1000 : undefined);
-  const activeEffect = () => hazard()?.tab === view() ? hazard()?.effect : undefined;
+  const visibleEvent = () => event()?.tab === view() ? event() : undefined;
+  const freezeStart = createMemo(() => event()?.effect === 'freeze' ? performance.now() / 1000 : undefined);
   const orbitalEffect = () => {
-    const effect = activeEffect();
+    const effect = visibleEvent()?.effect;
     if (effect === 'debris' || effect === 'escape') return effect;
+    if (visibleEvent()?.tidal) return 'tides';
   };
   const specimenHazard = () => {
-    const effect = activeEffect();
+    const effect = visibleEvent()?.effect;
     if (effect === 'impurities' || effect === 'tear' || effect === 'epidemic') return effect;
   };
-  const source = () => hazard()?.tab ??
-    eventSource(planetWarning()?.flare ? 'radiation' : current().era, influence(), !!planetWarning());
-  const cellDanger = () => hazard()?.effect === 'competition' || hazard()?.effect === 'predator';
-  const eventTitle = () => {
-    if (!source()) return;
-    if (cellDanger()) return msg.observationView.hazard;
-    if (hazard()) return hazard()?.title;
-    if (current().era === 'radiation') return msg.observationView.flare;
-    if (current().era) return eventName(current().title, true);
-    if (influence()?.danger) return influence()?.title;
-    return planetWarning()?.title;
-  };
-  const advisory = () => {
-    const event = influence();
-    if (event && !event.danger) return tidal() ? 'planet' : 'star';
-  };
-  const focus = (target?: ReturnType<typeof view>) => evolutionFocus(episode(), props.game.activeSteps(), props.game.stepIndex(),
-    target, advisory() ?? (planet().events.length ? 'star' : undefined));
-  const news = () => [
-    view() === 'star' && planet().events.join(' '),
-    view() === advisory() && influence()?.hint,
-  ].filter(Boolean).join(' ');
-  const threat = () => {
-    if (cellDanger()) return hazard()?.title;
-    if (!current().era && !current().hazard) {
-      if (hazard()?.effect === 'freeze' || hazard()?.effect === 'escape') return;
-      return influence()?.danger ? influence()?.summary : undefined;
-    }
-    const risks = props.game.activeStats().filter(({id}) =>
-      props.game.forecasts().some(f => f.stats[id] < stats()[id]));
-    return formatText(msg.status.threatened, { risks: (risks.map(stat => stat.short.toLowerCase()).join(', ') || msg.observationView.habitat) });
-  };
+  const focus = (target?: ReturnType<typeof view>) => evolutionFocus(episode(), props.game.activeSteps(),
+    props.game.stepIndex(), event()?.tab ?? target);
   const headings = {
     star: msg.observationView.star,
     planet: msg.tabs.planet,
@@ -110,11 +78,9 @@ export default function Observation(props: { game: Game }) {
         tabs={episode() === 2 || subject() === 'cell' ? ['star', 'planet', lifeView()] : ['star', 'planet']}
         selected={view()} select={setObservation}
         labels={{star: msg.tabs.system, planet: msg.tabs.planet, cell: msg.tabs.cell, creature: msg.tabs.creature}}
-        source={source()} focus={focus} turn={props.game.last()}
+        source={event()?.danger ? event()?.tab : undefined} focus={focus} turn={props.game.last()}
       />
       <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} system={view() === 'star'}
-        news={news()}
-        threat={view() === source() ? eventTitle() : undefined} detail={threat()}
         cell={cell()}>
         <Show
           when={view() === 'planet' || view() === 'star'}
@@ -139,7 +105,7 @@ export default function Observation(props: { game: Game }) {
             freezeStart={freezeStart()}
             decisions={decisions()}
             stats={stats()}
-            era={planetWarning()?.flare && view() === 'star' ? 'radiation' : observationEra(planetEra(), view())}
+            era={visibleEvent()?.flare ? 'radiation' : observationEra(planetEra(), view())}
             cometStart={view() === 'planet' ? cometStart() : undefined}
             impact={view() === 'planet' && !props.game.scene() ? props.game.impact() : undefined}
             live
@@ -149,7 +115,7 @@ export default function Observation(props: { game: Game }) {
         </Show>
       </SceneView>
       <SceneDetails cell={cell()} world={planet()} planet={view() === 'planet'} system={view() === 'star'}
-        tidalEvent={tidal()} mode={view()} turn={props.game.last()}
+        event={visibleEvent()} tidalEvent={event()?.tidal} mode={view()} turn={props.game.last()}
         chemistry={decisions()}>
         <Show when={view() === 'cell'} fallback={creatureText(origin(), biology(), stage())}>
           {cellDescription()}

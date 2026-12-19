@@ -3,7 +3,7 @@ import { evolutionDisaster, mindDisaster, type JournalRecord } from './journal.t
 import { rollMindEvents } from './mindEvents.ts';
 import { isolated, neighbourHistory } from './neighbours';
 import { retryAdvice } from './retryAdvice';
-import { orbitalClimate } from './orbitalClimate';
+import { turnScene } from './turnScene';
 import { canBlendFrames, decisionMode, driftText, hasCellScene, impactFor, type Impact, lifeStage } from './observation';
 import { visualChange, type AppearanceFrame } from '../render/visualChange';
 import { cellEncounter } from '../render/paint';
@@ -18,7 +18,7 @@ import { firstSettlement, foundationStory, resources, settle } from './foundatio
 import { settlementPlan } from './settlements';
 import { awaken, curriculum, learn, mindPath, relations, type Mind, type MindEnding } from './mind.ts';
 import type { AftermathScene } from './aftermath.ts';
-import { playableSystem } from './lifeChance.ts';
+import { chemistryStrategy, discoversLife, inhabitedWorld, playableSystem } from './lifeChance.ts';
 import { novaSteps, novaTurn, novaOutcome } from './supernova.ts';
 import { stellarEnding, remainingTime } from './stars.ts';
 import { movementStep } from '../scenarios/movement.ts';
@@ -33,7 +33,7 @@ import { anatomyPath, bodyTurn, cellTurns, colonyTurn, evolutionRoutes } from '.
 import { biologyRoutes } from '../scenarios/biology.ts';
 import type { Stat, Stats, Choice, Difficulty, Era, View } from './types.ts';
 import { chemistryStats, biologyStatsAt, planetNames } from './indicators.ts';
-import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice, influenceFor } from './turn.ts';
+import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice } from './turn.ts';
 
 export function createGame(preview: Preview, saved?: Progress, difficulty: Difficulty = saved?.difficulty ?? 'normal') {
   const { episode: previewEpisode, result: previewResult } = preview;
@@ -212,31 +212,16 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     window.scrollTo(0, 0);
   }
   const activeStats = createMemo(() => (episode() === 1 ? chemistryStats : biologyStatsAt(activeSteps(), stepIndex())));
-  const current = createMemo(() => {
+  const baseStep = createMemo(() => {
     const step = activeSteps()[stepIndex()] ?? activeSteps()[activeSteps().length - 1];
     return episode() === 2 ? movementStep(step, origin(), biology()) : step;
   });
   const path = () => (episode() === 1 ? decisions() : biologyChoices());
 
   const unlocked = createMemo(() => inheritedTraits(stats()));
-  const influence = createMemo(() => isNova() ? undefined : influenceFor(planet(), episode(), stepIndex(), current()));
-  const chemistry = () => episode() === 1 && !isNova();
-  const planetWarning = createMemo(() => {
-    if (!chemistry()) return;
-    const world = planet();
-    if (stepIndex() === 2) {
-      const climate = orbitalClimate(world, decisions());
-      if (!climate.risk) return;
-      return { freeze: climate.risk === 'freeze', title: climate.risk === 'freeze' ? msg.createGame.cold : msg.createGame.heat };
-    }
-    if (world.kind !== 'rocky') return;
-    if (stepIndex() === 1) {
-      if (world.gravity < 6) return { escape: true, title: msg.createGame.escape };
-      if (world.volcanism === 2 && world.sunlight === 2) return { title: msg.createGame.overheating };
-    }
-    if (stepIndex() === 4 && world.flares === 2 && air().pressure < 1)
-      return { title: msg.createGame.flares, flare: true };
-  });
+  const event = createMemo(() => isNova() ? undefined :
+    turnScene(baseStep(), planet(), episode(), stepIndex(), decisions()));
+  const current = createMemo(() => event()?.step ?? baseStep());
 
   function showChanges() {
     const start = performance.now(),
@@ -540,15 +525,22 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   }
 
   function restart() {
-    startSystem(0);
+    startSystem(playableSystem());
   }
 
   function changePlanet() {
     const other = candidates().find(body => body.slot !== origin().slot);
-    if (other) startSystem(origin().organicBonus, false, { ...origin(), ...other });
+    if (other) startSystem({ ...origin(), ...other }, 'change');
   }
 
-  function startSystem(organicBonus: number, keepScroll = false, existing?: ReturnType<typeof playableSystem>) {
+  let searches = 0;
+  function findSystem() {
+    const found = discoversLife(++searches);
+    startSystem(playableSystem(origin().organicBonus, found ? inhabitedWorld : undefined), 'search');
+  }
+
+  function startSystem(next: ReturnType<typeof playableSystem>, mode: 'new' | 'change' | 'search' = 'new') {
+    if (mode !== 'search' || next.inhabited) searches = 0;
     checkpoint = undefined;
     resetChapter();
     setLineage([]);
@@ -558,7 +550,6 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     setRupture(undefined);
     clearEffects();
     setPanel(undefined);
-    const next = existing ?? playableSystem(organicBonus);
     setShownAge(next.initialAge);
     setAge(next.initialAge);
     setPrevious(undefined);
@@ -568,9 +559,9 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     setBiology([]);
     setSplitBiology(true);
     setEpisode(1);
-    setSelection(existing ? 'planet' : 'system');
+    setSelection(mode === 'change' ? 'planet' : 'system');
     setOrigin(next);
-    if (!keepScroll) window.scrollTo(0, 0);
+    if (mode !== 'search') window.scrollTo(0, 0);
     setStats(startingConditions(planet()));
     setFailureArt(undefined);
     setMindEnding(undefined);
@@ -620,6 +611,19 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     window.scrollTo(0, 0);
   }
 
+  function beginInhabited(chapter: 2 | 3) {
+    if (selection() !== 'planet' || !origin().inhabited) return;
+    batch(() => {
+      beginChemistry();
+      replay(chemistryStrategy);
+      beginEpisodeTwo();
+      if (chapter === 3) {
+        replay(cellStrategy);
+        beginCreatures();
+      }
+    });
+  }
+
   // Stop the replay at the selected goal, episode summary or victory.
   function startPreview() {
     setHint(undefined);
@@ -628,7 +632,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     setStats(startingConditions(planet()));
     beginChemistry();
     if (previewEpisode === 1 && !previewResult) return;
-    replay('1121111111111112131111111');
+    replay(chemistryStrategy);
     if (previewEpisode === 1) return showSummary('legacy');
 
     beginEpisodeTwo();
@@ -921,8 +925,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     current,
     path,
     unlocked,
-    influence,
-    planetWarning,
+    event,
     age,
     shownAge,
     change,
@@ -932,8 +935,8 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     finishRupture,
     isNova,
     restart,
-    findSystem: () => startSystem(origin().organicBonus, true),
-    followDust: () => startSystem(novaOutcome(stats()).bonus),
+    findSystem, beginInhabited,
+    followDust: () => startSystem(playableSystem(novaOutcome(stats()).bonus)),
     retryEpisode, changePlanet,
     beginEpisodeTwo, beginCreatures,
     initialMind,

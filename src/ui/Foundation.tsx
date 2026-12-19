@@ -76,7 +76,7 @@ export default function Foundation({ game: g }: { game: Game }) {
             <ObservationTabs tabs={[msg.tabs.system, msg.tabs.planet, msg.tabs.inhabitants, msg.tabs.settlements]} selected={view()} select={setView}
               source={step().danger ? msg.tabs.settlements : undefined} turn={g.last()} />
             <SceneView game={g} system={system()} planet={planet()} creature={people()}
-              caption={[phases[phase()]]} threat={settlement() && step().danger ? step().title : undefined}>
+              caption={[phases[phase()]]}>
               <Show when={system() || planet()}>
                 <Planet world={g.planet()} decisions={g.decisions()} stats={g.stats()} era="biosphere"
                   star={system()} onHome={() => setView(msg.tabs.planet)} live />
@@ -87,14 +87,14 @@ export default function Foundation({ game: g }: { game: Game }) {
               </Show>
               <Show when={settlement()}><Settlement game={g} turns={index()} danger={step().danger} /></Show>
             </SceneView>
-            <SceneDetails world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
+            <SceneDetails event={settlement() && step().danger ? { title: step().title, story: step().story } : undefined} world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
               chemistry={g.decisions()} facts={settlement() ? [plan.place, plan.architecture] : undefined}>
               {people() ? msg.settlementView.roles
                 : index() === 0 && state().charter ? formatText(msg.settlementView.government, { government: state().charter!.name.toLowerCase() })
                 : index() === 0 ? msg.settlementView.arrival : ''}
             </SceneDetails>
           </section>
-          <StoryPanel prompts={steps} question={step().question}>
+          <StoryPanel title={step().title} prompts={steps} question={step().question}>
             <p class="stage-copy">{step().story}</p>
             <Show when={index() === steps.length - 1 && state().charter}>
               <p class="world-risk">{msg.settlementView.impact}</p>

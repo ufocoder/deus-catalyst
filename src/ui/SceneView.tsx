@@ -30,9 +30,6 @@ export function SceneView(props: {
   planet: boolean;
   system: boolean;
   emergency?: boolean;
-  threat?: string;
-  detail?: string;
-  news?: string;
   children: JSX.Element;
 }) {
   const caption = () => props.creature ? creatureFacts(props.game, props.stage) : props.cell?.caption ?? props.caption;
@@ -47,15 +44,6 @@ export function SceneView(props: {
   return (
     <>
       <Switch>
-        <Match when={props.threat}>
-          <div class="threat scene-caption" role="alert">
-            <strong>⚠ {props.threat}</strong>
-            <Show when={props.detail}>{text => <span> · {text()}</span>}</Show>
-          </div>
-        </Match>
-        <Match when={props.news}>
-          <p class="scene-caption scene-alert" role="status">{props.news}</p>
-        </Match>
         <Match when={props.system || props.planet}>
           <div class="scene-time scene-caption">
             <Show when={props.system} fallback={<>{msg.sceneView.age} <b>{formatAge(age())}</b></>}>
@@ -103,6 +91,7 @@ type Details = {
   mode: string;
   turn?: Report;
   tidalEvent?: boolean;
+  event?: { title: string; story: string; danger?: boolean };
 };
 
 export function SceneDetails(props: Details) {
@@ -157,6 +146,7 @@ export function SceneDetails(props: Details) {
              B: msg.sceneView.stars.B, O: msg.sceneView.stars.O }[props.world.star.type]}
           {' '}{[msg.sceneView.flares.rare, msg.sceneView.flares.occasional, msg.sceneView.flares.frequent][props.world.flares]}
         </p>
+        <For each={props.world.events}>{news => <p class="scene-description">{news}</p>}</For>
         <section class="scene-info" aria-label={msg.sceneView.system}>
           <div class="system-key">
             <p><b>{msg.sceneView.class} {props.world.star.type}</b><span>{msg.sceneView.orbit} {orbit()}</span></p>
@@ -182,15 +172,23 @@ export function SceneDetails(props: Details) {
 
   return (
     <>
-      <Show when={props.planet || props.system} fallback={<>
-        <Show when={!props.cell && facts().length}><Facts /></Show>
-        <p class="scene-description">{props.children}</p>
-      </>}>
-        <Show when={!slot?.()}><Facts /></Show>
-      </Show>
-      <Show when={props.turn?.mode === props.mode && decisionText(props.turn)}>{text =>
-        <p class="scene-decision" role="status">{text()}</p>
+      <Show when={props.event}>{event =>
+        <div class="scene-event" classList={{ threat: event().danger !== false }} role="status">
+          <strong><Show when={event().danger !== false}>⚠ </Show>{event().title}</strong>
+          <p>{event().story}</p>
+        </div>
       }</Show>
+      <Show when={!props.event}>
+        <Show when={props.planet || props.system} fallback={<>
+          <Show when={!props.cell && facts().length}><Facts /></Show>
+          <p class="scene-description">{props.children}</p>
+        </>}>
+          <Show when={!slot?.()}><Facts /></Show>
+        </Show>
+        <Show when={props.turn?.mode === props.mode && decisionText(props.turn)}>{text =>
+          <p class="scene-decision" role="status">{text()}</p>
+        }</Show>
+      </Show>
       <Show when={props.planet || props.system || props.cell}>
         <Show when={slot?.()} keyed fallback={<Description />}>
           {target => <>

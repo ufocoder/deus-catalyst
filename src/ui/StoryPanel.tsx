@@ -2,6 +2,7 @@ import { msg } from '../locales/index.ts';
 import { For, type JSX } from 'solid-js';
 
 type Props = {
+  title?: string;
   prompts: readonly { story: string; question: string }[];
   question: string;
   children: JSX.Element;
@@ -24,7 +25,7 @@ export default function StoryPanel(props: Props) {
         </For>
       </div>
       <div class="active-prompt" aria-live="polite">
-        <h1 class="prompt-title decision-heading">{msg.storyPanel.decide}</h1>
+        <h1 class="prompt-title decision-heading">{props.title || msg.storyPanel.decide}</h1>
         <div>{props.children}</div>
         <p class="decision-question" id="decision-prompt">{props.question}</p>
       </div>

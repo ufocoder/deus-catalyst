@@ -171,7 +171,9 @@ export function drawCellBody(
   const { dot, box } = pixelBrush(c);
   const n = chemistry.length;
   const [, shellType, cargo, exchange, , , catalysis, memory, energy, , finish] = chemistry.slice(14);
-  const palette = rival ? violet : core || shellType === 1 ? mineral : variant ? blue : aqua;
+  const outer = shellType === 1 ? mineral : variant ? blue : aqua;
+  const inner = shellType === 1 ? aqua : mineral;
+  const palette = rival ? violet : core ? inner : outer;
   const open = !rival && (n === 15 || (shellType === 2 && n === 16));
   if (!isolated && !dense) light(c, x, y, 1.55 * r, palette[8], 0.27);
   if (open) {

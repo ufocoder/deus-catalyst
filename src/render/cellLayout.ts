@@ -1,0 +1,27 @@
+import { cellStage } from '../game/cellProfile.ts';
+import { tau } from './specimen.ts';
+
+function layer(count: number, orbit: number, radius: number, core = false, offset = 0) {
+  return Array.from({ length: count }, (_, i) => ({
+    angle: offset + tau * i / count, orbit, radius, core,
+  }));
+}
+
+// Draw the inner layer first. Keep the first outer cell on the right for the tear.
+const earlyLayers = [...layer(3, 14, 12, true), ...layer(7, 40, 17)];
+const specialized = [...layer(4, 18, 12.5, true, tau / 8), ...layer(9, 46, 15.5, false, tau / 36)];
+const stages = [
+  layer(1, 0, 52),
+  layer(3, 42, 25),
+  layer(6, 39, 17),
+  specialized,
+  [...layer(5, 21, 12, true, tau / 20), ...layer(10, 50, 15)],
+];
+
+export function cellLayout(turn: number) {
+  // Both layers are already present when the player assigns their roles.
+  return turn === 15 ? earlyLayers : stages[cellStage(turn)];
+}
+
+// The cavity opens at the top. Unfold both layers from the left lip to the right.
+export const foldOrder = [10, 9, 2, 8, 7, 1, 6, 0, 5, 4, 3, 12, 11];

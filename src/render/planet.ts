@@ -1,5 +1,5 @@
 import { drawFlare } from './hazards';
-import { drawRings } from './satellites';
+import { drawRings, ringRadius } from './satellites';
 import { orbitalDistances, atmosphere as getAir, type System } from '../world';
 import type { Era, Chemistry } from '../game/types';
 import { hash, noise } from './noise';
@@ -353,6 +353,7 @@ function drawSystem(
     const planet = world.candidates.find(body => body.slot === index);
     const giant = planet?.kind === 'giant';
     const rings = planet?.rings;
+    bodies[index][2] = rings ? Math.ceil(ringRadius(radius) * Math.hypot(1, .34)) : radius;
     if (rings) drawRings(ctx, px, py, radius, false);
     for (let j = -radius; j <= radius; j++)
       for (let i = -radius; i <= radius; i++) {
@@ -403,17 +404,19 @@ function drawSystem(
     else {
       ctx.save();
       ctx.beginPath();
+      bodies[world.home][2] = 10;
       ctx.arc(px, py, 10, 0, Math.PI * 2);
       ctx.clip();
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(preview, 40 - radius, 40 - radius, 2 * radius, 2 * radius, px - 10, py - 10, 20, 20);
       ctx.restore();
     }
+    const edge = bodies[world.home][2] + 4;
     for (const a of [-1, 1])
       for (const b of [-1, 1])
         for (let n = 0; n < 6; n++) {
-          dot(px + a * 14, py + b * (14 - n), '#84e9ff');
-          dot(px + a * (14 - n), py + b * 14, '#84e9ff');
+          dot(px + a * edge, py + b * (edge - n), '#84e9ff');
+          dot(px + a * (edge - n), py + b * edge, '#84e9ff');
         }
   }
   frame(performance.now() / 1000);

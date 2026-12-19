@@ -5,6 +5,27 @@ import {
 } from '../src/game/cellProfile.ts';
 import { inheritedTraits } from '../src/game/turn.ts';
 import { evolutionRoutes } from '../src/scenarios/evolution.ts';
+import { cellLayout, foldOrder } from '../src/render/cellLayout.ts';
+
+test('к моменту распределения ролей у колонии есть два отдельных слоя клеток', () => {
+  const roles = evolutionRoutes.rocky.findIndex(step => step.title === 'Разделение ролей');
+  assert.ok(roles > 0);
+  for (let turn = roles; turn < 25; turn++) {
+    const layout = cellLayout(turn);
+    const inner = layout.filter(cell => cell.core);
+    const outer = layout.filter(cell => !cell.core);
+    assert.ok(inner.length >= 3 && outer.length > inner.length);
+    assert.ok(inner.every(cell => cell.orbit > cell.radius && cell.orbit < outer[0].orbit));
+    for (const layer of [inner, outer]) {
+      assert.equal(new Set(layer.map(cell => cell.angle)).size, layer.length);
+    }
+  }
+});
+
+test('при образовании полости обе группы клеток переходят в складку без потерь', () => {
+  const previous = cellLayout(cavityTurn - 1);
+  assert.deepEqual([...foldOrder].sort((a, b) => a - b), previous.map((_, i) => i));
+});
 
 const first = Array.from('1121111111111112131111111', digit => Number(digit) - 1);
 test('конкуренция начинается при появлении соседней линии на каждой планете', () => {

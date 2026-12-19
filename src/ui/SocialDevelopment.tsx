@@ -71,8 +71,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
             <ObservationTabs tabs={[msg.tabs.system,msg.tabs.planet,msg.tabs.society]} selected={view()} select={setView}
               source={step().danger ? msg.tabs.society : undefined} turn={g.last()} />
             <SceneView game={g} system={system()} planet={planet()}
-              caption={[socialPhases[Math.floor(index() / 4)]]}
-              threat={people() && step().danger ? step().title : undefined}>
+              caption={[socialPhases[Math.floor(index() / 4)]]}>
               <Show when={!people()}>
                 <Planet world={g.planet()} decisions={g.decisions()} stats={g.stats()} era="biosphere"
                   star={system()} onHome={() => setView(msg.tabs.planet)} live />
@@ -83,12 +82,12 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
                 </Show>
               </Show>
             </SceneView>
-            <SceneDetails world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
+            <SceneDetails event={people() && step().danger ? { title: step().title, story: step().story } : undefined} world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
               chemistry={g.decisions()} facts={people() ? facts() : undefined}>
               {index() === 0 ? msg.communityView.intro : ''}
             </SceneDetails>
           </section>
-          <StoryPanel prompts={g.meetings()} question={step().question}>
+          <StoryPanel title={step().title} prompts={g.meetings()} question={step().question}>
             <p class="stage-copy">{step().story}</p>
             <Show when={step().help}>{help => <p class="world-risk">{help()[2]}</p>}</Show>
           </StoryPanel>

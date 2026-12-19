@@ -1,10 +1,49 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { observationHazard } from '../src/game/observation.ts';
+import { turnScene } from '../src/game/turnScene.ts';
+import { splitPrompt } from '../src/presentation.ts';
+import { planetRoutes } from '../src/scenarios/chemistry.ts';
 import { evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { generateWorld, orbitalEvent, systemAt } from '../src/world.ts';
 import { debrisPoint, drawDebris, drawEscape, iceFront } from '../src/render/orbitalHazards.ts';
 import { drawImpurities, pullCell } from '../src/render/cellHazards.ts';
+
+test('описание события совпадает с условием задачи на всех планетах и сохраняет эффекты вариантов', () => {
+  const origin = generateWorld(() => .5);
+  for (const body of origin.candidates) {
+    for (const [episode, route] of [[1, planetRoutes[body.kind]], [2, evolutionRoutes[body.kind]]]) {
+      for (const [i, step] of route.entries()) {
+        const world = systemAt({ ...origin, ...body }, episode === 1 ? i : 25 + i);
+        const scene = turnScene(step, world, episode, i, [0, 0]);
+        if (step.hazard || step.era) assert.ok(scene);
+        if (!scene) continue;
+        const prompt = splitPrompt(scene.step.text);
+        assert.ok(scene.title && scene.story);
+        assert.equal(prompt.story, scene.story);
+        assert.ok(prompt.question.endsWith('?'));
+        assert.deepEqual(scene.step.choices.map(c => c.effect), step.choices.map(c => c.effect));
+      }
+    }
+  }
+});
+
+test('приливы меняют решения на планете, даже если на том же ходу есть новости системы', () => {
+  const origin = generateWorld(() => .5);
+  for (const kind of ['rocky', 'icy', 'giant']) {
+    const step = planetRoutes[kind][5];
+    const planet = { ...systemAt(origin, 5), kind, events: ['Новая планета'] };
+    const scene = tide => turnScene(step, { ...planet, tide }, 1, 5, []);
+    assert.equal(scene(.6).danger, false);
+    const strong = scene(1.5);
+    assert.equal(strong.tab, 'planet');
+    assert.equal(strong.danger, true);
+    assert.match(strong.story, /приливы/);
+    assert.doesNotMatch(strong.story, /Новая планета/);
+    assert.notEqual(strong.step.choices[2].note, scene(.6).step.choices[2].note);
+    assert.equal(turnScene(step, { ...planet, moons: [] }, 1, 5, []), undefined);
+  }
+});
 
 test('эффекты привязаны к событиям на всех маршрутах эволюции', () => {
   for (const route of Object.values(evolutionRoutes)) {
@@ -60,7 +99,10 @@ test('обломки огибают звезду и достигают факт�
   ]) {
     for (const spread of [-0.5, 0, 0.5]) {
       const point = (v) => debrisPoint(0, 0, giant, home, v, spread);
-      assert.deepEqual(point(0), giant);
+      const distance = v => Math.hypot(point(v)[0] - giant[0], point(v)[1] - giant[1]);
+      assert.ok(distance(0) > distance(.3));
+      assert.ok(distance(.3) > 14);
+      assert.ok(distance(.5) > distance(.3));
       const [x, y] = point(1);
       assert.ok(Math.hypot(x - home[0], y - home[1]) < 1e-6);
       for (let k = 0; k < 100; k++) assert.ok(Math.hypot(...point(k / 100)) > 45);

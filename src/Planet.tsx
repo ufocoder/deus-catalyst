@@ -13,7 +13,7 @@ import { planetNames } from './game/indicators';
 import { Show, For, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
 type PlanetProps = {
   live?: boolean;
-  effect?: 'debris' | 'escape';
+  effect?: 'debris' | 'escape' | 'tides';
   freezeStart?: number;
   forming?: boolean;
   impact?: Impact;
@@ -53,6 +53,9 @@ export default function Planet(props: PlanetProps) {
     for (const [slot, button] of targets) {
       const point = positions[slot];
       if (!point) continue;
+      const diameter = 2 * (point[2] + 4);
+      button.style.minWidth = (100 * diameter / canvas.width) + '%';
+      button.style.minHeight = (100 * diameter / canvas.height) + '%';
       button.style.left = (100 * point[0] / canvas.width) + '%';
       button.style.top = (100 * point[1] / canvas.height) + '%';
       if (button.classList.contains('home-world')) {
@@ -121,6 +124,7 @@ export default function Planet(props: PlanetProps) {
     const event = eruption && world.kind === 'giant' ? 'vortex' : props.mindEvent === 'freeze' ? undefined : props.mindEvent;
     const started = performance.now() / 1000;
     const giant = props.star && props.effect === 'debris' ? world.bodies.find(body => body.kind === 'giant') : undefined;
+    const tides = props.effect === 'tides';
     const escape = !props.star && props.effect === 'escape';
     const freezeStart = props.star ? undefined : props.freezeStart;
     const cache = escape || frozenAt !== undefined || (!props.star && (world.moons.length || encounter || event || eruption));
@@ -138,7 +142,7 @@ export default function Planet(props: PlanetProps) {
       if (encounter && transition() < 1) drawComet(ctx, radius, transition(), encounter);
       if (escape) drawEscape(ctx, radius, time);
       if (eruption && world.kind !== 'giant') drawPlume(ctx, radius, time, world.kind === 'icy');
-      if (world.moons.length) drawMoons(ctx, world, radius, time);
+      if (world.moons.length) drawMoons(ctx, world, radius, time, tides);
       if (event) drawMindEvent(ctx, event, radius, moving ? time - started : 1.65);
     };
     const transition = () => Math.min(1, (performance.now() - changedAt) / (props.impact ? 3000 : props.forming ? 2450 : 1500));
@@ -213,6 +217,7 @@ export default function Planet(props: PlanetProps) {
         role="img"
         aria-label={
           props.effect === 'debris' ? msg.planet.debris
+            : props.effect === 'tides' ? msg.planet.tides
             : props.effect === 'escape' ? msg.planet.escape
             : !props.star && props.freezeStart !== undefined ? msg.planet.freeze
             : approaching()
@@ -236,7 +241,7 @@ export default function Planet(props: PlanetProps) {
             const inspect = () => setNeighbor(home() ? undefined : slot);
             const clear = () => setNeighbor(n => n === slot ? undefined : n);
             onCleanup(() => { targets.delete(slot); clear(); });
-            return <button type="button" class="orbit-target" classList={{'home-world': home()}}
+            return <button type="button" class="orbit-target" classList={{'home-world': home(), inspected: neighbor() === slot}}
               ref={button => { targets.set(slot, button); placeTargets(); }}
               onPointerEnter={inspect} onPointerLeave={clear} onFocus={inspect} onBlur={clear}
               onClick={() => home() ? props.onHome?.() : inspect()}
