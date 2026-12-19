@@ -206,11 +206,13 @@ const setbacks = [
   msg.foundation.setbacks.trust,
 ];
 
+export const settlementWait: Option[1] = [-3, -3, -3, -3];
+
 export function settle(state: Foundation, story: Dilemma[], choice: number) {
   const index = state.choices.length;
   const step = story[index];
   const last = index === story.length - 1;
-  const wait: Option = [msg.actions.wait, [-3, -3, -3, -3], msg.foundation.wait];
+  const wait: Option = [msg.actions.wait, settlementWait, msg.foundation.wait];
   const [label, delta, outcome] = choice === 3 ? wait : step.options[choice];
   const p = step.protection;
   const help = p && state.choices[p.turn] === p.choice ? p : undefined;

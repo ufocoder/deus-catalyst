@@ -5,7 +5,55 @@ import {
 } from '../src/game/cellProfile.ts';
 import { inheritedTraits } from '../src/game/turn.ts';
 import { evolutionRoutes } from '../src/scenarios/evolution.ts';
-import { cellLayout, foldOrder } from '../src/render/cellLayout.ts';
+import { cellLayout } from '../src/render/cellLayout.ts';
+import { cavityFrame, drawCavity } from '../src/render/cellTissue.ts';
+import { aqua, blue, mineral } from '../src/render/cellBody.ts';
+import { solitaryCells } from '../src/render/cellDivision.ts';
+
+const first = Array.from('1121111111111112131111111', digit => Number(digit) - 1);
+
+function framePixels() {
+  const pixels = new Map();
+  const ctx = {
+    canvas: { width: 400, height: 180 },
+    globalAlpha: 1,
+    save() {}, restore() {}, translate() {},
+    createRadialGradient: () => ({ addColorStop() {} }),
+    fillRect(x, y, w, h) {
+      if (typeof this.fillStyle !== 'string') return;
+      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++)
+        pixels.set((y + j) * 400 + x + i, this.fillStyle);
+    },
+  };
+  return { ctx, pixels };
+}
+
+test('обе мембраны сохраняют цвет при захвате пищи, включая края складки', () => {
+  for (const shell of [0, 1]) {
+    const chemistry = first.slice();
+    chemistry[15] = shell;
+    chemistry[19] = 0;
+    for (const t of [0, 3.2, 5.35, 8]) {
+      const { ctx, pixels } = framePixels();
+      drawCavity(ctx, chemistry, t);
+      const colors = new Set(pixels.values());
+      assert.ok(colors.has(aqua[8]) && colors.has(mineral[8]));
+      assert.ok(!colors.has(blue[8]));
+    }
+  }
+});
+
+test('в финале одноклеточных общая оболочка разделяется на две отдельные клетки', () => {
+  const { ctx, pixels } = framePixels();
+  const draw = solitaryCells(ctx, first);
+  const occupied = x => Array.from({ length: 25 }, (_, i) =>
+    mineral.includes(pixels.get(120 * 400 + x - 12 + i))).filter(Boolean).length;
+  draw(1);
+  assert.ok(occupied(120) > 5);
+  draw(9.5);
+  assert.equal(occupied(120), 0);
+  assert.ok(occupied(54) > 10 && occupied(186) > 10);
+});
 
 test('к моменту распределения ролей у колонии есть два отдельных слоя клеток', () => {
   const roles = evolutionRoutes.rocky.findIndex(step => step.title === 'Разделение ролей');
@@ -22,12 +70,22 @@ test('к моменту распределения ролей у колонии 
   }
 });
 
-test('при образовании полости обе группы клеток переходят в складку без потерь', () => {
+test('при изгибе ткани сохраняются оба слоя и все исходные клетки', () => {
   const previous = cellLayout(cavityTurn - 1);
-  assert.deepEqual([...foldOrder].sort((a, b) => a - b), previous.map((_, i) => i));
+  for (let frame = 0; frame < 240; frame++) {
+    const { layers, cy } = cavityFrame(frame / 24);
+    const [outer, inner] = layers;
+    const ids = layers.flat().map(cell => cell.source);
+    assert.deepEqual(ids.sort((a, b) => a - b), previous.map((_, i) => i));
+    assert.ok(outer.every(cell => !previous[cell.source].core));
+    assert.ok(inner.every(cell => previous[cell.source].core));
+    const distance = ({ pos: [x, y] }) => Math.hypot(x - 120, y - cy);
+    assert.ok(Math.max(...inner.map(distance)) < Math.min(...outer.map(distance)));
+    for (const { pos, radius } of layers.flat())
+      assert.ok(pos.every(v => v > radius && v < 240 - radius));
+  }
 });
 
-const first = Array.from('1121111111111112131111111', digit => Number(digit) - 1);
 test('конкуренция начинается при появлении соседней линии на каждой планете', () => {
   for (const route of Object.values(evolutionRoutes)) {
     assert.equal(route[competitionTurn].title, 'Соседняя линия');

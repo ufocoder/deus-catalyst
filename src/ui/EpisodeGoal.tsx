@@ -128,7 +128,7 @@ export default function EpisodeGoal({ game: g, number: n }: { game: Game; number
         <button
           class="primary-action"
           onClick={() => {
-            g.setGoal(undefined);
+            g.startEpisode();
             window.scrollTo(0, 0);
           }}
         >{msg.missions.start} <span>→</span>

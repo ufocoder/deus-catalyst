@@ -3,18 +3,21 @@ import { evolutionDisaster, mindDisaster, type JournalRecord } from './journal.t
 import { rollMindEvents } from './mindEvents.ts';
 import { isolated, neighbourHistory } from './neighbours';
 import { retryAdvice } from './retryAdvice';
+import { novaRisks, turnRecovery } from './turnRecovery.ts';
 import { turnScene } from './turnScene';
 import { canBlendFrames, decisionMode, driftText, hasCellScene, impactFor, type Impact, lifeStage } from './observation';
 import { visualChange, type AppearanceFrame } from '../render/visualChange';
 import { cellEncounter } from '../render/paint';
-import { habitatScene, type HabitatScene } from '../morphology';
+import { habitatScene } from '../morphology';
+import { creatureFilm, societyFilm, type Film } from './films';
 import { createChoiceMotion } from './choiceMotion.ts';
 import type { Course } from './paths';
 import { outcome, type Horizon } from './horizons';
 import { cityDuration, legacyEnding } from './civilizationLegacy';
-import { meet, socialStory, organize, traits } from './community';
+import { communityOptions, settlementOptions } from './scoreRecovery';
+import { meet, socialStory, traits } from './community';
 import { communityStrategy, foundationStrategy, mindStrategy, previewVictory, type EpisodeNumber, type Preview } from './preview';
-import { firstSettlement, foundationStory, resources, settle } from './foundation';
+import { firstSettlement, foundationStory, resources } from './foundation';
 import { settlementPlan } from './settlements';
 import { awaken, curriculum, learn, mindPath, relations, type Mind, type MindEnding } from './mind.ts';
 import type { AftermathScene } from './aftermath.ts';
@@ -95,6 +98,10 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     const mind = heritage();
     return mind ? foundationStory(settlementPlan(origin(), biology()).medium, mind, foundation()?.charter) : [];
   });
+  const socialOptions = createMemo(() => screen() === 'community' && community() && heritage()
+    ? communityOptions(community()!, heritage()!) : []);
+  const townOptions = createMemo(() => screen() === 'foundation' && foundation()
+    ? settlementOptions(foundation()!, settlements()) : []);
   const [history, setHistory] = createSignal<JournalRecord[]>([]);
   function log(text: string, disaster?: string) {
     setHistory(items => [...items, { text, age: age(), disaster }]);
@@ -103,7 +110,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   const [run, setRun] = createSignal(1);
   const [panel, setPanel] = createSignal<'settings' | 'about' | 'restart' | 'testing'>();
   const [scene, setScene] = createSignal<
-    View | HabitatScene | 'ocean' | 'organic' | 'shell' | 'division' | 'colony' | 'cell-encounter' | 'extinction'
+    View | Film | 'ocean' | 'organic' | 'shell' | 'division' | 'colony' | 'cell-encounter' | 'extinction'
   >();
   const [impact, setImpact] = createSignal<Impact>();
   const [beforeScene, setBeforeScene] = createSignal<AppearanceFrame>();
@@ -156,6 +163,10 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
         return;
       }
     }
+    if (current().chapter === 3) {
+      const film = creatureFilm(stepIndex() - cellTurns, biology()[11]);
+      if (film) return setScene(film);
+    }
     if (before.specimen.kind === 'creature' && before.specimen.stage === 6) {
       const transition = habitatScene(origin(), before.specimen.biology, biology());
       if (transition) {
@@ -171,6 +182,11 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     sceneTimer = window.setTimeout(finishScene, 3000);
   }
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function startEpisode() {
+    if (goal() === 3 && !reduced()) setScene(creatureFilm(0));
+    setGoal(undefined);
+  }
   let deltaTimer = 0,
     sceneTimer = 0,
     ageFrame = 0;
@@ -314,13 +330,14 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   function chooseNova(choice: Choice, before: AppearanceFrame) {
     const option = current().choices.indexOf(choice);
     const result = novaTurn(planet(), stats(), choice, option < 0);
+    const blocked = novaWarnings()[option < 0 ? current().choices.length : option];
     const entry = current().title + ' · ' + choice.label + ' — ' + (result.timely ? choice.note : msg.createGame.late);
     record(choice.label, choice.note, result.timely ? result.duration : planet().remaining, result.stats);
     setPrevious(stats());
     setStats(result.stats);
     log(entry);
     if (result.timely) setDecisions(items => [...items, option]);
-    if (!result.timely || stepIndex() + 1 === novaSteps.length) {
+    if (!result.timely || blocked?.length || stepIndex() + 1 === novaSteps.length) {
       setAge(origin().lifetime);
       log(formatText(msg.createGame.nova, { outcome: novaOutcome(result.stats).message }), msg.hazards.catastrophe);
       setScreen('nova');
@@ -333,6 +350,9 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   }
 
   const waiting = () => waitingChoice(run(), stepIndex(), stats(), episode());
+
+  const novaWarnings = createMemo(() => isNova() && !selecting() && screen() === 'game'
+    ? novaRisks(origin(), stepIndex(), age(), run(), stats()) : []);
 
   function evaluateChoice(choice: Choice) {
     return resolveTurn(
@@ -350,7 +370,8 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
 
   const forecasts = createMemo(() => {
     if (isNova() || selecting() || screen() !== 'game' || deathCause()) return [];
-    return [...current().choices, waiting()].map(evaluateChoice);
+    const assess = turnRecovery(origin(), activeSteps(), episode(), stepIndex(), age(), run());
+    return [...current().choices, waiting()].map(evaluateChoice).map(assess);
   });
 
   function choiceDeltas(index: number) {
@@ -379,7 +400,9 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
 
     const before = appearanceFrame();
     if (isNova()) return chooseNova(choice, before);
-    const result = evaluateChoice(choice);
+    const slot = current().choices.indexOf(choice);
+    const result = forecasts()[slot < 0 ? current().choices.length : slot];
+    if (!result) return;
     const collision = impactFor(origin().kind, episode(), indexBefore, current().era, current().choices.indexOf(choice));
     // Check other actions against the same world, before advancing the clock.
     const safeIndex = result.reason
@@ -400,7 +423,11 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     if (reason) {
       setFailureArt(result.art);
       setSurvived(result.survived);
-      if (collision && !cometImpact && !reduced()) {
+      if (result.early) {
+        setLast({ ...last()!, early: true });
+        setDeathCause(reason);
+        window.scrollTo(0, 0);
+      } else if (collision && !cometImpact && !reduced()) {
         setPendingDeath(reason);
         playImpact(collision);
       } else if (cell && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -752,19 +779,22 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
 
   function applyCommunity(choice: number) {
     const state = community();
-    if (!state || deathCause() || screen() !== 'community') return;
+    if (!state || scene() || deathCause() || screen() !== 'community') return;
     const step = meetings()[state.choices.length];
     if (!step) return;
-    const turn = organize(state, meetings(), choice);
+    const turn = socialOptions()[choice];
     if (!advanceTime(turn.duration, 5, turn.label)) return;
     const entry = report(turn.label, turn.note, turn.duration, traits, state.scores, turn.next.scores, turn.advice, step.title);
-    setLast({ ...entry, mode: msg.tabs.society });
+    setLast({ ...entry, early: turn.early, mode: msg.tabs.society });
     log(step.title + ' · ' + turn.label + ' — ' + turn.note, step.danger);
     setCommunity(turn.next);
     if (turn.failure) {
       setSurvived(true);
       setDeathCause(turn.failure);
       log(turn.failure);
+    } else if (!goal() && !reduced()) {
+      // Preview replays run while the episode goal is still open.
+      setScene(societyFilm(turn.next.choices));
     }
     if (turn.failure || turn.next.choices.length === meetings().length) window.scrollTo(0, 0);
   }
@@ -785,10 +815,10 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     if (!state || deathCause() || screen() !== 'foundation') return;
     const step = settlements()[state.choices.length];
     if (!step) return;
-    const turn = settle(state, settlements(), choice);
+    const turn = townOptions()[choice];
     if (!advanceTime(turn.duration, 6, turn.label)) return;
     const entry = report(turn.label, turn.note, turn.duration, resources, state.scores, turn.next.scores, turn.advice, step.title);
-    setLast({ ...entry, mode: msg.tabs.settlements });
+    setLast({ ...entry, early: turn.early, mode: msg.tabs.settlements });
     log(step.title + ' · ' + turn.label + ' — ' + turn.note, step.danger);
     setFoundation(turn.next);
     if (turn.failure) {
@@ -892,7 +922,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     mindEvents: () => mindEvents,
     last, setLast, lineage, mind, setMind, city, setCity, saveError,
     activeSteps,
-    motion, choiceDeltas, forecasts,
+    motion, choiceDeltas, forecasts, novaWarnings,
     biology, biologyChoices, biologyRoute, neighbours,
     decisions,
     episode,
@@ -908,7 +938,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     air,
     rupture,
     goal,
-    setGoal,
+    startEpisode,
     failureArt,
     survived,
     deathCause,
@@ -945,6 +975,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     beginMind,
     loseMind,
     spendMindTime: (duration: number, label: string) => advanceTime(duration, 4, label),
+    communityOptions: socialOptions, settlementOptions: townOptions,
     community, meetings, beginCommunity, applyCommunity,
     foundation, settlements, beginFoundation, applySettlement, beginCivilization,
     lostCity,

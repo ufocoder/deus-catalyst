@@ -1,7 +1,7 @@
 import { msg } from '../locales/index.ts';
-import { createMemo, createSignal, Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
-import { charter, homes, leaders, organize, socialGoal, socialPhases, succession, traits, values, ways } from '../game/community';
+import { charter, homes, leaders, socialGoal, socialPhases, succession, traits, values, ways } from '../game/community';
 import { communityBonuses, resources } from '../game/foundation';
 import { relations } from '../game/mind';
 import { domains } from '../society';
@@ -34,9 +34,13 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
   const choices = () => state().choices;
   const index = () => choices().length;
   const step = () => g.meetings()[Math.min(index(), g.meetings().length - 1)];
+  const protection = () => {
+    const p = step().protection;
+    return p && choices()[p.turn] === p.choice ? p.note : undefined;
+  };
   const complete = () => index() === g.meetings().length;
   const pact = () => charter(state(), mind);
-  const options = createMemo(() => complete() ? [] : [0,1,2,3].map(i => organize(state(), g.meetings(), i)));
+  const options = g.communityOptions;
   const [view, setView] = createSignal(msg.tabs.society);
   const system = () => view() === msg.tabs.system;
   const planet = () => view() === msg.tabs.planet;
@@ -89,7 +93,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
           </section>
           <StoryPanel title={step().title} prompts={g.meetings()} question={step().question}>
             <p class="stage-copy">{step().story}</p>
-            <Show when={step().help}>{help => <p class="world-risk">{help()[2]}</p>}</Show>
+            <Show when={protection()}>{help => <p class="world-risk">{help()}</p>}</Show>
           </StoryPanel>
           <DecisionControls game={g} options={options()} scores={state().scores} labels={traits}
             descriptions={descriptions} icons={icons} target={socialGoal} apply={g.applyCommunity} />

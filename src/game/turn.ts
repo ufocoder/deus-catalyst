@@ -54,12 +54,13 @@ export function influenceFor(world: System, episode: 1 | 2, index: number, step:
   );
 }
 
+export const maxWaitGain = 4;
 export function waitingChoice(run: number, index: number, stats: Stats, episode: 1 | 2): Choice {
   const keyStats = episode === 1 ? chemistryStats : biologyStats;
   const random = seeded(run * 7919 + index * 83 + stats[keyStats[0].id] * 3);
   const deltas: Effect = {};
   keyStats.forEach(({ id }) => {
-    deltas[id] = Math.round(random() * 10 - 6);
+    deltas[id] = Math.round(random() * (maxWaitGain + 6) - 6);
   });
   return {
     label: msg.turn.wait,
@@ -77,7 +78,7 @@ type Turn = {
   biology: number[];
 };
 
-function applyInheritedTraits(next: Stats, step: Step, world: System) {
+export function applyInheritedTraits(next: Stats, step: Step, world: System) {
   const traits = inheritedTraits(next);
   const climate = step.stage === 8 && step.phase === 0;
   if (traits.includes(msg.traits.thermophile) && climate) next.mutability = clamp(next.mutability + 10);

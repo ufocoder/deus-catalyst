@@ -1,6 +1,7 @@
 import { msg, formatText } from '../locales/index.ts';
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
+import { decisive } from '../game/recovery';
 import ChoiceEffects from './ChoiceEffects';
 import StatMeter from './StatMeter';
 
@@ -27,6 +28,8 @@ export default function DecisionControls(props: {
   const g = props.game;
   const [hint, setHint] = createSignal<number>();
   const timedOut = (i: number) => props.options[i].duration >= g.planet().remaining;
+  const critical = (j: number) => props.scores[j] < props.target &&
+    decisive(props.options, o => !!o.failure || o.duration >= g.planet().remaining, o => o.risks.includes(j));
   function deltas(i: number) {
     return props.scores.map((v, j) => timedOut(i) ? 0 : props.options[i].next.scores[j] - v);
   }
@@ -70,10 +73,13 @@ export default function DecisionControls(props: {
       </section>
       <div class="stats-row">
         <For each={props.labels}>{(name, i) =>
-          <StatMeter icon={props.icons[i()]} label={name} target={props.target} value={props.scores[i()]}
+          <StatMeter critical={critical(i())} icon={props.icons[i()]} label={name} target={props.target} value={props.scores[i()]}
             motion={g.motion} index={i()} open={hint() === i()}
             onToggle={() => setHint(hint() === i() ? undefined : i())} onClose={() => setHint(undefined)} />
         }</For>
+        <Show when={props.labels.some((_, j) => critical(j))}>
+          <p class="stat-warning" role="status">{msg.statMeter.warning}</p>
+        </Show>
         <div id="stat-description">
           <Show when={hint() !== undefined}>{props.descriptions[hint()!]}</Show>
         </div>

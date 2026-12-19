@@ -1,132 +1,80 @@
-import { cavityTurn } from '../game/cellProfile';
-import { cellLayout, foldOrder } from './cellLayout';
-import { aqua, blue, drawCellBody, encounterSize, membrane, mineral, shell } from './cellBody';
-import { bell, mix, motionBrush, step, type Point } from './cellMotion';
-import { light } from './hazardLight';
-import { pixelBrush, tau } from './specimen';
+import { cavityTurn } from '../game/cellProfile.ts';
+import { cellLayout, foldLayers } from './cellLayout.ts';
+import { cellPalette, drawCellBody, encounterSize, membrane } from './cellBody.ts';
+import { mix, motionBrush, step, type Point } from './cellMotion.ts';
+import { light } from './hazardLight.ts';
+import { tau } from './specimen.ts';
 
-const { abs, cos, max, PI, round, sin } = Math;
+const { cos, PI, sin } = Math;
+const colony = cellLayout(cavityTurn - 1);
+const scale = encounterSize / 180;
+const center = encounterSize / 2;
 
-function tissue(c: CanvasRenderingContext2D, chemistry: readonly number[]) {
-  const { dot, box } = pixelBrush(c);
-  const primary = chemistry[15] === 1 ? mineral : aqua;
-  function cell(
-    [x, y]: Point,
-    r: number,
-    p: string[],
-    phase: number,
-    angle: number,
-    stretch: number,
-    pulse: number,
-  ) {
-    // Stretch along the local tissue axis, compensating across it to preserve area.
-    const radius = membrane(chemistry, r, phase, true);
-    const edge = (a: number) => radius(a) * (1 + (stretch - 1) * cos(2 * (a - angle)));
-    light(c, x, y, 1.65 * r, p[8], 0.15);
-    shell(c, { x, y, r, edge, extension: r * abs(stretch - 1) }, p, phase);
-    for (let k = 0; k < 4; k++) {
-      const a = (tau * k) / 4 + 0.68 + 0.22 * sin(phase + k);
-      const px = x + 0.56 * r * cos(a),
-        py = y + 0.57 * r * sin(a);
-      dot(px, py, 1.35, p[1]);
-      box(px, py, 1, 1, p[k % 2 ? 9 : 8]);
-    }
-    dot(x, y, r * 0.32, p[1]);
-    dot(x - 0.5, y - 0.4, r * 0.226, p[8]);
-    dot(x - 1, y - 1, 1.3, p[10]);
-    if (pulse > 0.005) light(c, x, y, r * 1.95, '#65deff', pulse * 0.94);
-  }
-  return { cell, primary, ...motionBrush(c) };
+export function cavityFrame(t: number) {
+  const b = t * tau / 10;
+  const open = step(t, .65, 3.2);
+  const close = step(t, 3.45, 6.4);
+  const mouth = open - close;
+  const turn = .08 * sin(b) + .12 * step(t, 6.4, 9);
+  // Concentric arcs keep the lining inside the protective cells as the fold opens.
+  const outer = mix(46 * scale, 73, open) + 18 * mouth;
+  const cy = center + 2 * sin(b * 2) - 19 * mouth;
+  const layers = foldLayers.map(order => {
+    const n = order.length;
+    const first = colony[order[0]];
+    const orbit = first.core ? mix(first.orbit * scale, 35, open) + 21 * mouth : outer;
+    const half = PI * (n - 1) / n * (1 - .53 * mouth);
+    // Outer neighbours stay in contact. The inner cells elongate along the lining.
+    const radius = first.core ? mix(first.radius * scale, 19, open) : orbit * sin(half / (n - 1));
+    return order.map((source, i) => {
+      const angle = (2 * i / (n - 1) - 1) * half - turn;
+      const d = orbit + .65 * sin(3 * angle + b * 2);
+      const pos: Point = [center + d * sin(angle), cy + d * cos(angle)];
+      return { source, pos, angle, radius, core: colony[source].core };
+    });
+  });
+  return { layers, cy, open, close };
 }
 
-const colony = cellLayout(cavityTurn - 1);
-
 export function drawCavity(c: CanvasRenderingContext2D, chemistry: readonly number[], time: number) {
-  const { cell, primary, link, mote } = tissue(c, chemistry);
-  const t = time % 10,
-    b = (t * tau) / 10;
-  const fold = step(t, 1.36, 6.3),
-    swallow = step(t, 6.1, 8.35),
-    settle = step(t, 6.2, 9);
-  const spread = step(t, 0.7, 3.35),
-    mature = step(t, 1.05, 2.2),
-    shrink = step(t, 0.85, 2.85);
-  const scale = encounterSize / 180;
-  const n = foldOrder.length;
-  const half = mix(1.02, (PI * (n - 1)) / n, fold);
-  const r = mix(10.2, 13.4, fold);
-  // Keep neighbours touching as the open sheet bends into a ring.
-  const ring = (r * 0.99) / sin(half / (n - 1));
-  const cy = mix(161, 173, fold) - settle * 2 + 2 * sin(2 * b) - ring;
-  const nodes = foldOrder.map((source, i) => {
-    const a = ((2 * i) / (n - 1) - 1) * half;
-    const d = ring + 0.85 * cos(6 * a + 2 * b),
-      angle = a + settle * 0.17;
-    const original = colony[source];
-    const start = original.angle + 0.05 * t;
-    const orbit = original.orbit * scale;
-    const pos: Point = [
-      120 + mix(orbit * cos(start), d * sin(angle), spread),
-      mix(120 + orbit * sin(start), cy + d * cos(angle), spread),
-    ];
-    const radius = mix(original.radius * scale, r, shrink);
-    return { pos, angle, radius, source };
-  });
-  const joined = step(t, 2.8, 3.35);
-  if (joined > 0) {
-    light(c, 120, 117, 84, '#2198c6', 0.18 * fold * joined);
-    c.save();
-    c.fillStyle = '#228dbd';
-    const lip = nodes[0].pos[1];
-    for (let y = 50; y < 185; y++) {
-      const w = round(Math.sqrt(max(0, ring * ring - (y - cy) ** 2)));
-      c.globalAlpha = joined * fold * 0.18 * step(y, lip - fold * 5, lip + 32);
-      c.fillRect(120 - w, y, 2 * w, 1);
+  const { link, mote } = motionBrush(c);
+  const t = time % 10, b = t * tau / 10;
+  const { layers, cy, open, close } = cavityFrame(t);
+  const lining = layers[1];
+  const variant = (source: number) => chemistry[19] === 1 && source % 2 === 0;
+  light(c, center, cy, 60, '#2198c6', .22 * close);
+
+  for (const layer of layers) {
+    for (const [i, node] of layer.entries()) {
+      const previous = layer[(i + layer.length - 1) % layer.length];
+      const width = i ? open : step(close, .93, 1);
+      if (width > 0) link(previous.pos, node.pos, cellPalette(chemistry[15], node.core, variant(node.source)), 4 * width);
     }
-    c.globalAlpha = joined;
-    for (let i = 1; i < n; i++) link(nodes[i - 1].pos, nodes[i].pos, primary, 6);
-    if (fold > 0.87) link(nodes[0].pos, nodes[n - 1].pos, primary, step(fold, 0.87, 1) * 5);
-    c.restore();
   }
+
+  // Food enters through the opening, then travels only to cells lining the cavity.
   const meals = [
-    [0, 113, 9, 5, 6],
-    [-13, 130, -6, 3.8, 8],
-    [13, 123, 3, 4.2, 4],
-    [11, 101, -4, 3.25, 10],
-    [-14, 99, -12, 3.5, 2],
+    [0, -2, 9, 3.7, 1], [-8, 8, -6, 2.8, 2], [9, 5, 3, 3.2, 2],
+    [7, -11, -4, 2.5, 3], [-9, -9, -12, 2.8, 0],
   ];
-  meals.forEach(([u, v, sk, m, index], i) => {
-    const f = step(t, 1.6 + i * 0.16, 3.45 + i * 0.17),
-      age = step(t, 6 + i * 0.44, 7.4 + i * 0.44);
-    const [px, py] = nodes[index].pos;
-    const x = mix(120 + u + (1 - f) * sk + 2 * cos(b * 2 + i), px, age);
-    const y = mix(mix(32 + i * 5, v, f) + 2 * sin(b * 2 + i * 3), py, age);
-    mote(x, y, m * (1 - age * 0.5), step(t, 1.3, 2) * (1 - step(age, 0.75, 1)));
+  meals.forEach(([u, v, drift, size, index], i) => {
+    const fall = step(t, 1.75 + i * .16, 3.55 + i * .17);
+    const absorb = step(t, 6.1 + i * .44, 7.5 + i * .44);
+    const [px, py] = lining[index].pos;
+    const x = mix(center + u + (1 - fall) * drift + 1.5 * cos(b * 2 + i), px, absorb);
+    const y = mix(mix(24 + i * 5, cy + v, fall) + 1.5 * sin(b * 2 + i * 3), py, absorb);
+    mote(x, y, size * (1 - absorb * .5), step(t, 1.4, 2) * (1 - step(absorb, .75, 1)));
   });
-  nodes.forEach(({ pos, angle, radius, source }, i) => {
-    if (mature < 1) {
-      const [x, y] = pos;
+
+  for (const layer of layers) {
+    for (const { source, pos: [x, y], angle, radius: r, core } of layer) {
       const phase = t + source;
-      const edge = membrane(chemistry, radius, phase, true);
-      drawCellBody(c, { x, y, r: radius, edge }, chemistry, phase, {
-        core: colony[source].core, dense: true, variant: chemistry[19] === 1 && source % 2 === 0,
+      const base = membrane(chemistry, r, phase, true);
+      const stretch = core ? .2 * open : 0;
+      const edge = (a: number) => base(a) * (1 + stretch * cos(2 * (a + angle)));
+      drawCellBody(c, { x, y, r, edge, extension: r * stretch }, chemistry, phase, {
+        core, dense: true, variant: variant(source),
       });
-      if (!mature) return;
-      c.globalAlpha = mature;
     }
-    const f = bell(t - 6.84 - abs(i - 6) * 0.31, 0.59);
-    const lip = i === 0 || i === n - 1;
-    cell(
-      pos,
-      radius,
-      lip ? blue : primary,
-      2 * b + i * 1.8,
-      -angle,
-      1.04 - 0.08 * settle,
-      lip ? 0.72 * bell(t - 5.8, 0.74) : 0,
-    );
-    c.globalAlpha = 1;
-    if (f > 0.025) light(c, ...pos, r * 1.4, '#ffb239', 0.74 * f);
-  });
-  if (swallow > 0) light(c, 120, cy, 45, '#29accb', 0.12 * swallow);
+  }
 }

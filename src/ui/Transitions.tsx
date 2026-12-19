@@ -1,6 +1,7 @@
 import { msg } from '../locales/index.ts';
 import Aftermath from './Aftermath';
 import type { Game } from '../game/createGame';
+import { isFilm } from '../game/films';
 import type { AppearanceFrame } from '../render/visualChange';
 import Specimen from '../Specimen';
 import Planet from '../Planet';
@@ -57,8 +58,9 @@ export default function Transitions(props: { game: Game }) {
               <Show when={beforeScene()} keyed fallback={
                 kind === 'cell-encounter'
                   ? <Specimen {...props.game.encounterSpecimen()} fullscreen />
-                  : kind === 'first-shore' || kind === 'first-flight'
-                  ? <HabitatFilm scene={kind} specimen={appearanceFrame().specimen} finish={finishScene} />
+                  : isFilm(kind)
+                  ? <HabitatFilm scene={kind} specimen={appearanceFrame().specimen}
+                      choices={props.game.community()?.choices} finish={finishScene} />
                   : kind === 'planet'
                   ? <Planet world={props.game.planet()} decisions={props.game.decisions()}
                       stats={props.game.stats()} era={props.game.screen() === 'civilization' ? 'city' : appearanceFrame().era}

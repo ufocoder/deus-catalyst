@@ -1,11 +1,12 @@
-import { aqua, membrane, mineral } from './cellBody';
-import { bell, contour, gate, mix, motionBrush, step, union, type Point } from './cellMotion';
-import { light } from './hazardLight';
-import { tau } from './specimen';
+import { aqua, membrane, mineral } from './cellBody.ts';
+import { bell, contour, gate, mix, motionBrush, step, union, type Point } from './cellMotion.ts';
+import { light } from './hazardLight.ts';
+import { hash } from './noise.ts';
+import { pixelBrush, tau } from './specimen.ts';
 
 const { sin, cos, atan2, abs, hypot, round, PI } = Math;
 
-export function drawDivision(c: CanvasRenderingContext2D, chemistry: readonly number[], time: number) {
+export function drawDivision(c: CanvasRenderingContext2D, chemistry: readonly number[], time: number, separate = false) {
   const t = time % 10,
     b = (t * tau) / 10;
   const { dot, box, line, vesicle } = motionBrush(c);
@@ -15,12 +16,12 @@ export function drawDivision(c: CanvasRenderingContext2D, chemistry: readonly nu
     part = step(t, 3.8, 7.9),
     pinch = step(t, 5.48, 7.22),
     drift = step(t, 7.03, 9.52);
-  const a = -0.46 + 0.085 * sin(b),
+  const a = (separate ? -1.35 : -0.46) + 0.085 * sin(b),
     co = cos(a),
     si = sin(a);
   const pos = (u: number, v: number): Point => [120 + u * co - v * si, 120 + u * si + v * co];
   const radius = 56 - 17 * part,
-    sep = part * 41 + drift * 9,
+    sep = part * 41 + drift * (separate ? 29 : 9),
     waist = mix(32, 0.12, pinch);
   const edge = membrane(chemistry, radius, 2 * b, true);
   light(c, 120, 120, 99, p[8], 0.15);
@@ -40,8 +41,8 @@ export function drawDivision(c: CanvasRenderingContext2D, chemistry: readonly nu
     b,
     (x, y) => depth(x * co + y * si, y * co - x * si),
     1.19,
-    80,
-    100,
+    separate ? 119 : 80,
+    separate ? 76 : 100,
   );
   for (const sign of [-1, 1]) {
     const pores = chemistry[17] === 0 ? 7 : chemistry[17] === 2 ? 3 : 0;
@@ -87,4 +88,25 @@ export function drawDivision(c: CanvasRenderingContext2D, chemistry: readonly nu
   }
   for (const sign of [-1, 1]) light(c, ...pos(0, sign * sep), radius * 0.96, '#259fd3', 0.085);
   light(c, 120, 120, 32, '#70eaff', gate(t, 5.28, 6.2, 6.88, 7.8) * 0.55);
+}
+
+// Hold on two independent daughters before fading back to the start of the cycle.
+export function solitaryCells(c: CanvasRenderingContext2D, chemistry: readonly number[]) {
+  const { width, height } = c.canvas;
+  const { box } = pixelBrush(c);
+  return (time: number) => {
+    const t = time % 12;
+    box(0, 0, width, height, '#041329');
+    light(c, width * .4, height * .38, width * .44, '#146086', .48);
+    for (let i = 0; i < 145; i++) {
+      const x = (hash(i, 63) * width + time * (2 + i % 4)) % width;
+      const y = hash(i, 29) * height + 3 * sin(i + time * .6);
+      box(x, y, 1, 1, i % 7 ? '#225077' : '#56a6c1');
+    }
+    c.save();
+    c.translate(width / 2 - 120, height / 2 - 120 + round(2 * sin(time)));
+    c.globalAlpha = step(t, 0, .45) * (1 - step(t, 11.25, 12));
+    drawDivision(c, chemistry, Math.min(9.8, t), true);
+    c.restore();
+  };
 }

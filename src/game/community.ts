@@ -15,7 +15,8 @@ type Delta = [number, number, number, number];
 type Option = [string, Delta, string];
 type Question = {
   title: string; story: string; question: string; options: [Option, Option, Option];
-  danger?: string; help?: [number, number, string];
+  danger?: string;
+  protection?: { turn: number; choice: number; resource: number; gain: number; note: string };
 };
 
 export function meet(mind: Mind, crisis: number): Community {
@@ -104,7 +105,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       title: msg.community.famine.title, danger: msg.hazards.hunger,
       story: msg.community.famine.story,
       question: msg.community.famine.question,
-      help: c[2] === 0 ? [3,6,msg.community.famine.protection] : undefined,
+      protection: { turn: 2, choice: 0, resource: 3, gain: 6, note: msg.community.famine.protection },
       options: [
         [msg.community.famine.choice1.label, [6,-4,7,-2], msg.community.famine.choice1.outcome],
         [msg.community.famine.choice2.label, [-3,5,-1,9], msg.community.famine.choice2.outcome],
@@ -114,7 +115,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       title: msg.community.predator.title, danger: msg.community.predator.danger,
       story: msg.community.predator.story,
       question: msg.community.predator.question,
-      help: c[1] === 0 ? [0,6,msg.community.predator.protection] : undefined,
+      protection: { turn: 1, choice: 0, resource: 0, gain: 6, note: msg.community.predator.protection },
       options: [
         [msg.community.predator.choice1.label, [9,-3,4,-2], msg.community.predator.choice1.outcome],
         [msg.community.predator.choice2.label, [2,-4,9,3], msg.community.predator.choice2.outcome],
@@ -227,7 +228,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       title: msg.community.lostContact.title, danger: msg.community.lostContact.danger,
       story: msg.community.lostContact.story,
       question: msg.community.lostContact.question,
-      help: c[12] === 2 ? [2,7,msg.community.lostContact.protection] : undefined,
+      protection: { turn: 12, choice: 2, resource: 2, gain: 7, note: msg.community.lostContact.protection },
       options: [
         [msg.community.lostContact.choice1.label, [1,-4,9,4], msg.community.lostContact.choice1.outcome],
         [msg.community.lostContact.choice2.label, [8,2,4,-4], msg.community.lostContact.choice2.outcome],
@@ -238,7 +239,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       story: c[8] === 2 ? msg.community.revolt.storyConquest
         : msg.community.revolt.storyDefault,
       question: msg.community.revolt.question,
-      help: c[7] === 1 ? [0,6,msg.community.revolt.protection] : undefined,
+      protection: { turn: 7, choice: 1, resource: 0, gain: 6, note: msg.community.revolt.protection },
       options: [
         [msg.community.revolt.choice1.label, [-7,-4,13,8], msg.community.revolt.choice1.outcome],
         [msg.community.revolt.choice2.label, [8,5,-1,-2], msg.community.revolt.choice2.outcome],
@@ -257,28 +258,31 @@ export function socialStory(state: Community, mind: Mind): Question[] {
   ];
 }
 
-const advice = [
+export const socialAdvice = [
   msg.community.advice.cohesion,
   msg.community.advice.freedom,
   msg.community.advice.order,
   msg.community.advice.welfare,
 ];
 
+export const communityWait: Option[1] = [-3, -3, -3, -3];
+
 export function organize(state: Community, story: Question[], choice: number) {
   const turn = state.choices.length;
   const step = story[turn];
-  const wait: Option = [msg.actions.wait, [-3,-3,-3,-3], msg.community.wait];
+  const wait: Option = [msg.actions.wait, communityWait, msg.community.wait];
   const [label, delta, outcome] = choice === 3 ? wait : step.options[choice];
-  const help = step.help;
-  const scores = state.scores.map((n,i) => Math.min(100, Math.max(0, n + delta[i] + (help?.[0] === i ? help[1] : 0))));
+  const p = step.protection;
+  const help = p && state.choices[p.turn] === p.choice ? p : undefined;
+  const scores = state.scores.map((n,i) => Math.min(100, Math.max(0, n + delta[i] + (help?.resource === i ? help.gain : 0))));
   const last = turn === story.length - 1;
   const risks = scores.flatMap((n,i) => !n || (last && n < socialGoal) ? [i] : []);
   const failure = last && choice === 3 ? msg.community.undecided
     : risks.length ? formatText(msg.community.collapse, { traits: risks.map(i => traits[i]).join('», «') }) : undefined;
   return {
     next: { ...state, choices: [...state.choices, choice], scores },
-    label, note: help ? help[2] + ' ' + outcome : outcome,
+    label, note: help ? help.note + ' ' + outcome : outcome,
     duration: choice === 3 ? socialTime.wait : socialTime.decision, risks, failure,
-    advice: last && choice === 3 ? msg.community.chooseValue : advice[risks[0]],
+    advice: last && choice === 3 ? msg.community.chooseValue : socialAdvice[risks[0]],
   };
 }

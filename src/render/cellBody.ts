@@ -1,5 +1,5 @@
-import { light } from './hazardLight';
-import { pixelBrush, tau } from './specimen';
+import { light } from './hazardLight.ts';
+import { pixelBrush, tau } from './specimen.ts';
 
 const { sin, cos, abs, atan2, hypot, exp, round, floor, min, max, PI } = Math;
 
@@ -159,6 +159,11 @@ export function genome(
   }
 }
 
+export function cellPalette(shellType: number, core = false, variant = false) {
+  if (core) return shellType === 1 ? aqua : mineral;
+  return shellType === 1 ? mineral : variant ? blue : aqua;
+}
+
 export function drawCellBody(
   c: CanvasRenderingContext2D,
   cell: Cell,
@@ -171,9 +176,7 @@ export function drawCellBody(
   const { dot, box } = pixelBrush(c);
   const n = chemistry.length;
   const [, shellType, cargo, exchange, , , catalysis, memory, energy, , finish] = chemistry.slice(14);
-  const outer = shellType === 1 ? mineral : variant ? blue : aqua;
-  const inner = shellType === 1 ? aqua : mineral;
-  const palette = rival ? violet : core ? inner : outer;
+  const palette = rival ? violet : cellPalette(shellType, core, variant);
   const open = !rival && (n === 15 || (shellType === 2 && n === 16));
   if (!isolated && !dense) light(c, x, y, 1.55 * r, palette[8], 0.27);
   if (open) {

@@ -842,7 +842,23 @@
 .stat[data-status="below"] { --stat: #ffc06d; }
 .stat[data-status="reached"] { --stat: var(--action); }
 .stat[data-status="hot"] { --stat: var(--orange); }
+.stat[data-status="critical"] { --stat: #ff6575; }
+.stat[data-status="critical"] .stat-value::before,
 .stat[data-status="hot"] .stat-value::before { content: '! '; }
+.danger-zone { display: none; }
+.stat[data-status="critical"] .danger-zone {
+  display: block;
+  position: absolute;
+  height: 100%;
+  background: repeating-linear-gradient(120deg, #661e32 0 3px, #a83349 3px 5px);
+}
+.stat[data-status="critical"] .meter span { position: relative; }
+.stat-warning {
+  grid-column: 1 / -1;
+  color: #ff909b;
+  margin: 0;
+  font: 14px/1.4 system-ui, sans-serif;
+}
 .stat-top {
   align-items: center;
   font-size: 13px;

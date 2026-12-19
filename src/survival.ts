@@ -2,7 +2,7 @@ import { msg, formatText } from './locales/index.ts';
 import { loss, populationScene } from './game/aftermath.ts';
 import { orbitalClimate, waterLoss } from './game/orbitalClimate.ts';
 import { atmosphere, type System } from './world.ts';
-import type { Chemistry, Population, Era, Step } from './game/types.ts';
+import type { Chemistry, Population, Era, Step, Effect } from './game/types.ts';
 
 // Decision indices refer to the displayed alternatives. -1 means no intervention.
 function neglected(path: number[]) {
@@ -19,6 +19,15 @@ function below<K extends keyof (Chemistry & Population)>(stats: Record<NoInfer<K
 
 export const metabolismGoal = { energy: 28, concentration: 30 } as const;
 export const inheritanceGoal = { complexity: 55, stability: 32 } as const;
+
+const saturationGoal = 34;
+const fragmentGoal = 50;
+export function chemistryCheckpoint(index: number): Effect {
+  if (index === 9) return { concentration: saturationGoal };
+  if (index === 14) return { complexity: fragmentGoal };
+  if (index === 24) return { ...metabolismGoal, ...inheritanceGoal };
+  return {};
+}
 
 export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
   const { energy, concentration, complexity, stability } = s;
@@ -55,7 +64,7 @@ export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
       return loss('impact', msg.survival.impact, 'stability');
     if (last === 7 && choice === 2 && (d[2] === 2 || d[6] === 1))
       return loss(gas ? 'vapor' : 'ice', msg.survival.evaporation);
-    if (last === 9 && concentration < 34)
+    if (last === 9 && concentration < saturationGoal)
       return loss('dilute', msg.survival.exposure, 'concentration');
     return;
   }
@@ -89,7 +98,7 @@ export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
         return loss('drought', msg.survival.isolation);
       break;
     case 9:
-      if (concentration < 34)
+      if (concentration < saturationGoal)
         return loss('dilute', msg.survival.saturation, 'concentration');
       break;
     case 12: {
@@ -102,8 +111,8 @@ export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
       break;
     }
     case 14:
-      if (complexity < 50 || (choice === 1 && d[13] !== 0))
-        return loss('fragments', msg.survival.fragments, ...below(s, { complexity: 50 }));
+      if (complexity < fragmentGoal || (choice === 1 && d[13] !== 0))
+        return loss('fragments', msg.survival.fragments, ...below(s, { complexity: fragmentGoal }));
       break;
     case 16:
       if (d[15] === 2 || d[15] === -1)
@@ -171,11 +180,22 @@ const refugeMinimum = { mutability: 30, ecosystem: 30, vitality: 28 };
 const climateMinimum = 36;
 export const organismGoal = { vitality: survivalMinimum.vitality, ecosystem: feedingMinimum, mutability: climateMinimum };
 
+export function populationCheckpoint(step: Step): Effect {
+  const { stage, phase } = step;
+  if (step.chapter === 2 && stage === 1 && phase === 3) return organismGoal;
+  if (stage === 2 && phase === 4) return { ecosystem: feedingMinimum };
+  if (stage === 5 && phase === 4) return refugeMinimum;
+  if (stage === 8 && phase === 0) return { mutability: climateMinimum };
+  if (stage === 10 && phase === 4) return { intellect: learningTarget };
+  return {};
+}
+
 // Only unconditional checkpoints count. A particular choice may need more.
 export function biologyTargets(steps: readonly Step[], index: number): Population {
   const upcoming = steps.slice(index);
   const ahead = (stage: number, phase: number) =>
     upcoming.some(step => step.stage === stage && step.phase === phase);
+  if (steps[index]?.chapter === 2) return { ...organismGoal, intellect: learningTarget };
   const refuge = ahead(5, 4);
   return {
     intellect: learningTarget,

@@ -18,6 +18,7 @@ import { scenery } from './scenery';
 import { hash } from './noise';
 import { pixelBrush } from './specimen';
 import { paint } from './paint';
+import { solitaryCells } from './cellDivision';
 import { silhouette } from './habitat';
 
 export type Ending = MindEnding | 'single' | 'reflex' | 'lineage' | 'teaching' | 'village' | Horizon;
@@ -28,7 +29,7 @@ export const captions: Record<Ending, string> = {
   adaptation: msg.finale.abandoned,
   scarcity: msg.finale.storm,
   exhaustion: msg.finale.emptyNests,
-  single: msg.finale.colonies,
+  single: msg.finale.solitaryCells,
   reflex: msg.finale.organism,
   lineage: msg.finale.generations,
   teaching: msg.finale.offspring,
@@ -88,10 +89,11 @@ export function finale(
   const shot = shotsFor(scene, w)[shotIndex];
   if (shot?.paint) return renderPixels(c, shot.paint);
   if (scene === 'flight') return launchBay(c, w);
+  if (scene === 'single') return solitaryCells(c, chemistry);
   if (scene === 'digital' || scene === 'seeds' || scene === 'wanderers')
     return animateHorizon(c, scene, w, biology);
   const env =
-      (scene === 'single' || scene === 'reflex') && w.kind === 'rocky'
+      scene === 'reflex' && w.kind === 'rocky'
         ? 'water'
         : creatureHabitat(w, biology),
     water = env === 'water',
@@ -279,12 +281,12 @@ export function finale(
   const ctx = sprite.getContext('2d', { willReadFrequently: true })!;
   const state = {
     home: w,
-    kind: scene === 'single' ? ('cell' as const) : ('creature' as const),
+    kind: 'creature' as const,
     title: captions[scene],
     chemistry,
     biology,
     solitary: true,
-    stage: scene === 'reflex' ? 3 : scene === 'single' ? 0 : 10,
+    stage: scene === 'reflex' ? 3 : 10,
     phase: 4,
     intellect: stats.intellect,
   };
@@ -326,9 +328,7 @@ export function finale(
       c.drawImage(sprite, -size / 2, -size / 2, size, size);
       c.restore();
     }
-    if (scene === 'single') {
-      for (let i = 0; i < 4; i++) animal(100 + i * 66, 103 + sin(i * 4 + t * 0.4) * 24, 62 + (i % 3) * 16);
-    } else if (scene === 'adaptation') {
+    if (scene === 'adaptation') {
       animal(111, 124, 82);
       animal(286, 124, 76, true);
     } else if (scene === 'reflex') {

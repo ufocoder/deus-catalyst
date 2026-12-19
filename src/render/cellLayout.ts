@@ -23,5 +23,8 @@ export function cellLayout(turn: number) {
   return turn === 15 ? earlyLayers : stages[cellStage(turn)];
 }
 
-// The cavity opens at the top. Unfold both layers from the left lip to the right.
-export const foldOrder = [10, 9, 2, 8, 7, 1, 6, 0, 5, 4, 3, 12, 11];
+// Both layers open at the top. Keep each cell's identity as the lips pull apart.
+export const foldLayers = [
+  [10, 9, 8, 7, 6, 5, 4, 12, 11],
+  [2, 1, 0, 3],
+];

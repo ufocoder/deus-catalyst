@@ -16,9 +16,8 @@ export function traitEffects(traits: readonly string[], kind: keyof typeof plane
   return effects;
 }
 
-// Only the current reading and its own marker determine the meter colour.
-// Forecasts describe the individual choices, not the current reading.
-export function statStatus(value: number, target?: number, hot = false) {
+export function statStatus(value: number, target?: number, hot = false, critical = false) {
+  if (critical) return 'critical';
   if (hot) return 'hot';
   if (target === undefined) return 'neutral';
   return value >= target ? 'reached' : 'below';

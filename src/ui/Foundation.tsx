@@ -1,7 +1,7 @@
 import { msg, formatText } from '../locales/index.ts';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
-import { foundationBonuses, foundationGoal, resources, settle, treaties } from '../game/foundation';
+import { foundationBonuses, foundationGoal, resources, treaties } from '../game/foundation';
 import { settlementPlan } from '../game/settlements';
 import { legacyEnding, cityDuration } from '../game/civilizationLegacy';
 import { projects, routes } from '../game/horizons';
@@ -38,8 +38,7 @@ export default function Foundation({ game: g }: { game: Game }) {
   const phase = () => Math.min(3, Math.floor(index() / 4));
   const options = createMemo(() => {
     if (index() >= steps.length) return [];
-    return [0, 1, 2, 3].map(i => {
-      const turn = settle(state(), steps, i);
+    return g.settlementOptions().map(turn => {
       if (index() !== steps.length - 1 || !turn.next.charter || turn.failure) return turn;
       return { ...turn, support: formatText(msg.settlementView.spaceTime, { count: Math.round(cityDuration(turn.next) * 1000) }) };
     });

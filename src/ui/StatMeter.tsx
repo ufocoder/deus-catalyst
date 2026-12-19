@@ -11,6 +11,7 @@ type Reading = {
 };
 
 type Props = Reading & {
+  critical?: boolean;
   unlocked?: boolean;
   motion: ChoiceMotion;
   index: number;
@@ -21,6 +22,7 @@ type Props = Reading & {
 };
 
 const statusLabels = {
+  critical: msg.statMeter.critical,
   neutral: msg.statMeter.neutral,
   below: msg.statMeter.below,
   reached: msg.statMeter.reached,
@@ -30,7 +32,7 @@ const statusLabels = {
 export default function StatMeter(props: Props) {
   const delta = () => props.motion.pending()?.deltas[props.index] ?? 0;
   const value = () => props.value + Math.round(delta() * props.motion.progress());
-  const status = () => statStatus(value(), props.target, props.hot);
+  const status = () => statStatus(value(), props.target, props.hot, props.critical);
   return (
     <button
       class="stat"
@@ -60,6 +62,7 @@ function ReadingContent(props: Reading) {
         <b class="stat-value">{props.value}</b>
       </span>
       <span class="meter" aria-hidden="true">
+        <i class="danger-zone" style={{ width: (props.target ?? 0) + '%' }} />
         <span style={{ width: props.value + '%' }} />
         <Show when={props.target !== undefined}>
           <i class="launch-target" style={{ left: props.target + '%' }} />

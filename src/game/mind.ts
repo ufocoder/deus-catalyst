@@ -330,7 +330,7 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
   return route;
 }
 
-const outcomes = ['adaptation','language','split','memory'] as const;
+export const outcomes = ['adaptation','language','split','memory'] as const;
 export type MindEnding = typeof outcomes[number] | 'scarcity' | 'exhaustion';
 const losses = [
   msg.mind.losses.intellect,
@@ -338,13 +338,17 @@ const losses = [
   msg.mind.losses.cohesion,
   msg.mind.losses.culture,
 ];
+export const scarcityMinimum = 20;
+export const cooperationBonus = 5;
+export const mindWait: Option[1] = [-3, -3, -4, -4];
+
 export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
-  const wait: Option = [msg.actions.wait, [-3, -3, -4, -4]];
+  const wait: Option = [msg.actions.wait, mindWait];
   const [label, change, singers = 0, weavers = 0] = choice === 3 ? wait : lesson.options[choice];
   let delta = change;
   let support = '';
   if (lesson.cooperation && !m.isolated && choice === 0) {
-    const help = (attitude: number) => attitude >= 8 ? 5 : attitude < 0 ? -4 : 0;
+    const help = (attitude: number) => attitude >= 8 ? cooperationBonus : attitude < 0 ? -4 : 0;
     delta = [...delta];
     delta[1] += help(m.singers);
     delta[3] += help(m.weavers);
@@ -363,7 +367,7 @@ export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
     next.contact = (['exchange', 'observe', 'silence', 'missed'] as const)[choice];
   }
   const costly = scores[0] >= 55 && scores[2] < 15 && scores[2] > 0;
-  const hungry = !!lesson.scarcity && scores[2] < 20;
+  const hungry = !!lesson.scarcity && scores[2] < scarcityMinimum;
   const risks = scores.flatMap((n, i) =>
     n === 0 || (last && n < target) || (i === 2 && (costly || hungry)) || (i === 0 && costly) ? [i] : [],
   );

@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { creatureFilm, filmSeconds, isFilm, societyFilm } from '../src/game/films.ts';
+import { anatomyPath, cellTurns, evolutionRoutes } from '../src/scenarios/evolution.ts';
+import { socialStory } from '../src/game/community.ts';
+import { msg } from '../src/locales/index.ts';
+
+test('Сцены эволюции совпадают с первым кормлением, выбором нервных связей и обучением', () => {
+  for (const route of Object.values(evolutionRoutes)) {
+    const steps = route.slice(cellTurns);
+    const scenes = steps.flatMap((step, i) => {
+      const film = creatureFilm(i, anatomyPath(Array(cellTurns + i).fill(0))[11]);
+      return film ? [[film, film === 'nerve-pulse' ? steps[i - 1].title : step.title]] : [];
+    });
+    assert.deepEqual(scenes, [
+      ['first-meal', msg.cells.digestion.title],
+      ['nerve-pulse', msg.biology.neurons.title],
+      ['imitation', msg.biology.observation.title],
+    ]);
+  }
+  assert.equal(creatureFilm(7, -1), undefined);
+});
+
+test('Общество показывает последствия трёх решений и пропускает их при ожидании', () => {
+  const story = socialStory({ choices: [], crisis: 0 }, { path: 'water', singers: 0, weavers: 0 });
+  for (const choice of [0, 1, 2, 3]) {
+    const scenes = story.flatMap((step, i) => {
+      const film = societyFilm(Array(i + 1).fill(choice));
+      return film ? [[film, step.title]] : [];
+    });
+    assert.deepEqual(
+      scenes,
+      choice === 3
+        ? []
+        : [
+            ['gathering', msg.community.kinMeeting.title],
+            ['succession', msg.community.succession.title],
+            ['settling', msg.community.meetingPlace.title],
+          ],
+    );
+  }
+});
+
+test('У широкоформатных сцен есть подписи и ограничение длительности', () => {
+  for (const [scene, duration] of Object.entries(filmSeconds)) {
+    assert.ok(isFilm(scene));
+    assert.ok(msg.habitatFilm[scene].trim());
+    assert.ok(duration >= 5 && duration <= 7);
+  }
+  assert.ok(!isFilm('cell-encounter'));
+});

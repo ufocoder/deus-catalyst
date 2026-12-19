@@ -1,4 +1,5 @@
 import { msg } from '../locales/index.ts';
+import { decisive } from '../game/recovery';
 import { novaGoal } from '../game/supernova';
 import ChoiceEffects from './ChoiceEffects';
 import { biologyTargets, inheritanceGoal, metabolismGoal } from '../survival';
@@ -39,6 +40,8 @@ export default function Decisions(props: { game: Game }) {
     ((episode() === 2 && current().era) || path().slice(-2).filter(i => i === -1).length === 2);
   function warning(i: number) {
     if (!props.game.showForecasts) return;
+    const nova = props.game.novaWarnings()[i];
+    if (nova?.length) return [msg.decisions.risk, ...activeStats().filter(s => nova.includes(s.id)).map(s => s.short)].join(' · ');
     const next = props.game.forecasts()[i];
     if (!next) return;
     if (next.elapsed >= props.game.planet().remaining) return msg.decisions.timeout;
@@ -103,6 +106,13 @@ function WorldStats(props: { game: Game }) {
     if (props.game.episode() === 1) return { ...metabolismGoal, ...inheritanceGoal };
     return biologyTargets(props.game.activeSteps(), props.game.stepIndex());
   });
+  const critical = (id: Stat) => {
+    if (stats()[id] >= (targets()[id] ?? 0)) return false;
+    if (props.game.isNova())
+      return decisive(props.game.novaWarnings(), risks => risks.length > 0, risks => risks.includes(id));
+    return decisive(props.game.forecasts(), next => !!next.reason || next.elapsed >= props.game.planet().remaining,
+      next => next.critical.includes(id));
+  };
   const previousStats = createMemo(() => props.game.episode() === 2 && props.game.stepIndex() > 0
     ? biologyStatsAt(props.game.activeSteps(), props.game.stepIndex() - 1)
     : activeStats());
@@ -112,6 +122,7 @@ function WorldStats(props: { game: Game }) {
       <For each={activeStats()}>
         {(stat, i) => (
           <StatMeter
+            critical={critical(stat.id)}
             hot={stat.id === 'energy' && !props.game.isNova() && stats().energy >= 80 && stats().stability < 48}
             label={stat.short}
             unlocked={!previousStats().some(previous => previous.id === stat.id)}
@@ -125,6 +136,9 @@ function WorldStats(props: { game: Game }) {
           />
         )}
       </For>
+      <Show when={activeStats().some(({ id }) => critical(id))}>
+        <p class="stat-warning" role="status">{msg.statMeter.warning}</p>
+      </Show>
       <div id="stat-description" aria-live="polite">
         <Show when={hint()}>
           {(id) => (

@@ -1,6 +1,6 @@
-import { encounterSize as size, shellColor } from './cellBody';
-import { ease, light } from './hazardLight';
-import { pixelBrush } from './specimen';
+import { encounterSize as size, shellColor } from './cellBody.ts';
+import { ease, light } from './hazardLight.ts';
+import { pixelBrush } from './specimen.ts';
 
 const { abs, cos, exp, max, round } = Math;
 export type Point = [number, number];

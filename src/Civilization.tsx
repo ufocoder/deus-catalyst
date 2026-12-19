@@ -1,4 +1,6 @@
 import { msg, formatText } from './locales/index.ts';
+import { projectForecast } from './game/projectRecovery';
+import { decisive } from './game/recovery';
 import { cityDisaster } from './game/journal';
 import ChoiceEffects from './ui/ChoiceEffects';
 import { ObservationTabs } from './ui/Feedback';
@@ -61,10 +63,8 @@ export default function Civilization(p: Props) {
   const route = () => society().horizon;
   const project = () => route() && projects[route()!];
   const goals = () => project()?.goals ?? defaultGoals;
-  const story = createMemo(() => {
-    const base = campaign(p.world, p.heritage, society().course, cityPlan(p.world, p.biology).site);
-    return route() ? projectStory(base, route()!) : base.slice(0, 10);
-  });
+  const base = createMemo(() => campaign(p.world, p.heritage, society().course, cityPlan(p.world, p.biology).site));
+  const story = createMemo(() => route() ? projectStory(base(), route()!) : base().slice(0, 10));
   const [launch, setLaunch] = createSignal(p.game.city()?.launch ?? false);
   const [reserves, setReserves] = createSignal(p.game.city()?.reserves ?? 2);
   const [changes, setChanges] = createSignal<number[]>([]);
@@ -94,7 +94,16 @@ export default function Civilization(p: Props) {
   });
   const forecasts = createMemo(() => {
     const decision = step();
-    return decision ? decision.options.map((_, i) => advance(society(), decision, i)) : [];
+    if (decision) return decision.options.map((_, i) => {
+      const next = advance(society(), decision, i);
+      // The star can brighten before the solar power decision. Allow its
+      // maximum possible output until all common decisions are complete.
+      const routeBase = next.horizon ? base() :
+        campaign({ ...p.world, sunlight: 2 }, p.heritage, next.course, cityPlan(p.world, p.biology).site);
+      return projectForecast(p.world, routeBase, next, reserves());
+    });
+    return reserves() ? missing().map(k =>
+      projectForecast(p.world, base(), repair(society(), k), reserves() - 1)) : [];
   });
   function impact(next: number[], before: number[]) {
     return next.flatMap((v, k) => {
@@ -102,13 +111,12 @@ export default function Civilization(p: Props) {
       return d ? [domains[k] + ' ' + (d > 0 ? '+' : '') + d] : [];
     }).join(' · ') || msg.spaceView.unchanged;
   }
-  const risks = (domain: number) =>
-    forecasts().flatMap((next, i) => (domain !== 3 && next.levels[domain] === 0 ? [i + 1] : []));
+  const critical = (j: number) => society().levels[j] < goals()[j] &&
+    decisive(forecasts(), o => !!o.failure, o => o.risks.includes(j));
   function deltas(i: number) {
     if (p.world.remaining <= duration) return [];
     const before = society();
-    const next = forecasts()[i] ?? (!step() && reserves() && missing()[i] !== undefined
-      ? repair(before, missing()[i]) : before);
+    const next = forecasts()[i]?.next ?? before;
     return next.levels.map((v, j) =>
       v - before.levels[j]);
   }
@@ -121,7 +129,8 @@ export default function Civilization(p: Props) {
     const before = society();
     const decision = step();
     const label = actions()[i];
-    const next = forecasts()[i];
+    const forecast = forecasts()[i];
+    const next = forecast?.next;
     const note = decision?.options[i][2] ?? '';
     if (decision) {
       p.game.log(decision.title + ' · ' + label + ' — ' + (note || impact(next.levels, before.levels)), cityDisaster(decision.event));
@@ -131,6 +140,12 @@ export default function Civilization(p: Props) {
       p.game.log(formatText(msg.journal.finale, { action: label, title: (ending(route()!)?.title ?? project()!.title) }));
     }
     if (!p.spendTime(label)) return;
+    if (forecast?.failure && !next.failure) {
+      p.game.setLast(report(label, note, duration, domains, before.levels, next.levels,
+        msg.spaceView.advice.repair, decision?.title ?? project()?.title));
+      p.end(false, forecast.failure, { society: next, incident: 'grounded' });
+      return;
+    }
     if (decision) {
       const lost = next.levels.findIndex((v,k) => !v && k !== 3);
       const mode = eventMode() ?? (before.path.length < 3 || decision.project === 'course' ? msg.tabs.communities : msg.tabs.cities);
@@ -181,7 +196,7 @@ export default function Civilization(p: Props) {
       return;
     } else {
       const k = missing()[i];
-      setSociety(repair(before, k));
+      setSociety(next);
       p.game.setLast({ ...report(label, repairStories[k], duration, domains, before.levels, society().levels), mode: msg.tabs.cities });
       setReserves((v) => v - 1);
     }
@@ -295,7 +310,7 @@ export default function Civilization(p: Props) {
             prompts={[opening, technology, direction, ...proposals, ...story()]}
             question={
               step()?.question ??
-              (missing().length ? msg.spaceView.missing : msg.spaceView.launchReady)
+              (!missing().length ? msg.spaceView.launchReady : reserves() ? msg.spaceView.missing : msg.spaceView.suspended)
             }
           >
             <p class="stage-copy">
@@ -344,8 +359,7 @@ export default function Civilization(p: Props) {
                       {action}
                       <Show when={p.game.showForecasts && forecasts()[i()]?.failure}>
                         <small class="choice-risk">
-                          {domains
-                            .filter((_, j) => risks(j).includes(i() + 1))
+                          {forecasts()[i()].risks.map(j => domains[j])
                             .join(', ') || msg.spaceView.failed}
                         </small>
                       </Show>
@@ -360,6 +374,7 @@ export default function Civilization(p: Props) {
                 {(domain, i) => (
                   <StatMeter
                     motion={p.game.motion} index={i()}
+                    critical={critical(i())}
                     label={domain}
                     icon={icons[i()]}
                     target={goals()[i()]}
@@ -370,6 +385,9 @@ export default function Civilization(p: Props) {
                   />
                 )}
               </For>
+              <Show when={domains.some((_, j) => critical(j))}>
+                <p class="stat-warning" role="status">{msg.statMeter.warning}</p>
+              </Show>
               <div id="stat-description" aria-live="polite">
                 <Show when={hint() !== undefined}>
                   <span>

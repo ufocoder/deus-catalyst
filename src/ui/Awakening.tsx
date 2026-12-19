@@ -10,7 +10,8 @@ import { ObservationTabs } from './Feedback';
 import GamePanels from './GamePanels';
 import { report } from '../game/progress';
 import { createMemo, createSignal, Show } from 'solid-js';
-import { curriculum, faculties, learn, lessons, paths, relations, target } from '../game/mind';
+import { mindOptions } from '../game/scoreRecovery';
+import { curriculum, faculties, lessons, paths, relations, target } from '../game/mind';
 import type { Game } from '../game/createGame';
 import Planet from '../Planet';
 import Specimen from '../Specimen';
@@ -32,9 +33,7 @@ export default function Awakening({ game: g }: { game: Game }) {
   const freezeStart = createMemo(() => step().event === 'freeze' ? performance.now() / 1000 : undefined);
   const source = () => step().event ? msg.tabs.planet : step().scarcity ? msg.tabs.group : undefined;
   const [view, setView] = createSignal<string>(source() ?? mindMode(index(), step().scarcity));
-  const options = createMemo(() =>
-    [0, 1, 2, 3].map((i) => learn(mind(), step(), i, index() === steps.length - 1)),
-  );
+  const options = createMemo(() => mindOptions(mind(), steps));
   const views = [msg.tabs.system, msg.tabs.planet, msg.tabs.creature, msg.tabs.group];
   function applyChoice(i: number) {
     const result = options()[i];
@@ -54,7 +53,7 @@ export default function Awakening({ game: g }: { game: Game }) {
       result.duration, faculties, mind().scores, result.next.scores,
       result.extinct && result.risks.includes(2) ? msg.awakening.cohesionAdvice :
       formatText(msg.awakening.skillAdvice, { skill: [msg.awakening.intellect, msg.awakening.language, msg.awakening.cohesion, msg.awakening.culture][result.risks[0] ?? lead] }), step().title),
-      mode });
+      mode, early: result.early });
     if (result.failure && result.ending) return g.loseMind(result.failure, result.extinct, result.ending);
 
     g.setMind(result.next);

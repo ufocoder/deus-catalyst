@@ -44,14 +44,14 @@ export default function Finale({
         index,
       );
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const stillTime = shots[index]?.stillTime ?? (scene === 'wanderers' ? 6 : 0);
+      const stillTime = shots[index]?.stillTime ?? (scene === 'wanderers' ? 6 : scene === 'single' ? 9.5 : 0);
       draw(reduced ? stillTime : 0);
       onReady?.(canvas);
       if (reduced) return;
       const start = performance.now();
       const id = window.setInterval(() => {
         if (!document.hidden) draw((performance.now() - start) / 1000);
-      }, 100);
+      }, scene === 'single' ? 1000 / 24 : 100);
       onCleanup(() => clearInterval(id));
     }),
   );

@@ -8,6 +8,7 @@ import { Show } from 'solid-js';
 
 export default function EvolutionFailure(props: { game: Game }) {
   const { episode, deathCause, survived, biology, current, mindEnding } = props.game;
+  const single = () => props.game.screen() === 'game' && survived() && biology().length === 1;
 
   const advice = () => props.game.last()?.advice ??
     retryAdvice(props.game.failureArt(), episode(), props.game.stepIndex());
@@ -15,7 +16,8 @@ export default function EvolutionFailure(props: { game: Game }) {
   return (
     <section class="failure-screen evolution-failure">
       <h1>
-        {!props.game.planet().remaining
+        {props.game.last()?.early ? msg.statMeter.failed
+          : !props.game.planet().remaining
           ? msg.evolutionFailure.lastLight
           : episode() === 1
             ? msg.evolutionFailure.noLife
@@ -24,23 +26,26 @@ export default function EvolutionFailure(props: { game: Game }) {
               ? msg.evolutionFailure.settlements
               : props.game.screen() === 'mind' && survived()
                 ? msg.evolutionFailure.group
+                : single() ? msg.evolutionFailure.single
                 : survived()
                   ? msg.evolutionFailure.branch
                   : msg.evolutionFailure.extinction}
         <span>.</span>
       </h1>
       <p>{deathCause()} {advice()}</p>
-      <Show
-        when={props.game.planet().remaining && (mindEnding() || survived())}
-        fallback={<Aftermath game={props.game} />}
-      >
-        <Finale
-          game={props.game}
-          scene={
-            ['community', 'foundation'].includes(props.game.screen()) ? 'split' :
-              mindEnding() ?? (biology().length === 1 ? 'single' : current().stage === 3 ? 'reflex' : 'lineage')
-          }
-        />
+      <Show when={!props.game.last()?.early} fallback={<p>{props.game.last()?.changes.join(' · ')}</p>}>
+        <Show
+          when={props.game.planet().remaining && (mindEnding() || survived())}
+          fallback={<Aftermath game={props.game} />}
+        >
+          <Finale
+            game={props.game}
+            scene={
+              ['community', 'foundation'].includes(props.game.screen()) ? 'split' :
+                mindEnding() ?? (single() ? 'single' : current().stage === 3 ? 'reflex' : 'lineage')
+            }
+          />
+        </Show>
       </Show>
       <ResultActions game={props.game} />
     </section>
