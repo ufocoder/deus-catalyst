@@ -3,7 +3,24 @@ import assert from 'node:assert/strict';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
 import { planetRoutes } from '../src/scenarios/chemistry.ts';
 import { evolutionRoutes } from '../src/scenarios/evolution.ts';
-import { animationSubject, canBlendFrames, crisisMode, eventMode, eventSource, evolutionFocus, observationEra, lifeStage, mindMode, turnFocus } from '../src/game/observation.ts';
+import { animationSubject, canBlendFrames, crisisMode, decisionMode, eventMode, eventSource, evolutionFocus, observationEra, lifeStage, mindMode, turnFocus } from '../src/game/observation.ts';
+
+test('После защиты от вспышки фокус возвращается к существу, если нет новой угрозы', () => {
+  const tabs = ['star', 'planet', 'creature'];
+  for (const steps of Object.values(evolutionRoutes)) {
+    const i = steps.findIndex(step => step.era === 'radiation');
+    const flare = steps[i];
+    assert.equal(eventSource(flare.era), 'star');
+    const completed = decisionMode(2, flare.era, flare.view ?? 'planet');
+    const focus = source => evolutionFocus(2, steps, i + 1, turnFocus(tabs, source, completed), 'star');
+    assert.equal(focus(undefined), 'creature');
+    assert.equal(focus('star'), 'star');
+    assert.equal(focus('planet'), 'planet');
+  }
+  assert.equal(decisionMode(2, 'eruption', 'planet'), 'creature');
+  assert.equal(decisionMode(2, 'comet', 'planet'), 'planet');
+  assert.equal(decisionMode(1, 'radiation', 'planet'), 'star');
+});
 
 test('После решения виден его объект, пока новое событие не требует внимания', () => {
   for (const tabs of [

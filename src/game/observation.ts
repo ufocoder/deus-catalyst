@@ -89,6 +89,12 @@ export function eventMode(era?: Era): ObservationMode | undefined {
   if (era) return 'planet';
 }
 
+// A flare or eruption is observed at its source, but the response changes the species.
+export function decisionMode(episode: 1 | 2, era: Era | undefined, subject: View): ObservationMode {
+  if (episode === 2 && (era === 'radiation' || era === 'eruption')) return 'creature';
+  return eventMode(era) ?? subject;
+}
+
 export function observationEra(era: Era, view: ObservationMode): Era {
   if (era === 'comet' || era === 'eruption' || era === 'radiation') {
     return view === eventMode(era) ? era : 'biosphere';
