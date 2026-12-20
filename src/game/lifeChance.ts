@@ -8,7 +8,7 @@ export const chemistryStrategy = '1121111111111112131111111';
 
 // Only explicit rerolls count. Bound the wait once the discovery becomes possible.
 export function discoversLife(searches: number, random = Math.random) {
-  return searches > 10 && (searches >= 14 || random() < .25);
+  return searches > 7 && (searches >= 14 || random() < .25);
 }
 
 export function inhabitedWorld(): World {

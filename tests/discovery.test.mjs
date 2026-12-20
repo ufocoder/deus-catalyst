@@ -7,9 +7,9 @@ import { planetRoutes } from '../src/scenarios/chemistry.ts';
 import { cellTurns, evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { startingConditions, systemAt } from '../src/world.ts';
 
-test('землеподобный мир можно найти с одиннадцатого повторного поиска', () => {
-  for (let i = 0; i <= 10; i++) assert.equal(discoversLife(i, () => 0), false);
-  assert.equal(discoversLife(11, () => .24), true);
+test('землеподобный мир можно найти с восьмого повторного поиска', () => {
+  for (let i = 0; i <= 7; i++) assert.equal(discoversLife(i, () => 0), false);
+  assert.equal(discoversLife(8, () => .24), true);
   assert.equal(discoversLife(13, () => .26), false);
   assert.equal(discoversLife(14, () => .99), true);
 });
