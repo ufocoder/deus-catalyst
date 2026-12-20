@@ -14,11 +14,14 @@ export default function Chronicle(props: { game: Game }) {
   const mind = g.heritage();
   const isolatedStory = mind?.isolated && g.neighbours().known.has('weavers')
     ? neighbourFate(g.origin(), g.biology()).story : undefined;
-  const roots = [
+  const roots = () => [
     g.decisions().length && cellProfile(g.decisions()).caption.join(' · '),
-    speciesName(creatureForm(g.origin(), g.biology())),
+    g.names().species + ' · ' + speciesName(creatureForm(g.origin(), g.biology())),
     mind && msg.mind.paths[mind.path].name,
     pact?.name,
+    g.names().settlement,
+    g.names().civilization,
+    g.horizon() === 'flight' && `«${g.names().ship}»`,
   ].filter(Boolean);
   function entry(record: JournalRecord) {
     const { event, action } = journalEntry(record.text);
@@ -26,7 +29,7 @@ export default function Chronicle(props: { game: Game }) {
   }
   return <section class="chronicle">
     <h3>{copy.origins}</h3>
-    <p>{roots.join(' → ')}</p>
+    <p>{roots().join(' → ')}</p>
     <Show when={highlights.length}>
       <h3>{copy.choices}</h3>
       <ol><For each={highlights}>{item => <li>{entry(item)}</li>}</For></ol>

@@ -46,15 +46,16 @@ export default function Neighbours(p: { game: Game; stage: number; mind?: Mind; 
       </Show>
     }</For>
   );
+  const contact = () => p.contact === undefined ? undefined : species()[p.contact];
   const SpeciesButton = () => (
     <button class="scene-details-button species-action" aria-haspopup="dialog" onClick={() => {
       setOpen(true);
       dialog.showModal();
-    }}>{msg.actions.neighbours}</button>
+    }}>{contact() ? msg.neighboursView.known + ' · ' + contact()!.name : msg.actions.neighbours}</button>
   );
 
   return (
-    <Show when={p.contact === undefined} fallback={
+    <Show when={p.contact === undefined || slot?.()} fallback={
       <details class="neighbours" open onToggle={e => setOpen(e.currentTarget.open)}>
         <summary>{msg.neighboursView.known}</summary>
         <Show when={open()}><SpeciesList /></Show>
@@ -68,7 +69,7 @@ export default function Neighbours(p: { game: Game; stage: number; mind?: Mind; 
         onClick={event => { if (event.target === dialog) dialog.close(); }}>
         <div>
           <header>
-            <h2 id="species-title" tabIndex={-1} autofocus>{msg.neighboursView.discovered}</h2>
+            <h2 id="species-title" tabIndex={-1} autofocus>{contact() ? msg.neighboursView.known : msg.neighboursView.discovered}</h2>
             <button aria-label={msg.neighboursView.close} onClick={() => dialog.close()}>×</button>
           </header>
           <div class="journal-content">

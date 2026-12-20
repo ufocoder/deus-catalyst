@@ -8,7 +8,7 @@ import { resolveTurn, turnTimeRanges } from '../src/game/turn.ts';
 import { movementStep } from '../src/scenarios/movement.ts';
 import { bodyForm, creatureHabitat, specialization } from '../src/morphology.ts';
 import { generateWorld, systemAt } from '../src/world.ts';
-import { organismGoal, learningTarget } from '../src/survival.ts';
+import { biologyTargets, biologyFailure, populationCheckpoint, tissueGoal, organismGoal, learningTarget } from '../src/survival.ts';
 
 const home = generateWorld(() => 0.5);
 const initial = {
@@ -63,6 +63,23 @@ for (const [kind, route] of Object.entries(evolutionRoutes)) {
     assert.equal(anatomyPath(state.biology)[17], 0);
   });
 }
+
+test('При разделении ролей шкалы и проверка выживания используют один порог', () => {
+  for (const route of Object.values(evolutionRoutes)) {
+    const step = route[15];
+    assert.deepEqual(populationCheckpoint(step), tissueGoal);
+    for (const index of [0, 15]) {
+      assert.deepEqual(biologyTargets(route, index), { ...organismGoal, ...tissueGoal, intellect: learningTarget });
+    }
+    assert.deepEqual(biologyTargets(route, 16), { ...organismGoal, intellect: learningTarget });
+    const check = changes => biologyFailure([0], { ...initial.stats, ...tissueGoal, ...changes },
+      step.stage, step.phase, undefined, home.kind, [], step.chapter);
+    assert.equal(check({}), undefined);
+    for (const key of Object.keys(tissueGoal)) {
+      assert.deepEqual(check({ [key]: tissueGoal[key] - 1 }).critical, [key]);
+    }
+  }
+});
 
 test('Симметрия завершает формирование тела только при достаточных запасах', () => {
   const biology = Array.from(cellStrategy.slice(0, -1), c => Number(c) - 1);

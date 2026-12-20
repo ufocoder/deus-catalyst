@@ -44,7 +44,7 @@ export default function Foundation({ game: g }: { game: Game }) {
   return (
     <Show when={index() < steps.length || g.deathCause()} fallback={
       <ChapterSummary game={g} label={msg.settlementView.complete} title={msg.settlementView.title}
-        description={g.last()?.note} artwork={<Settlement game={g} turns={index()} />}
+        description={formatText(msg.naming.founding, g.names()) + ' ' + (g.last()?.note ?? '')} artwork={<Settlement game={g} turns={index()} />}
         next={msg.settlementView.next} advance={g.beginCivilization}>
         <p>{formatText(msg.settlementView.basis, { treaty: treaties[state().choices.at(-1)!].toLowerCase() })}</p>
         <Show when={state().charter}>{pact =>
@@ -58,7 +58,7 @@ export default function Foundation({ game: g }: { game: Game }) {
             <ObservationTabs tabs={[msg.tabs.system, msg.tabs.planet, msg.tabs.inhabitants, msg.tabs.settlements]} subject={msg.tabs.settlements} selected={view()} select={setView}
               obscured={!!g.scene()} source={step().danger ? msg.tabs.settlements : undefined} turn={g.last()} />
             <SceneView game={g} system={system()} planet={planet()} creature={people()}
-              caption={[phases[phase()]]}>
+              caption={[g.names().settlement, phases[phase()]]}>
               <Show when={system() || planet()}>
                 <Planet world={g.planet()} life={g.surface()} decisions={g.decisions()} stats={g.stats()} era="biosphere"
                   star={system()} onHome={() => setView(msg.tabs.planet)} live />

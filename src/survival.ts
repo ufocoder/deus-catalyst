@@ -190,10 +190,12 @@ const survivalMinimum = { vitality: 12, ecosystem: 14, mutability: 1 };
 const feedingMinimum = 35;
 const refugeMinimum = { mutability: 30, ecosystem: 30, vitality: 28 };
 const climateMinimum = 36;
-export const organismGoal = { vitality: 40, ecosystem: feedingMinimum, mutability: climateMinimum };
+export const tissueGoal = { vitality: 34, ecosystem: 34 };
+export const organismGoal = { vitality: 50, ecosystem: 46, mutability: climateMinimum };
 
 export function populationCheckpoint(step: Step): Effect {
   const { stage, phase } = step;
+  if (step.chapter === 2 && stage === 1 && phase === 1) return tissueGoal;
   if (step.chapter === 2 && stage === 1 && phase === 3) return organismGoal;
   if (stage === 2 && phase === 4) return { ecosystem: feedingMinimum };
   if (stage === 5 && phase === 4) return refugeMinimum;
@@ -207,7 +209,8 @@ export function biologyTargets(steps: readonly Step[], index: number): Populatio
   const upcoming = steps.slice(index);
   const ahead = (stage: number, phase: number) =>
     upcoming.some(step => step.stage === stage && step.phase === phase);
-  if (steps[index]?.chapter === 2) return { ...organismGoal, intellect: learningTarget };
+  if (steps[index]?.chapter === 2)
+    return { ...organismGoal, ...(ahead(1, 1) ? tissueGoal : {}), intellect: learningTarget };
   const refuge = ahead(5, 4);
   return {
     intellect: learningTarget,
@@ -243,6 +246,10 @@ export function biologyFailure(
 
   if (stage === 1 && phase === (chapter === 2 ? 2 : 4) && traits[1] === 2 && traits[2] === 0)
     return loss('starvation', msg.survival.armour);
+  if (chapter === 2 && stage === 1 && phase === 1) {
+    const missing = below(s, tissueGoal);
+    if (missing.length) return loss(scene(), msg.survival.tissues, ...missing);
+  }
   if (chapter === 2 && stage === 1 && phase === 3) {
     const missing = below(s, organismGoal);
     if (missing.length)

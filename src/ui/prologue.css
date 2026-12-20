@@ -206,9 +206,9 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
     line-height: clamp(1.35em, 2.9svh, 1.55em);
   }
   .intro-banner { min-height: 0; object-fit: contain; }
-  .intro-story, .game-intro .intro-short { margin-bottom: auto; }
+  .game-intro { justify-content:safe center; }
   .game-intro p + p { margin-top: 1.8svh; }
-  .game-intro h2 { margin: 2svh 0; }
+  .game-intro h2 { margin: clamp(14px, 4svh, 30px) 0 2svh; }
   .difficulty-options { grid-template-columns: 1fr; gap: 8px; }
   .difficulty-options .primary-action { padding-block: 10px; }
 }
@@ -280,20 +280,29 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
 .visit-invite {
   text-align: left;
   color: #c3d0dd;
-  border: 1px solid #365674;
-  background: var(--panel);
-  padding: 12px 14px;
+  background: linear-gradient(90deg, transparent, #060e18ee 5% 95%, transparent);
+  --button-space: 20px;
+  --text-gap: 6px;
+  /* The 44px footer already adds 12px above its 20px line of text. */
+  padding: 8px 14px calc(var(--button-space) - 12px);
   font-size: 14px;
-  gap: 6px;
+  gap: var(--text-gap);
 }
-.visit-invite strong { color: white; }
+.visit-invite strong { color: #d3dce6; font-weight: 600; }
 .visit-invite a { display: inline-block; }
 .visit-invite p + p { color: var(--muted); font-size: 13px; }
-.visit-invite .data-options { margin-top: 2px; }
-.visit-invite .data-options button { color: var(--cyan); border-color: #6095ac; background: #0d202f; }
+.visit-invite + .storage-notice { line-height: 20px; }
+.visit-invite .data-options { margin-top: calc(var(--button-space) - var(--text-gap)); }
+.visit-invite .data-options button { color: #b7d9e7; border-color: #39576b; background: #091622; }
 .visit-invite .data-options button:is(:hover, :focus-visible) { background: #16415a; }
 @media (max-width: 440px), (max-height: 660px) {
-  .visit-invite { font-size: 13px; line-height: 1.35; gap: 5px; padding: 8px 10px; }
+  .visit-invite {
+    --button-space: 16px;
+    --text-gap: 5px;
+    font-size: 13px;
+    line-height: 1.35;
+    padding-inline: 10px;
+  }
 }
 @media (max-height: 760px) {
   .prologue:has(.visit-invite) .legend h1 { font-size: min(12vw, 7svh, 52px); margin-bottom: 5px; }

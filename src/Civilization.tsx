@@ -278,7 +278,9 @@ export default function Civilization(p: Props) {
             />
             <SceneView game={p.game} planet={view() === msg.tabs.planet} creature={view() === msg.tabs.communities} system={view() === msg.tabs.system}
               emergency={view() === eventMode() && (step()?.event === 'war' || (step()?.event === 'disaster' && !eruption()))}
-              caption={view() === msg.tabs.cities ? [cityName(cityPlan(p.world, p.biology).site, path())] : undefined}>
+              caption={view() === msg.tabs.cities ? [p.game.names().civilization,
+                cityName(cityPlan(p.world, p.biology).site, path()),
+                ...(route() === 'flight' ? [`${msg.naming.labels.ship} «${p.game.names().ship}»`] : [])] : undefined}>
               <Show when={view() === msg.tabs.communities}>
                 <Specimen home={p.world} kind="creature" chemistry={p.chemistry}
                   hazard={eventMode() === msg.tabs.communities ? 'split' : undefined}

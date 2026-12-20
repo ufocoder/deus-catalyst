@@ -65,7 +65,7 @@ export default function Journal(props: { game: Game; menu?: boolean }) {
               <div class="journal-content">
                 <Show when={filter() === 'all'}>
                   <details class="journal-planet">
-                    <summary>{copy.planet}</summary>
+                    <summary>{copy.planet} · {props.game.names().planet}</summary>
                     <PlanetProfile game={props.game} initial />
                   </details>
                 </Show>

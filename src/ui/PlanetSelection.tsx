@@ -164,7 +164,7 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
     >
       <section class="planet-picker" aria-label={msg.planetSelection.choose}>
         <div class="picker-heading" aria-live="polite">
-          <div class="orbit-order">{formatText(msg.planetSelection.orbit, { number: game.orbitNumber() })}</div>
+          <div class="orbit-order">{game.names().planet} · {formatText(msg.planetSelection.orbit, { number: game.orbitNumber() })}</div>
           <h1>
             <Show when={origin().inhabited} fallback={<StableText variants={Object.values(planetNames)}>{planetNames[planet().kind]}</StableText>}>
               {habitat()?.title ?? msg.planetSelection.earthlike}

@@ -6,6 +6,7 @@ import { projects, routes } from '../game/horizons';
 import { episodeNumbers, type EpisodeNumber, type PreviewResult } from '../game/preview';
 import { strongChangeLabel } from './ChoiceEffects';
 import Journal from './Journal';
+import WorldNames from './WorldNames';
 import Music from '../Music';
 import DataSettings from './DataSettings';
 import { missions } from './EpisodeGoal';
@@ -33,7 +34,7 @@ export default function TopBar(props: { game: Game; debug: boolean; testing: boo
     setFailed(!recordCollection(updated));
   });
   const titles = {
-    privacy: msg.prologue.storage.title,
+    names: msg.naming.title, privacy: msg.prologue.storage.title,
     collection: msg.collection.title, legend: msg.legend.title, settings: msg.topBar.menu,
     restart: msg.topBar.restart, bugReport: bugReport.title, about: msg.topBar.about, testing: msg.topBar.testing,
   };
@@ -111,6 +112,9 @@ export default function TopBar(props: { game: Game; debug: boolean; testing: boo
             <div class="menu-group">
               <button onClick={() => show('restart')}>{msg.actions.restart}</button>
               <Show when={props.game.history().length}><Journal game={props.game} menu /></Show>
+              <Show when={!props.game.selecting()}>
+                <button onClick={() => show('names')}>{msg.naming.title}</button>
+              </Show>
             </div>
             <div class="menu-group">
               <Music theme={musicTheme()} />
@@ -164,6 +168,9 @@ export default function TopBar(props: { game: Game; debug: boolean; testing: boo
               </Show>
             </Show>
             <button onClick={() => show('settings')}>{msg.topBar.back}</button>
+          </Show>
+          <Show when={panel() === 'names'}>
+            <WorldNames game={props.game} back={() => show('settings')} />
           </Show>
           <Show when={panel() === 'privacy'}>
             <DataSettings text={msg.prologue.storage} back={() => show('settings')} />

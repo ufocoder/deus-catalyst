@@ -46,7 +46,7 @@ export function SceneView(props: {
       <Switch>
         <Match when={props.system || props.planet}>
           <div class="scene-time scene-caption">
-            <Show when={props.system} fallback={<>{msg.sceneView.age} <b>{formatAge(age())}</b></>}>
+            <Show when={props.system} fallback={<>{props.game.names().planet} · {msg.sceneView.age} <b>{formatAge(age())}</b></>}>
               <span classList={{ urgent: props.game.planet().late }}>
                 {props.game.planet().late ? msg.sceneView.late : msg.sceneView.remaining}
                 {' '}<b>{starLifetime(props.game.planet())}</b>
@@ -77,7 +77,7 @@ const habitats = { water: msg.sceneView.water, land: msg.sceneView.land, air: ms
 
 function creatureFacts(game: Game, stage?: number) {
   const home = game.origin(), choices = game.biology();
-  return [speciesName(creatureForm(home, choices)), habitats[creatureHabitat(home, choices, stage)]];
+  return [game.names().species + ' · ' + speciesName(creatureForm(home, choices)), habitats[creatureHabitat(home, choices, stage)]];
 }
 
 type Details = {

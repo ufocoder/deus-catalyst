@@ -90,7 +90,7 @@ export default function EpisodeSummary({ game }: { game: Game }) {
         artwork={<Specimen home={origin()} kind="creature" title={form} chemistry={decisions()}
           biology={biology()} stage={1} phase={0} intellect={stats().intellect} />}
         next={msg.episodeSummary.cells.next} advance={game.beginCreatures}>
-        <p>{form}</p>
+        <p>{game.names().species} · {form}</p>
         <p>{{ water: msg.episodeSummary.water, air: msg.episodeSummary.clouds, land: msg.episodeSummary.land }[habitat]}</p>
       </ChapterSummary>
     );
@@ -101,7 +101,7 @@ export default function EpisodeSummary({ game }: { game: Game }) {
   return (
     <ChapterSummary game={game} title={msg.episodeSummary.experience}
       label={game.biologyRoute()[0].chapter ? msg.episodeSummary.creatures.complete : msg.episodeSummary.creatures.legacy}
-      description={msg.episodeSummary.creatures.description}
+      description={formatText(msg.naming.origins, game.names()) + ' ' + msg.episodeSummary.creatures.description}
       artwork={<Finale game={game} scene="teaching" />}
       next={msg.episodeSummary.creatures.next} advance={game.beginMind}>
       <p>{path[0]}{movement && ' · ' + movement}</p>

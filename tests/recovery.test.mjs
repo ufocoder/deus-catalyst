@@ -60,7 +60,7 @@ test('Адаптация 15 на общем ритме — решающий вы
 
 test('Ожидание тоже может спасти колонию, ранний выбор одиночной жизни сохраняет свою концовку', () => {
   let state = initial;
-  for (const [i, key] of [...'14321341431441134113'].entries()) {
+  for (const [i, key] of [...'14321341431241434113'].entries()) {
     const turns = choices(state, i);
     if (i === 10) {
       assert.equal(turns[2].survived, true);

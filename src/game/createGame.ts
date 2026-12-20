@@ -1,3 +1,4 @@
+import { customNames, nameKeys, worldNames, type Names } from './names.ts';
 import { playEffect } from '../soundEffects.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { losses, evolutionDisaster, evolutionMilestone, mindDisaster, type JournalRecord, type Milestone } from './journal.ts';
@@ -112,6 +113,22 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     ? communityOptions(community()!, heritage()!, nextDiscovery(origin(), 5, community()!.choices.length)) : []);
   const townOptions = createMemo(() => screen() === 'foundation' && foundation()
     ? settlementOptions(foundation()!, settlements(), nextDiscovery(origin(), 6, foundation()!.choices.length)) : []);
+  const [nameOverrides, setNameOverrides] = createSignal(customNames(saved?.names));
+  const defaultNames = createMemo(() => worldNames(origin(), biology(), foundation()?.charter));
+  const names = createMemo(() => ({ ...defaultNames(), ...nameOverrides() }));
+  const visibleNames = () => nameKeys.filter(key => {
+    switch (key) {
+      case 'planet': return true;
+      case 'species': return biology()[3] !== undefined;
+      case 'settlement': return !!foundation();
+      case 'civilization': return ['civilization', 'flight', 'stranded'].includes(screen()) ||
+        (!!foundation() && !deathCause() && foundation()!.choices.length === settlements().length);
+      case 'ship': return city()?.society.horizon === 'flight';
+    }
+  });
+  function rename(values: Partial<Names>) {
+    setNameOverrides(customNames({ ...nameOverrides(), ...values }));
+  }
   const [history, setHistory] = createSignal<JournalRecord[]>([]);
   function log(text: string, disaster?: string, milestone?: Milestone, loss?: number) {
     setHistory(items => [...items, { text, age: age(), disaster, milestone, ...(disaster && loss !== undefined && { loss }) }]);
@@ -121,7 +138,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   }
   let mindEvents = saved?.mindEvents ?? rollMindEvents();
   const [run, setRun] = createSignal(1);
-  const [panel, setPanel] = createSignal<'settings' | 'privacy' | 'bugReport' | 'about' | 'restart' | 'testing' | 'legend' | 'collection'>();
+  const [panel, setPanel] = createSignal<'settings' | 'privacy' | 'bugReport' | 'about' | 'restart' | 'testing' | 'legend' | 'collection' | 'names'>();
   const [scene, setScene] = createSignal<
     View | Film | 'ocean' | 'organic' | 'shell' | 'division' | 'colony' | 'cell-encounter' | 'extinction'
   >();
@@ -584,6 +601,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   function startSystem(next: ReturnType<typeof playableSystem>, mode: 'new' | 'change' | 'search' = 'new') {
     if (mode !== 'search' || next.inhabited) searches = 0;
     checkpoint = undefined;
+    setNameOverrides({});
     resetChapter();
     setLineage([]);
     setHeritage(undefined);
@@ -1003,13 +1021,14 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     }
     if (!checkpoint) return;
     setSaveError(!saveProgress({
-      ...snapshot(checkpoint.number), checkpoint, difficulty, origin: origin(), episode: episode(), splitBiology: splitBiology(), screen: page,
+      ...snapshot(checkpoint.number), checkpoint, names: nameOverrides(), difficulty, origin: origin(), episode: episode(), splitBiology: splitBiology(), screen: page,
       goal: goal(), run: run(), mindEvents, mind: mind(), heritage: heritage(), community: community(), foundation: foundation(), city: city(), civilTurns: civilTurns(),
       last: last(), death: deathCause() ?? rupture()?.reason ?? pendingDeath(), survived: survived(),
       art: failureArt(), mindEnding: mindEnding(), lost: lostCity(), lineage: lineage(),
     }));
   });
   return {
+    names, visibleNames, defaultNames, rename,
     showForecasts: difficulty !== 'hard',
     episodeElapsed: () => age() - (checkpoint?.age ?? origin().initialAge),
     mindEvents: () => mindEvents,

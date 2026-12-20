@@ -1,4 +1,4 @@
-import { msg } from '../locales/index.ts';
+import { formatText, msg } from '../locales/index.ts';
 import { legacyEnding } from '../game/civilizationLegacy';
 import { digitalScene } from '../render/digital';
 import { endings, governments } from '../game/paths';
@@ -31,11 +31,11 @@ export default function VoyageResult(props: { game: Game }) {
       <dl class="voyage-stats" aria-label={msg.voyageResult.statistics}>
         <div>
           <dt>{msg.voyageResult.home}</dt>
-          <dd>{planetNames[g.origin().kind]}</dd>
+          <dd>{g.names().planet} · {planetNames[g.origin().kind]}</dd>
         </div>
         <div>
           <dt>{msg.voyageResult.form}</dt>
-          <dd>{species()}</dd>
+          <dd>{g.names().species} · {species()}</dd>
         </div>
         <Show when={g.foundation()?.charter}>{pact =>
           <div><dt>{msg.voyageResult.society}</dt><dd>{pact().name}</dd></div>
@@ -107,7 +107,7 @@ export default function VoyageResult(props: { game: Game }) {
   let artwork!: HTMLCanvasElement;
   return (
     <SummaryLayout label={msg.voyageResult.congratulations} title={variant?.title ?? projects[g.horizon()].title}
-      description={description()}
+      description={formatText(msg.naming[route], g.names()) + ' ' + description()}
       artwork={<Finale game={g} scene={alternate ?? route} orbitalCity={!alternate && route === 'flight' && !!variant} onReady={(canvas) => (artwork = canvas)} />}>
       <EpisodeTime game={g} />
       <div class="voyage-time">{msg.voyageResult.duration} <span>{elapsed()}</span></div>

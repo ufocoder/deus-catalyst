@@ -1,3 +1,4 @@
+import type { Names } from './names';
 import type { JournalRecord } from './journal';
 import type { MindEvents } from './mindEvents';
 import type { Mind, MindEnding } from './mind';
@@ -28,6 +29,7 @@ type Checkpoint = {
 };
 export type Progress = Omit<Checkpoint, 'number'> & {
   checkpoint: Checkpoint;
+  names?: Partial<Names>;
   origin: ReturnType<typeof playableSystem>;
   episode: 1 | 2;
   splitBiology?: boolean;

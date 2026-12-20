@@ -79,8 +79,8 @@ const colony = [
     option(msg.cells.size.choice2, -4, 6, 2),
     option(msg.cells.size.choice3, 0, -4, 7)),
   cell(msg.cells.motion,
-    option(msg.cells.motion.choice1, -4, 7),
-    option(msg.cells.motion.choice2, 6, -4),
+    option(msg.cells.motion.choice1, -4, 7, -5),
+    option(msg.cells.motion.choice2, 6, -4, -3),
     option(msg.cells.motion.choice3, -2, -2, 8)),
 ];
 
@@ -94,8 +94,8 @@ const tissues = [
     option(msg.cells.repair.choice2, -3, 6),
     option(msg.cells.repair.choice3, 3, -5, 5)) },
   cell(msg.cells.impulse,
-    option(msg.cells.impulse.choice1, 3, 4, -6),
-    option(msg.cells.impulse.choice2, 0, -3, 5),
+    option(msg.cells.impulse.choice1, 3, 5, -8),
+    option(msg.cells.impulse.choice2, 0, -3, 3),
     option(msg.cells.impulse.choice3, -4, 7)),
 ];
 
@@ -111,9 +111,9 @@ const growth = [
   cell(msg.cells.rhythm,
     option(msg.cells.rhythm.choice1, 3, -4, 5),
     option(msg.cells.rhythm.choice2, -4, 6, 2),
-    option(msg.cells.rhythm.choice3, 7, -2, -3)),
+    option(msg.cells.rhythm.choice3, 7, -2, -5)),
   cell(msg.cells.newBody,
-    option(msg.cells.newBody.choice1, 8, 0, -6),
+    option(msg.cells.newBody.choice1, 8, 0, -8),
     option(msg.cells.newBody.choice2, -8, 7),
     option(msg.cells.newBody.choice3, 5, -4, 2)),
 ];
