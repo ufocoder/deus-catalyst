@@ -54,13 +54,13 @@ export default function Finale({
         stage,
         shots[index],
       );
-      const stillTime = shots[index]?.stillTime ?? (family || scene === 'wanderers' ? 6 : scene === 'single' ? 9.5 : 0);
+      const stillTime = shots[index]?.stillTime ?? (family || scene === 'garden' || scene === 'wanderers' ? 6 : scene === 'single' ? 9.5 : 0);
       draw(still ? stillTime : 0);
       onReady?.(canvas);
       if (still) return;
       let elapsed = 0;
       let last = performance.now();
-      const smooth = family || sails || scene === 'engineers' || shots[index]?.smooth;
+      const smooth = family || sails || scene === 'engineers' || scene === 'garden' || shots[index]?.smooth;
       const id = window.setInterval(() => {
         const now = performance.now();
         // Never skip the rest of a scene after a background tab resumes.

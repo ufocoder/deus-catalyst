@@ -1,8 +1,9 @@
+import { garden } from './eternalGarden.ts';
 import { engineers } from './orbitalScenes.ts';
 import { heirs } from './lunarRidge.ts';
 import type { Alternate } from '../game/alternateEndings';
 import { hash } from './noise.ts';
-import { aqua, cool, dark, warm, white, mix, type PixelScene } from './pixelScene.ts';
+import { aqua, cool, warm, white, mix, type PixelScene } from './pixelScene.ts';
 
 const { sin, cos, PI } = Math;
 const tau = PI * 2;
@@ -59,43 +60,6 @@ const cycle: PixelScene = ({ space, globe, glow, line, glint, sun }) => {
       glint(130 + 127 * p, arc(p), white, 1.1);
     }
     glow(258, 94, 15 + sin(t*2)*4, aqua, .75);
-  };
-};
-
-const garden: PixelScene = ({ space, glow, oval, line, mountain, dot, data, glint }) => {
-  space(18, [105, 78, 159]);
-  glow(220, 96, 255, [250, 105, 116], .9, 110);
-  glow(222, 90, 106, warm, .98);
-  oval(222, 87, 30, 30, [255, 223, 153]);
-  mountain(102, 78, 6, [[95, 78, 120], [179, 105, 136], warm]);
-  mountain(118, 56, 1, [[22, 72, 81], [48, 132, 115], aqua]);
-  for (let i = 0; i < 29; i++) {
-    const x = 35 + hash(i, 1) * 330;
-    const h = (16 + 77 * hash(i, 9)) * Math.min(1, Math.abs(x-212) / 94);
-    const y = 127 - h;
-    for (let j = -2; j <= 2; j++) {
-      const a = x + j*h*.14, b = y + Math.abs(j)*h*.092;
-      line(x, 129, a, b, dark);
-      for (let k = 0; k < 14; k++) {
-        const r = 1 + h * hash(k, i) * .1;
-        oval(a + (hash(i+j,k)-.5)*h*.23, b + (hash(k,j)-.5)*h*.16, r, r*.56,
-          k < 9 ? [10, 55, 62] : [32, 132, 96]);
-      }
-      glint(a, b - 2, j === 0 ? warm : aqua, .7);
-    }
-  }
-  mountain(127, 12, 4, [[7, 34, 48], [16, 87, 89], aqua]);
-  return t => {
-    for (let y = 132; y < 180; y++) {
-      for (let x = 0; x < 400; x++) {
-        const dx = Math.round(sin(y*7+t*2+x*.05) * 3);
-        const i = ((263-y)*400 + x + dx)*4;
-        dot(x, y, [data[i], data[i+1], data[i+2]], .7);
-        if (hash(x >> 2, y) > .89) dot(x, y, cool, .23);
-      }
-    }
-    for (let i = 0; i < 29; i++)
-      glint(65 + hash(i, 6)*270 + 4*sin(i+t), 75 + hash(i, 17)*61 + 5*cos(i+t), warm, .5+.3*sin(t+i));
   };
 };
 

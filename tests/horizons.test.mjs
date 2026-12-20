@@ -111,7 +111,7 @@ test('Каждая сцена движется и воспроизводит и�
   };
   const gallery = ['flight', 'machines', 'seeds', 'heirs', 'cycle', 'network'].flatMap(id => shotsFor(id, world, true));
   for (const paint of [firstContact, firstWord, rhythm, secondVoice, twoWorlds,
-    digitalFamily, alternateScenes.engineers, ...Object.values(sails), ...gallery.map(shot => shot.paint).filter(Boolean)]) {
+    digitalFamily, alternateScenes.engineers, alternateScenes.garden, ...Object.values(sails), ...gallery.map(shot => shot.paint).filter(Boolean)]) {
     const draw = renderPixels(canvas, paint);
     draw(0);
     const first = pixels;

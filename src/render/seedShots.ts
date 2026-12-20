@@ -1,6 +1,7 @@
 import { msg } from '../locales/index.ts';
 import { projects } from '../game/horizons.ts';
 import { ease } from './hazardLight.ts';
+import { capsule, observer } from './seedCraft.ts';
 import { hash } from './noise.ts';
 import {
   type PixelScene,
@@ -18,7 +19,8 @@ import {
 
 const { sin, cos, PI, round, abs, max, min, sqrt, exp, hypot } = Math;
 
-const tide: PixelScene = ({ data, space, glow, mountain, dot, line, box, oval }) => {
+const tide: PixelScene = (brush) => {
+  const { data, space, glow, mountain, dot } = brush;
   space(3, [93, 54, 143]);
   glow(216, 98, 250, [255, 95, 84], 1.2, 96);
   const mx = 264,
@@ -66,11 +68,11 @@ const tide: PixelScene = ({ data, space, glow, mountain, dot, line, box, oval })
     }
   return (t) => {
     const dolly = ease(t / 11);
-    const scale = 2.65 - 1.65 * dolly;
+    const scale = 2.53 - 1.18 * dolly;
     const cx = round(184 - 40 * dolly),
       cy = round(121 + 9 * (1 - dolly));
     const spread = (202 * ease((t - 1.3) / 11)) / scale;
-    const pulse = 0.5 + 0.5 * cos(t * 2.7);
+    const open = ease((t - 0.35) / 3.1);
     for (const { x, y, depth, grain, rough } of sea) {
       const offset = round(
         (sin(depth * 2.8 + t * 1.3) + sin(x * 0.07 + depth * 0.75 - t)) * (1 + depth * 0.1),
@@ -80,13 +82,13 @@ const tide: PixelScene = ({ data, space, glow, mountain, dot, line, box, oval })
       const dst = 4 * (x + y * 400);
       for (let k = 0; k < 3; k++) data[dst + k] = dark[k] + reflection * data[src + k];
       const d = hypot(x - cx, (y - cy) * 2.85) / scale + grain * 14 + offset * 0.35;
-      const front = 1 - ease((d - spread) / 26);
+      const front = open * (1 - ease((d - spread) / 26));
       const h = 0.5 + 0.5 * sin(d * 0.18 - t * 1.6 + grain * 4);
-      const light = clamp((grain - 0.26) * 2.1) * (0.24 + 0.76 * h) * front;
+      const crest = max(0, cos((d - spread) * 0.17)) ** 9;
+      const light = clamp((grain - 0.23) * 2) * (0.14 + 0.37 * h + 0.49 * crest) * front;
       dot(x, y, [9, 197, 222], light);
       if (light > 0.66) dot(x, y, aqua, (light - 0.66) * 2.9);
-      if (abs(x - cx - offset) < scale * (9 + depth * 0.1) && y > cy)
-        dot(x, y, rough > 0.55 ? aqua : dark, 0.58 * (1 - ease((y - cy) / 40)));
+      if (crest > 0.89 && rough > 0.65) dot(x, y, white, front * light * 0.67);
     }
     for (let i = 0; i < 38; i++) {
       const dx = (hash(i, 8) - 0.4) * 310,
@@ -95,34 +97,18 @@ const tide: PixelScene = ({ data, space, glow, mountain, dot, line, box, oval })
       const power = (0.5 + 0.5 * sin(i + t * 1.5)) * visible;
       glow(cx + dx * scale, cy + dy * scale, 13, aqua, power * 0.85, 5);
     }
-    // Landing struts, heat shield and a pair of articulated sample hatches.
-    const p = (u: number, v: number): Point => [cx + scale * u, cy + scale * v];
-    const stroke = (u: number, v: number, a: number, b: number, c: Color) => line(...p(u, v), ...p(a, b), c);
-    const open = ease((t - 0.35) / 3.1);
-    for (const s of [-1, 1]) {
-      for (let j = 0; j <= 2; j += 0.3) stroke(6 * s, -8 + j, s * 17, j - 2, j === 0 ? warm : dark);
-      stroke(6 * s, -1, 14 * s, -4, [182, 109, 75]);
-      oval(...p(17 * s, 0), 4 * scale, scale, dark);
+    capsule(brush, cx, cy, scale, t);
+    // Reflect the opening hatch and navigation lights in broken strips of water.
+    for (let dy = 2; dy < 180 - cy; dy++) {
+      const sway = sin(dy * 2.81 + t * 1.6) * (1 + dy * 0.17);
+      const fade = 0.62 * (1 - ease(dy / (19 * scale)));
+      for (let dx = -round(26 * scale); dx <= 26 * scale; dx++) {
+        const shift = round(sway + 3 * sin(dx * 0.13 + dy - t * 2));
+        const i = ((cy - dy) * 400 + cx + dx + shift) * 4;
+        const weight = fade * ease((24 - abs(dx + shift) / scale) / 8);
+        if (weight > 0) dot(cx + dx, cy + dy, [data[i], data[i + 1], data[i + 2]], weight);
+      }
     }
-    for (let i = -9; i <= 9; i += 0.3) {
-      const h = 12 + sqrt(max(0, 81 - i * i));
-      const shade = clamp(0.39 + i * 0.06 + 0.34 * exp(-(((i + 4) / 1.8) ** 2)));
-      stroke(i, 0, i, -h, dark);
-      stroke(i, -3, i, -h + 1, blend([22, 26, 52], [248, 158, 83], shade));
-      for (const j of [7, 15]) stroke(i, -j, i, -j - 0.72, dark);
-    }
-    stroke(0, -21, 0, -28, white);
-    box(...p(-5, -14), 10 * scale, 5 * scale, dark);
-    stroke(-3, -12, 2, -12, aqua);
-    for (const s of [-1, 1]) {
-      const angle = open * 1.28;
-      for (let j = 0; j < 4; j += 0.3)
-        stroke((6 + j) * s, -4, s * (6 + j + sin(angle) * 10), -4 - cos(angle) * 10, j < 0.6 ? warm : dark);
-    }
-    glow(...p(0, -28), 10 * scale, warm, 0.53 + 0.54 * pulse);
-    dot(...p(0, -28), white);
-    glow(cx, cy, 34 * scale, aqua, open * (0.73 + 0.24 * pulse), 12 * scale);
-    glow(cx, cy, 23 * scale, white, open * 0.97, 2);
   };
 };
 
@@ -232,7 +218,8 @@ const garden: PixelScene = ({ space, glow, line, dot, oval, sun }) => {
   };
 };
 
-const greenPlanet: PixelScene = ({ space, glow, sun, oval, dot, line, box }) => {
+const greenPlanet: PixelScene = (brush) => {
+  const { space, glow, sun, dot } = brush;
   space(28, [47, 72, 126]);
   sun(283, 65, 1.11, 1);
   const cx = 196,
@@ -252,7 +239,9 @@ const greenPlanet: PixelScene = ({ space, glow, sun, oval, dot, line, box }) => 
         b = Math.asin(v);
       const n = field(3 * a + 9, 3 * b + 8),
         shore = field(a * 1.3 + 2, n * 0.52 + 2.7 * b + 5);
-      const cloud = ease((field(a * 2 + 10, b * 5 + n) - 0.57) * 7);
+      const cloud = ease((field(a * 2 + 10, b * 5 + n) - 0.55) * 7);
+      const wisps = field(4 * a + n, 14 * b + 3 * n);
+      const haze = clamp(cloud * 0.84 + ease((wisps - 0.54) * 5) * 0.72);
       const l = clamp(0.41 * u - 0.34 * v + 0.52 * z);
       const shade = 0.19 + 0.99 * l;
       const water = shore < 0.438;
@@ -262,12 +251,12 @@ const greenPlanet: PixelScene = ({ space, glow, sun, oval, dot, line, box }) => 
       const plant = blend([7, 77, 74], [134, 237, 99], ease((n - 0.31) * 2.55));
       const dist = hypot(x + 20, y + 18) * 0.78 + 47 * (n - 0.39) + 36 * (shore - 0.45);
       function tint(col: Color) {
-        const atm = clamp(0.47 + u * 0.36 - v * 0.4) * exp(-z * 5);
+        const atm = clamp(0.64 + u * 0.47 - v * 0.4) * (exp(-z * 4.7) + (z < 0.18 ? 0.43 : 0));
         return blend(
           blend(
             col.map((k) => k * shade),
             [216, 242, 255],
-            cloud * l * 0.92,
+            haze * l * 1.12,
           ),
           cool,
           atm,
@@ -276,39 +265,11 @@ const greenPlanet: PixelScene = ({ space, glow, sun, oval, dot, line, box }) => 
       dot(x + cx, y + cy, tint(bright));
       if (!water) land.push([x + cx, y + cy, dist, tint(plant)]);
     }
+  glow(cx + 58, cy - 36, 44, cool, 0.52);
   return (t) => {
     const front = 100 * ease((t - 0.8) / 10);
     for (const [x, y, d, c] of land) dot(x, y, c, ease((front - d) / 11));
-    const x = 87 + 42 * ease(t / 12),
-      y = 112 - 54 * ease(t / 12);
-    for (const s of [-1, 1])
-      for (let i = 6; i < 25; i++) {
-        line(
-          x + i * s,
-          y + i * s * 0.36 - 4,
-          x + i * s,
-          y + i * s * 0.36 + 4,
-          i % 5 ? [35, 73, 137] : [180, 181, 154],
-        );
-        dot(x + i * s, y + i * s * 0.36 - 4, warm);
-      }
-    box(x - 5, y - 6, 11, 12, dark);
-    box(x - 4, y - 5, 8, 7, [130, 109, 99]);
-    line(x - 4, y - 5, x + 5, y - 5, white);
-    line(x + 4, y - 4, x + 11, y - 10, cool);
-    oval(x + 11, y - 10, 3, 2, warm);
-    glow(x + 11, y - 10, 23, warm, 0.38 + ease((t - 8) / 2) * 0.7);
-    if (t > 8)
-      for (let i = 0; i < 3; i++) {
-        const p = ((t - 8) / 3 + i * 0.333) % 1;
-        for (let j = -17; j <= 17; j++)
-          dot(
-            x - 6 - 48 * p * cos(j * 0.04),
-            y - 6 + 48 * p * sin(j * 0.04),
-            warm,
-            sin(PI * p) * ease((t - 8) / 1.8),
-          );
-      }
+    observer(brush, t);
   };
 };
 
@@ -317,7 +278,7 @@ export const seedShots = [
   {
     name: msg.seedShots.tide,
     caption: msg.seedShots.capsule,
-    duration: 14, stillTime: 11,
+    duration: 14, stillTime: 6, smooth: true,
     paint: tide,
   },
   {
@@ -329,7 +290,7 @@ export const seedShots = [
   {
     name: msg.seedShots.planet,
     caption: msg.seedShots.orbit,
-    duration: 14, stillTime: 10.7,
+    duration: 14, stillTime: 10.7, smooth: true,
     paint: greenPlanet,
   },
 ];
