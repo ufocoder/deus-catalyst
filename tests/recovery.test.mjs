@@ -9,6 +9,7 @@ import { anatomyPath, evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { movementStep } from '../src/scenarios/movement.ts';
 import { initialPopulation, resolveTurn, waitingChoice } from '../src/game/turn.ts';
 import { novaRisks, turnRecovery } from '../src/game/turnRecovery.ts';
+import { turnWarning, defeatWarning } from '../src/game/warnings.ts';
 import { decisive } from '../src/game/recovery.ts';
 import { statStatus } from '../src/game/indicators.ts';
 import { communityOptions, mindOptions, settlementOptions } from '../src/game/scoreRecovery.ts';
@@ -154,4 +155,22 @@ test('Разум и общество предупреждают до финал�
     }
   }
   assert.equal(lessons[0].ending, 'adaptation');
+});
+
+test('Остановка ветви и нехватка времени видны до выбора при обеих сложностях', () => {
+  let state = initial;
+  for (const [i, key] of [...cellStrategy.slice(0, 10)].entries()) state = choices(state, i)[+key - 1];
+  const [colony, , single, wait] = choices(state, 10);
+  for (const detailed of [true, false]) {
+    assert.equal(turnWarning(colony, [], Infinity, detailed), undefined);
+    for (const next of [single, wait]) {
+      assert.equal(next.survived, true);
+      assert.match(turnWarning(next, [], Infinity, detailed), /заверш/i);
+    }
+    assert.ok(turnWarning(colony, [], colony.elapsed, detailed));
+    assert.ok(turnWarning(undefined, ['Органика'], Infinity, detailed));
+    assert.equal(turnWarning(undefined, [], Infinity, detailed), undefined);
+  }
+  assert.doesNotMatch(defeatWarning(false, ['Органика'], 'Перегрев'), /Органика|Перегрев/);
+  assert.match(defeatWarning(true, ['Органика']), /Органика/);
 });

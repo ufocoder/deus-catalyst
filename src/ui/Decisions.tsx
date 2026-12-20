@@ -1,24 +1,15 @@
-import { formatText, msg } from '../locales/index.ts';
+import { msg } from '../locales/index.ts';
 import { decisive } from '../game/recovery';
 import { novaGoal } from '../game/supernova';
-import ChoiceEffects, { defeatWarning } from './ChoiceEffects';
-import { biologyTargets, inheritanceGoal, metabolismGoal } from '../survival';
+import ChoiceEffects from './ChoiceEffects';
+import { biologyTargets, chemistryTargets } from '../survival';
 import type { Stat } from '../game/types';
-import type { AftermathScene } from '../game/aftermath';
+import { turnWarning } from '../game/warnings';
 import StatMeter from './StatMeter';
 import type { Game } from '../game/createGame';
 import { createMemo, Show, For } from 'solid-js';
 import { biologyStatsAt, descriptions } from '../game/indicators';
 import { symbols } from '../presentation';
-const hazards: Partial<Record<AftermathScene, string>> = {
-  heat: msg.decisions.heat, dilute: msg.decisions.dilute, fragments: msg.decisions.fragments,
-  energy: msg.decisions.energy, vapor: msg.decisions.vapor, frost: msg.decisions.frost,
-  drought: msg.decisions.drought, ice: msg.decisions.ice, greenhouse: msg.decisions.greenhouse,
-  escape: msg.decisions.escape, empty: msg.decisions.empty,
-  leak: msg.decisions.leak, division: msg.decisions.division, mutation: msg.decisions.mutation,
-  starvation: msg.decisions.starvation, rupture: msg.decisions.rupture,
-  uniform: msg.decisions.uniform, impact: msg.decisions.impact, radiation: msg.decisions.radiation,
-};
 
 export default function Decisions(props: { game: Game }) {
   const {
@@ -36,21 +27,11 @@ export default function Decisions(props: { game: Game }) {
   const urgentWait = () => props.game.showForecasts &&
     ((episode() === 2 && current().era) || path().slice(-2).filter(i => i === -1).length === 2);
   function warning(i: number) {
-    if (!props.game.showForecasts) return;
     const nova = props.game.novaWarnings()[i];
-    if (nova?.length) return defeatWarning(activeStats().filter(s => nova.includes(s.id)).map(s => s.short));
     const next = props.game.forecasts()[i];
-    if (!next) return;
-    if (next.elapsed >= props.game.planet().remaining) return msg.decisions.timeout;
-    if (next.critical.length) {
-      const risks = activeStats().filter(stat => next.critical.includes(stat.id));
-      return defeatWarning(risks.map(stat => stat.short));
-    }
-    if (!next.reason || episode() === 2) return;
-    if (next.art === 'dilute' && next.chemistry.slice(-3).every(value => value === -1))
-      return msg.decisions.waitTooLong;
-    const hazard = next.art && hazards[next.art];
-    return hazard ? formatText(msg.decisions.risk, { hazard }) : msg.decisions.interrupted;
+    const risks = nova ?? next?.critical ?? [];
+    const names = activeStats().filter(s => risks.includes(s.id)).map(s => s.short);
+    return turnWarning(next, names, props.game.planet().remaining, props.game.showForecasts);
   }
 
   return (
@@ -65,7 +46,7 @@ export default function Decisions(props: { game: Game }) {
                   {choice.label}
                   <Show when={warning(i())}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
                 </span>
-                <Show when={props.game.showForecasts}><ChoiceEffects icons={icons()} labels={labels()} highlighted={highlighted()} deltas={props.game.choiceDeltas(i())} /></Show>
+                <Show when={props.game.showForecasts}><ChoiceEffects icons={icons()} labels={labels()} highlighted={highlighted()} deltas={props.game.choiceDeltas(i())} hazardous={!!warning(i())} /></Show>
               </button>
             )}
           </For>
@@ -88,7 +69,7 @@ function WorldStats(props: { game: Game }) {
   const { hint, setHint, stats, activeStats } = props.game;
   const targets = createMemo<Partial<Record<Stat, number>>>(() => {
     if (props.game.isNova()) return novaGoal;
-    if (props.game.episode() === 1) return { ...metabolismGoal, ...inheritanceGoal };
+    if (props.game.episode() === 1) return chemistryTargets(props.game.stepIndex());
     return biologyTargets(props.game.activeSteps(), props.game.stepIndex());
   });
   const critical = (id: Stat) => {

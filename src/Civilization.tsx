@@ -6,7 +6,8 @@ import { inheritedScores, nextDiscovery } from './game/rareEvents';
 import { projectForecast } from './game/projectRecovery';
 import { decisive } from './game/recovery';
 import { losses, cityDisaster } from './game/journal';
-import ChoiceEffects, { defeatWarning } from './ui/ChoiceEffects';
+import ChoiceEffects from './ui/ChoiceEffects';
+import { defeatWarning } from './game/warnings';
 import { ObservationTabs } from './ui/Feedback';
 import GamePanels from './ui/GamePanels';
 import { cityName, cityPlan } from './game/settlements';
@@ -130,10 +131,10 @@ export default function Civilization(p: Props) {
     decisive(forecasts(), o => !!o.failure, o => o.risks.includes(j));
   const timedOut = () => p.world.remaining <= duration;
   function warning(i: number) {
-    if (!p.game.showForecasts) return;
-    if (timedOut()) return msg.decisions.timeout;
+    if (timedOut()) return defeatWarning(p.game.showForecasts, [], msg.decisions.timeout);
     const forecast = forecasts()[i];
-    if (forecast?.failure) return defeatWarning(forecast.risks.map(j => domains[j]));
+    const risks = forecast?.failure ? forecast.risks : !step() && !reserves() ? missing() : [];
+    if (forecast?.failure || risks.length) return defeatWarning(p.game.showForecasts, risks.map(j => domains[j]));
   }
   function deltas(i: number) {
     if (timedOut()) return [];
@@ -384,7 +385,7 @@ export default function Civilization(p: Props) {
                       }</Show>
                       <Show when={warning(i())}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
                     </span>
-                    <Show when={p.game.showForecasts && !comparison().length}><ChoiceEffects icons={icons} labels={domains} highlighted={hint()} deltas={deltas(i())} /></Show>
+                    <Show when={p.game.showForecasts && !comparison().length}><ChoiceEffects icons={icons} labels={domains} highlighted={hint()} deltas={deltas(i())} hazardous={!!warning(i())} /></Show>
                   </button>
                 )}
               </For>

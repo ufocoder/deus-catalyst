@@ -2,7 +2,8 @@ import { msg } from '../locales/index.ts';
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { decisive } from '../game/recovery';
-import ChoiceEffects, { defeatWarning } from './ChoiceEffects';
+import ChoiceEffects from './ChoiceEffects';
+import { defeatWarning } from '../game/warnings';
 import StatMeter from './StatMeter';
 
 type Forecast = {
@@ -52,18 +53,18 @@ export default function DecisionControls(props: {
         <For each={props.options}>{(o, i) =>
           <button class="choice" onClick={() => choose(i())} aria-keyshortcuts={String(i() + 1)}
             classList={{ selected: g.motion.pending()?.index === i(), 'choice--wait': i() === 3,
-              hazardous: g.showForecasts && (!!o.failure || timedOut(i())) }}>
+              hazardous: !!o.failure || timedOut(i()) }}>
             <span class="choice-index">{i() + 1}</span>
             <span>
               {o.label}
-              <Show when={g.showForecasts && (o.failure || timedOut(i()))}>
+              <Show when={o.failure || timedOut(i())}>
                 <small class="choice-risk">
-                  {timedOut(i()) ? msg.decisions.timeout : o.warning || defeatWarning(o.risks.map(j => props.labels[j]))}
+                  {defeatWarning(g.showForecasts, o.risks.map(j => props.labels[j]), timedOut(i()) ? msg.decisions.timeout : o.warning)}
                 </small>
               </Show>
             </span>
             <Show when={g.showForecasts}>
-              <ChoiceEffects icons={props.icons} labels={props.labels} highlighted={hint()} deltas={deltas(i())} wait={i() === 3} />
+              <ChoiceEffects icons={props.icons} labels={props.labels} highlighted={hint()} deltas={deltas(i())} hazardous={!!o.failure || timedOut(i())} wait={i() === 3} />
             </Show>
           </button>
         }</For>

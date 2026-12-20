@@ -3,15 +3,12 @@ import { For, Show } from 'solid-js';
 
 const strongChange = 20;
 
-export function defeatWarning(labels: string[]) {
-  return labels.length ? formatText(msg.status.defeatRisks, { risks: labels.join(', ') }) : msg.status.defeat;
-}
-
 type Props = {
   icons: readonly string[];
   labels: readonly string[];
   deltas: number[];
   wait?: boolean;
+  hazardous?: boolean;
   highlighted?: number;
 };
 
@@ -25,7 +22,7 @@ export default function ChoiceEffects(props: Props) {
           <path fill="currentColor" d="M5 1h6v2h2v5h-2v2H9v2H6V8h3V6h1V4H6v2H3V3h2zM6 13h3v3H6z"/>
         </svg>
       }>
-        <For each={props.deltas.flatMap((d, i) => d ? [i] : [])} fallback={<span role="img" aria-label={msg.choiceEffects.unchanged}>→</span>}>
+        <For each={props.deltas.flatMap((d, i) => d ? [i] : [])} fallback={!props.hazardous && <span role="img" aria-label={msg.choiceEffects.unchanged}>→</span>}>
           {i => {
             const up = () => props.deltas[i] > 0;
             const strong = () => Math.abs(props.deltas[i]) >= strongChange;
