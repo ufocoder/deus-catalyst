@@ -1,4 +1,5 @@
 import { msg } from '../locales/index.ts';
+import { biospheres, biosphereIds, type Biosphere } from './biospheres.ts';
 import { canLaunch, type FirstCell } from './flightCheck.ts';
 import { generateWorld, systemAt, startingConditions, type World } from '../world.ts';
 import { planetRoutes } from '../scenarios/chemistry.ts';
@@ -11,17 +12,18 @@ export function discoversLife(searches: number, random = Math.random) {
   return searches > 7 && (searches >= 14 || random() < .25);
 }
 
-export function inhabitedWorld(): World {
+export function inhabitedWorld(id: Biosphere = biosphereIds[Math.floor(Math.random() * biosphereIds.length)]): World {
+  const { age, terrainSeed, water, volcanism, pressure } = biospheres[id];
   // Keep the environment reproducible so both starting histories are playable.
   const system = generateWorld(() => .5);
   const earth = {
-    ...system.candidates[1], inhabited: true, radius: 6371, mass: 5.972e24, gravity: 9.81,
-    pressure: 1, moons: [{ mass: .6, distance: 1, phase: 1.8, eccentricity: .055, ice: false }],
+    ...system.candidates[1], inhabited: true, biosphere: id, terrainSeed, water, volcanism, radius: 6371, mass: 5.972e24, gravity: 9.81,
+    pressure, moons: [{ mass: .6, distance: 1, phase: 1.8, eccentricity: .055, ice: false }],
     tide: .6, tidalHeat: false,
   };
   system.candidates[1] = earth;
   for (const body of system.orbits) body.phase = body.slot * 2.4;
-  return { ...system, ...earth };
+  return { ...system, initialAge: age, ...earth };
 }
 
 // Reference strategy with occasional deviations, shared by the UI and balance runs.

@@ -10,6 +10,8 @@ export default function EvolutionFailure(props: { game: Game }) {
   const { episode, deathCause, survived, biology, current, mindEnding } = props.game;
   const single = () => props.game.screen() === 'game' && survived() && biology().length === 1;
 
+  const abandoned = () => props.game.screen() === 'foundation' &&
+    props.game.planet().remaining && props.game.foundation()?.scores.some(score => score === 0);
   const advice = () => props.game.last()?.advice ??
     retryAdvice(props.game.failureArt(), episode(), props.game.stepIndex());
 
@@ -35,8 +37,8 @@ export default function EvolutionFailure(props: { game: Game }) {
       <p>{deathCause()} {advice()}</p>
       <Show when={!props.game.last()?.early} fallback={<p>{props.game.last()?.changes.join(' · ')}</p>}>
         <Show
-          when={props.game.planet().remaining && (mindEnding() || survived())}
-          fallback={<Aftermath game={props.game} />}
+          when={props.game.planet().remaining && !abandoned() && survived()}
+          fallback={<Aftermath game={props.game} scene={abandoned() ? 'ruins' : undefined} />}
         >
           <Finale
             game={props.game}

@@ -14,7 +14,7 @@ export function planetLife(world: World, chemistry: readonly number[], body: rea
     history.some(({ encounter: e }) => (e?.id === 'spectrum' || e?.id === 'lightTrap') && e.choice === 0));
   const scarred = body[17] !== undefined && body[47] === undefined;
   const habitat = creatureHabitat(world, body);
-  const vegetation = world.kind === 'rocky' && body[27] !== undefined &&
+  const vegetation = world.biosphere === 'green' || world.kind === 'rocky' && body[27] !== undefined &&
     (habitat !== 'water' || body[47] !== undefined);
   const growth = (food / 100) * .25 + (body[9] === 2 ? -.12 : 0) - (scarred ? .32 : 0);
   const town = city?.society;

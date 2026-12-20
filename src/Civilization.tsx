@@ -13,7 +13,7 @@ import { crisisMode } from './game/observation';
 import type { Game } from './game/createGame';
 import { report } from './game/progress';
 import { cityDuration, legacyEnding } from './game/civilizationLegacy';
-import { routes, projects, proposals, direction, projectStory, outcome, type Horizon } from './game/horizons';
+import { projectFit, routes, projects, proposals, direction, projectStory, outcome, type Horizon } from './game/horizons';
 import { type Course, governments, chooseCourse, technology, research, repairGain } from './game/paths';
 import type { Mind } from './game/mind';
 import StoryPanel from './ui/StoryPanel';
@@ -101,6 +101,8 @@ export default function Civilization(p: Props) {
     if (!reserves()) return [msg.spaceView.finish];
     return missing().map((i) => p.game.showForecasts ? repairs[i] + ' (+' + repairGain(society(), i) + ')' : repairs[i]);
   });
+  const comparison = createMemo(() => step()?.project === 'horizon'
+    ? routes[society().direction!].map(route => projectFit(route, society().levels)) : []);
   const forecasts = createMemo(() => {
     const decision = step();
     const turns = p.game.civilTurns();
@@ -163,7 +165,8 @@ export default function Civilization(p: Props) {
     if (forecast?.failure && !next.failure) {
       p.game.setLast(report(label, note, duration, domains, before.levels, next.levels,
         msg.spaceView.advice.repair, decision?.title ?? project()?.title));
-      p.end(false, forecast.failure, { society: next, incident: 'grounded' });
+      const incident = next.horizon && forecast.risks[0] === 3 ? 'signal' : 'grounded';
+      p.end(false, forecast.failure, { society: next, incident });
       return;
     }
     if (decision) {
@@ -321,7 +324,7 @@ export default function Civilization(p: Props) {
               <Neighbours game={p.game} stage={10} mind={p.heritage} />
             </Show>
           </section>
-          <StoryPanel title={eventTitle()}
+          <StoryPanel legacy={step()?.legacy} title={eventTitle()}
             prompts={[opening, technology, direction, ...proposals, ...story()]}
             question={
               step()?.question ??
@@ -371,9 +374,14 @@ export default function Civilization(p: Props) {
                     <span class="choice-index">{i() + 1}</span>
                     <span>
                       {action}
+                      <Show when={comparison()[i()]}>{fit =>
+                        <small class="project-fit">
+                          <b>{msg.projectFit[fit().rating]}</b> · {fit().priorities.map(({i, goal}) => domains[i] + ' ' + goal).join(' · ')}
+                        </small>
+                      }</Show>
                       <Show when={warning(i())}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
                     </span>
-                    <Show when={p.game.showForecasts}><ChoiceEffects icons={icons} labels={domains} highlighted={hint()} deltas={deltas(i())} /></Show>
+                    <Show when={p.game.showForecasts && !comparison().length}><ChoiceEffects icons={icons} labels={domains} highlighted={hint()} deltas={deltas(i())} /></Show>
                   </button>
                 )}
               </For>

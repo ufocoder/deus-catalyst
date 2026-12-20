@@ -91,7 +91,7 @@ export type Lesson = {
   options: Option[];
 };
 // Existing saves without this flag finish their original ten lessons.
-export type Mind = { photosynthesis?: boolean; shelters?: boolean; contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; guide?: Guide; guides?: number; path: MindPath; choices: number[] };
+export type Mind = { displacedRivals?: boolean; photosynthesis?: boolean; shelters?: boolean; contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; guide?: Guide; guides?: number; path: MindPath; choices: number[] };
 export function awaken(stats: Population, path: MindPath, affinity: Affinity & { guide?: Guide } = {}): Mind {
   const scores = [
     22 + Math.round(stats.intellect / 8),

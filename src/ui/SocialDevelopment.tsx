@@ -96,7 +96,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
               <Neighbours game={g} stage={10} mind={mind} />
             </Show>
           </section>
-          <StoryPanel title={step().title} prompts={g.meetings()} question={step().question}>
+          <StoryPanel legacy={step().legacy} title={step().title} prompts={g.meetings()} question={step().question}>
             <p class="stage-copy">{step().story}</p>
             <Show when={protection()}>{help => <p class="world-risk">{help()}</p>}</Show>
           </StoryPanel>

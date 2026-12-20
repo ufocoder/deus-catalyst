@@ -58,12 +58,15 @@ export function draw(
   const { floor, abs, sqrt, sin } = Math;
   const early = era === 'origins';
   const molten = early && d.length < 3;
+  const habitat = world.biosphere;
+  const iceLimit = era === 'ice' && iceFront === undefined ? .46
+    : habitat === 'glacier' ? .61 : world.kind === 'icy' ? .68 : 1.02;
   const heatTarget = early
     ? 0.035 * (world.volcanism - 1) + ([0.12, 0.025, 0.32][d[0]] ?? 0.23) + (s.energy - 48) / 500
     : 0.18;
   const heat = early && d.length === 1 ? 0.23 + (heatTarget - 0.23) * progress : heatTarget;
   const waterTarget =
-    (world.water - 1) * 0.085 +
+    (habitat === 'ocean' ? .055 : 0) + (world.water - 1) * 0.085 +
     ([0.48, 0.65, 0.38][d[2]] ?? 0.51) +
     ([0.01, 0.05, -0.03][d[5]] ?? 0) +
     ([-0.06, -0.12, 0.1][d[6]] ?? 0) +
@@ -168,7 +171,7 @@ export function draw(
       const dither = ((i + j) & 1) * 0.34;
       const tone = (relief: number) => Math.min(4, Math.max(0, floor(3.2 - light * 3.1 + dither - relief)));
       let shade = tone(slope * 14);
-      let palette = early || life ? colors.sand : colors.land;
+      let palette = early || life || habitat ? colors.sand : colors.land;
       if (world.kind === 'giant') {
         const vortex = world.rings ? 1 : Math.hypot((u - 0.35) * 0.6, v - 0.25);
         const band = sin(29 * v + 3 * terrain + u * 0.9 + sin(vortex * 23) * Math.max(0, 1 - vortex * 5) * 4);
@@ -208,7 +211,7 @@ export function draw(
         else if (early && d[8] === 1) palette = colors.stone;
         else if (terrain > 0.73) palette = colors.peaks;
         if (
-          abs(y) + terrain * 0.24 > (era === 'ice' && iceFront === undefined ? 0.46 : world.kind === 'icy' ? 0.68 : 1.02) ||
+          abs(y) + terrain * 0.24 > iceLimit ||
           (terrain > 0.84 && elevation > 0.2)
         )
           palette = colors.ice;
@@ -223,6 +226,13 @@ export function draw(
         if (life.vegetation && palette === colors.sand && patch > .54 - life.growth)
           palette = colors.land;
         if (life.scarred && patch < .34 && palette !== colors.ice) palette = colors.stone;
+      }
+      if (habitat && !molten && palette !== colors.ice) {
+        if (habitat === 'green' && palette === colors.sand && terrain < .71) palette = colors.land;
+        if (habitat === 'young' && terrain > .64 && slope > .026) palette = colors.ember;
+        if (habitat === 'recovery' && terrain > water && terrain < water + .068 && !life?.vegetation)
+          palette = colors.basalt;
+        if (habitat === 'ancient' && terrain > .67) palette = colors.peaks;
       }
       // Foam travels up the submerged slopes. Keep deep water and
       // mountain ridges intact, including on the night side.

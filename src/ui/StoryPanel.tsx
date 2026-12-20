@@ -1,8 +1,9 @@
 import { msg } from '../locales/index.ts';
-import { For, type JSX } from 'solid-js';
+import { For, Show, type JSX } from 'solid-js';
 
 type Props = {
   title?: string;
+  legacy?: string;
   prompts: readonly { story: string; question: string }[];
   question: string;
   children: JSX.Element;
@@ -26,7 +27,9 @@ export default function StoryPanel(props: Props) {
       </div>
       <div class="active-prompt" aria-live="polite">
         <h1 class="prompt-title decision-heading">{props.title || msg.storyPanel.decide}</h1>
-        <div>{props.children}</div>
+        <div>{props.children}
+          <Show when={props.legacy}>{text => <p class="past-effect"><b>{msg.past.heading}</b> · {text()}</p>}</Show>
+        </div>
         <p class="decision-question" id="decision-prompt">{props.question}</p>
       </div>
     </section>

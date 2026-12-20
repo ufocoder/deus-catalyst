@@ -16,6 +16,7 @@ type Delta = [number, number, number, number];
 type Option = [string, Delta, string];
 type Question = {
   title: string; story: string; question: string; options: [Option, Option, Option];
+  legacy?: string;
   danger?: string;
   protection?: { turn: number; choice: number; resource: number; gain: number; note: string };
 };
@@ -83,12 +84,12 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.firstLessons.title,
+      title: msg.community.firstLessons.title, legacy: network ? msg.past.memory : undefined,
       story: solo ? msg.community.firstLessons.storySolitary
         : msg.community.firstLessons.storyGroup,
       question: msg.community.firstLessons.question,
       options: [
-        [msg.community.firstLessons.choice1.label, [8,-3,5,-2], msg.community.firstLessons.choice1.outcome],
+        [msg.community.firstLessons.choice1.label, [network ? 13 : 8,-3,5,-2], msg.community.firstLessons.choice1.outcome],
         [msg.community.firstLessons.choice2.label, [2,5,-3,6], msg.community.firstLessons.choice2.outcome],
         [msg.community.firstLessons.choice3.label, [-2,9,3,-2], msg.community.firstLessons.choice3.outcome],
       ],
@@ -163,12 +164,12 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.strangers.title,
+      title: msg.community.strangers.title, legacy: mind.displacedRivals ? msg.past.eviction : undefined,
       story: solo ? msg.community.strangers.storyIsolated
         : msg.community.strangers.storyDefault,
       question: msg.community.strangers.question,
       options: [
-        [msg.community.strangers.choice1.label, [10,-4,1,3], msg.community.strangers.choice1.outcome],
+        [msg.community.strangers.choice1.label, [mind.displacedRivals ? 4 : 10,-4,1,3], msg.community.strangers.choice1.outcome],
         [msg.community.strangers.choice2.label, [2,6,-2,5], msg.community.strangers.choice2.outcome],
         [msg.community.strangers.choice3.label, [-7,-2,10,9], msg.community.strangers.choice3.outcome],
       ],

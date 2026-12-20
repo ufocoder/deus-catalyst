@@ -27,8 +27,9 @@ const effects = {
   isolate: [4, -9, 0, 9, -6],
   compress: [6, 0, -3, 10, 6],
   broadcast: [4, -8, 0, 8, -4],
-  delegate: [5, 6, 0, -8, -4],
-  solar: [2, -4, 8, 0, 6],
+  delegate: [5, 6, 0, -8, 0],
+  solar: [2, -4, 8, 0, 5],
+  seasons: [-2, -2, 1, -3, 14],
   council: [7, 7, 2, 4, -4],
   build: [1, 1, 13, -2, -3],
   network: [1, 1, -3, 14, -3],
@@ -77,7 +78,7 @@ export const projects: Record<Horizon, Project> = {
   wanderers: {
     title: msg.projects.wanderers.title,
     start: msg.projects.wanderers.start,
-    goals: [65, 87, 50, 70, 65],
+    goals: [65, 88, 58, 77, 65],
     action: msg.projects.wanderers.action,
     ending:
       msg.projects.wanderers.ending,
@@ -94,7 +95,7 @@ export const projects: Record<Horizon, Project> = {
   seeds: {
     title: msg.projects.seeds.title,
     start: msg.projects.seeds.start,
-    goals: [82, 55, 72, 55, 62],
+    goals: [83, 55, 75, 59, 65],
     action: msg.projects.seeds.action,
     ending:
       msg.projects.seeds.ending,
@@ -104,14 +105,14 @@ export const projects: Record<Horizon, Project> = {
       stage(msg.projects.seeds.archive, 'council', 'build', 'reserve'),
       stage(msg.projects.seeds.capsule, 'build', 'share', 'reserve'),
       stage(msg.projects.seeds.dispersal, 'share', 'scale', 'network'),
-      stage(msg.projects.seeds.awakening, 'reserve', 'network', 'build'),
+      stage(msg.projects.seeds.awakening, 'seasons', 'network', 'build'),
       stage(msg.projects.seeds.message, 'council', 'relay', 'share'),
     ],
   },
   digital: {
     title: msg.projects.digital.title,
     start: msg.projects.digital.start,
-    goals: [80, 65, 55, 88, 62],
+    goals: [78, 65, 55, 87, 62],
     action: msg.projects.digital.action,
     ending:
       msg.projects.digital.ending,
@@ -128,7 +129,7 @@ export const projects: Record<Horizon, Project> = {
   contact: {
     title: msg.projects.contact.title,
     start: msg.projects.contact.start,
-    goals: [72, 72, 50, 88, 55],
+    goals: [72, 78, 50, 92, 55],
     action: msg.projects.contact.action,
     ending:
       msg.projects.contact.ending,
@@ -152,7 +153,7 @@ export const projects: Record<Horizon, Project> = {
   machines: {
     title: msg.projects.machines.title,
     start: msg.projects.machines.start,
-    goals: [55, 55, 80, 55, 76],
+    goals: [55, 55, 79, 55, 71],
     action: msg.projects.machines.action,
     ending:
       msg.projects.machines.ending,
@@ -167,6 +168,14 @@ export const projects: Record<Horizon, Project> = {
     ],
   },
 };
+
+// Compare the starting position, without guessing which future decisions will be made.
+export function projectFit(route: Horizon, levels: readonly number[]) {
+  const targets = projects[route].goals.map((goal, i) => ({ i, goal, gap: Math.max(0, goal - levels[i]) }));
+  const gap = targets.reduce((sum, item) => sum + item.gap, 0);
+  const rating: keyof typeof msg.projectFit = gap === 0 ? 'ready' : gap <= 15 ? 'easy' : gap <= 35 ? 'medium' : 'hard';
+  return { rating, priorities: targets.sort((a, b) => b.gap - a.gap || b.goal - a.goal).slice(0, 2) };
+}
 
 export const proposals: Decision[] = [
   [

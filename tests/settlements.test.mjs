@@ -67,7 +67,7 @@ test('Город сохраняет местность первого посел
   assert.equal(seen.size, 2);
 });
 
-test('Место строительства меняет описание города, сохраняя эффекты решений', () => {
+test('Подводная плавка требует больше энергии, остальные эффекты не зависят от места', () => {
   const w = systemAt({ ...world, kind: 'rocky' }, 50);
   const effects = (story) => story.map((step) => step.options.map((option) => option[1]));
   for (const [site, expected] of [
@@ -78,7 +78,12 @@ test('Место строительства меняет описание гор
   ]) {
     const story = campaign(w, undefined, 'union', site);
     assert.ok(story[3].story.includes(expected));
-    assert.deepEqual(effects(story), effects(campaign(w)));
+    const expectedEffects = effects(campaign(w));
+    if (site === 'water') {
+      assert.ok(story[3].legacy.includes('печи'));
+      expectedEffects[3][1][4] -= 3;
+    }
+    assert.deepEqual(effects(story), expectedEffects);
   }
 });
 

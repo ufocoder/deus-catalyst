@@ -60,13 +60,14 @@ export function crisis(world: System, s: Society): Decision | undefined {
     const vulnerable = path[4] === 2 || path[3] === 1;
     const prepared = s.technology === 0 && path[3] === 2 && path[4] === 1;
     const shelter = s.shelters && (hazard(world) === 'meteor' || hazard(world) === 'eruption');
-    const damage = prepared ? 0 : (vulnerable ? 16 : 8) - (shelter ? 6 : 0);
+    const damage = prepared ? 0 : Math.max(0, (vulnerable ? 16 : 8) - (shelter ? 6 : 0) - (s.central ? 4 : 0));
     const story =
-      description + (shelter && !prepared ? msg.inheritance.shelters : '') +
+      description +
       (vulnerable ? msg.crises.impact.vulnerable : msg.crises.impact.neighbours) +
       (prepared ? msg.crises.impact.warning : s.technology === 0 ? msg.crises.impact.early : '');
     return {
       event: 'disaster',
+      legacy: prepared ? undefined : [shelter && msg.inheritance.shelters.trim(), s.central && msg.past.central].filter(Boolean).join(' '),
       title,
       story,
       question: msg.crises.impact.question,
@@ -168,7 +169,7 @@ export function crisis(world: System, s: Society): Decision | undefined {
   }
   if (at === 11 && events.council === undefined && events.coalition !== 2) {
     return {
-      event: 'council',
+      event: 'council', legacy: s.central ? msg.past.revolt : undefined,
       title: msg.crises.warThreat.title,
       story:
         msg.crises.warThreat.story,
@@ -176,10 +177,10 @@ export function crisis(world: System, s: Society): Decision | undefined {
       options: [
         [
           msg.crises.warThreat.choice1.label,
-          [3, 3, -4, 0, -3],
+          [3, s.central ? -4 : 3, -4, 0, -3],
           msg.crises.warThreat.choice1.outcome,
         ],
-        [msg.crises.warThreat.choice2.label, [1, 1, -6, -2, 0], msg.crises.warThreat.choice2.outcome],
+        [msg.crises.warThreat.choice2.label, [1, s.central ? 7 : 1, -6, -2, 0], msg.crises.warThreat.choice2.outcome],
         [msg.crises.warThreat.choice3.label, [-9, -9, -12, -8, -6], msg.crises.warThreat.choice3.outcome],
       ],
     };

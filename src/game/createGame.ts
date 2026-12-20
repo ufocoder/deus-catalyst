@@ -5,6 +5,7 @@ import { planetLife } from './planetLife.ts';
 import { discoveryAt, discoveryEffect, discoveryLegacy, discoveryOptions, inheritedScores, nextDiscovery } from './rareEvents.ts';
 import { domains } from '../society.ts';
 import { rollMindEvents } from './mindEvents.ts';
+import { biologicalDefeat } from './defeat';
 import { reinforcedMembrane } from './cellProfile';
 import { isolated, neighbourHistory } from './neighbours';
 import { retryAdvice } from './retryAdvice';
@@ -228,7 +229,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   function selectOrbit(slot: number) {
     const selected = candidates().find((o) => o.slot === slot);
     if (!selected || !selecting()) return;
-    setOrigin((previous) => ({ ...previous, ...selected }));
+    setOrigin((previous) => ({ ...previous, ...selected, biosphere: selected.biosphere }));
     setStats(startingConditions(planet()));
   }
   function beginChemistry() {
@@ -436,8 +437,9 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     if (reason) {
       setFailureArt(result.art);
       setSurvived(result.survived);
-      if (result.early) {
-        setLast({ ...last()!, early: true });
+      const film = !result.survived && biologicalDefeat(current().chapter ?? episode(), indexBefore, result.art);
+      if (result.early || (film && !collision)) {
+        if (result.early) setLast({ ...last()!, early: true });
         setDeathCause(reason);
         window.scrollTo(0, 0);
       } else if (collision && !cometImpact && !reduced()) {
@@ -569,7 +571,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
 
   function changePlanet() {
     const other = candidates().find(body => body.slot !== origin().slot);
-    if (other) startSystem({ ...origin(), ...other }, 'change');
+    if (other) startSystem({ ...origin(), ...other, biosphere: other.biosphere }, 'change');
   }
 
   let searches = 0;
@@ -621,7 +623,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     const key = biologyStats[bonus.index].id;
     return { ...population, [key]: Math.min(100, population[key] + bonus.gain) };
   }
-  const nextStats = createMemo(() => inheritPopulation(initialPopulation(stats()), 2));
+  const nextStats = createMemo(() => inheritPopulation(initialPopulation(stats(), origin().biosphere), 2));
   function beginEpisodeTwo() {
     resetChapter();
     window.scrollTo(0, 0);
@@ -765,7 +767,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     const alone = isolated(origin()) || lineage()[feedingGrounds]?.neighbourPlan === 'single';
     const state = awaken(stats(), mindPath(origin(), biology()), alone ? undefined : neighbours());
     return { ...state, scores: inheritedScores(state.scores, history(), 4), isolated: alone,
-      photosynthesis: surface().photosynthesis,
+      photosynthesis: surface().photosynthesis, displacedRivals: biology()[17] === 2,
       shelters: rockShelters(origin(), biology()) };
   }
   function initialCommunity(m: Mind) {

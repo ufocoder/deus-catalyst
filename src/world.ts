@@ -1,5 +1,6 @@
 import { msg, formatText } from './locales/index.ts';
 import { satellites, tidalEvent } from './game/satellites.ts';
+import type { Biosphere } from './game/biospheres.ts';
 import { generateStar } from './game/stars.ts';
 type NeighborKind = 'rocky' | 'giant' | 'icy';
 type Orbit = { kind: NeighborKind; slot: number; birth: number; end: number; power: number; phase: number };
@@ -54,7 +55,7 @@ export function generateWorld(random: () => number = Math.random) {
   const candidates = planets.map(body => {
     const distance = orbitalDistances[body.slot];
     const flux = luminosities[profile.stellarLight] / distance ** 2;
-    return { ...body, ...satellites(body, distance, flux), inhabited: false };
+    return { ...body, ...satellites(body, distance, flux), inhabited: false, biosphere: undefined as Biosphere | undefined };
   });
   return {
     ...profile,

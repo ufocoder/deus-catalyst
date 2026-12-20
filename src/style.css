@@ -2925,3 +2925,8 @@ button.replay-episode:is(:hover, :focus-visible) {
 .chronicle strong { color:#eff6ff; }
 .chronicle p, .chronicle li { margin:0 0 8px; }
 .chronicle ol { padding-left:1.4em; margin:0; }
+
+.past-effect { margin:10px 0 0; color:#bcd8ec; font-size:14px; line-height:1.42; }
+.past-effect b, .project-fit b { color:var(--cyan); font-weight:500; }
+.project-fit { display:block; font-size:14px; color:#bbccdf; margin-top:5px; line-height:1.35; }
+.civilization .choice:has(.project-fit) .choice-index + span { grid-column-end:-1; }

@@ -27,7 +27,7 @@ const strategies = [
 export function canLaunch(home: World, cell: FirstCell) {
   return strategies.some(strategy => {
     let age = cell.age;
-    let stats = { ...cell.stats, ...initialPopulation(cell.stats) };
+    let stats = { ...cell.stats, ...initialPopulation(cell.stats, home.biosphere) };
     let biology: number[] = [];
     const lineage: Choice[] = [];
     let route = evolutionFor(home, stats.ecosystem);
@@ -51,6 +51,7 @@ export function canLaunch(home: World, cell: FirstCell) {
     const affinity = alone ? undefined : neighbourHistory(route, lineage);
     let mind = awaken(stats, mindPath(home, body), affinity);
     mind.isolated = alone;
+    mind.displacedRivals = body[17] === 2;
     mind.photosynthesis = home.kind !== 'icy' && body[5] === 0;
     mind.shelters = rockShelters(home, body);
     const lessons = curriculum(mind.path, home.kind, alone);

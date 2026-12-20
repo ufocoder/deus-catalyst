@@ -24,6 +24,7 @@ function describe(world: System) {
 }
 
 function climateDescription(world: System) {
+  if (world.biosphere) return msg.biospheres[world.biosphere].description;
   if (world.inhabited) return msg.planetSelection.inhabited;
   if (world.star.type === 'O')
     return msg.planetSelection.waterLoss;
@@ -41,6 +42,7 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
     selection,
     setSelection,
   } = game;
+  const habitat = () => { const id = origin().biosphere; return id && msg.biospheres[id]; };
   const inhabited = () => candidates().find(body => body.inhabited);
   const forecast = () => origin().forecast;
   const chance = () => forecast().planets.get(origin().slot)!;
@@ -162,10 +164,10 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
           <div class="orbit-order">{formatText(msg.planetSelection.orbit, { number: game.orbitNumber() })}</div>
           <h1>
             <Show when={origin().inhabited} fallback={<StableText variants={Object.values(planetNames)}>{planetNames[planet().kind]}</StableText>}>
-              {msg.planetSelection.earthlike}
+              {habitat()?.title ?? msg.planetSelection.earthlike}
             </Show>
           </h1>
-          <Show when={origin().inhabited}><div class="planet-chance">{msg.planetSelection.chooseStage}</div></Show>
+          <Show when={origin().inhabited}><div class="planet-chance">{habitat()?.hint ?? msg.planetSelection.chooseStage}</div></Show>
           <Show when={!game.isNova() && !origin().inhabited}>
             <div class="planet-chance">
               <StableText variants={[msg.planetSelection.chance]}>{msg.planetSelection.chanceDetails} <b>{chance().toLocaleString(msg.meta.numberLocale)}%</b>

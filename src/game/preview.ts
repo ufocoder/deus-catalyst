@@ -41,7 +41,7 @@ export function cityStrategy(step: Decision, turn: number, horizon: Horizon) {
   }
   if (turn < 10) return turn === 3 || turn === 4 ? 1 : 0;
   const plans = {
-    flight: '001000', wanderers: '000101', seeds: '001000',
+    flight: '001000', wanderers: '000101', seeds: '001001',
     digital: '002002', contact: '020201', machines: '010000',
   };
   return Number(plans[horizon][turn - 10]);

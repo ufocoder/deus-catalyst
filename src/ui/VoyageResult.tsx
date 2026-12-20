@@ -7,6 +7,8 @@ import { creatureForm, speciesName } from '../morphology';
 import { projects } from '../game/horizons';
 import ResultActions, { ResultNote } from './ResultActions';
 import ShareResult from './ShareResult';
+import { projectDefeat } from '../game/defeat';
+import Aftermath from './Aftermath';
 import Skyline from '../Skyline';
 import type { Game } from '../game/createGame';
 import Chronicle from './Chronicle';
@@ -64,17 +66,20 @@ export default function VoyageResult(props: { game: Game }) {
           keyed
           fallback={<Finale game={g} scene={g.horizon()} />}
         >
-          {(lost) => (
-            <Skyline
-              rocket={lost.society.horizon === 'flight'}
-              final
-              biology={props.game.biology()}
-              world={planet()}
-              incident={lost.incident}
-              levels={lost.society.levels}
-              path={lost.society.path}
-            />
-          )}
+          {(lost) => {
+            const scene = projectDefeat(lost);
+            return scene ? <Aftermath game={g} scene={scene} /> : (
+              <Skyline
+                rocket={lost.society.horizon === 'flight'}
+                final
+                biology={props.game.biology()}
+                world={planet()}
+                incident={lost.incident}
+                levels={lost.society.levels}
+                path={lost.society.path}
+              />
+            );
+          }}
         </Show>
         <Statistics />
         <ResultActions game={g} hideNote />

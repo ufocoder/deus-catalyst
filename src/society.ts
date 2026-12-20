@@ -22,6 +22,7 @@ export type Society = {
   levels: Levels;
   damage?: number;
   beacons?: boolean;
+  central?: boolean;
   shelters?: boolean;
   provisions?: boolean;
   path: number[];
@@ -30,6 +31,7 @@ export type Society = {
 type Option = [string, Levels, string];
 export type Decision = {
   project?: 'course' | 'technology' | 'direction' | 'horizon';
+  legacy?: string;
   event?: Crisis;
   blackout?: string;
   beaconChoice?: number;
@@ -55,6 +57,7 @@ export function founding(intellect: number, ecosystem: number, social: boolean, 
       30 + bonus(0) + inherited[4],
     ],
     ...(foundation && { provisions: foundation.scores?.[0] >= 60 }),
+    ...(foundation?.charter?.kind === 'crown' && { central: true }),
     ...(heritage?.shelters && { shelters: true }),
     path: [],
     events: {},
@@ -313,16 +316,30 @@ export function campaign(
   if (heritage) neighbourCampaign(adapted, heritage, foundation);
   // The ancestors' habitat and the way families organised affect different investments.
   const legacy = msg.inheritance;
+  if (heritage?.contact === 'silence' || heritage?.contact === 'exchange') {
+    const shared = heritage.contact === 'exchange';
+    adapted[1].legacy = shared ? msg.past.transmit : msg.past.silent;
+    for (const [, effect] of adapted[1].options) effect[3] += shared ? 4 : -4;
+  }
+  if (site === 'water') {
+    adapted[3].legacy = msg.past.sea;
+    adapted[3].options[1][1][4] -= 3;
+  }
+  const trade = foundation?.choices?.[6];
+  if (!heritage?.isolated && (trade === 0 || trade === 2)) {
+    adapted[4].legacy = trade === 0 ? msg.past.workshop : msg.past.isolate;
+    adapted[4].options[1][1][0] += trade === 0 ? 5 : -4;
+  }
   if (heritage?.photosynthesis) {
-    adapted[6].story += ' ' + legacy.light;
+    adapted[6].legacy = legacy.light;
     adapted[6].options[1][1][4] += 6;
   }
   const way = foundation?.charter?.way;
   if (way === 0) {
-    adapted[4].story += ' ' + legacy.shared;
+    adapted[4].legacy = [adapted[4].legacy, legacy.shared].filter(Boolean).join(' ');
     adapted[4].options[1][1][1] += 6;
   } else if (way === 2) {
-    adapted[6].story += ' ' + legacy.solo;
+    adapted[6].legacy = [adapted[6].legacy, legacy.solo].filter(Boolean).join(' ');
     adapted[6].options[2][1][2] += 6;
   }
   // Heating isolated workshops is more costly on cold or dim worlds.

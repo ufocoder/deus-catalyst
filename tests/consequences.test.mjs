@@ -7,13 +7,14 @@ import { cellStrategy, creatureStrategy } from '../src/game/flightCheck.ts';
 import { isolated, neighbourFate, neighbourProgress, neighbourName } from '../src/game/neighbours.ts';
 import { anatomyPath, evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { movementStep } from '../src/scenarios/movement.ts';
-import { charter } from '../src/game/community.ts';
+import { biologicalDefeat, projectDefeat } from '../src/game/defeat.ts';
+import { charter, socialStory } from '../src/game/community.ts';
 import { foundationStory } from '../src/game/foundation.ts';
 import { technology, repairGain } from '../src/game/paths.ts';
 import { decisionGain, resolveTurn } from '../src/game/turn.ts';
 import { advance, campaign, founding, repair, nextCityDecision } from '../src/society.ts';
 import { crisis } from '../src/crises.ts';
-import { projects } from '../src/game/horizons.ts';
+import { projects, projectFit } from '../src/game/horizons.ts';
 import { msg } from '../src/locales/index.ts';
 
 const home = generateWorld(() => .5);
@@ -180,4 +181,72 @@ test('Совет, мастерская и совместные маяки сох
     settlement.choices[6] = 1;
     assert.equal(campaign(world, mind, 'union', 'water', settlement)[5].beaconChoice, undefined);
   }
+});
+
+test('Общий разум помогает учиться, а вытеснение соседей мешает новому союзу', () => {
+  const state = { choices: [], crisis: 0 };
+  const mind = { singers: 0, weavers: 0 };
+  const base = socialStory(state, mind);
+  const changed = socialStory(state, { ...mind, path: 'network', displacedRivals: true });
+  for (const [legacy, delta] of [[msg.past.memory, 5], [msg.past.eviction, -6]]) {
+    const index = changed.findIndex(question => question.legacy === legacy);
+    assert.ok(index >= 0);
+    assert.equal(base[index].legacy, undefined);
+    assert.equal(changed[index].options[0][1][0] - base[index].options[0][1][0], delta);
+  }
+});
+
+test('Отношения с гостями и мастерские влияют на разные решения в финале', () => {
+  const story = (contact, trade) => campaign(world, { contact, singers: 0, weavers: 0 },
+    'union', 'land', { choices: [...Array(6).fill(1), trade] });
+  const shared = story('exchange', 0);
+  const closed = story('silence', 2);
+  assert.equal(shared[1].legacy, msg.past.transmit);
+  assert.equal(closed[1].legacy, msg.past.silent);
+  assert.equal(shared[1].options[0][1][3] - closed[1].options[0][1][3], 8);
+  assert.equal(shared[4].legacy, msg.past.workshop);
+  assert.equal(closed[4].legacy, msg.past.isolate);
+  assert.equal(shared[4].options[1][1][0] - closed[4].options[1][1][0], 9);
+});
+
+test('Централизация уменьшает ущерб, но повышает цену обещаний', () => {
+  const initial = founding(60, 60, true, undefined, {
+    charter: { kind: 'crown', domain: 2 }, choices: [0], scores: [60, 60, 60, 60],
+  });
+  assert.equal(initial.central, true);
+  const event = (turn, central = true) => crisis(world, { ...initial, central, path: Array(turn).fill(0) });
+  assert.equal(event(5).legacy, msg.past.central);
+  assert.equal(event(5).options[0][1][2] - event(5, false).options[0][1][2], 4);
+  assert.equal(event(11).legacy, msg.past.revolt);
+  assert.ok(event(11).options[0][1][1] < 0);
+  assert.ok(event(11).options[1][1][1] > event(11, false).options[1][1][1]);
+});
+
+test('Оценка каждого проекта выделяет дефицит и использует фактические требования', () => {
+  for (const [route, { goals }] of Object.entries(projects)) {
+    assert.equal(projectFit(route, goals).rating, 'ready');
+    for (const [gap, rating] of [[10,'easy'], [25,'medium'], [40,'hard']]) {
+      const levels = [...goals];
+      levels[0] -= gap;
+      const fit = projectFit(route, levels);
+      assert.equal(fit.rating, rating);
+      assert.equal(fit.priorities.length, 2);
+      assert.deepEqual(fit.priorities[0], { i: 0, goal: goals[0], gap });
+    }
+  }
+});
+
+test('Сцена поражения учитывает этап развития и сохраняет особые катастрофы', () => {
+  assert.equal(biologicalDefeat(1, 8, 'energy'), undefined);
+  assert.equal(biologicalDefeat(1, 20, 'leak'), 'membrane');
+  assert.equal(biologicalDefeat(2, 1, 'famine'), 'membrane');
+  assert.equal(biologicalDefeat(2, 15, 'extinction'), 'colony');
+  assert.equal(biologicalDefeat(3, 32, 'famine'), 'last');
+  assert.equal(biologicalDefeat(4, 1, 'famine'), 'last');
+  for (const art of ['infection', 'impact', 'eruption', 'radiation', undefined])
+    assert.equal(biologicalDefeat(3, 45, art), undefined);
+  const society = { levels: [50, 50, 0, 50, 50] };
+  assert.equal(projectDefeat({ society, incident: 'signal' }), 'signal');
+  assert.equal(projectDefeat({ society, incident: 'grounded' }), 'ruins');
+  assert.equal(projectDefeat({ society, incident: 'war' }), undefined);
 });

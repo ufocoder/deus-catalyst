@@ -1,3 +1,4 @@
+import { biospheres, type Biosphere } from './biospheres.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { diminishingGain, saturationGain } from './balance.ts';
 import { depletionScene, loss } from './aftermath.ts';
@@ -41,18 +42,17 @@ export function inheritedTraits(s: Stats) {
   if (s.stability >= 88) traits.push(msg.traits.radiation);
   return traits;
 }
-export function initialPopulation(stats: Stats) {
+export function initialPopulation(stats: Stats, biosphere?: Biosphere) {
+  const habitat = biosphere && biospheres[biosphere];
   return {
-    vitality: stats.energy >= 80 ? 60 : stats.energy < 20 ? 30 : clamp(Math.round(30 + stats.energy * 0.375)),
-    ecosystem:
-      stats.concentration >= 80
+    vitality: (habitat?.vitality ?? 0) + (stats.energy >= 80 ? 60 : stats.energy < 20 ? 30 : clamp(Math.round(30 + stats.energy * 0.375))),
+    ecosystem: (habitat?.ecosystem ?? 0) + (stats.concentration >= 80
         ? 60
         : stats.concentration < 20
           ? 40
-          : clamp(Math.round(40 + stats.concentration * 0.25)),
+          : clamp(Math.round(40 + stats.concentration * 0.25))),
     intellect: stats.complexity >= 80 ? 30 : stats.complexity < 20 ? 10 : 20,
-    mutability:
-      stats.stability >= 80 ? 30 : stats.stability < 20 ? 70 : clamp(Math.round(70 - stats.stability * 0.5)),
+    mutability: (habitat?.mutability ?? 0) + (stats.stability >= 80 ? 30 : stats.stability < 20 ? 70 : clamp(Math.round(70 - stats.stability * 0.5))),
   };
 }
 
