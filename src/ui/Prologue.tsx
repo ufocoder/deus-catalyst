@@ -152,7 +152,7 @@ export default function Prologue(props: {
             </Show>
             <Show when={props.introText} keyed>{text => (
               <Show when={props.resume} fallback={
-                <button class="press-key" lang="en" onClick={showIntro}>
+                <button class="press-key" onClick={showIntro}>
                   {text.tapToStart}
                 </button>
               }>
