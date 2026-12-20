@@ -1,7 +1,7 @@
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import type { msg } from '../locales/index.ts';
 import type { Difficulty } from '../game/types';
-import DataSettings, { visits } from './DataSettings';
+import DataSettings, { CoverPrivacy, refreshVisits, visits } from './DataSettings';
 import { drawStars, drawUniverse, galaxyFlight } from '../render/universe';
 import newWorldBanner from './new-world.webp';
 import newWorldBannerLarge from './new-world-1080.webp';
@@ -84,7 +84,7 @@ export default function Prologue(props: {
 
   onMount(() => {
     function sync(event: StorageEvent) {
-      if ((event.key === visits.preference || event.key === null) && !visits.choice()) visits.stop();
+      if (event.key === visits.preference || event.key === null) refreshVisits();
     }
     window.addEventListener('storage', sync);
     onCleanup(() => window.removeEventListener('storage', sync));
@@ -113,7 +113,7 @@ export default function Prologue(props: {
     function advance(event: KeyboardEvent) {
       if (
         !props.introText || props.started || choosing() || flying() || event.defaultPrevented ||
-        storageInfo?.open || (event.target instanceof Element && event.target.closest('.storage-notice')) ||
+        storageInfo?.open || (event.target instanceof Element && event.target.closest('.cover-privacy')) ||
         event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey ||
         ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'PageUp', 'PageDown', 'Home', 'End',
           'ArrowUp', 'ArrowDown'].includes(event.key)
@@ -199,13 +199,10 @@ export default function Prologue(props: {
         )}</Show>
         <Show when={!choosing() && props.introText} keyed>{text => (
           <>
-            <button type="button" class="storage-notice" aria-haspopup="dialog" onClick={() => {
+            <CoverPrivacy text={text.storage} openSettings={() => {
               setShowData(true);
               storageInfo.showModal();
-            }}>
-              <span>{text.storage.notice}</span>
-              <span class="storage-link">{text.storage.details}</span>
-            </button>
+            }} />
             <dialog ref={storageInfo} class="storage-info" aria-labelledby="storage-title" onClose={() => setShowData(false)}>
               <header>
                 <h2 id="storage-title">{text.storage.title}</h2>

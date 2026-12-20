@@ -46,6 +46,27 @@ test('no tracking by default, on refusal, or after withdrawal', t => {
   assert.equal(calls.length, 2);
 });
 
+test('local preview resets on reload, never counts and leaves saved consent untouched', t => {
+  const { values, calls } = browser(t);
+  const saved = JSON.stringify({ allowed: true, time: Date.now() });
+  values.set('deus.visits.v1', saved);
+  for (const id of [undefined, '123']) {
+    const preview = visitCounter(id, 'ru', true);
+    assert.equal(preview.available, true);
+    assert.equal(preview.choice(), undefined);
+    preview.count();
+    for (const allowed of [true, false]) {
+      assert.equal(preview.choose(allowed), true);
+      assert.equal(preview.choice(), allowed);
+      preview.count();
+    }
+    assert.equal(visitCounter(id, 'ru', true).choice(), undefined);
+    assert.equal(visitCounter(id, 'en', true).available, false);
+  }
+  assert.equal(calls.length, 0);
+  assert.deepEqual([...values], [['deus.visits.v1', saved]]);
+});
+
 test('invalid, future or expired consent never allows a request', t => {
   const { values, calls } = browser(t);
   const visits = visitCounter('123', 'ru');

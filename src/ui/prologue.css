@@ -100,10 +100,14 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
 .difficulty-options .primary-action span { margin: 0; }
 .difficulty-options svg { width: 24px; height: 24px; flex: none; fill: currentColor; }
 .difficulty-options small { font-size: 15px; font-weight: 500; white-space: nowrap; }
-.storage-notice {
+.cover-privacy {
   position: absolute;
   z-index: 1;
   bottom: max(8px, env(safe-area-inset-bottom));
+  width: min(440px, 100% - 24px);
+}
+.storage-notice {
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -250,6 +254,75 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
 }
 @media (max-height: 340px) and (orientation: landscape) {
   .intro-banner { display: none; }
+}
+/* The disclosure takes its own row so the galaxy stays centred between title and start. */
+.prologue:has(.visit-invite) {
+  grid-template-rows: 1fr auto;
+  grid-template-columns: 100%;
+}
+.prologue:has(.visit-invite) canvas { grid-area: 1 / 1 / 2 / 2; }
+.prologue:has(.visit-invite) .legend {
+  grid-area: 1 / 1;
+  min-height: 0;
+  align-self: stretch;
+  padding-block: 8px;
+  grid-template-rows: 1fr 1fr;
+  gap: min(57vw, 50%);
+}
+.prologue:has(.visit-invite) .press-key,
+.prologue:has(.visit-invite) .start-actions { margin: 0; }
+.cover-privacy:has(.visit-invite) {
+  position: relative;
+  bottom: auto;
+  width: min(560px, 100% - 24px);
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+.visit-invite {
+  text-align: left;
+  color: #c3d0dd;
+  border: 1px solid #365674;
+  background: var(--panel);
+  padding: 12px 14px;
+  font-size: 14px;
+  gap: 6px;
+}
+.visit-invite strong { color: white; }
+.visit-invite a { display: inline-block; }
+.visit-invite p + p { color: var(--muted); font-size: 13px; }
+.visit-invite .data-options { margin-top: 2px; }
+.visit-invite .data-options button { color: var(--cyan); border-color: #6095ac; background: #0d202f; }
+.visit-invite .data-options button:is(:hover, :focus-visible) { background: #16415a; }
+@media (max-width: 440px), (max-height: 660px) {
+  .visit-invite { font-size: 13px; line-height: 1.35; gap: 5px; padding: 8px 10px; }
+}
+@media (max-height: 760px) {
+  .prologue:has(.visit-invite) .legend h1 { font-size: min(12vw, 7svh, 52px); margin-bottom: 5px; }
+  .prologue:has(.visit-invite) .legend p { font-size: clamp(14px, 4.4vw, 18px); }
+  .prologue:has(.visit-invite) .start-actions { grid-template-columns: 1fr 1fr; width: min(100%, 520px); }
+  .prologue:has(.visit-invite) .start-actions button { align-self: stretch; padding: 6px; font-size: 15px; min-height: 44px; }
+}
+@media (max-height: 660px) {
+  .prologue:has(.visit-invite) .legend {
+    grid-template-rows: auto auto;
+    align-content: space-between;
+    gap: 8px;
+  }
+  .prologue:has(.visit-invite) .legend h1 { font-size: min(11vw, 6svh, 40px); }
+  .prologue:has(.visit-invite) .legend p { font-size: 14px; }
+}
+@media (orientation: portrait) and (max-height: 520px) {
+  .prologue:has(.visit-invite) .legend p { display: none; }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  .prologue:has(.visit-invite) {
+    grid-template-columns: 1fr min(56%, 420px);
+    grid-template-rows: 1fr;
+  }
+  .prologue:has(.visit-invite) .legend { width: 96%; }
+  .prologue:has(.visit-invite) .legend h1 { font-size: min(5vw, 36px); }
+  .prologue:has(.visit-invite) .press-key { font-size: 14px; padding-inline: 0; }
+  .cover-privacy:has(.visit-invite) { width: calc(100% - 12px); align-self: center; }
+  .visit-invite + .storage-notice { font-size: 12px; padding: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .prologue:not(.transit):has(.legend) canvas { animation: arrive .85s ease-out both; }

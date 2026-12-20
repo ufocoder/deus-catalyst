@@ -14,14 +14,16 @@ export function clearGameData() {
   } catch { return false; }
 }
 
-export function visitCounter(id: string | undefined, lang: string) {
+export function visitCounter(id: string | undefined, lang: string, preview = false) {
   // Enable only for reviewed releases, never automatically for a new locale.
-  const available = !!id && /^[1-9]\d+$/.test(id) && lang === 'ru';
+  const available = lang === 'ru' && (preview || (!!id && /^[1-9]\d+$/.test(id)));
+  let previewChoice: boolean | undefined;
   let sent = false;
   let request: AbortController | undefined;
 
   function choice(): boolean | undefined {
     if (!available) return;
+    if (preview) return previewChoice;
     try {
       const item = localStorage.getItem(preference);
       if (!item) return;
@@ -34,7 +36,7 @@ export function visitCounter(id: string | undefined, lang: string) {
   }
 
   function count() {
-    if (sent || choice() !== true) return;
+    if (preview || sent || choice() !== true) return;
     sent = true;
     request = new AbortController();
     // Only the counter's image endpoint. Never execute third-party code in the game.
@@ -50,6 +52,10 @@ export function visitCounter(id: string | undefined, lang: string) {
 
   function choose(allowed: boolean) {
     if (!available) return false;
+    if (preview) {
+      previewChoice = allowed;
+      return true;
+    }
     if (!allowed) stop();
     try {
       if (!allowed) localStorage.removeItem(preference);
@@ -59,5 +65,5 @@ export function visitCounter(id: string | undefined, lang: string) {
     return true;
   }
 
-  return { available, choice, count, choose, stop, preference };
+  return { available, preview, choice, count, choose, stop, preference };
 }
