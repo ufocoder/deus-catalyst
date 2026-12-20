@@ -1,5 +1,5 @@
 import { msg, formatText } from '../locales/index.ts';
-import { mindDisaster } from '../game/journal';
+import { losses, mindDisaster } from '../game/journal';
 import { firstContact } from '../game/mindPeriods';
 import Neighbours from './Neighbours';
 import { ChapterSummary } from './EpisodeSummary';
@@ -45,7 +45,7 @@ export default function Awakening({ game: g }: { game: Game }) {
     g.log(
       step().title + ' · ' + result.label + ' — ' + note + (result.outcome ? '. ' + result.outcome : '') + (result.support ? '. ' + result.support : '') + (contact ? '. ' + relations(result.next) : ''),
       mindDisaster(step()),
-      step().event === 'visitors' || index() === steps.length - 1 ? 'decision' : undefined,
+      step().event === 'visitors' || index() === steps.length - 1 ? 'decision' : undefined, losses(mind().scores, result.next.scores),
     );
     if (!g.spendMindTime(result.duration, result.label)) return;
     const best = faculties.map((_, j) => result.next.scores[j] - mind().scores[j]);

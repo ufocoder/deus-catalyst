@@ -126,7 +126,12 @@ export function SceneDetails(props: Details) {
     const surface = props.world.kind === 'giant' ? text.air : l.vegetation ? text.land
       : l.photosynthesis ? text.light : text.first;
     const light = l.lights >= .3 ? text.cities : l.lights ? text.settlements : '';
-    return [light || surface, l.smog && text.smog, l.orbit && text.orbit].filter(Boolean).join(' ');
+    return <>
+      {[light || surface, l.smog && text.smog, l.orbit && text.orbit].filter(Boolean).join(' ')}
+      <For each={l.settlements}>{site =>
+        <span class="settlement-key"><span style={{color: site.color}} aria-hidden="true">◆</span> {site.name} · {msg.colonies[site.stage]}</span>
+      }</For>
+    </>;
   };
   const planetText = () => {
     const w = props.world;

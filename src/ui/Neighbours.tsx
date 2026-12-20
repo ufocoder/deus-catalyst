@@ -39,7 +39,9 @@ export default function Neighbours(p: { game: Game; stage: number; mind?: Mind; 
           <Specimen home={p.game.origin()} chemistry={p.game.decisions()}
             biology={other.biology} stage={p.stage}
             kind="creature" solitary={other.biology[17] !== 0} portrait phase={0} intellect={0} title={other.title} />
-          <p><strong>{other.name} · {other.title}</strong><br/>{note(other.id)}</p>
+          <p><strong><Show when={p.game.surface().settlements.find(site => site.id === other.id)}>{site =>
+            <span class="neighbour-mark" style={{ color: site().color }} title={msg.colonies[site().stage]}>◆ </span>
+          }</Show>{other.name} · {other.title}</strong><br/>{note(other.id)}</p>
         </div>
       </Show>
     }</For>

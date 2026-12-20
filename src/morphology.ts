@@ -100,6 +100,12 @@ export function creatureHabitat(home: World, choices: readonly number[], stage =
   return home.water === 2 ? 'water' : 'land';
 }
 
+// The rocky shore option describes crevices only for bodies using the specialization route.
+export function rockShelters(home: World, choices: readonly number[]) {
+  return home.kind === 'rocky' && choices[nicheIndex] === 2 && canSpecialize(home, choices)
+    && creatureHabitat(home, choices) === 'land';
+}
+
 export type HabitatScene = 'first-shore' | 'first-flight';
 
 export function habitatScene(home: World, before: readonly number[], after: readonly number[]): HabitatScene | undefined {

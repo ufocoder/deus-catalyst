@@ -14,7 +14,25 @@ export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incid
   shadow.addColorStop(1, event === 'blackout' ? '#03051ded' : '#13092085');
   c.fillStyle = shadow;
   c.fillRect(0, 0, 320, 260);
-  if (event === 'war') {
+  if (event === 'shortage') {
+    // Empty loading racks in front of the dimmed city, one last delivery.
+    for (const x of [67, 144, 221]) {
+      box(x, 176, 38, 29, '#101629');
+      for (let row = 0; row < 3; row++) {
+        const y = 178 + row * 9;
+        box(x, y + 6, 38, 2, '#547481');
+        if (row === 2) {
+          box(x + 2, y, 9, 6, '#bb6531');
+          box(x + 2, y, 9, 1, '#ffc675');
+        }
+      }
+      box(x + 16, 173, 5, 2, sin(t * 3) > 0 ? '#ffad61' : '#934938');
+    }
+    const cargo = 45 + (t * 29) % 222;
+    box(cargo, 207, 16, 5, '#689486');
+    box(cargo + 3, 202, 9, 5, '#ef9943');
+    box(cargo + 14, 207, 2, 2, '#c2ffff');
+  } else if (event === 'war') {
     for (const x of [37, 98, 165, 251, 280]) {
       for (let i = 12; i >= 0; i--)
         dot(x + i * 2 + sin(t + i) * 4, 174 - i * 9, 8 + i, i % 2 ? '#241625cc' : '#402535ca');

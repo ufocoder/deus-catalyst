@@ -1,3 +1,4 @@
+import { drawFleet } from './neighbourCities.ts';
 import type { PlanetLife } from '../game/planetLife';
 import { drawFlare } from './hazards';
 import { drawRings, ringRadius } from './satellites';
@@ -450,6 +451,7 @@ function drawSystem(
       ctx.restore();
     }
     const edge = bodies[world.home][2] + 4;
+    if (life?.settlements.length) drawFleet(ctx, px, py, edge, time, life.settlements);
     for (const a of [-1, 1])
       for (const b of [-1, 1])
         for (let n = 0; n < 6; n++) {

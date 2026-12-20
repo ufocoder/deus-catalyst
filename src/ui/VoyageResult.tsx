@@ -9,6 +9,7 @@ import ResultActions, { ResultNote } from './ResultActions';
 import ShareResult from './ShareResult';
 import Skyline from '../Skyline';
 import type { Game } from '../game/createGame';
+import Chronicle from './Chronicle';
 import Finale from './Finale';
 import { Show } from 'solid-js';
 import { EpisodeTime, SummaryLayout } from './EpisodeSummary';
@@ -101,10 +102,11 @@ export default function VoyageResult(props: { game: Game }) {
         onClick={e => { if (e.target === statistics) statistics.close(); }}
       >
         <header>
-          <h2 id="statistics-title">{msg.voyageResult.statistics}</h2>
+          <h2 id="statistics-title">{msg.voyageResult.show}</h2>
           <button aria-label={msg.voyageResult.close} onClick={() => statistics.close()}>×</button>
         </header>
         <div class="journal-content">
+          <Chronicle game={g} />
           <Statistics />
         </div>
       </dialog>

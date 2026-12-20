@@ -1,3 +1,6 @@
+import { diplomats, neighbourName } from './neighbours.ts';
+import type { Mind } from './mind.ts';
+import type { Affinity } from './types.ts';
 import type { World } from '../world.ts';
 import { creatureHabitat } from '../morphology.ts';
 import type { Progress } from './progress.ts';
@@ -5,7 +8,7 @@ import type { Progress } from './progress.ts';
 // Reconstruct from the decisions in this checkpoint, including legacy saves.
 // A resettled species keeps the biosphere its ancestors developed.
 export function planetLife(world: World, chemistry: readonly number[], body: readonly number[], food: number,
-  history: Progress['history'], community?: Progress['community'], foundation?: Progress['foundation'], city?: Progress['city']) {
+  history: Progress['history'], community?: Progress['community'], foundation?: Progress['foundation'], city?: Progress['city'], mind?: Mind) {
   const life = chemistry[18] !== undefined || body[0] !== undefined || !!world.inhabited;
   const photosynthesis = life && ((world.kind !== 'icy' && body[5] === 0) ||
     history.some(({ encounter: e }) => (e?.id === 'spectrum' || e?.id === 'lightTrap') && e.choice === 0));
@@ -21,8 +24,27 @@ export function planetLife(world: World, chemistry: readonly number[], body: rea
     foundation ? .12 + .01 * foundation.choices.length : settled === undefined || settled === 2 ? 0 : .08;
   const pollution = (path[3] === 1 ? 1 : 0) + (path[8] === 2 ? 1 : 0) -
     (path[8] === 0 ? 1 : 0) - (town?.technology === 2 ? 1 : 0);
-  return { life, photosynthesis, vegetation, growth, scarred, habitat, lights,
+  const settlements = neighbourSettlements(mind, community?.choices.length ?? 0, foundation?.choices.length, town);
+  return { settlements, life, photosynthesis, vegetation, growth, scarred, habitat, lights,
     smog: pollution > 0, orbit: !!town?.horizon || !!town?.beacons };
 }
 
 export type PlanetLife = ReturnType<typeof planetLife>;
+
+export function neighbourSettlements(mind: Mind | undefined, meetings: number, building?: number,
+  town?: NonNullable<Progress['city']>['society']) {
+  if (!mind || mind.isolated) return [];
+  const { friend, other, rival } = diplomats(mind);
+  const ids: (keyof Affinity)[] = ['singers', 'weavers'];
+  if (mind.guide) ids.push('guides');
+  return ids.flatMap((id, i) => {
+    const trust = mind[id] ?? 0;
+    const lead = id === friend && trust >= 8 ? 2 : 0;
+    if (!town && building === undefined && meetings + lead < 9 + i) return [];
+    const radio = id === other && rival < 8 && (town?.path.length ?? 0) >= 5;
+    const orbital = radio || (id === friend && town?.beacons) || (town?.path.length ?? 0) + lead >= 9 + i;
+    const stage = town?.horizon && town.path.length + lead >= 12 + i ? 'fleet' as const
+      : orbital ? 'orbit' as const : town || (building ?? 0) + lead >= 7 + i ? 'city' as const : 'camp' as const;
+    return [{ id, stage, name: neighbourName(id, mind.guide), color: ['#ffb44c','#e498ff','#7cffe1'][i], index: i }];
+  });
+}

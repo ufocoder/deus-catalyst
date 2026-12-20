@@ -21,6 +21,14 @@ type Project = {
 // Each solution funds one priority at the expense of another. The forecast
 // and the actual turn both consume the same vectors through advance().
 const effects = {
+  // The trade-offs are specific to the work done on board each project.
+  hibernate: [-4, -10, -2, -10, 11],
+  sail: [4, -6, 8, 0, -6],
+  isolate: [4, -9, 0, 9, -6],
+  compress: [6, 0, -3, 10, 6],
+  broadcast: [4, -8, 0, 8, -4],
+  delegate: [5, 6, 0, -8, -4],
+  solar: [2, -4, 8, 0, 6],
   council: [7, 7, 2, 4, -4],
   build: [1, 1, 13, -2, -3],
   network: [1, 1, -3, 14, -3],
@@ -69,7 +77,7 @@ export const projects: Record<Horizon, Project> = {
   wanderers: {
     title: msg.projects.wanderers.title,
     start: msg.projects.wanderers.start,
-    goals: [65, 65, 50, 55, 65],
+    goals: [65, 87, 50, 70, 65],
     action: msg.projects.wanderers.action,
     ending:
       msg.projects.wanderers.ending,
@@ -77,16 +85,16 @@ export const projects: Record<Horizon, Project> = {
     stages: [
       stage(msg.projects.wanderers.sky, 'share', 'build', 'reserve'),
       stage(msg.projects.wanderers.cover, 'reserve', 'council', 'network'),
-      stage(msg.projects.wanderers.weightlessness, 'build', 'share', 'power'),
+      stage(msg.projects.wanderers.weightlessness, 'sail', 'share', 'power'),
       stage(msg.projects.wanderers.night, 'network', 'council', 'reserve'),
       stage(msg.projects.wanderers.cradle, 'share', 'scale', 'council'),
-      stage(msg.projects.wanderers.light, 'reserve', 'council', 'relay'),
+      stage(msg.projects.wanderers.light, 'hibernate', 'council', 'relay'),
     ],
   },
   seeds: {
     title: msg.projects.seeds.title,
     start: msg.projects.seeds.start,
-    goals: [55, 55, 70, 55, 65],
+    goals: [82, 55, 72, 55, 62],
     action: msg.projects.seeds.action,
     ending:
       msg.projects.seeds.ending,
@@ -103,16 +111,16 @@ export const projects: Record<Horizon, Project> = {
   digital: {
     title: msg.projects.digital.title,
     start: msg.projects.digital.start,
-    goals: [55, 55, 60, 75, 70],
+    goals: [80, 65, 55, 88, 62],
     action: msg.projects.digital.action,
     ending:
       msg.projects.digital.ending,
     caption: msg.projects.digital.caption,
     stages: [
-      stage(msg.projects.digital.memory, 'network', 'council', 'build'),
+      stage(msg.projects.digital.memory, 'isolate', 'council', 'build'),
       stage(msg.projects.digital.consent, 'share', 'council', 'network'),
       stage(msg.projects.digital.home, 'build', 'share', 'reserve'),
-      stage(msg.projects.digital.pause, 'network', 'scale', 'power'),
+      stage(msg.projects.digital.pause, 'compress', 'scale', 'power'),
       stage(msg.projects.digital.lostDay, 'relay', 'share', 'build'),
       stage(msg.projects.digital.lastShift, 'build', 'network', 'reserve'),
     ],
@@ -120,19 +128,19 @@ export const projects: Record<Horizon, Project> = {
   contact: {
     title: msg.projects.contact.title,
     start: msg.projects.contact.start,
-    goals: [65, 65, 50, 80, 55],
+    goals: [72, 72, 50, 88, 55],
     action: msg.projects.contact.action,
     ending:
       msg.projects.contact.ending,
     caption: msg.projects.contact.caption,
     stages: [
       stage(msg.projects.contact.rhythm, 'share', 'build', 'network'),
-      stage(msg.projects.contact.numbers, 'reserve', 'network', 'council'),
+      stage(msg.projects.contact.numbers, 'broadcast', 'network', 'council'),
       stage(msg.projects.contact.voice, 'council', 'share', 'relay'),
       stage(msg.projects.contact.silence, 'council', 'build', 'reserve'),
       stage(msg.projects.contact.mirror, 'network', 'share', 'reserve'),
       {
-        ...stage(msg.projects.contact.reply, 'council', 'network', 'share'),
+        ...stage(msg.projects.contact.reply, 'delegate', 'network', 'share'),
         storyByPreviousChoice: [
           msg.projects.contact.reply.afterNumbers,
           msg.projects.contact.reply.afterMelody,
@@ -144,14 +152,14 @@ export const projects: Record<Horizon, Project> = {
   machines: {
     title: msg.projects.machines.title,
     start: msg.projects.machines.start,
-    goals: [55, 55, 75, 55, 75],
+    goals: [55, 55, 80, 55, 76],
     action: msg.projects.machines.action,
     ending:
       msg.projects.machines.ending,
     caption: msg.projects.machines.caption,
     stages: [
       stage(msg.projects.machines.body, 'share', 'build', 'network'),
-      stage(msg.projects.machines.sleepless, 'build', 'reserve', 'council'),
+      stage(msg.projects.machines.sleepless, 'solar', 'reserve', 'council'),
       stage(msg.projects.machines.autonomy, 'share', 'scale', 'network'),
       stage(msg.projects.machines.heirs, 'power', 'reserve', 'council'),
       stage(msg.projects.machines.flaw, 'network', 'share', 'reserve'),

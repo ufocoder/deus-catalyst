@@ -1,4 +1,4 @@
-import { bodyForm } from '../morphology.ts';
+import { bodyForm, rockShelters } from '../morphology.ts';
 import { projects, projectStory } from './horizons.ts';
 import { advance, campaign, founding, nextCityDecision, readiness, repair } from '../society.ts';
 import { anatomyPath, evolutionFor, feedingGrounds } from '../scenarios/evolution.ts';
@@ -51,6 +51,8 @@ export function canLaunch(home: World, cell: FirstCell) {
     const affinity = alone ? undefined : neighbourHistory(route, lineage);
     let mind = awaken(stats, mindPath(home, body), affinity);
     mind.isolated = alone;
+    mind.photosynthesis = home.kind !== 'icy' && body[5] === 0;
+    mind.shelters = rockShelters(home, body);
     const lessons = curriculum(mind.path, home.kind, alone);
     for (const [i, lesson] of lessons.entries()) {
       const turn = learn(mind, lesson, Number(mindStrategy[i]) - 1, i === lessons.length - 1);

@@ -1,3 +1,4 @@
+import { hash } from './render/noise.ts';
 import { msg, formatText } from './locales/index.ts';
 import type { Decision, Society } from './society.ts';
 import type { System } from './world.ts';
@@ -58,9 +59,10 @@ export function crisis(world: System, s: Society): Decision | undefined {
     const [title, description, rescue] = disasters[hazard(world)];
     const vulnerable = path[4] === 2 || path[3] === 1;
     const prepared = s.technology === 0 && path[3] === 2 && path[4] === 1;
-    const damage = prepared ? 0 : vulnerable ? 16 : 8;
+    const shelter = s.shelters && (hazard(world) === 'meteor' || hazard(world) === 'eruption');
+    const damage = prepared ? 0 : (vulnerable ? 16 : 8) - (shelter ? 6 : 0);
     const story =
-      description +
+      description + (shelter && !prepared ? msg.inheritance.shelters : '') +
       (vulnerable ? msg.crises.impact.vulnerable : msg.crises.impact.neighbours) +
       (prepared ? msg.crises.impact.warning : s.technology === 0 ? msg.crises.impact.early : '');
     return {
@@ -80,6 +82,35 @@ export function crisis(world: System, s: Society): Decision | undefined {
           [-16, -16, -damage - 4, -6, 2],
           msg.crises.impact.rebellion,
         ],
+      ],
+    };
+  }
+  // Drawn once per world. These decisions advance time, not the campaign cursor.
+  if (s.provisions !== undefined && at === 5 && events.disaster !== undefined && events.shortage === undefined &&
+      hash(world.terrainSeed, 473) < .28) {
+    const copy = msg.cascade;
+    const saved = s.provisions || (events.disaster === 0 && (path[4] === 1 || s.technology === 0 ||
+      (s.shelters && ['meteor', 'eruption'].includes(hazard(world)))));
+    return {
+      event: 'shortage', title: copy.shortage, question: copy.supply,
+      story: copy[hazard(world)] + ' ' + (saved ? copy.stores : copy.empty),
+      options: [
+        [copy.share, [0, 6, 0, 0, saved ? -1 : -6], copy.shared],
+        [copy.grow, [6, -3, 4, 0, -8], copy.grown],
+        [copy.ration, [0, -8, -3, 0, 4], copy.rationed],
+      ],
+    };
+  }
+  if (at === 6 && events.shortage !== undefined && events.migration === undefined) {
+    const copy = msg.cascade;
+    const relief = events.shortage === 0;
+    return {
+      event: 'migration', title: copy.migration, question: copy.where,
+      story: [copy.routes, copy.houses, copy.exodus][events.shortage],
+      options: [
+        [copy.host, [0, 5, relief ? 3 : -5, 0, -2], copy.hosted],
+        [copy.expand, [2, -4, events.shortage === 1 ? 12 : 7, 0, -5], copy.expanded],
+        [copy.transfer, [-3, -4, 0, 7, 3], copy.transferred],
       ],
     };
   }

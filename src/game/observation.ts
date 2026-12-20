@@ -118,8 +118,10 @@ export function crisisMode(event?: string) {
   switch (event) {
     case 'disaster': return msg.tabs.planet;
     case 'storm': return msg.tabs.system;
+    case 'migration':
     case 'coalition':
     case 'council': return msg.tabs.communities;
+    case 'shortage':
     case 'war':
     case 'blackout': return msg.tabs.cities;
   }

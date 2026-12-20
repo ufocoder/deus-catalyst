@@ -18,7 +18,7 @@ export function ObservationTabs<T extends string>(props: {
     const mode = turnFocus(props.tabs, props.source, props.turn?.mode);
     const target = props.focus?.(mode) ?? mode;
     if (target) props.select(target);
-    if (props.source) document.dispatchEvent(new Event('deus-alert'));
+    if (props.source) document.dispatchEvent(new CustomEvent('deus-alert', { detail: props.source }));
   }));
   return (
     <div class="world-head">

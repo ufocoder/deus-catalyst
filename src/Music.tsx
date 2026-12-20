@@ -34,8 +34,21 @@ export default function Music(props: { theme: Theme }) {
     } catch {}
     update();
   }
-  function alert() {
-    if (enabled() && !document.hidden) player?.alert();
+  function alert(e: Event) {
+    if (!enabled() || document.hidden) return;
+    const source = (e as CustomEvent<string>).detail;
+    player?.effect(source === 'star' || source === msg.tabs.system ? 'system' :
+      source === 'planet' || source === msg.tabs.planet ? 'planet' : 'local');
+  }
+  function tap(e: MouseEvent) {
+    if (!enabled() || document.hidden || !(e.target instanceof Element)) return;
+    const button = e.target.closest('button:not(:disabled):not(.sound-toggle)');
+    if (button) player?.effect(button.matches('.choice') ? 'choice' : 'tap');
+  }
+  function shortcut(e: KeyboardEvent) {
+    if (!enabled() || document.hidden || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.isComposing ||
+        !/^[1-9]$/.test(e.key) || document.querySelector('dialog[open]')) return;
+    if (document.querySelector(`.choice[aria-keyshortcuts="${e.key}"]:enabled`)) player?.effect('choice');
   }
   function restore() {
     if (enabled()) update();
@@ -48,11 +61,15 @@ export default function Music(props: { theme: Theme }) {
       setEnabled(volume() > 0 && localStorage.getItem(preference) === 'true');
     } catch {}
     document.addEventListener('deus-alert', alert);
+    document.addEventListener('click', tap, true);
+    document.addEventListener('keydown', shortcut, true);
     document.addEventListener('click', restore, { once: true, capture: true });
     document.addEventListener('visibilitychange', update);
   });
   onCleanup(() => {
     document.removeEventListener('deus-alert', alert);
+    document.removeEventListener('click', tap, true);
+    document.removeEventListener('keydown', shortcut, true);
     document.removeEventListener('click', restore, true);
     document.removeEventListener('visibilitychange', update);
     player?.dispose();

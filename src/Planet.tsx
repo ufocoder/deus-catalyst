@@ -1,4 +1,5 @@
 import type { PlanetLife } from './game/planetLife';
+import { drawSettlements } from './render/neighbourCities';
 import { drawStation } from './render/satellites';
 import { msg, formatText } from './locales/index.ts';
 import { drawDebris, drawEscape, iceFront } from './render/orbitalHazards';
@@ -131,7 +132,7 @@ export default function Planet(props: PlanetProps) {
     const escape = !props.star && props.effect === 'escape';
     const freezeStart = props.star ? undefined : props.freezeStart;
     const life = props.life;
-    const cache = escape || frozenAt !== undefined || (!props.star && (life?.orbit || world.moons.length || encounter || event || eruption));
+    const cache = escape || frozenAt !== undefined || (!props.star && (life?.settlements.length || life?.orbit || world.moons.length || encounter || event || eruption));
     const layer = cache ? document.createElement('canvas') : undefined;
     if (layer) {
       layer.width = w;
@@ -146,6 +147,7 @@ export default function Planet(props: PlanetProps) {
       if (encounter && transition() < 1) drawComet(ctx, radius, transition(), encounter);
       if (escape) drawEscape(ctx, radius, time);
       if (eruption && world.kind !== 'giant') drawPlume(ctx, radius, time, world.kind === 'icy');
+      if (life?.settlements.length) drawSettlements(ctx, radius, live ? time * .042 : 0, time, life.settlements);
       if (world.moons.length) drawMoons(ctx, world, radius, time, tides);
       if (life?.orbit) drawStation(ctx, radius, time);
       if (event) drawMindEvent(ctx, event, radius, moving ? time - started : 1.65);

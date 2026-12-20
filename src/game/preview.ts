@@ -1,7 +1,7 @@
 import { msg, formatText } from '../locales/index.ts';
 import { alternateRoutes, isAlternate, type Alternate } from './alternateEndings.ts';
 import { legacyEnding } from './civilizationLegacy.ts';
-import { cityDisaster, type JournalRecord } from './journal.ts';
+import { losses, cityDisaster, type JournalRecord } from './journal.ts';
 import { advance, campaign, founding, nextCityDecision, readiness, repair, repairs, type Decision } from '../society.ts';
 import type { System } from '../world.ts';
 import { projects, projectStory, routes, type Horizon } from './horizons.ts';
@@ -39,7 +39,12 @@ export function cityStrategy(step: Decision, turn: number, horizon: Horizon) {
     const field = routes.findIndex(pair => pair.some(route => route === horizon));
     return step.project === 'direction' ? field : routes[field].findIndex(route => route === horizon);
   }
-  return turn === 3 || turn === 4 || (turn === 12 && horizon === 'flight') ? 1 : 0;
+  if (turn < 10) return turn === 3 || turn === 4 ? 1 : 0;
+  const plans = {
+    flight: '001000', wanderers: '000101', seeds: '001000',
+    digital: '002002', contact: '020201', machines: '010000',
+  };
+  return Number(plans[horizon][turn - 10]);
 }
 
 // Follow the same decisions as a player so the journal, elapsed time and turn count agree.
@@ -52,9 +57,10 @@ export function previewVictory(world: System, stats: Stats, biology: readonly nu
     if (!step) break;
     const index = cityStrategy(step, society.path.length, horizon);
     const [label, , note] = step.options[index];
+    const next = advance(society, step, index);
     entries.push({ text: step.title + ' · ' + label + ' — ' + note, disaster: cityDisaster(step.event),
-      milestone: step.project ? 'decision' : undefined });
-    society = advance(society, step, index);
+      loss: losses(society.levels, next.levels), milestone: step.project ? 'decision' : undefined });
+    society = next;
     if (society.failure) throw new Error(society.failure);
   }
   const project = projects[horizon];

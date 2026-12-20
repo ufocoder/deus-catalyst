@@ -12,10 +12,16 @@ export type JournalRecord = {
   text: string;
   age?: number;
   disaster?: string;
+  loss?: number;
   milestone?: Milestone;
   encounter?: Encounter;
   chapter?: keyof typeof msg.createGame.chapter;
 };
+// Only count drops, so a gain in another resource cannot hide the cost of a crisis.
+export function losses(before: readonly number[], after: readonly number[]) {
+  return before.reduce((sum, value, i) => sum + Math.max(0, value - after[i]), 0);
+}
+
 export type JournalFilter = 'all' | 'disaster' | Milestone;
 const chapters = Object.entries(msg.createGame.chapter);
 
@@ -71,7 +77,8 @@ export function mindDisaster(step: Pick<Lesson, 'event' | 'scarcity'>) {
 }
 
 export function cityDisaster(event?: Crisis) {
-  if (event === 'disaster' || event === 'storm' || event === 'war') return msg.hazards.catastrophe;
+  if (event === 'shortage') return msg.hazards.hunger;
+  if (event === 'migration' || event === 'disaster' || event === 'storm' || event === 'war') return msg.hazards.catastrophe;
 }
 
 // History strings also live in saved games and episode checkpoints.
@@ -90,4 +97,23 @@ export function journalEntry(entry: string): { event: string; action?: string } 
   const separator = detail.indexOf(' — ');
   if (separator < 0) return { event: entry };
   return { event, action: detail.slice(0, separator) };
+}
+
+// Prefer one decision from each era. Older saves may only have a partial timeline.
+export function chronicle(history: readonly JournalRecord[]) {
+  const eras: JournalRecord[][] = [[], [], []];
+  let era = 0;
+  let crisis: JournalRecord | undefined;
+  for (const item of history) {
+    if (item.chapter === 'creatures' || item.chapter === 'mind') era = 1;
+    if (item.chapter === 'society' || item.chapter === 'civilization' || item.chapter === 'space') era = 2;
+    if (item.disaster && (!crisis || (item.loss ?? -1) > (crisis.loss ?? -1))) crisis = item;
+    if (item.milestone && !item.disaster && journalEntry(item.text).action) eras[era].push(item);
+  }
+  const highlights = eras.flatMap((entries, i) => {
+    const preferred = i === 2 ? entries.find(e => e.text.startsWith(msg.community.government.title + ' · '))
+      : entries.filter(e => e.milestone === 'evolution').at(-1);
+    return preferred ?? entries[0] ?? [];
+  });
+  return { highlights, crisis };
 }

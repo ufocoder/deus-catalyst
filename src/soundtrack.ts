@@ -56,6 +56,16 @@ export const themes = {
       [38, 50, 57, 64],
     ],
   },
+  society: {
+    title: msg.soundtrack.society,
+    bpm: 58,
+    chords: [[36, 52, 55, 62], [33, 48, 55, 64], [29, 48, 57, 60], [31, 50, 59, 62]],
+  },
+  cities: {
+    title: msg.soundtrack.cities,
+    bpm: 68,
+    chords: [[38, 50, 57, 64], [34, 50, 57, 65], [36, 52, 55, 62], [41, 53, 60, 67]],
+  },
   loss: {
     title: msg.soundtrack.space,
     bpm: 46,
@@ -191,7 +201,15 @@ function cue(ctx: AudioContext, master: GainNode, echo: DelayNode, theme: Theme)
           }
           break;
         }
+        case 'society':
+        case 'cities':
         case 'mind': {
+          if (theme !== 'mind' && i % 2 === 0)
+            pluck(chord[i % 4 === 0 ? 0 : 1] + 12, next, .036, -.12);
+          if (theme === 'cities') {
+            const degree = [1, 2, 3, 2, 1, 3, 2, 3][i];
+            pluck(chord[degree] + 12, next + beat / 2, .025, i % 2 ? .35 : -.35);
+          }
           const motif = phrase % 2 ? [2, 1, 3, 2] : [1, 2, 3, 2];
           if (i % 2 === 1) pluck(chord[motif[(i - 1) / 2]] + 12, next, 0.043, i < 4 ? -0.24 : 0.24);
           if (i === 2 || i === 6) pluck(chord[1], next + beat / 2, 0.039, 0);
@@ -258,19 +276,22 @@ export function score(theme: () => Theme) {
   }
   let level = 0.46;
   return {
-    alert() {
+    effect(kind: 'tap' | 'choice' | 'system' | 'planet' | 'local') {
       if (timer === undefined || !level) return;
-      for (const [i, hz] of [392, 294].entries()) {
+      const notes = { tap: [523], choice: [392, 587], system: [392, 294, 196], planet: [392, 294], local: [330, 262] };
+      const soft = kind === 'tap' || kind === 'choice';
+      const duration = soft ? .15 : .48;
+      for (const [i, hz] of notes[kind].entries()) {
         const osc = ctx.createOscillator(), gain = ctx.createGain();
-        const t = ctx.currentTime + i * .19;
-        osc.type = 'triangle';
+        const t = ctx.currentTime + i * (soft ? .07 : .19);
+        osc.type = soft ? 'sine' : 'triangle';
         osc.frequency.value = hz;
         gain.gain.setValueAtTime(0,t);
-        gain.gain.linearRampToValueAtTime(.16,t + .018);
-        gain.gain.exponentialRampToValueAtTime(.0001,t + .48);
+        gain.gain.linearRampToValueAtTime(soft ? .07 : .16, t + .012);
+        gain.gain.exponentialRampToValueAtTime(.0001, t + duration);
         osc.connect(gain).connect(master);
         osc.start(t);
-        osc.stop(t + .5);
+        osc.stop(t + duration + .02);
       }
     },
     volume(value: number) {

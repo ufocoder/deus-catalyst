@@ -4,7 +4,7 @@ import { alternateEnding, type Alternate } from './game/alternateEndings';
 import { inheritedScores, nextDiscovery } from './game/rareEvents';
 import { projectForecast } from './game/projectRecovery';
 import { decisive } from './game/recovery';
-import { cityDisaster } from './game/journal';
+import { losses, cityDisaster } from './game/journal';
 import ChoiceEffects, { defeatWarning } from './ui/ChoiceEffects';
 import { ObservationTabs } from './ui/Feedback';
 import GamePanels from './ui/GamePanels';
@@ -153,7 +153,7 @@ export default function Civilization(p: Props) {
     const note = decision?.options[i][2] ?? '';
     if (decision) {
       p.game.log(decision.title + ' · ' + label + ' — ' + (note || impact(next.levels, before.levels)), cityDisaster(decision.event),
-        decision.project ? 'decision' : undefined);
+        decision.project ? 'decision' : undefined, losses(before.levels, next.levels));
     } else if (missing().length && reserves()) {
       p.game.log(formatText(msg.journal.preparation, { repair: repairs[missing()[i]] }));
     } else {

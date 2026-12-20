@@ -12,7 +12,7 @@ import { foundationBonuses, type Foundation } from './game/foundation.ts';
 export const domains = [msg.cities.domains.science, msg.cities.domains.unity, msg.tabs.cities, msg.cities.domains.communication, msg.cities.domains.energy];
 export const goals = [55, 55, 60, 65, 65];
 type Levels = [number, number, number, number, number];
-export type Crisis = 'disaster' | 'storm' | 'coalition' | 'council' | 'war';
+export type Crisis = 'disaster' | 'storm' | 'coalition' | 'council' | 'war' | 'shortage' | 'migration';
 export type Society = {
   course?: Course;
   technology?: number;
@@ -22,6 +22,8 @@ export type Society = {
   levels: Levels;
   damage?: number;
   beacons?: boolean;
+  shelters?: boolean;
+  provisions?: boolean;
   path: number[];
   failure?: string;
 };
@@ -52,6 +54,8 @@ export function founding(intellect: number, ecosystem: number, social: boolean, 
       Math.round(intellect / 4) + bonus(1) + (contact === 'exchange' ? 4 : 0) + inherited[3],
       30 + bonus(0) + inherited[4],
     ],
+    ...(foundation && { provisions: foundation.scores?.[0] >= 60 }),
+    ...(heritage?.shelters && { shelters: true }),
     path: [],
     events: {},
   };
@@ -307,6 +311,20 @@ export function campaign(
   ];
   const adapted = adaptCampaign(story, course, w);
   if (heritage) neighbourCampaign(adapted, heritage, foundation);
+  // The ancestors' habitat and the way families organised affect different investments.
+  const legacy = msg.inheritance;
+  if (heritage?.photosynthesis) {
+    adapted[6].story += ' ' + legacy.light;
+    adapted[6].options[1][1][4] += 6;
+  }
+  const way = foundation?.charter?.way;
+  if (way === 0) {
+    adapted[4].story += ' ' + legacy.shared;
+    adapted[4].options[1][1][1] += 6;
+  } else if (way === 2) {
+    adapted[6].story += ' ' + legacy.solo;
+    adapted[6].options[2][1][2] += 6;
+  }
   // Heating isolated workshops is more costly on cold or dim worlds.
   if (ice || w.sunlight === 0) {
     for (const [, effect] of adapted[4].options) effect[4] -= 2;

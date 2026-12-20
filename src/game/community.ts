@@ -214,7 +214,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
         [allies && c[9] === 1 ? msg.community.government.choice2.labelAllies : msg.community.government.choice2.labelDefault, [7,2,5,-4],
           msg.community.government.choice2.outcome],
         [solo ? msg.community.government.choice3.labelSolitary : network && c[9] === 2 ? msg.community.government.choice3.labelNetwork : msg.community.government.choice3.labelDefault,
-          [3,10,-6,3], msg.community.government.choice3.outcome],
+          [3,10,network ? -1 : -6,3], msg.community.government.choice3.outcome + (network ? msg.inheritance.network : '')],
       ],
     },
     {
