@@ -36,6 +36,7 @@ const rewards = {
   thirdVoice: [3, 0],
 } as const;
 export type Discovery = keyof typeof rewards;
+export const discoveryIds = Object.keys(rewards) as Discovery[];
 export type Encounter = { episode: EpisodeNumber; turn: number; id: Discovery; choice: number };
 
 // Windows count completed decisions, never animation frames or time spent on a tab.

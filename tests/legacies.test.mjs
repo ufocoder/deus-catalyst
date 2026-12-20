@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { msg } from '../src/locales/index.ts';
+import { silhouette } from '../src/ui/collectionIcons.ts';
+import { catalogue, discoveries, readCollection, recordCollection } from '../src/game/collection.ts';
+import { losses, chronicle } from '../src/game/journal.ts';
+import { neighbourSettlements } from '../src/game/planetLife.ts';
+import { crisis } from '../src/crises.ts';
+import { advance, campaign, founding, nextCityDecision } from '../src/society.ts';
+import { socialStory } from '../src/game/community.ts';
+import { rockShelters } from '../src/morphology.ts';
+import { generateWorld, systemAt } from '../src/world.ts';
+import { projects } from '../src/game/horizons.ts';
+
+const world = { ...systemAt(generateWorld(() => .5), 77), kind: 'rocky', water: 0, volcanism: 0 };
+const mind = { singers: 12, weavers: 1, guide: 'shell', guides: 3, path: 'network', scores: [62, 68, 64, 77] };
+const foundation = { scores: [60, 55, 60, 65], choices: [0], charter: { way: 0, kind: 'league', domain: 3 } };
+
+test('Открытия сохраняются между партиями, даже если в другой вкладке появились новые записи', () => {
+  let data = 'invalid';
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: () => data, setItem: (_, value) => { data = value; },
+  } });
+  try {
+    assert.equal(readCollection().size, 0);
+    const game = {
+      selecting: () => false, origin: () => world, biology: () => [0,0,0,1],
+      neighbours: () => ({ known: ['singers', 'guides'], guide: 'shell' }),
+      foundation: () => foundation, history: () => [{ encounter: { id: 'relay' } }],
+      screen: () => 'flight', horizon: () => 'flight', alternate: () => undefined,
+    };
+    const first = discoveries(game);
+    assert.ok(first.some(id => id.startsWith('forms.')));
+    for (const id of ['neighbours.singers', 'neighbours.shell', 'governments.league', 'events.relay', 'endings.legacy-flight'])
+      assert.ok(first.includes(id));
+    assert.deepEqual(discoveries({selecting: () => true}), []);
+    assert.ok(recordCollection(new Set(first)));
+    const second = discoveries({ ...game, alternate: () => 'engineers' });
+    recordCollection(new Set(second));
+    assert.deepEqual(readCollection(), new Set([...first, 'endings.engineers']));
+    for (const group of [catalogue.forms, catalogue.neighbours]) {
+      const icons = group.map(([id]) => silhouette(id));
+      assert.ok(icons.every(Boolean));
+      assert.equal(new Set(icons).size, group.length);
+    }
+    for (const group of Object.values(catalogue)) {
+      assert.equal(new Set(group.map(([id]) => id)).size, group.length);
+      assert.ok(group.every(([, name]) => !!name));
+    }
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
+    else delete globalThis.localStorage;
+  }
+});
+
+test('Хроника выбирает решения разных эпох и учитывает потери независимо от прироста других шкал', () => {
+  const turn = title => ({ text: title + ' · Выбор — Итог', milestone: 'evolution' });
+  const loss = losses([50,60,30], [44,52,80]);
+  assert.equal(loss, 14);
+  const a = turn('Деление'), b = turn('Слух'), c = turn(msg.community.government.title);
+  const crisis = { text: 'Удар', disaster: 'Удар', loss };
+  const history = [turn('Начало'), a, {chapter:'creatures'}, b, {text:'Голод',disaster:'Голод',loss:10},
+    {chapter:'society'}, turn('Группы'), crisis, c, {chapter:'space'}, turn('Проект')];
+  assert.deepEqual(chronicle(history), {highlights:[a,b,c], crisis});
+  assert.deepEqual(chronicle([{text:'Старая запись'}]).highlights, []);
+});
+
+test('Предки и общественный уклад усиливают соответствующие проекты', () => {
+  const base = campaign(world, mind, 'union', 'land');
+  const group = campaign(world, {...mind, photosynthesis:true}, 'union', 'land', foundation);
+  const solo = campaign(world, mind, 'union', 'land', {...foundation, charter: {...foundation.charter, way:2}});
+  assert.equal(group[6].options[1][1][4], base[6].options[1][1][4] + 6);
+  assert.equal(group[4].options[1][1][1], base[4].options[1][1][1] + 6);
+  assert.equal(solo[6].options[2][1][2], base[6].options[2][1][2] + 6);
+  const state = {choices: Array(12).fill(0), crisis:0};
+  const order = path => socialStory(state, {...mind, path})[12].options[2][1][2];
+  assert.ok(order('network') > order('arms'));
+  const path = Array(30).fill(0);
+  path[27] = 2;
+  assert.ok(rockShelters(world, path));
+  assert.equal(rockShelters({...world, kind:'icy'}, path), false);
+  assert.equal(new Set(Object.values(projects).map(p => p.goals.join())).size, 6);
+});
+
+test('Соседние виды выходят на орбиту по мере развития, на изолированной планете их нет', () => {
+  assert.deepEqual(neighbourSettlements({...mind, isolated:true}, 16, 16), []);
+  assert.equal(neighbourSettlements(mind, 7)[0].stage, 'camp');
+  const sites = neighbourSettlements(mind, 16, 12);
+  assert.equal(sites.length, 3);
+  assert.ok(sites.every(site => site.stage === 'city'));
+  const at = n => neighbourSettlements(mind, 16, 16, {path:Array(n).fill(0), horizon:'flight'});
+  assert.equal(at(9)[0].stage, 'orbit');
+  assert.ok(at(16).every(site => site.stage === 'fleet'));
+});
+
+test('Последствия катастрофы зависят от запасов и способа помощи, каждая фаза происходит один раз', () => {
+  const state = { ...founding(70, 65, true, {...mind, shelters:true}, foundation), course:'union',
+    path: [0,0,0,0,0], technology:2 };
+  const meteor = crisis(world, state);
+  assert.equal(meteor.event, 'disaster');
+  assert.equal(meteor.options[0][1][2], crisis(world, {...state, shelters:false}).options[0][1][2] + 6);
+  const hit = advance({...state, shelters:false}, crisis(world, {...state, shelters:false}), 0);
+  const cases = Array.from({length:100}, (_,terrainSeed) => ({...world,terrainSeed}));
+  const home = cases.find(w => crisis(w,hit)?.event === 'shortage');
+  assert.ok(home && cases.some(w => !crisis(w,hit)));
+  assert.equal(crisis(home, {...hit, provisions:undefined}), undefined);
+  const hunger = crisis(home, hit);
+  assert.ok(hunger.options[0][1][4] > crisis(home,{...hit,provisions:false}).options[0][1][4]);
+  const story = campaign(home, mind, 'union', 'land', foundation);
+  function migrate(i) {
+    const helped = advance(hit, hunger, i);
+    assert.equal(helped.path.length,5);
+    assert.equal(crisis(home, helped),undefined);
+    const city = advance(helped, nextCityDecision(home,helped,story), 0);
+    const step = crisis(home,city);
+    assert.equal(step.event,'migration');
+    assert.equal(crisis(home,advance(city,step,0)), undefined);
+    return step;
+  }
+  assert.ok(migrate(0).options[0][1][2] > migrate(2).options[0][1][2]);
+  assert.ok(migrate(1).options[1][1][2] > migrate(0).options[1][1][2]);
+});

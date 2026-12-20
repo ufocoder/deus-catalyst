@@ -8,7 +8,9 @@ import { strongChangeLabel } from './ChoiceEffects';
 import Journal from './Journal';
 import Music from '../Music';
 import { missions } from './EpisodeGoal';
-import { createSignal, For, Show } from 'solid-js';
+import Collection from './Collection';
+import { discoveries, readCollection, recordCollection } from '../game/collection';
+import { createEffect, createSignal, For, Show, untrack } from 'solid-js';
 
 const previewGroups = [msg.topBar.start, msg.topBar.completion, msg.topBar.victories] as const;
 
@@ -17,7 +19,17 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
   const [resetFailed, setResetFailed] = createSignal(false);
   let dialog!: HTMLDialogElement;
   let title!: HTMLHeadingElement;
-  const titles = { legend: msg.legend.title, settings: msg.topBar.menu, restart: msg.topBar.restart, about: msg.topBar.about, testing: msg.topBar.testing };
+  const [collection, setCollection] = createSignal(readCollection());
+  const [failed, setFailed] = createSignal(false);
+  if (!props.testing) createEffect(() => {
+    const found = discoveries(props.game);
+    const previous = untrack(collection);
+    if (!found.some(id => !previous.has(id))) return;
+    const updated = new Set([...previous, ...found]);
+    setCollection(updated);
+    setFailed(!recordCollection(updated));
+  });
+  const titles = { collection: msg.collection.title, legend: msg.legend.title, settings: msg.topBar.menu, restart: msg.topBar.restart, about: msg.topBar.about, testing: msg.topBar.testing };
   const [group, setGroup] = createSignal<typeof previewGroups[number]>(msg.topBar.start);
   function navigate(episode?: EpisodeNumber, result?: PreviewResult | Alternate) {
     const url = new URL(location.href);
@@ -30,6 +42,7 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
   function show(page: keyof typeof titles) {
     setResetFailed(false);
     setPanel(page);
+    dialog.scrollTop = 0;
     if (!dialog.open) dialog.showModal();
     title.focus({ preventScroll: true });
   }
@@ -82,6 +95,7 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
             </div>
           </Show>
           <div hidden={panel() !== 'settings'}>
+            <button onClick={() => show('collection')}>{msg.collection.title}</button>
             <Music theme={musicTheme()} />
             <Show when={props.game.history().length}><Journal game={props.game} menu /></Show>
             <button onClick={() => show('restart')}>{msg.actions.restart}</button>
@@ -91,6 +105,9 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
             </Show>
             <button onClick={() => show('about')}>{msg.topBar.about}</button>
           </div>
+          <Show when={panel() === 'collection'}>
+            <Collection items={collection()} testing={props.testing} failed={failed()} back={() => show('settings')} />
+          </Show>
           <Show when={panel() === 'testing'}>
             <p>{msg.topBar.notice}</p>
             <div class="preview-groups" role="group" aria-label={msg.topBar.screens}>
