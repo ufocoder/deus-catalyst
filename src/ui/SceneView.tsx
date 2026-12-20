@@ -85,6 +85,9 @@ type Details = {
   cell?: CellProfile;
   facts?: readonly string[];
   mobileStory?: string;
+  sceneStory?: string;
+  infoTitle?: string;
+  cellInfo?: string;
   world: System;
   planet: boolean;
   system: boolean;
@@ -153,6 +156,16 @@ export function SceneDetails(props: Details) {
 
   const Description = () => (
     <>
+      <Show when={props.cellInfo}>{info =>
+        <Show when={slot?.()} fallback={
+          <details class="scene-more">
+            <summary>{msg.sceneView.aboutCell}</summary>
+            <p class="scene-description">{info()}</p>
+          </details>
+        }>
+          <p class="scene-description">{info()}</p>
+        </Show>
+      }</Show>
       <Show when={props.cell}>{profile =>
         <dl class="scene-attributes cell-attributes" aria-label={msg.sceneView.attributes}>
           <For each={profile().attributes}>{([label, value]) =>
@@ -175,8 +188,12 @@ export function SceneDetails(props: Details) {
         </section>
       </Show>
       <Show when={props.planet}>
-        <Show when={livingWorld()}>{text => <p class="scene-description">{text()}</p>}</Show>
-        <p class="scene-description">{planetText()}</p>
+        <Show when={props.sceneStory && !slot?.()} fallback={<PlanetInfo />}>
+          <details class="scene-more">
+            <summary>{msg.sceneView.aboutPlanet}</summary>
+            <PlanetInfo />
+          </details>
+        </Show>
         <dl class="scene-attributes">
           <div><dt>{msg.sceneView.waterLabel}</dt><dd>{[msg.sceneView.waterLow, msg.sceneView.waterMedium, msg.sceneView.waterHigh][props.world.water]}</dd></div>
           <div><dt>{msg.sceneView.gravity}</dt><dd>{props.world.gravity < 6 ? msg.sceneView.gravityLow : props.world.gravity >= 10 ? msg.sceneView.gravityHigh : msg.sceneView.gravityMedium}</dd></div>
@@ -187,6 +204,11 @@ export function SceneDetails(props: Details) {
     </>
   );
 
+  const PlanetInfo = () => <>
+    <Show when={livingWorld()}>{text => <p class="scene-description">{text()}</p>}</Show>
+    <p class="scene-description">{planetText()}</p>
+  </>;
+
   return (
     <>
       <Show when={props.event}>{event =>
@@ -196,18 +218,33 @@ export function SceneDetails(props: Details) {
         </div>
       }</Show>
       <Show when={!props.event}>
+        <Show when={props.sceneStory}>{story =>
+          <p class="scene-description current-story">{story()}</p>
+        }</Show>
         <Show when={props.planet || props.system} fallback={<>
           <Show when={!props.cell && facts().length}><Facts /></Show>
-          <p class="scene-description" classList={{ "prompt-story": !!props.mobileStory }}>{(slot?.() && props.mobileStory) || props.children}</p>
+          <Show when={!props.sceneStory}>
+            <p class="scene-description" classList={{ "prompt-story": !!props.mobileStory }}>
+              {(slot?.() && props.mobileStory) || props.children}
+            </p>
+          </Show>
         </>}>
           <Show when={slot?.()} fallback={<Facts />}>
-            <p class="scene-description" classList={{ "prompt-story": !!props.mobileStory }}>{props.mobileStory || (props.system ? starText() : livingWorld() ?? planetText())}</p>
+            <Show when={!props.sceneStory}>
+              <p class="scene-description">{props.system ? starText() : livingWorld() ?? planetText()}</p>
+            </Show>
           </Show>
         </Show>
         <Show when={props.turn?.mode === props.mode && decisionText(props.turn)}>{text =>
           <p class="scene-decision" role="status">
             <strong>{msg.sceneView.previousTurn}</strong> {text()}
           </p>
+        }</Show>
+        <Show when={props.sceneStory && props.infoTitle}>{label =>
+          <details class="scene-more">
+            <summary>{label()}</summary>
+            <p class="scene-description">{props.children}</p>
+          </details>
         }</Show>
       </Show>
       <Show when={props.planet || props.system || props.cell}>

@@ -108,18 +108,26 @@ export default function TopBar(props: { game: Game; debug: boolean; testing: boo
             </div>
           </Show>
           <div hidden={panel() !== 'settings'}>
-            <button onClick={() => show('restart')}>{msg.actions.restart}</button>
-            <Music theme={musicTheme()} />
-            <Show when={props.game.history().length}><Journal game={props.game} menu /></Show>
+            <div class="menu-group">
+              <button onClick={() => show('restart')}>{msg.actions.restart}</button>
+              <Show when={props.game.history().length}><Journal game={props.game} menu /></Show>
+            </div>
+            <div class="menu-group">
+              <Music theme={musicTheme()} />
+            </div>
+            <div class="menu-group">
+              <button onClick={() => show('privacy')}>{msg.prologue.storage.details}</button>
+              <button onClick={() => show('bugReport')}>{bugReport.title}</button>
+              <button onClick={() => show('about')}>{msg.topBar.about}</button>
+            </div>
             <Show when={props.debug}>
-              <button onClick={() => show('testing')}>{msg.topBar.testing}</button>
+              <div class="menu-group">
+                <button onClick={() => show('testing')}>{msg.topBar.testing}</button>
+                <Show when={props.testing}>
+                  <button onClick={() => navigate()}>{msg.topBar.exit}</button>
+                </Show>
+              </div>
             </Show>
-            <Show when={props.testing}>
-              <button onClick={() => navigate()}>{msg.topBar.exit}</button>
-            </Show>
-            <button onClick={() => show('privacy')}>{msg.prologue.storage.details}</button>
-            <button onClick={() => show('bugReport')}>{bugReport.title}</button>
-            <button onClick={() => show('about')}>{msg.topBar.about}</button>
           </div>
           <Show when={panel() === 'collection'}>
             <Collection items={collection()} testing={props.testing} failed={failed()} close={() => dialog.close()} />
@@ -171,6 +179,7 @@ export default function TopBar(props: { game: Game; debug: boolean; testing: boo
             <p>{msg.topBar.description}</p>
             <a href="https://github.com/ufocoder/deus-catalyst" target="_blank" rel="noopener noreferrer">{msg.topBar.source}</a>
             <a href="../LICENSE.txt" target="_blank" rel="noopener noreferrer">{msg.topBar.license}</a>
+            <button onClick={() => show('settings')}>{msg.topBar.back}</button>
           </Show>
           <Show when={panel() === 'restart'}>
             <p>{props.testing

@@ -11,15 +11,16 @@ export function ObservationTabs<T extends string>(props: {
   labels?: Record<T, string>;
   source?: T;
   obscured?: boolean;
-  focus?: (target?: T) => T | undefined;
+  subject: T;
   turn?: Report;
 }) {
   const name = (tab: T) => props.labels?.[tab] ?? tab;
-  // Restore the subject of the decision once, leaving manual navigation free.
+  // Sample once per question. Switching tabs manually never triggers a reset.
+  let previousTabs: readonly T[] | undefined;
   createEffect(on(() => props.turn, () => {
-    const mode = turnFocus(props.tabs, props.source, props.turn?.mode);
-    const target = props.focus?.(mode) ?? mode;
-    if (target) props.select(target);
+    const tabs = props.tabs;
+    props.select(turnFocus(tabs, props.subject, props.source, previousTabs));
+    previousTabs = tabs;
   }));
   // A new question can already be mounted behind the previous turn's film.
   createEffect(on([() => props.turn, () => props.obscured], () => {

@@ -33,6 +33,7 @@ test('Отметка катастрофы зависит от события и 
   assert.equal(mindDisaster({ scarcity: true }), 'Голод');
   assert.equal(cityDisaster('council'), undefined);
   assert.equal(cityDisaster('storm'), 'Катастрофа');
+  assert.equal(cityDisaster(undefined, msg.cities.blackout.blackout), msg.cities.blackout.blackout);
   assert.equal(cityDisaster('disaster'), 'Катастрофа');
 });
 
@@ -60,4 +61,9 @@ test('Журнал отличает развитие тела и встречи 
   assert.equal(evolutionMilestone({ chapter: 3 }, 2, 37), 'evolution');
   assert.equal(evolutionMilestone({ chapter: 3, discovers: 'weavers' }, 2, 34), 'decision');
   assert.equal(evolutionMilestone({}, 1, 0), undefined);
+});
+
+test('Угрозы клеткам попадают в раздел катастроф с названием события', () => {
+  for (const hazard of ['predator', 'tear', 'impurities', 'competition'])
+    assert.equal(evolutionDisaster({ hazard }), msg.hazards[hazard]);
 });

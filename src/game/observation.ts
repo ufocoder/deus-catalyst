@@ -3,6 +3,7 @@ import type { Era, Step, View, Stats, Stat } from './types';
 import type { Report } from './progress';
 
 import type { World } from '../world';
+import type { hazard } from '../crises';
 
 export type Impact = 'comet' | 'meteor' | 'fragments';
 
@@ -24,18 +25,13 @@ export function hasCellScene(step?: Step) {
   return step?.scene === 'cell' || step?.scene === 'lineage';
 }
 
-export function turnFocus<T extends string>(tabs: readonly T[], source?: T, completed?: string) {
-  return source ?? tabs.find(tab => tab === completed);
-}
-
-export function evolutionFocus(
-  episode: 1 | 2, steps: readonly Step[], index: number,
-  target?: ObservationMode, news?: ObservationMode,
-): ObservationMode | undefined {
-  // The new tab takes priority even when a system event occurs on the same turn.
-  const cell = episode === 1 ? hasCellScene(steps[index]) : steps[index]?.view === 'cell';
-  if (episode === 1 && cell && !hasCellScene(steps[index - 1])) return 'cell';
-  return target ?? (cell ? 'cell' : news);
+// A newly mounted episode already starts on the subject of its first question.
+export function turnFocus<T extends string>(
+  tabs: readonly T[], subject: T, threat?: T, previousTabs?: readonly T[],
+): T {
+  if (threat && tabs.includes(threat)) return threat;
+  const unlocked = previousTabs && tabs.find(tab => !previousTabs.includes(tab));
+  return unlocked ?? subject;
 }
 
 const hazards = {
@@ -114,9 +110,15 @@ export function mindMode(index: number, scarcity?: boolean) {
   return index >= 2 ? msg.tabs.group : msg.tabs.creature;
 }
 
-export function crisisMode(event?: string) {
+export function cityMode(completed: number) {
+  return completed < 3 ? msg.tabs.communities : msg.tabs.cities;
+}
+
+export function crisisMode(event?: string, disaster?: ReturnType<typeof hazard>) {
   switch (event) {
-    case 'disaster': return msg.tabs.planet;
+    case 'disaster':
+      // Plumes are drawn on the globe. Waves, fractures and storms cross the skyline.
+      return !disaster || disaster === 'eruption' ? msg.tabs.planet : msg.tabs.cities;
     case 'storm': return msg.tabs.system;
     case 'migration':
     case 'coalition':

@@ -84,6 +84,37 @@ export function groupScene(c: CanvasRenderingContext2D, p: SpecimenState) {
   };
 }
 
+export function drawPredator(c: CanvasRenderingContext2D, env: Habitat, t: number) {
+  const { dot, oval, box } = pixelBrush(c);
+  const phase = t % 7;
+  const approach = ease(phase / 2.5) - ease((phase - 3.8) / 2.6);
+  const x = round(229 - 42 * approach);
+  const y = round((env === 'land' ? 78 : 61) + 3 * sin(t * 2));
+  const dark = '#11122b';
+  for (let i = 48; i >= 0; i--) {
+    const h = 15 - i * .29;
+    const top = y - 4 + sin(i * .12 - t * 2) * i * .2;
+    box(x + i, top - h - 1, 1, h * 2, '#a35b73');
+    box(x + i, top - h, 1, h * 2, dark);
+  }
+  for (const offset of [7, 23]) {
+    const reach = 8 * sin(t * 4 + offset * .2) * (1 - approach);
+    for (let j = 0; j < 19; j++) {
+      const u = x + offset + j * (env === 'land' ? .2 : .8) + reach * j / 19;
+      dot(u, y + 6 + j, 4 - .15 * j, dark);
+      if (env !== 'land') dot(u, y - 13 - j, 4 - .15 * j, dark);
+    }
+  }
+  oval(x - 6, y - 1, 15, 11, dark);
+  oval(x - 15, y + 2, 9, 4, dark);
+  box(x - 22, y + 5, 15, 1, '#c46269');
+  for (const dx of [-20, -14]) box(x + dx, y + 5, 2, 3, '#ffdeb0');
+  light(c, x - 11, y - 4, 12, '#ff4921', .85);
+  box(x - 14, y - 5, 6, 2, '#ffb444');
+  box(x - 13, y - 4, 2, 2, '#fff3b1');
+  return ease((phase - .45) / 1.35) - ease((phase - 4.7) / 2.2);
+}
+
 export function drawScarcity(c: CanvasRenderingContext2D, env: Habitat, t: number) {
   const v = (t / 7 + 0.12) % 1;
   const { box, oval } = pixelBrush(c);

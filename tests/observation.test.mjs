@@ -1,68 +1,51 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { biologyRoutes } from '../src/scenarios/biology.ts';
-import { planetRoutes } from '../src/scenarios/chemistry.ts';
 import { evolutionRoutes } from '../src/scenarios/evolution.ts';
-import { animationSubject, canBlendFrames, crisisMode, decisionMode, eventMode, eventSource, evolutionFocus, observationEra, lifeStage, mindMode, turnFocus } from '../src/game/observation.ts';
+import { animationSubject, canBlendFrames, crisisMode, decisionMode, eventMode, eventSource, cityMode, observationEra, lifeStage, mindMode, turnFocus } from '../src/game/observation.ts';
 
-test('После защиты от вспышки фокус возвращается к существу, если нет новой угрозы', () => {
-  const tabs = ['star', 'planet', 'creature'];
-  for (const steps of Object.values(evolutionRoutes)) {
-    const i = steps.findIndex(step => step.era === 'radiation');
-    const flare = steps[i];
-    assert.equal(eventSource(flare.era), 'star');
-    const completed = decisionMode(2, flare.era, flare.view ?? 'planet');
-    const focus = source => evolutionFocus(2, steps, i + 1, turnFocus(tabs, source, completed), 'star');
-    assert.equal(focus(undefined), 'creature');
-    assert.equal(focus('star'), 'star');
-    assert.equal(focus('planet'), 'planet');
+test('Угроза важнее открытия вкладки, новая вкладка важнее объекта вопроса только в момент открытия', () => {
+  for (const tabs of [
+    ['star', 'planet', 'cell'], ['star', 'planet', 'creature'],
+    ['Система', 'Планета', 'Существо', 'Группа'],
+    ['Система', 'Планета', 'Общины', 'Города'],
+  ]) {
+    const before = tabs.slice(0, -1);
+    for (const subject of before) {
+      for (const threat of tabs) {
+        assert.equal(turnFocus(tabs, subject, threat, before), threat);
+        assert.equal(turnFocus(tabs, subject, threat, tabs), threat);
+      }
+      assert.equal(turnFocus(tabs, subject, undefined, before), tabs.at(-1));
+      assert.equal(turnFocus(tabs, subject, undefined, tabs), subject);
+      assert.equal(turnFocus(tabs, subject), subject);
+      assert.equal(turnFocus(tabs, subject, 'недоступно', tabs), subject);
+    }
   }
+  assert.equal(turnFocus(['star', 'planet', 'creature'], 'planet', undefined, ['star', 'planet', 'cell']), 'creature');
+});
+
+test('Объект предыдущего решения сохраняется для отчёта, но не перехватывает следующий вопрос', () => {
+  assert.equal(decisionMode(2, 'radiation', 'planet'), 'creature');
   assert.equal(decisionMode(2, 'eruption', 'planet'), 'creature');
   assert.equal(decisionMode(2, 'comet', 'planet'), 'planet');
   assert.equal(decisionMode(1, 'radiation', 'planet'), 'star');
-});
-
-test('После решения виден его объект, пока новое событие не требует внимания', () => {
-  for (const tabs of [
-    ['star', 'planet', 'cell'], ['star', 'planet', 'creature'],
-    ['Система', 'Планета', 'Существо', 'Группа', 'Поселение'],
-    ['Система', 'Планета', 'Общины', 'Города'],
-  ]) {
-    for (const mode of tabs) {
-      assert.equal(turnFocus(tabs, undefined, mode), mode);
-      for (const event of tabs) assert.equal(turnFocus(tabs, event, mode), event);
-    }
-    assert.equal(turnFocus(tabs, undefined, 'недоступно'), undefined);
-  }
-  const steps = evolutionRoutes.rocky;
-  assert.equal(evolutionFocus(2, steps, 29, 'creature', 'star'), 'creature');
-  assert.equal(evolutionFocus(2, steps, 31, 'planet'), 'planet');
-});
-
-test('первое открытие клетки имеет приоритет даже перед угрозой в системе', () => {
-  for (const steps of Object.values(planetRoutes)) {
-    const turn = steps.findIndex(step => step.choices.some(c => c.label === 'Закрепить цепочки на минералах'));
-    assert.ok(turn >= 0);
-    for (const index of steps.keys()) {
-      const unlock = index === turn + 1;
-      assert.equal(evolutionFocus(1, steps, index), index > turn ? 'cell' : undefined);
-      assert.equal(evolutionFocus(1, steps, index, undefined, 'planet'), index > turn ? 'cell' : 'planet');
-      assert.equal(evolutionFocus(1, steps, index, 'star'), unlock ? 'cell' : 'star');
-    }
-    assert.equal(evolutionFocus(2, steps, turn + 1, 'planet'), 'planet');
-  }
-});
-
-test('новость об уходе планеты не отвлекает от вопроса о размере колонии', () => {
   for (const steps of Object.values(evolutionRoutes)) {
-    const index = steps.findIndex(step => step.title === 'Размер колонии');
-    assert.ok(index > 0);
-    assert.equal(evolutionFocus(2, steps, index, undefined, 'star'), 'cell');
-    assert.equal(evolutionFocus(2, steps, index, undefined, 'planet'), 'cell');
-    assert.equal(evolutionFocus(2, steps, index, 'star'), 'star');
-    assert.equal(evolutionFocus(2, steps, index, 'planet', 'star'), 'planet');
-    assert.equal(evolutionFocus(2, steps, index + 1), 'cell');
+    const index = steps.findIndex(step => step.era === 'comet');
+    assert.ok(index >= 0);
+    assert.equal(turnFocus(['star', 'planet', 'creature'], steps[index + 1].view), 'creature');
+    const colony = steps.find(step => step.title === 'Размер колонии');
+    assert.equal(turnFocus(['star', 'planet', 'cell'], colony.view), 'cell');
   }
+  assert.equal(mindMode(8), 'Группа');
+  assert.equal(cityMode(2), 'Общины');
+  for (const turn of [3, 6, 8, 12]) assert.equal(cityMode(turn), 'Города');
+});
+
+test('Стихийное бедствие открывает вкладку с его анимацией', () => {
+  for (const hazard of ['tsunami', 'fracture', 'flood', 'vortex', 'lightning', 'meteor'])
+    assert.equal(crisisMode('disaster', hazard), 'Города');
+  assert.equal(crisisMode('disaster', 'eruption'), 'Планета');
 });
 
 test('предупреждение указывает на источник события независимо от предыдущего действия', () => {

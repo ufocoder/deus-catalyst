@@ -49,3 +49,9 @@ test('Перегрев важнее достижения цели, шкалы б
   assert.equal(statStatus(10), 'neutral');
   assert.equal(statStatus(90), 'neutral');
 });
+
+test('Отказ от оболочки сразу завершает этап, до вопроса о содержимом пузырьков', () => {
+  const result = choice => chemistryOutcome([...Array(15).fill(0), choice], stats, world);
+  for (const choice of [0, 1]) assert.equal(result(choice), undefined);
+  for (const choice of [2, -1]) assert.equal(result(choice).art, 'dilute');
+});

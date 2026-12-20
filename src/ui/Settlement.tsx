@@ -17,6 +17,7 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
   createEffect(() => {
     const turns = props.turns;
     const danger = props.danger;
+    const blackout = danger === msg.foundation.nightSignals.danger;
     const c = canvas.getContext('2d')!;
     const { box, oval } = pixelBrush(c);
     const { halo } = scenery(c, home.terrainSeed);
@@ -55,7 +56,7 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
         const a = k / 64;
         const px = x + a * (u - x), py = y + a * (v - y) + 10 * Math.sin(Math.PI * a);
         box(px, py - 4, 1, 5, '#171531');
-        box(px, py - 4, 1, 1, '#ffb36b');
+        box(px, py - 4, 1, 1, blackout ? '#614361' : '#ffb36b');
         if (k % 10 === 0) box(px, py - 7, 1, 4, '#241639');
       }
     }
@@ -76,7 +77,7 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
         box(x - 1, y - 56, 2, 11, '#ffb162');
         lamp(x, y - 56, 3);
       }
-      if (turns >= 5) lamp(x + r, y - 4, 1);
+      if (turns >= 5 && !blackout) lamp(x + r, y - 4, 1);
     }
     if (route === 2) {
       for (const [x, y, u, v] of roads) build((x + u) / 2, (y + v) / 2 + 6, 5);
@@ -91,11 +92,16 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
       c.drawImage(base, 0, 0);
       pulse?.(t);
       shimmer(t, danger ? .45 : 1);
-      if (route !== undefined && route < 3 && danger !== msg.hazards.catastrophe) {
+      if (blackout) {
+        box(0, 0, 260, 180, '#05092388');
+        lamp(130, 98, 2);
+      }
+      if (blackout || (route !== undefined && route < 3 && danger !== msg.hazards.catastrophe)) {
         roads.forEach(([x, y, u, v], i) => {
-          const count = route === 1 ? traffic + 1 : traffic;
+          const count = blackout ? (i < 3 ? 3 : 0) : route === 1 ? traffic + 1 : traffic;
           for (let j = 0; j < count; j++) {
-            const a = .5 + .5 * Math.sin(t * .7 + i * 2 - j * .32);
+            const a = blackout ? .3 + j * 7 / Math.hypot(u - x, v - y)
+              : .5 + .5 * Math.sin(t * .7 + i * 2 - j * .32);
             const px = x + a * (u - x), py = y + a * (v - y) + 10 * Math.sin(Math.PI * a) - 6;
             // Hide the convoy behind buildings as it arrives.
             if (a < .16 || a > .72) continue;
@@ -104,11 +110,13 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
             box(px - 1, py - 2, 3, 2, j ? '#eda25d' : '#ffebaa');
             box(px - 2, py, 5, 1, '#ffca76');
           }
-          if (route === 0) {
+          if (blackout || route === 0) {
             for (const a of [.25, .5, .75]) {
               const px = x + a * (u - x), py = y + a * (v - y) + 10 * Math.sin(Math.PI * a);
               box(px, py - 10, 1, 6, '#241639');
-              box(px, py - 10, 2, 2, '#82ffff');
+              const lit = !blackout || (a === .75 && i < 2 && Math.sin(t * 5) > .65);
+              box(px, py - 10, 2, 2, lit ? '#82ffff' : '#775167');
+              if (blackout && lit) halo(px, py - 10, 9, '#82ffff99');
             }
           }
         });
@@ -124,5 +132,6 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
     onCleanup(() => clearInterval(timer));
   });
   return <canvas class="finale" ref={canvas} width="260" height="180" role="img"
-    aria-label={plan.place + ' · ' + (props.turns < 8 ? msg.tabs.settlements : msg.settlement.city)} />;
+    aria-label={props.danger === msg.foundation.nightSignals.danger ? msg.foundation.nightSignals.story
+      : plan.place + ' · ' + (props.turns < 8 ? msg.tabs.settlements : msg.settlement.city)} />;
 }

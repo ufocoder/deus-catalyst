@@ -68,7 +68,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
       <section class="play-screen awakening">
         <GamePanels turn={g.last()}>
           <section class="world-panel">
-            <ObservationTabs tabs={[msg.tabs.system,msg.tabs.planet,msg.tabs.society]} selected={view()} select={setView}
+            <ObservationTabs tabs={[msg.tabs.system,msg.tabs.planet,msg.tabs.society]} subject={msg.tabs.society} selected={view()} select={setView}
               obscured={!!g.scene()} source={step().danger ? msg.tabs.society : undefined} turn={g.last()} />
             <SceneView game={g} system={system()} planet={planet()}
               caption={[socialPhases[Math.floor(index() / 4)]]}>
@@ -78,7 +78,8 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
               </Show>
               <Show when={people()}>
                 <Show when={index() < 12} fallback={<Settlement game={g} turns={0} danger={step().danger} />}>
-                  <Community game={g} mind={mind} social={choices()} scarcity={step().danger === msg.hazards.hunger} />
+                  <Community game={g} mind={mind} social={choices()} scarcity={step().danger === msg.hazards.hunger}
+                    predator={step().danger === msg.community.predator.danger} />
                 </Show>
               </Show>
             </SceneView>

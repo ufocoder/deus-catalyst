@@ -104,12 +104,14 @@ export default function Music(props: { theme: Theme }) {
         onClick={() => change(track)}>{label}<span aria-hidden="true">{track.enabled() ? on : off}</span>
       </button>
       <Show when={track.enabled()}>
-        <label>{volume} {track.volume()}%
-          <input type="range" min="0" max="100" value={track.volume()}
+        <label class="volume-control">
+          <input type="range" min="0" max="100" value={track.volume()} aria-label={volume}
+            aria-valuetext={track.volume() + '%'}
             onInput={e => {
               change(track, e.currentTarget.valueAsNumber);
               if (!track.enabled()) toggle.focus({ preventScroll: true });
             }} />
+          <span aria-hidden="true">{track.volume()}%</span>
         </label>
       </Show>
     </>;

@@ -59,3 +59,12 @@ test('Оповещение и местные резервы защищают г�
     assert.doesNotMatch(JSON.stringify(campaign(world, undefined, course)), /свистун|сетепряд|трёх видов/iu);
   }
 });
+
+test('Звёздная буря упоминает отрезанные районы только при потере связи', () => {
+  for (const [technology, network, exposed] of [[0, 0, false], [2, 0, false], [2, 1, true]]) {
+    const path = [...Array(7).fill(0), network];
+    const step = crisis(world, { ...founding(80, 65, true), technology, path });
+    assert.equal(step.event, 'storm');
+    assert.equal(step.question.includes('отрезанные'), exposed);
+  }
+});

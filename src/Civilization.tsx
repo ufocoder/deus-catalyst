@@ -10,7 +10,7 @@ import ChoiceEffects, { defeatWarning } from './ui/ChoiceEffects';
 import { ObservationTabs } from './ui/Feedback';
 import GamePanels from './ui/GamePanels';
 import { cityName, cityPlan } from './game/settlements';
-import { crisisMode } from './game/observation';
+import { cityMode, crisisMode } from './game/observation';
 import type { Game } from './game/createGame';
 import { report } from './game/progress';
 import { cityDuration, legacyEnding } from './game/civilizationLegacy';
@@ -77,10 +77,11 @@ export default function Civilization(p: Props) {
   const path = () => society().path;
   const step = createMemo(() => nextCityDecision(p.world, society(), story()));
   const incident = () => step()?.event ?? (step()?.blackout ? 'blackout' : undefined);
-  const eventMode = () => crisisMode(incident());
+  const disaster = () => step()?.event === 'disaster' ? hazard(p.world) : undefined;
+  const eventMode = () => crisisMode(incident(), disaster());
   const eventTitle = () => step()?.blackout ?? step()?.title;
-  const eruption = () => step()?.event === 'disaster' && hazard(p.world) === 'eruption';
-  const [view, setView] = createSignal<string>(eventMode() ?? (path().length >= 3 ? msg.tabs.cities : msg.tabs.communities));
+  const eruption = () => disaster() === 'eruption';
+  const [view, setView] = createSignal<string>(eventMode() ?? cityMode(path().length));
   const missing = createMemo(() => readiness(society().levels, goals()));
   const icons = [
     'M1 6h2v4H1zM4 3h2v10H4zM7 1h2v14H7zM10 4h2v8h-2zM13 6h2v4h-2z',
@@ -155,7 +156,7 @@ export default function Civilization(p: Props) {
     const next = forecast?.next;
     const note = decision?.options[i][2] ?? '';
     if (decision) {
-      p.game.log(decision.title + ' · ' + label + ' — ' + (note || impact(next.levels, before.levels)), cityDisaster(decision.event),
+      p.game.log(decision.title + ' · ' + label + ' — ' + (note || impact(next.levels, before.levels)), cityDisaster(decision.event, decision.blackout),
         decision.project ? 'decision' : undefined, losses(before.levels, next.levels));
     } else if (missing().length && reserves()) {
       p.game.log(formatText(msg.journal.preparation, { repair: repairs[missing()[i]] }));
@@ -172,7 +173,7 @@ export default function Civilization(p: Props) {
     }
     if (decision) {
       const lost = next.levels.findIndex((v,k) => !v && k !== 3);
-      const mode = eventMode() ?? (before.path.length < 3 || decision.project === 'course' ? msg.tabs.communities : msg.tabs.cities);
+      const mode = eventMode() ?? cityMode(before.path.length);
       p.game.setLast({ ...report(label, note, duration, domains, before.levels, next.levels,
         lost < 0 ? msg.spaceView.advice.unity :
         formatText(msg.spaceView.advice.reserve, { domain: domains[lost] }), decision.title),
@@ -272,7 +273,7 @@ export default function Civilization(p: Props) {
         <GamePanels turn={p.game.last()}>
           <section class="world-panel">
             <ObservationTabs tabs={[msg.tabs.system, msg.tabs.planet, msg.tabs.communities, msg.tabs.cities]} selected={view()} select={setView}
-              obscured={!!p.game.scene()} source={eventMode()} turn={p.game.last()}
+              subject={cityMode(path().length)} obscured={!!p.game.scene()} source={eventMode()} turn={p.game.last()}
             />
             <SceneView game={p.game} planet={view() === msg.tabs.planet} creature={view() === msg.tabs.communities} system={view() === msg.tabs.system}
               emergency={view() === eventMode() && (step()?.event === 'war' || (step()?.event === 'disaster' && !eruption()))}
@@ -299,6 +300,8 @@ export default function Civilization(p: Props) {
             </SceneView>
             <SceneDetails life={p.game.surface()}
               event={view() === eventMode() ? { title: eventTitle()!, story: step()!.story } : undefined}
+              sceneStory={!incident() && view() === cityMode(path().length) ? step()?.story : undefined}
+              infoTitle={view() === msg.tabs.communities ? msg.sceneView.aboutCommunities : msg.sceneView.aboutCities}
               world={p.world}
               mode={view()}
               turn={p.game.last()}

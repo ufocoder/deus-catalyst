@@ -1,7 +1,7 @@
 import { msg } from '../locales/index.ts';
 import Neighbours from './Neighbours';
 import { ObservationTabs } from './Feedback';
-import { evolutionFocus, observationEra } from '../game/observation';
+import { observationEra } from '../game/observation';
 import { creatureText } from './sceneText';
 import { SceneView, SceneDetails } from './SceneView';
 import type { Game } from '../game/createGame';
@@ -46,7 +46,7 @@ export default function Observation(props: { game: Game }) {
     ? cellEncounter(props.game.encounterSpecimen()) : undefined);
   const cellDescription = () => {
     if (current().chapter === 2) {
-      return animation()?.caption ?? cellStory[cellStage(props.game.stepIndex())];
+      return cellStory[cellStage(props.game.stepIndex())];
     }
     switch (decisions()[15]) {
       case 0: return msg.observationView.lipid;
@@ -55,13 +55,8 @@ export default function Observation(props: { game: Game }) {
       default: return msg.observationView.assembly;
     }
   };
-  const mobileStory = () => {
-    if (event() || view() !== subject()) return;
-    if (view() === 'planet' || (current().chapter === 3 && current().stage === 9 && current().phase === 4))
-      return props.game.prompt().story;
-    if (view() === 'cell' && current().chapter === 2 && !animation())
-      return props.game.prompt().story;
-  };
+  const story = () => !event() && !props.game.isNova() && view() === subject() && !animation()
+    ? props.game.prompt().story : undefined;
   const stage = () => episode() === 1 ? 0 : (current().stage ?? 0);
   const cometStart = createMemo(() => planetEra() === 'comet' ? performance.now() / 1000 : undefined);
   const visibleEvent = () => event()?.tab === view() ? event() : undefined;
@@ -75,8 +70,6 @@ export default function Observation(props: { game: Game }) {
     const effect = visibleEvent()?.effect;
     if (effect === 'impurities' || effect === 'tear' || effect === 'epidemic') return effect;
   };
-  const focus = (target?: ReturnType<typeof view>) => evolutionFocus(episode(), props.game.activeSteps(),
-    props.game.stepIndex(), event()?.tab ?? target);
   const headings = {
     star: msg.observationView.star,
     planet: msg.tabs.planet,
@@ -90,7 +83,7 @@ export default function Observation(props: { game: Game }) {
         tabs={episode() === 2 || subject() === 'cell' ? ['star', 'planet', lifeView()] : ['star', 'planet']}
         selected={view()} select={setObservation}
         labels={{star: msg.tabs.system, planet: msg.tabs.planet, cell: msg.tabs.cell, creature: msg.tabs.creature}}
-        obscured={!!props.game.scene()} source={event()?.danger ? event()?.tab : undefined} focus={focus} turn={props.game.last()}
+        obscured={!!props.game.scene()} source={event()?.danger ? event()?.tab : undefined} subject={props.game.isNova() ? 'star' : event()?.tab ?? subject()} turn={props.game.last()}
       />
       <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} system={view() === 'star'}
         cell={cell()}>
@@ -120,7 +113,6 @@ export default function Observation(props: { game: Game }) {
             stats={stats()}
             era={visibleEvent()?.flare ? 'radiation' : observationEra(planetEra(), view())}
             cometStart={view() === 'planet' ? cometStart() : undefined}
-            impact={view() === 'planet' && !props.game.scene() ? props.game.impact() : undefined}
             live
             star={view() === 'star'}
             onHome={() => setObservation('planet')}
@@ -129,9 +121,10 @@ export default function Observation(props: { game: Game }) {
       </SceneView>
       <SceneDetails life={props.game.surface()} cell={cell()} world={planet()} planet={view() === 'planet'} system={view() === 'star'}
         event={visibleEvent()} tidalEvent={event()?.tidal} mode={view()} turn={props.game.last()}
-        chemistry={decisions()} mobileStory={mobileStory()}>
+        chemistry={decisions()} sceneStory={story()}
+        cellInfo={cell() && (animation() || story() || visibleEvent()) ? cellDescription() : undefined}>
         <Show when={view() === 'cell'} fallback={creatureText(origin(), biology(), stage())}>
-          {cellDescription()}
+          {animation()?.caption ?? cellDescription()}
           {episode() === 2 && !current().chapter && msg.observationView.division}
         </Show>
       </SceneDetails>

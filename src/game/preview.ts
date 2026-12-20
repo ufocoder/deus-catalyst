@@ -63,7 +63,7 @@ export function previewVictory(world: System, stats: Stats, biology: readonly nu
     const index = cityStrategy(step, society.path.length, horizon);
     const [label, , note] = step.options[index];
     const next = advance(society, step, index);
-    entries.push({ text: step.title + ' · ' + label + ' — ' + note, disaster: cityDisaster(step.event),
+    entries.push({ text: step.title + ' · ' + label + ' — ' + note, disaster: cityDisaster(step.event, step.blackout),
       loss: losses(society.levels, next.levels), milestone: step.project ? 'decision' : undefined });
     society = next;
     if (society.failure) throw new Error(society.failure);

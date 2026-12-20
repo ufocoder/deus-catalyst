@@ -80,7 +80,7 @@ export default function Awakening({ game: g }: { game: Game }) {
         <GamePanels turn={g.last()}>
           <section class="world-panel">
             <ObservationTabs tabs={views}
-              selected={view()} select={setView} source={source()} turn={g.last()}
+              subject={mindMode(index(), step().scarcity)} selected={view()} select={setView} source={source()} turn={g.last()}
             />
             <SceneView
               game={g}
@@ -122,6 +122,8 @@ export default function Awakening({ game: g }: { game: Game }) {
             <SceneDetails life={g.surface()} event={view() === source() ? step() : undefined}
               world={g.planet()}
               mode={view()}
+              sceneStory={!source() && mindMode(index()) === view() ? step().story : undefined}
+              infoTitle={view() === msg.tabs.group ? msg.sceneView.aboutGroup : msg.sceneView.aboutCreature}
               turn={g.last()}
               planet={view() === msg.tabs.planet}
               system={view() === msg.tabs.system}

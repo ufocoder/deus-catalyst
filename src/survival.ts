@@ -20,6 +20,10 @@ function below<K extends keyof (Chemistry & Population)>(stats: Record<NoInfer<K
 export const metabolismGoal = { energy: 28, concentration: 30 } as const;
 export const inheritanceGoal = { complexity: 55, stability: 32 } as const;
 
+export function membraneFailure(path: readonly number[]) {
+  if (path[15] === 2 || path[15] === -1) return loss('dilute', msg.survival.membrane);
+}
+
 const saturationGoal = 34;
 const fragmentGoal = 50;
 export function chemistryCheckpoint(index: number): Effect {
@@ -114,9 +118,9 @@ export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
       if (complexity < fragmentGoal || (choice === 1 && d[13] !== 0))
         return loss('fragments', msg.survival.fragments, ...below(s, { complexity: fragmentGoal }));
       break;
+    case 15:
+      return membraneFailure(d);
     case 16:
-      if (d[15] === 2 || d[15] === -1)
-        return loss('dilute', msg.survival.membrane);
       if (choice !== 0)
         return choice === 2
           ? loss('empty', msg.survival.peptides)

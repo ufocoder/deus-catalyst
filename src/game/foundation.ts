@@ -196,7 +196,7 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
       ],
     },
     {
-      film: 'beacons',
+      film: 'beacons', danger: msg.foundation.nightSignals.danger,
       title: msg.foundation.nightSignals.title, story: msg.foundation.nightSignals.story,
       question: msg.foundation.nightSignals.question,
       options: [

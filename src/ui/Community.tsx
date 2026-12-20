@@ -1,5 +1,5 @@
 import { msg } from '../locales/index.ts';
-import { drawScarcity } from '../render/groupHazards';
+import { drawPredator, drawScarcity } from '../render/groupHazards';
 import { toolsStep } from '../game/mindPeriods';
 import { drawBiome } from '../render/biomes';
 import { settlementPlan } from '../game/settlements';
@@ -33,7 +33,7 @@ function socialGroup(choices: number[]) {
   return [[60,88,77],[176,83,76],[112,128,56]];
 }
 
-export default function Community(p: { game: Game; mind: Mind; scarcity?: boolean; social?: number[] }) {
+export default function Community(p: { game: Game; mind: Mind; scarcity?: boolean; predator?: boolean; social?: number[] }) {
   let canvas!: HTMLCanvasElement;
   createEffect(() => {
     const world = p.game.origin(),
@@ -47,6 +47,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     const grounded = env === 'land' || m.path === 'swarm';
     const tool = m.expanded ? toolsStep : 2;
     const scarcity = p.scarcity;
+    const predator = p.predator;
     const social = p.social;
     const showing = !social && !scarcity && stage > tool && m.choices[tool] <= 1;
     const moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -101,6 +102,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       drawBiome(c, plan);
       paint(creature, state, t, true);
       const hunger = scarcity ? drawScarcity(c, env, t) : 0;
+      const alert = predator ? drawPredator(c, env, t) : 0;
       const positions = formation ?? [
         [73, 87, 92],
         [167, 87, 92],
@@ -114,7 +116,11 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
           social.length === 9 && social[8] === 0)) {
           x += Math.sign(x - 120) * 26 * Math.max(0, 1 - t / 1.8) ** 2;
         }
-        if (social?.[0] === 1 && social.length < 5) x += (120 - x) * .22 * Math.sin(t * .7);
+        if (alert) {
+          const shelter = i === 0 ? 87 : i === 1 ? 135 : 39 + (i - 2) * 29;
+          x += (shelter - x) * alert;
+          cy += ((i < 2 ? 85 : 123) - cy) * alert;
+        } else if (social?.[0] === 1 && social.length < 5) x += (120 - x) * .22 * Math.sin(t * .7);
         x += (x - 120) * .17 * hunger;
         cy += (i < 2 ? 10 : 4) * hunger;
         const scale = size / 180;
@@ -145,7 +151,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       c.restore();
     }
     const start = performance.now();
-    frame(scarcity ? 1.4 : 0);
+    frame(predator && !moving ? 2.5 : scarcity ? 1.4 : 0);
     if (moving) {
       const id = window.setInterval(() => {
         if (!document.hidden) frame((performance.now() - start) / 1000);
@@ -160,7 +166,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       height="168"
       ref={canvas}
       role="img"
-      aria-label={p.scarcity ? msg.groupView.kin : msg.groupView.group}
+      aria-label={p.predator ? msg.community.predator.scene : p.scarcity ? msg.groupView.kin : msg.groupView.group}
     />
   );
 }

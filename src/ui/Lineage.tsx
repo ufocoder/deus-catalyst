@@ -8,6 +8,7 @@ import type { Game } from '../game/createGame';
 import { anatomyPath, bodyTurn, colonyTurn } from '../scenarios/evolution';
 import { creatureForm, creatureHabitat, speciesName } from '../morphology';
 import { formatAge } from '../presentation';
+import { creatureText } from './sceneText';
 
 export default function Lineage({ game }: { game: Game }) {
   const [open, setOpen] = createSignal(false);
@@ -48,6 +49,7 @@ export default function Lineage({ game }: { game: Game }) {
           <button aria-label={msg.lineageView.close} onClick={() => dialog.close()}>×</button>
         </header>
         <div class="lineage-entries">
+          <p>{creatureText(game.origin(), game.biology(), game.screen() === 'game' ? game.current().stage : undefined)}</p>
           <p>{msg.lineageView.elapsed} {formatAge(game.age() - game.lineage()[0].age)}</p>
           <For each={milestones()}>{({ step, record, form, medium, learning, elapsed }) => (
             <article>

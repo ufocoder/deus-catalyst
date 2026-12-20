@@ -126,12 +126,12 @@ export function crisis(world: System, s: Society): Decision | undefined {
         formatText(msg.crises.storm.disruption, { impact: (exposed
           ? msg.crises.storm.storyVulnerable
           : msg.crises.storm.storyDefault) }),
-      question: shielded ? msg.crises.storm.questionWarned : msg.crises.storm.questionVulnerable,
+      question: exposed ? msg.crises.storm.questionVulnerable : msg.crises.storm.questionWarned,
       options: [
         [
           msg.crises.storm.choice1.label,
           [2, 2, 0, shielded ? 0 : exposed ? -9 : -2, -4],
-          shielded ? msg.crises.storm.choice1.outcomeWarned : msg.crises.storm.choice1.outcomeVulnerable,
+          exposed ? msg.crises.storm.choice1.outcomeVulnerable : msg.crises.storm.choice1.outcomeWarned,
         ],
         [msg.crises.storm.choice2.label, [4, 4, -4, -5, 2], msg.crises.storm.choice2.outcome],
         [

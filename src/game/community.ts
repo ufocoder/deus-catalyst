@@ -70,6 +70,10 @@ export function socialStory(state: Community, mind: Mind): Question[] {
   const { allied: allies, friend } = diplomats(mind);
   const neighbours = neighbourName(friend, mind.guide);
   const network = mind.path === 'network';
+  const revolt = msg.community.revolt;
+  const blockade = c[8] === 2;
+  const negotiation = blockade ? revolt.land : c[12] === 0 ? revolt.ruler : c[12] === 1 ? revolt.choice2
+    : c[12] === 2 ? revolt.autonomy : revolt.customs;
   const loss = c[4] === 3 ? msg.community.loss.noLeader : c[4] === 0 ? msg.community.loss.chief : c[4] === 1
     ? msg.community.loss.elders : msg.community.loss.assembly;
   return [
@@ -238,15 +242,14 @@ export function socialStory(state: Community, mind: Mind): Question[] {
         [msg.community.lostContact.choice3.label, [-3,8,-2,7], msg.community.lostContact.choice3.outcome],
       ],
     } : {
-      title: msg.community.revolt.title, danger: msg.community.revolt.danger,
-      story: c[8] === 2 ? msg.community.revolt.storyConquest
-        : msg.community.revolt.storyDefault,
-      question: msg.community.revolt.question,
-      protection: { turn: 7, choice: 1, resource: 0, gain: 6, note: msg.community.revolt.protection },
+      title: revolt.title, danger: revolt.danger,
+      story: blockade ? revolt.storyConquest : revolt.storyDefault,
+      question: blockade ? revolt.questionConquest : revolt.question,
+      protection: { turn: 7, choice: 1, resource: 0, gain: 6, note: revolt.protection },
       options: [
-        [msg.community.revolt.choice1.label, [-7,-4,13,8], msg.community.revolt.choice1.outcome],
-        [msg.community.revolt.choice2.label, [8,5,-1,-2], msg.community.revolt.choice2.outcome],
-        [msg.community.revolt.choice3.label, [-5,11,1,3], msg.community.revolt.choice3.outcome],
+        [revolt.choice1.label, [-7,-4,13,8], blockade ? revolt.choice1.blockade : revolt.choice1.outcome],
+        [negotiation.label, [8,5,-1,-2], negotiation.outcome],
+        [revolt.choice3.label, [-5,11,1,3], blockade ? revolt.choice3.blockade : revolt.choice3.outcome],
       ],
     },
     {

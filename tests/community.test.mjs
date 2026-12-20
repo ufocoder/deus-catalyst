@@ -113,3 +113,15 @@ test('Сохранение в середине пятого эпизода со�
     assert.deepEqual(socialStory(saved.community,saved.heritage),socialStory(state,mind));
   } finally { delete globalThis.localStorage; }
 });
+
+test('При расколе стороны ведут переговоры с учётом принятой формы власти', () => {
+  for (const [power, label] of [[0, /правител/], [1, /совет/], [2, /общин/], [3, /посредник/]]) {
+    const choices = [...Array(12).fill(0), power, 0];
+    const step = socialStory({ ...meet(mind, 0), choices }, mind)[14];
+    assert.match(step.options[1][0], label);
+    choices[8] = 2;
+    const blockade = socialStory({ ...meet(mind, 0), choices }, mind)[14];
+    assert.match(blockade.question, /блокаду/);
+    assert.match(blockade.options[1][0], /земель/);
+  }
+});

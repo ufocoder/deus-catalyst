@@ -5,6 +5,7 @@ import type { Alternate } from './alternateEndings.ts';
 import { planetLife } from './planetLife.ts';
 import { discoveryAt, discoveryEffect, discoveryLegacy, discoveryOptions, inheritedScores, nextDiscovery } from './rareEvents.ts';
 import { domains } from '../society.ts';
+import { membraneFailure } from '../survival.ts';
 import { rollMindEvents } from './mindEvents.ts';
 import { biologicalDefeat } from './defeat';
 import { reinforcedMembrane } from './cellProfile';
@@ -295,7 +296,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     function shortcut(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setHint(undefined);
-        setPanel(undefined);
+        // Only the topmost dialog closes. The menu clears its panel in onClose.
         return;
       }
       if (
@@ -449,7 +450,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
       } else if (collision && !cometImpact && !reduced()) {
         setPendingDeath(reason);
         playImpact(collision);
-      } else if (cell && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      } else if (cell && cell.length > 15 && !reduced()) {
         setRupture({ reason, cell });
       } else if (episode() === 2 && !result.survived && !reduced()) {
         setPendingDeath(reason);
@@ -490,13 +491,8 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
                   ? 'division'
                   : undefined;
       if (moment === 'division') playEffect('division');
-      if (cometImpact) {
-        if (view() === 'planet' && !reduced()) {
-          setImpact(collision);
-          sceneTimer = window.setTimeout(() => setImpact(undefined), 3000);
-        }
-        showChanges();
-      } else if (collision && !reduced()) playImpact(collision);
+      // Finish the impact before showing a question about a different subject.
+      if (collision && !reduced()) playImpact(collision);
       else playChange(before, moment);
     }
   }
@@ -990,6 +986,14 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     setCourse(saved.lost?.society.course);
     setScreen(saved.screen);
     setGoal(saved.goal);
+    // Older games could reach the cargo question without a compartment.
+    if (!saved.death && saved.screen === 'game' && saved.episode === 1 && saved.index === 16) {
+      const failure = membraneFailure(saved.decisions);
+      if (failure) {
+        setFailureArt(failure.art);
+        setDeathCause(failure.reason);
+      }
+    }
   }
   if (!previewEpisode) createEffect(() => {
     const page = screen();

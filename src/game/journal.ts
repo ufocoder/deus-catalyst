@@ -63,6 +63,7 @@ export function journalAge(age: number) {
 }
 
 export function evolutionDisaster(step: Step, impact?: Impact) {
+  if (step.hazard) return msg.hazards[step.hazard];
   if (impact === 'comet') return msg.journal.comet;
   if (impact === 'meteor' || impact === 'fragments') return msg.journal.debris;
   if (step.era === 'radiation' || step.era === 'eruption' || step.era === 'ice' || step.era === 'extinction')
@@ -76,7 +77,8 @@ export function mindDisaster(step: Pick<Lesson, 'event' | 'scarcity'>) {
   if (step.event && step.event !== 'visitors') return msg.hazards.catastrophe;
 }
 
-export function cityDisaster(event?: Crisis) {
+export function cityDisaster(event?: Crisis, blackout?: string) {
+  if (blackout) return blackout;
   if (event === 'shortage') return msg.hazards.hunger;
   if (event === 'migration' || event === 'disaster' || event === 'storm' || event === 'war') return msg.hazards.catastrophe;
 }

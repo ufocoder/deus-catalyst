@@ -55,7 +55,7 @@ export default function Foundation({ game: g }: { game: Game }) {
       <section class="play-screen awakening">
         <GamePanels turn={g.last()}>
           <section class="world-panel">
-            <ObservationTabs tabs={[msg.tabs.system, msg.tabs.planet, msg.tabs.inhabitants, msg.tabs.settlements]} selected={view()} select={setView}
+            <ObservationTabs tabs={[msg.tabs.system, msg.tabs.planet, msg.tabs.inhabitants, msg.tabs.settlements]} subject={msg.tabs.settlements} selected={view()} select={setView}
               obscured={!!g.scene()} source={step().danger ? msg.tabs.settlements : undefined} turn={g.last()} />
             <SceneView game={g} system={system()} planet={planet()} creature={people()}
               caption={[phases[phase()]]}>
