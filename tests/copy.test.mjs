@@ -133,3 +133,10 @@ test('Расход пищи при быстром делении понятен 
     assert.match(expansion.note, /больше.*часть запасов/);
   }
 });
+
+test('Подсказки и события не называют будущие эпизоды, бонусы и финалы', async () => {
+  const { msg } = await import('../src/locales/index.ts');
+  for (const section of [msg.rare, msg.mind, msg.communityView, msg.settlementView, msg.spaceView, msg.status]) {
+    assert.doesNotMatch(JSON.stringify(section), /в эпизоде «|ход в космосе|в космосе|откроет .*финал|доступен финал|если выбрать «|получит \+\d|поражение/i);
+  }
+});

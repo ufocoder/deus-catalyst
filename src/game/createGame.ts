@@ -1,3 +1,4 @@
+import { playEffect } from '../soundEffects.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { losses, evolutionDisaster, evolutionMilestone, mindDisaster, type JournalRecord, type Milestone } from './journal.ts';
 import type { Alternate } from './alternateEndings.ts';
@@ -198,7 +199,10 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function startEpisode() {
-    if (goal() === 3 && !reduced()) setScene(creatureFilm(0));
+    if (goal() === 3) {
+      playEffect('species');
+      if (!reduced()) setScene(creatureFilm(0));
+    }
     setGoal(undefined);
   }
   let sceneTimer = 0,
@@ -485,6 +489,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
                 : indexBefore === 18 && [0, 2].includes(decisions()[18])
                   ? 'division'
                   : undefined;
+      if (moment === 'division') playEffect('division');
       if (cometImpact) {
         if (view() === 'planet' && !reduced()) {
           setImpact(collision);

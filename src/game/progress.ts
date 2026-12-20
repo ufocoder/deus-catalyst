@@ -61,6 +61,16 @@ export function saveProgress(data?: Progress) {
   } catch { return false; }
 }
 
+// Legacy saves contain rendered Russian journal entries, including forecast
+// sentences. Match those old suffixes only, preserving the recorded event.
+function withoutLegacyForecast(text: string) {
+  return text
+    .replace(/ В эпизоде «Путь к звёздам» (?:связь|наука|единство) получит \+\d+\./g, '')
+    .replace(' Если выбрать «Первый контакт», после установления связи можно будет открыть сеть для других миров.', '')
+    .replace(' Результат станет известен через несколько ходов.', '')
+    .replace(/ (?:Ремонт городов|Пополнение накопителей) даст \d+ очков вместо 15\./g, '');
+}
+
 export function readProgress(): Progress | undefined {
   try {
     const data: Progress = JSON.parse(localStorage.getItem(key) || 'null', (field, v) =>
@@ -72,9 +82,12 @@ export function readProgress(): Progress | undefined {
         Array.isArray(data.biology) && Array.isArray(data.decisions) && Number.isFinite(data.age) &&
         ['game','legacy','organism','ending','mind','community','foundation','civilization','stranded','nova'].includes(data.screen)) {
       for (const snapshot of [data, data.checkpoint]) {
-        if (snapshot.history) snapshot.history = snapshot.history.map(entry =>
-          typeof entry === 'string' ? { text: entry } : entry);
+        if (snapshot.history) snapshot.history = snapshot.history.map(entry => {
+          const record = typeof entry === 'string' ? { text: entry } : entry;
+          return { ...record, text: withoutLegacyForecast(record.text) };
+        });
       }
+      if (data.last?.note) data.last.note = withoutLegacyForecast(data.last.note);
       // Keep the original route for saves that already made biological choices.
       if (data.splitBiology === undefined) {
         data.splitBiology = data.episode === 1;

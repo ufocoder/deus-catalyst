@@ -29,7 +29,13 @@ export default function ChoiceEffects(props: Props) {
           {i => {
             const up = () => props.deltas[i] > 0;
             const strong = () => Math.abs(props.deltas[i]) >= strongChange;
-            const label = () => props.labels[i] + (strong() ? msg.choiceEffects.strong : '') + (up() ? msg.choiceEffects.increased : msg.choiceEffects.decreased);
+            const label = () => {
+              const copy = msg.choiceEffects;
+              const change = up()
+                ? (strong() ? copy.largeIncrease : copy.increased)
+                : (strong() ? copy.largeDecrease : copy.decreased);
+              return formatText(change, { stat: props.labels[i] });
+            };
             return <span role="img" style={{ "grid-column": i + 1 }} title={label()} aria-label={label()}
               classList={{ increase: up(), decrease: !up(), highlighted: props.highlighted === i }}>
               <svg viewBox="0 0 16 16" aria-hidden="true">

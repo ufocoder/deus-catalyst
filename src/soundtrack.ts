@@ -1,3 +1,4 @@
+import { synthesize, type SoundEffect } from './soundEffects';
 import { msg } from './locales/index.ts';
 export const themes = {
   void: {
@@ -275,44 +276,49 @@ export function score(theme: () => Theme) {
     current.schedule();
   }
   let level = 0.46;
+  let effects: GainNode | undefined;
+  function muteEffects() {
+    // Drop any scheduled notes, including the tail of a launch, before suspending.
+    effects?.disconnect();
+    effects = undefined;
+  }
+  function stopMusic() {
+    clearInterval(timer);
+    timer = undefined;
+    master.gain.setTargetAtTime(0, ctx.currentTime, .05);
+  }
   return {
-    effect(kind: 'tap' | 'choice' | 'system' | 'planet' | 'local') {
-      if (timer === undefined || !level) return;
-      const notes = { tap: [523], choice: [392, 587], system: [392, 294, 196], planet: [392, 294], local: [330, 262] };
-      const soft = kind === 'tap' || kind === 'choice';
-      const duration = soft ? .15 : .48;
-      for (const [i, hz] of notes[kind].entries()) {
-        const osc = ctx.createOscillator(), gain = ctx.createGain();
-        const t = ctx.currentTime + i * (soft ? .07 : .19);
-        osc.type = soft ? 'sine' : 'triangle';
-        osc.frequency.value = hz;
-        gain.gain.setValueAtTime(0,t);
-        gain.gain.linearRampToValueAtTime(soft ? .07 : .16, t + .012);
-        gain.gain.exponentialRampToValueAtTime(.0001, t + duration);
-        osc.connect(gain).connect(master);
-        osc.start(t);
-        osc.stop(t + duration + .02);
-      }
+    effects(value: number) {
+      if (!value) return muteEffects();
+      if (!effects) {
+        effects = ctx.createGain();
+        effects.gain.value = value;
+        effects.connect(ctx.destination);
+      } else effects.gain.setTargetAtTime(value, ctx.currentTime, .025);
     },
+    effect(kind: SoundEffect) {
+      if (effects) synthesize(ctx, effects, kind);
+    },
+    suspended: () => ctx.state !== 'running',
     volume(value: number) {
       level = 0.7 * value;
       if (timer !== undefined) master.gain.setTargetAtTime(level, ctx.currentTime, 0.05);
     },
-    async play() {
+    async play(music: boolean) {
       const request = ++revision;
       clearTimeout(suspendTimer);
+      if (!music && timer !== undefined) stopMusic();
       await ctx.resume();
-      if (revision !== request || timer !== undefined) return;
+      if (!music || revision !== request || timer !== undefined) return;
       master.gain.setTargetAtTime(level, ctx.currentTime, 0.25);
       schedule();
       timer = window.setInterval(schedule, 90);
     },
     pause() {
       revision++;
-      clearInterval(timer);
+      stopMusic();
+      muteEffects();
       clearTimeout(suspendTimer);
-      timer = undefined;
-      master.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
       suspendTimer = window.setTimeout(() => void ctx.suspend(), 300);
     },
     dispose() {

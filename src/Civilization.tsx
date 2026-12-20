@@ -1,3 +1,4 @@
+import { playEffect } from './soundEffects.ts';
 import Neighbours from './ui/Neighbours';
 import { msg, formatText } from './locales/index.ts';
 import { alternateEnding, type Alternate } from './game/alternateEndings';
@@ -198,6 +199,7 @@ export default function Civilization(p: Props) {
         p.end(true, outcome(before), undefined, route(), before.course);
         return;
       }
+      playEffect('launch');
       setLaunch(true);
     } else if (!reserves()) {
       p.game.setLast(report(label, '', duration, domains, before.levels, before.levels,
@@ -270,7 +272,7 @@ export default function Civilization(p: Props) {
         <GamePanels turn={p.game.last()}>
           <section class="world-panel">
             <ObservationTabs tabs={[msg.tabs.system, msg.tabs.planet, msg.tabs.communities, msg.tabs.cities]} selected={view()} select={setView}
-              source={eventMode()} turn={p.game.last()}
+              obscured={!!p.game.scene()} source={eventMode()} turn={p.game.last()}
             />
             <SceneView game={p.game} planet={view() === msg.tabs.planet} creature={view() === msg.tabs.communities} system={view() === msg.tabs.system}
               emergency={view() === eventMode() && (step()?.event === 'war' || (step()?.event === 'disaster' && !eruption()))}
@@ -342,13 +344,6 @@ export default function Civilization(p: Props) {
                       + (p.game.showForecasts ? ' ' + msg.spaceView.repairHelp : '')
                     : msg.spaceView.outOfTime)}
             </p>
-            <Show when={step()?.project === 'horizon' && foundation?.charter}>
-              <For each={routes[society().direction!]}>{route =>
-                <Show when={ending(route)}>{variant =>
-                  <p class="world-risk">{formatText(msg.spaceView.unlockedEnding, { project: projects[route].title, ending: variant().title })}</p>
-                }</Show>
-              }</For>
-            </Show>
             <Show when={path().length === 9 && (path()[7] === 1 || path()[4] === 2)}>
               <p class="world-risk">
                 {path()[7] === 1 ? msg.spaceView.storageWarning : ''}

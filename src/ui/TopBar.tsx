@@ -16,6 +16,7 @@ const previewGroups = [msg.topBar.start, msg.topBar.completion, msg.topBar.victo
 
 export default function TopBar(props: { game: Game; testing: boolean }) {
   const { panel, setPanel, musicTheme } = props.game;
+  const [revealPreviews, setRevealPreviews] = createSignal(false);
   const [resetFailed, setResetFailed] = createSignal(false);
   let dialog!: HTMLDialogElement;
   let title!: HTMLHeadingElement;
@@ -41,6 +42,7 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
   }
   function show(page: keyof typeof titles) {
     setResetFailed(false);
+    if (page === 'testing') setRevealPreviews(props.testing);
     setPanel(page);
     dialog.scrollTop = 0;
     if (!dialog.open) dialog.showModal();
@@ -110,30 +112,34 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
           </Show>
           <Show when={panel() === 'testing'}>
             <p>{msg.topBar.notice}</p>
-            <div class="preview-groups" role="group" aria-label={msg.topBar.screens}>
-              <For each={previewGroups}>{name =>
-                <button aria-pressed={group() === name} onClick={() => setGroup(name)}>{name}</button>
-              }</For>
-            </div>
-            <Show when={group() !== msg.topBar.victories} fallback={
-              <>
-                <For each={routes.flat()}>{route =>
-                  <button onClick={() => navigate(7, route)}>{projects[route].title}</button>
-                }</For>
-                <For each={alternates}>{id =>
-                  <button onClick={() => navigate(7, id)}>{msg.alternate[id].title}</button>
-                }</For>
-              </>
+            <Show when={revealPreviews()} fallback={
+              <button onClick={() => setRevealPreviews(true)}>{msg.topBar.reveal}</button>
             }>
-              <For each={episodeNumbers}>{n =>
-                <Show when={n !== 7 || group() === msg.topBar.start} fallback={
-                  <button onClick={() => setGroup(msg.topBar.victories)}>{msg.topBar.chooseVictory}</button>
-                }>
-                  <button onClick={() => navigate(n, group() === msg.topBar.start ? undefined : 'complete')}>
-                    {n}. {missions[n].title}
-                  </button>
-                </Show>
-              }</For>
+              <div class="preview-groups" role="group" aria-label={msg.topBar.screens}>
+                <For each={previewGroups}>{name =>
+                  <button aria-pressed={group() === name} onClick={() => setGroup(name)}>{name}</button>
+                }</For>
+              </div>
+              <Show when={group() !== msg.topBar.victories} fallback={
+                <>
+                  <For each={routes.flat()}>{route =>
+                    <button onClick={() => navigate(7, route)}>{projects[route].title}</button>
+                  }</For>
+                  <For each={alternates}>{id =>
+                    <button onClick={() => navigate(7, id)}>{msg.alternate[id].title}</button>
+                  }</For>
+                </>
+              }>
+                <For each={episodeNumbers}>{n =>
+                  <Show when={n !== 7 || group() === msg.topBar.start} fallback={
+                    <button onClick={() => setGroup(msg.topBar.victories)}>{msg.topBar.chooseVictory}</button>
+                  }>
+                    <button onClick={() => navigate(n, group() === msg.topBar.start ? undefined : 'complete')}>
+                      {n}. {missions[n].title}
+                    </button>
+                  </Show>
+                }</For>
+              </Show>
             </Show>
             <button onClick={() => show('settings')}>{msg.topBar.back}</button>
           </Show>

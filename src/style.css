@@ -1391,13 +1391,6 @@ body:has(.final-log[open]) { overflow: hidden; }
   padding: 0 12px;
   animation: notice 3s both;
 }
-.choice-text .form-name {
-  display: block;
-  margin-top: 3px;
-  font-size: 13px;
-  color: var(--choice-accent);
-}
-
 .wordmark {
   white-space: nowrap;
 }
@@ -1968,8 +1961,6 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
 .play-screen .stage-copy { text-wrap: pretty; }
 .story-panel .world-risk { margin: 4px 0 0; font-size: 14px; }
 .play-screen .prompt-title { min-height: 2lh; display: flex; align-items: center; }
-.play-screen .choice-text .form-name { display: inline; }
-.play-screen .form-name::before { content: ' · '; }
 .civilization .choices { min-height: calc(3 * var(--answer-size)); align-content: start; }
 .play-screen .choices { --answer-size: 54px; grid-auto-rows: minmax(var(--answer-size), auto); }
 .play-screen .prompt-title { margin: 18px 0 0; }
@@ -2021,7 +2012,6 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
   color: var(--orange);
   font: 500 13px/1.25 system-ui, sans-serif;
 }
-.choice-risk.support { color:var(--cyan); }
 .choice-risk::first-letter { text-transform: uppercase; }
 .play-screen .choice:is(:focus-visible, :hover, :active) {
   background: var(--choice-hover);
@@ -2463,14 +2453,14 @@ html:has(.lineage[open]) { overflow:hidden; }
     cursor:pointer;
   }
   .play-screen .choice-index { display:none; }
-  /* Let long risk and support notes use the space beneath the forecast. */
-  .play-screen:not(.civilization) .choice:has(.choice-risk):not(:has(.form-name)) {
+  /* Let long risk notes use the space beneath the forecast. */
+  .play-screen:not(.civilization) .choice:has(.choice-risk) {
     display:grid;
     grid-template-columns:minmax(0,1fr) auto;
     row-gap:2px;
     overflow-wrap:anywhere;
   }
-  .play-screen:not(.civilization) .choice-index + span:has(.choice-risk):not(:has(.form-name)) { display:contents; }
+  .play-screen:not(.civilization) .choice-index + span:has(.choice-risk) { display:contents; }
   .choice-risk { grid-area:2 / 1 / 3 / -1; }
   .choice-effects { grid-area:1 / 2; }
   @media (max-height:740px) {

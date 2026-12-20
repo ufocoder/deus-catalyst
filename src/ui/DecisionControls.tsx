@@ -12,7 +12,6 @@ type Forecast = {
   risks: number[];
   failure?: string;
   warning?: string;
-  support?: string;
 };
 
 export default function DecisionControls(props: {
@@ -57,11 +56,9 @@ export default function DecisionControls(props: {
             <span class="choice-index">{i() + 1}</span>
             <span>
               {o.label}
-              <Show when={g.showForecasts && (o.failure || o.support || timedOut(i()))}>
-                <small class="choice-risk" classList={{ support: !!o.support && !o.failure && !timedOut(i()) }}>
-                  {timedOut(i()) ? msg.decisions.timeout : o.warning || (o.failure
-                    ? defeatWarning(o.risks.map(j => props.labels[j]))
-                    : o.support)}
+              <Show when={g.showForecasts && (o.failure || timedOut(i()))}>
+                <small class="choice-risk">
+                  {timedOut(i()) ? msg.decisions.timeout : o.warning || defeatWarning(o.risks.map(j => props.labels[j]))}
                 </small>
               </Show>
             </span>

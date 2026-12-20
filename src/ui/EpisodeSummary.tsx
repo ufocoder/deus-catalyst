@@ -1,5 +1,6 @@
+import { playEffect } from '../soundEffects.ts';
 import { msg, formatText } from '../locales/index.ts';
-import { children, For, Show, type JSX } from 'solid-js';
+import { children, For, onMount, Show, type JSX } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { traitEffects } from '../game/indicators';
 import { faculties, paths } from '../game/mind';
@@ -19,6 +20,7 @@ type SummaryProps = {
 };
 
 export function SummaryLayout(props: SummaryProps) {
+  onMount(() => playEffect('complete'));
   const split = () => props.title.lastIndexOf(' ') + 1;
   return (
     <section class="legacy-screen first-cell">

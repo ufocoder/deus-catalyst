@@ -90,7 +90,7 @@ export default function Observation(props: { game: Game }) {
         tabs={episode() === 2 || subject() === 'cell' ? ['star', 'planet', lifeView()] : ['star', 'planet']}
         selected={view()} select={setObservation}
         labels={{star: msg.tabs.system, planet: msg.tabs.planet, cell: msg.tabs.cell, creature: msg.tabs.creature}}
-        source={event()?.danger ? event()?.tab : undefined} focus={focus} turn={props.game.last()}
+        obscured={!!props.game.scene()} source={event()?.danger ? event()?.tab : undefined} focus={focus} turn={props.game.last()}
       />
       <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} system={view() === 'star'}
         cell={cell()}>

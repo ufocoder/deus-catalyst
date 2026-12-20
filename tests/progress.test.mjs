@@ -80,3 +80,27 @@ test('Сохранённый проект ковчега продолжает в
     assert.equal(data.history[0].text, 'ark');
   } finally { delete globalThis.localStorage; }
 });
+
+test('Старое сохранение не раскрывает будущие бонусы в журнале, при повторе и в отчёте', t => {
+  const values = new Map();
+  globalThis.localStorage = { setItem: (k, v) => values.set(k, v), getItem: k => values.get(k) };
+  t.after(() => { delete globalThis.localStorage; });
+  const note = 'Гости оставили карту звёзд. В эпизоде «Путь к звёздам» связь получит +4.';
+  const visit = { text: 'Встреча · ' + note + ' Сородичи вернулись.', age: 100, milestone: 'decision' };
+  const expected = { ...visit, text: 'Встреча · Гости оставили карту звёзд. Сородичи вернулись.' };
+  const last = report('Ответить', note, 1, ['Связь'], [40], [44]);
+  saveProgress({
+    screen: 'mind', episode: 2, splitBiology: true, checkpoint: { number: 4, stats: {}, history: [visit] },
+    stats: {}, history: [visit, 'Связисты восстановили правила передачи. Если выбрать «Первый контакт», после установления связи можно будет открыть сеть для других миров. Связь +4'],
+    age: 120, decisions: [], biology: [], lineage: [], last,
+    origin: { star: {}, forecast: { planets: new Map() } },
+  });
+  const loaded = readProgress();
+  assert.deepEqual(loaded.history, [expected, { text: 'Связисты восстановили правила передачи. Связь +4' }]);
+  assert.deepEqual(loaded.checkpoint.history, [expected]);
+  assert.equal(loaded.last.note, 'Гости оставили карту звёзд.');
+  assert.deepEqual(loaded.last.deltas, last.deltas);
+  assert.deepEqual(loaded.last.changes, last.changes);
+  saveProgress(loaded);
+  assert.deepEqual(readProgress(), loaded);
+});

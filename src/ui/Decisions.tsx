@@ -1,4 +1,4 @@
-import { msg } from '../locales/index.ts';
+import { formatText, msg } from '../locales/index.ts';
 import { decisive } from '../game/recovery';
 import { novaGoal } from '../game/supernova';
 import ChoiceEffects, { defeatWarning } from './ChoiceEffects';
@@ -10,8 +10,6 @@ import type { Game } from '../game/createGame';
 import { createMemo, Show, For } from 'solid-js';
 import { biologyStatsAt, descriptions } from '../game/indicators';
 import { symbols } from '../presentation';
-import { bodyForm, movementOptions, speciesName } from '../morphology';
-
 const hazards: Partial<Record<AftermathScene, string>> = {
   heat: msg.decisions.heat, dilute: msg.decisions.dilute, fragments: msg.decisions.fragments,
   energy: msg.decisions.energy, vapor: msg.decisions.vapor, frost: msg.decisions.frost,
@@ -24,9 +22,7 @@ const hazards: Partial<Record<AftermathScene, string>> = {
 
 export default function Decisions(props: { game: Game }) {
   const {
-    biology,
     episode,
-    origin,
     activeStats,
     current,
     path,
@@ -53,7 +49,8 @@ export default function Decisions(props: { game: Game }) {
     if (!next.reason || episode() === 2) return;
     if (next.art === 'dilute' && next.chemistry.slice(-3).every(value => value === -1))
       return msg.decisions.waitTooLong;
-    return (next.art && hazards[next.art]) || msg.decisions.interrupted;
+    const hazard = next.art && hazards[next.art];
+    return hazard ? formatText(msg.decisions.risk, { hazard }) : msg.decisions.interrupted;
   }
 
   return (
@@ -67,19 +64,6 @@ export default function Decisions(props: { game: Game }) {
                 <span class="choice-text">
                   {choice.label}
                   <Show when={warning(i())}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
-                  <Show when={episode() === 2 && current().stage === 1 && current().phase === 3}>
-                    <small class="form-name">{speciesName(bodyForm(origin(), biology(), i()))}</small>
-                  </Show>
-                  <Show
-                    when={
-                      episode() === 2 &&
-                      current().stage === 6 &&
-                      current().phase === 1 &&
-                      movementOptions(origin(), biology())[i()]
-                    }
-                  >
-                    {(name) => <small class="form-name">{name()}</small>}
-                  </Show>
                 </span>
                 <Show when={props.game.showForecasts}><ChoiceEffects icons={icons()} labels={labels()} highlighted={highlighted()} deltas={props.game.choiceDeltas(i())} /></Show>
               </button>

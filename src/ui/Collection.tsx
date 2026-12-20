@@ -20,7 +20,8 @@ export default function Collection(p: { items: Set<string>; testing: boolean; fa
       <For each={catalogue[tab()]}>{([id, label]) =>
         <li classList={{ locked: !has(tab(), id) }}>
           <svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
-            <path d={(tab() === 'forms' || tab() === 'neighbours') ? silhouette(id) : icons[tab()]} />
+            <path d={!has(tab(), id) ? 'M4 3h8v2H4zM10 5h2v4h-2zM7 8h4v2H7zM7 12h2v2H7z'
+              : (tab() === 'forms' || tab() === 'neighbours') ? silhouette(id) : icons[tab()]} />
           </svg>
           <Show when={has(tab(), id)} fallback={<span aria-label={copy.unknown}>???</span>}>{label}</Show>
         </li>

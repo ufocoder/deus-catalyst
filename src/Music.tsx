@@ -1,87 +1,118 @@
 import { msg } from './locales/index.ts';
 import { score, type Theme } from './soundtrack';
+import type { SoundEffect } from './soundEffects';
 import { createSignal, onCleanup, onMount } from 'solid-js';
 
-const preference = 'demiurge.music';
-export default function Music(props: { theme: Theme }) {
-  const [enabled, setEnabled] = createSignal(false);
-  const [volume, setVolume] = createSignal(65);
-  function adjust(value: number) {
-    setVolume(value);
-    if (!value && enabled()) toggle();
-    player?.volume(value / 100);
-    if (value > 0 && !enabled()) toggle();
-    try {
-      localStorage.setItem('demiurge.volume', String(value));
-    } catch {}
+function read(key: string) {
+  try {
+    return localStorage.getItem('demiurge.' + key);
+  } catch {
+    return null;
   }
+}
+
+function channel(key: string, volumeKey: string, initial: boolean, defaultVolume: number) {
+  const saved = Number(read(volumeKey) ?? defaultVolume);
+  const [volume, setVolume] = createSignal(saved >= 0 && saved <= 100 ? saved : defaultVolume);
+  const [enabled, setEnabled] = createSignal(initial && volume() > 0);
+  return {
+    enabled, volume,
+    toggle() {
+      if (!volume()) setVolume(defaultVolume);
+      setEnabled(!enabled());
+    },
+    adjust(value: number) {
+      setVolume(value);
+      setEnabled(value > 0);
+    },
+    save() {
+      try {
+        localStorage.setItem('demiurge.' + key, String(enabled()));
+        localStorage.setItem('demiurge.' + volumeKey, String(volume()));
+      } catch {}
+    },
+  };
+}
+
+export default function Music(props: { theme: Theme }) {
+  // Before the channels were split the music switch also muted all effects.
+  const legacy = read('music');
+  const desktop = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const music = channel('music', 'volume', legacy === 'true', 65);
+  const effects = channel('effects', 'effectsVolume', (read('effects') ?? legacy ?? String(desktop)) === 'true', 60);
   let player: ReturnType<typeof score> | undefined;
   function update() {
-    if (!enabled() || document.hidden) return player?.pause();
+    if (document.hidden || (!music.enabled() && !effects.enabled())) return player?.pause();
     try {
       player ??= score(() => props.theme);
-      player.volume(volume() / 100);
-      void player.play().catch(() => setEnabled(false));
+      player.volume(music.volume() / 100);
+      player.effects(effects.enabled() ? effects.volume() / 100 : 0);
+      void player.play(music.enabled()).catch(() => player?.pause());
     } catch {
-      setEnabled(false);
+      player?.dispose();
+      player = undefined;
     }
   }
-  function toggle() {
-    setEnabled(!enabled());
-    if (enabled() && !volume()) adjust(65);
-    try {
-      localStorage.setItem(preference, String(enabled()));
-    } catch {}
+  function change(track: typeof music, value?: number) {
+    if (value === undefined) track.toggle();
+    else track.adjust(value);
+    // Save both so changing music cannot change the effects default on reload.
+    music.save();
+    effects.save();
     update();
+    if (track === effects && track.enabled() && value === undefined) player?.effect('choice');
   }
-  function alert(e: Event) {
-    if (!enabled() || document.hidden) return;
-    const source = (e as CustomEvent<string>).detail;
-    player?.effect(source === 'star' || source === msg.tabs.system ? 'system' :
-      source === 'planet' || source === msg.tabs.planet ? 'planet' : 'local');
+  function sound(e: Event) {
+    if (effects.enabled() && !document.hidden) player?.effect((e as CustomEvent<SoundEffect>).detail);
+  }
+  function unlock() {
+    if (!player || player.suspended()) update();
   }
   function tap(e: MouseEvent) {
-    if (!enabled() || document.hidden || !(e.target instanceof Element)) return;
+    unlock();
+    if (!effects.enabled() || document.hidden || !(e.target instanceof Element)) return;
     const button = e.target.closest('button:not(:disabled):not(.sound-toggle)');
     if (button) player?.effect(button.matches('.choice') ? 'choice' : 'tap');
   }
   function shortcut(e: KeyboardEvent) {
-    if (!enabled() || document.hidden || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.isComposing ||
-        !/^[1-9]$/.test(e.key) || document.querySelector('dialog[open]')) return;
-    if (document.querySelector(`.choice[aria-keyshortcuts="${e.key}"]:enabled`)) player?.effect('choice');
+    if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.isComposing || document.hidden) return;
+    unlock();
+    if (!effects.enabled() || !/^[1-9]$/.test(e.key) || document.querySelector('dialog[open]')) return;
+    const choice = document.querySelector(`.choice[aria-keyshortcuts="${e.key}"]:enabled`);
+    if (choice?.getClientRects().length) player?.effect('choice');
   }
-  function restore() {
-    if (enabled()) update();
+  function visibility() {
+    if (player) update();
   }
   onMount(() => {
-    try {
-      setVolume(Number(localStorage.getItem('demiurge.volume') ?? 65));
-    } catch {}
-    try {
-      setEnabled(volume() > 0 && localStorage.getItem(preference) === 'true');
-    } catch {}
-    document.addEventListener('deus-alert', alert);
+    document.addEventListener('deus-sound', sound);
     document.addEventListener('click', tap, true);
     document.addEventListener('keydown', shortcut, true);
-    document.addEventListener('click', restore, { once: true, capture: true });
-    document.addEventListener('visibilitychange', update);
+    document.addEventListener('visibilitychange', visibility);
   });
   onCleanup(() => {
-    document.removeEventListener('deus-alert', alert);
+    document.removeEventListener('deus-sound', sound);
     document.removeEventListener('click', tap, true);
     document.removeEventListener('keydown', shortcut, true);
-    document.removeEventListener('click', restore, true);
-    document.removeEventListener('visibilitychange', update);
+    document.removeEventListener('visibilitychange', visibility);
     player?.dispose();
   });
+  const control = (track: typeof music, label: string, volume: string, on: string, off: string) => (
+    <>
+      <button class="sound-toggle" role="switch" aria-label={label} aria-checked={track.enabled()}
+        onClick={() => change(track)}>{label}<span aria-hidden="true">{track.enabled() ? on : off}</span>
+      </button>
+      <label>{volume} {track.volume()}%
+        <input type="range" min="0" max="100" value={track.volume()} disabled={!track.enabled()}
+          onInput={e => change(track, e.currentTarget.valueAsNumber)} />
+      </label>
+    </>
+  );
+  const copy = msg.music;
   return (
     <>
-      <button class="sound-toggle" role="switch" aria-label={msg.music.sound} aria-checked={enabled()} onClick={toggle}>{msg.music.sound}<span aria-hidden="true">{enabled() ? msg.music.enabled : msg.music.disabled}</span>
-      </button>
-      <label>{msg.music.volume} {volume()}%
-        <input type="range" min="0" max="100" value={volume()} disabled={!enabled()}
-          onInput={e => adjust(e.currentTarget.valueAsNumber)} />
-      </label>
+      {control(music, copy.sound, copy.volume, copy.enabled, copy.disabled)}
+      {control(effects, copy.effects, copy.effectsVolume, copy.effectsEnabled, copy.effectsDisabled)}
     </>
   );
 }

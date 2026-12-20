@@ -1,3 +1,4 @@
+import { playEffect } from '../soundEffects.ts';
 import { msg } from '../locales/index.ts';
 import type { Report } from '../game/progress';
 import { turnFocus } from '../game/observation';
@@ -9,6 +10,7 @@ export function ObservationTabs<T extends string>(props: {
   select: (tab: T) => void;
   labels?: Record<T, string>;
   source?: T;
+  obscured?: boolean;
   focus?: (target?: T) => T | undefined;
   turn?: Report;
 }) {
@@ -18,7 +20,13 @@ export function ObservationTabs<T extends string>(props: {
     const mode = turnFocus(props.tabs, props.source, props.turn?.mode);
     const target = props.focus?.(mode) ?? mode;
     if (target) props.select(target);
-    if (props.source) document.dispatchEvent(new CustomEvent('deus-alert', { detail: props.source }));
+  }));
+  // A new question can already be mounted behind the previous turn's film.
+  createEffect(on([() => props.turn, () => props.obscured], () => {
+    const source = props.source;
+    if (!source || props.obscured) return;
+    playEffect(source === 'star' || source === msg.tabs.system ? 'system' :
+      source === 'planet' || source === msg.tabs.planet ? 'planet' : 'local');
   }));
   return (
     <div class="world-head">

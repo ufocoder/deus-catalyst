@@ -3,9 +3,7 @@ import { msg } from '../locales/index.ts';
 import { createSignal, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { charter, homes, leaders, socialGoal, socialPhases, succession, traits, values, ways } from '../game/community';
-import { communityBonuses, resources } from '../game/foundation';
 import { relations } from '../game/mind';
-import { domains } from '../society';
 import Planet from '../Planet';
 import { ChapterSummary } from './EpisodeSummary';
 import DecisionControls from './DecisionControls';
@@ -65,16 +63,13 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
         <p>{msg.communityView.government} {pact().name.toLowerCase()}</p>
         <p>{msg.communityView.value} {values[pact().value].toLowerCase()}</p>
         <p>{relations(mind)}</p>
-        <p>{msg.communityView.settlements} {communityBonuses(state(), pact()).flatMap((bonus, i) =>
-          bonus ? ['+' + bonus + '\u00a0' + resources[i]] : []).join(' · ')}</p>
-        <p>{msg.communityView.space} <b>+4</b> {domains[pact().domain]}</p>
       </ChapterSummary>
     }>
       <section class="play-screen awakening">
         <GamePanels turn={g.last()}>
           <section class="world-panel">
             <ObservationTabs tabs={[msg.tabs.system,msg.tabs.planet,msg.tabs.society]} selected={view()} select={setView}
-              source={step().danger ? msg.tabs.society : undefined} turn={g.last()} />
+              obscured={!!g.scene()} source={step().danger ? msg.tabs.society : undefined} turn={g.last()} />
             <SceneView game={g} system={system()} planet={planet()}
               caption={[socialPhases[Math.floor(index() / 4)]]}>
               <Show when={!people()}>

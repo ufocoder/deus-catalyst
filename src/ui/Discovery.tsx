@@ -1,3 +1,4 @@
+import { playEffect } from '../soundEffects.ts';
 import { For, Match, Show, Switch, createSignal, onMount, onCleanup } from 'solid-js';
 import { msg } from '../locales/index.ts';
 import type { Game } from '../game/createGame';
@@ -24,6 +25,7 @@ export default function Discovery(props: {
     props.choose(i);
   }
   onMount(() => {
+    playEffect('discovery');
     window.scrollTo(0, 0);
     function press(e: KeyboardEvent) {
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
