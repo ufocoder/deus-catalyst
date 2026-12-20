@@ -14,7 +14,7 @@ export function expandLessons(core: Lesson[], refuge: string, isolated: boolean)
     const source = core[index];
     return { ...source, options: source.options.map(([label, , s, w], i) => [label, gains[i], s, w]) };
   }
-  const curiosity = lesson(0, [[7, 0, -3, 2], [1, 2, 3, 0], [16, 0, -15, 0]]);
+  const curiosity = lesson(0, [[7, 0, -3, 2], [1, 2, 3, 0], [14, 0, -14, 0]]);
   const memory = lesson(1, [[7, -3, 0, -5], [3, 3, 1, -2], [-3, 5, 2, 2]]);
   const tools = lesson(2, [[6, -2, -2, 4], [-2, 3, 1, 5], [0, -5, -16, -7]]);
   const singers = lesson(3, [[3, 5, 0, -3], [-3, 6, 2, 1], [4, -10, 3, 0]]);

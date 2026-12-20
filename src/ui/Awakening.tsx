@@ -53,6 +53,7 @@ export default function Awakening({ game: g }: { game: Game }) {
     const mode = step().event ? msg.tabs.planet : mindMode(index(), step().scarcity);
     g.setLast({ ...report(result.label, result.support || result.outcome || msg.awakening.lostPractice,
       result.duration, faculties, mind().scores, result.next.scores,
+      result.ending === 'exhaustion' ? msg.awakening.exhaustionAdvice :
       result.extinct && result.risks.includes(2) ? msg.awakening.cohesionAdvice :
       formatText(msg.awakening.skillAdvice, { skill: [msg.awakening.intellect, msg.awakening.language, msg.awakening.cohesion, msg.awakening.culture][result.risks[0] ?? lead] }), step().title),
       mode, early: result.early });

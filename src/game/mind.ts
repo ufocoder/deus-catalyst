@@ -105,30 +105,13 @@ export function awaken(stats: Population, path: MindPath, affinity: Affinity & {
 }
 
 export function curriculum(path: MindPath, kind: World['kind'], isolated = false, expanded = true, events?: MindEvents): Lesson[] {
-  const [explored, usedTool, answered] = {
-    arms: [msg.mind.paths.arms.explored, msg.mind.paths.arms.usedTool, msg.mind.paths.arms.answered],
-    swarm: [msg.mind.paths.swarm.explored, msg.mind.paths.swarm.usedTool, msg.mind.paths.swarm.answered],
-    sky: [msg.mind.paths.sky.explored, msg.mind.paths.sky.usedTool, msg.mind.paths.sky.answered],
-    water: [msg.mind.paths.water.explored, msg.mind.paths.water.usedTool, msg.mind.paths.water.answered],
-    land: [msg.mind.paths.land.explored, msg.mind.paths.land.usedTool, msg.mind.paths.land.answered],
-    network: [msg.mind.paths.network.explored, msg.mind.paths.network.usedTool, msg.mind.paths.network.answered],
-  }[path];
-  const [, discovery, explore, tool, signal] = paths[path];
+  const species = msg.mind.paths[path];
+  const { story: discovery, explore, tool, answer: signal, explored, usedTool, answered, memory: medium } = species;
   const passage = {
     giant: msg.mind.passage.giant,
     icy: msg.mind.passage.icy,
     rocky: msg.mind.passage.rocky,
   }[kind];
-  const medium = {
-    arms: msg.mind.paths.arms.memory,
-    swarm:
-      msg.mind.paths.swarm.memory,
-    sky: msg.mind.paths.sky.memory,
-    water: msg.mind.paths.water.memory,
-    land: msg.mind.paths.land.memory,
-    network:
-      msg.mind.paths.network.memory,
-  }[path];
   const refuge =
     kind === 'giant'
       ? msg.mind.refuge.air
@@ -145,16 +128,16 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
     {
       title: msg.mind.curiosity.title,
       story: discovery,
-      question: msg.mind.curiosity.question,
+      question: species.question,
       outcomes: [
         explored,
-        msg.mind.curiosity.choice2.outcome,
-        msg.mind.curiosity.choice3.outcome,
+        species.observed,
+        species.pushed,
       ],
       options: [
         [explore, [13, 0, -3, 4]],
-        [msg.mind.curiosity.choice2.label, [4, 5, 4, 6]],
-        [msg.mind.curiosity.choice3.label, [16, 0, -15, 0]],
+        [species.observe, [4, 5, 4, 6]],
+        [species.push, [16, 0, -15, 0]],
       ],
     },
     {
@@ -175,8 +158,7 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
     },
     {
       title: msg.mind.tools.title,
-      story:
-        msg.mind.tools.story,
+      story: species.toolStory,
       question: msg.mind.tools.question,
       outcomes: [
         usedTool,
@@ -306,7 +288,7 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
 
   // Keep the learning curve while removing diplomacy on solitary worlds.
   const local: Record<number, [string, string, string, string[], Lesson['outcomes']]> = {
-    3: [msg.mind.isolated.dialogue.title, msg.mind.isolated.dialogue.story,
+    3: [msg.mind.isolated.dialogue.title, species.signalStory,
       msg.mind.isolated.dialogue.question, [signal, msg.mind.isolated.dialogue.choice2.label, msg.mind.isolated.dialogue.choice3.label],
       [answered, msg.mind.isolated.dialogue.choice2.outcome, msg.mind.isolated.dialogue.choice3.outcome]],
     4: [msg.mind.isolated.aid.title, formatText(msg.mind.isolated.aid.story, { storm }),

@@ -49,11 +49,11 @@ test('Цена обучения, голод, раскол и утрата зна
   assert.equal(cost.ending, 'exhaustion');
   assert.ok(cost.extinct);
   assert.deepEqual(cost.risks, [0, 2]);
-  assert.equal(cost.warning, 'На обучение может не хватить пищи');
+  assert.equal(cost.warning, 'Риск истощения · Сплочённость ниже 15');
   const hunger = learn({ ...start, scores: [31, 40, 26, 40] }, stages[12], 2, false);
   assert.equal(hunger.ending, 'scarcity');
   assert.ok(hunger.extinct);
-  assert.equal(hunger.warning, 'Группе может не хватить сплочённости для совместной добычи');
+  assert.equal(hunger.warning, 'Риск голода · Сплочённость ниже 20');
   const split = learn({ ...start, scores: [40, 30, 10, 40] }, stages[5], 2, false);
   assert.match(split.failure, /раскололи/);
   assert.equal(split.warning, undefined);
@@ -187,4 +187,25 @@ test('В пробуждении разума одной максимизации
     }
   }
   assert.fail('Максимальная сумма не должна гарантировать победу');
+});
+
+test('Любопытство, добыча пищи и сигналы учитывают устройство вида', () => {
+  const subjects = {
+    arms: [/раковины.*обломка/, /осколками/, /узоры/],
+    swarm: [/след/, /волокнам/, /запах/i],
+    sky: [/стаей/, /на лету/, /стая|стаи/],
+    water: [/эхо/, /струёй воды/, /щелчков/],
+    land: [/следы/, /скорлупа/, /веток/],
+    network: [/потока/, /волокна/, /импульсы/],
+  };
+  for (const [path, [question, tool, signal]] of Object.entries(subjects)) {
+    const standard = curriculum(path, 'rocky');
+    const isolated = curriculum(path, 'rocky', true, false);
+    assert.match(standard[0].question, question);
+    assert.match(standard[5].story, tool);
+    assert.match(isolated[3].story, signal);
+    assert.equal(standard[0].question, isolated[0].question);
+    assert.deepEqual(standard[0].options.map(([label]) => label), isolated[0].options.map(([label]) => label));
+  }
+  assert.doesNotMatch(JSON.stringify(curriculum('arms', 'rocky')[0]), /разведчик/);
 });
