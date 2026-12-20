@@ -1,7 +1,7 @@
 import { msg } from './locales/index.ts';
 import { score, type Theme } from './soundtrack';
 import type { SoundEffect } from './soundEffects';
-import { createSignal, onCleanup, onMount } from 'solid-js';
+import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 
 function read(key: string) {
   try {
@@ -97,17 +97,23 @@ export default function Music(props: { theme: Theme }) {
     document.removeEventListener('visibilitychange', visibility);
     player?.dispose();
   });
-  const control = (track: typeof music, label: string, volume: string, on: string, off: string) => (
-    <>
-      <button class="sound-toggle" role="switch" aria-label={label} aria-checked={track.enabled()}
+  const control = (track: typeof music, label: string, volume: string, on: string, off: string) => {
+    let toggle!: HTMLButtonElement;
+    return <>
+      <button ref={toggle} class="sound-toggle" role="switch" aria-label={label} aria-checked={track.enabled()}
         onClick={() => change(track)}>{label}<span aria-hidden="true">{track.enabled() ? on : off}</span>
       </button>
-      <label>{volume} {track.volume()}%
-        <input type="range" min="0" max="100" value={track.volume()} disabled={!track.enabled()}
-          onInput={e => change(track, e.currentTarget.valueAsNumber)} />
-      </label>
-    </>
-  );
+      <Show when={track.enabled()}>
+        <label>{volume} {track.volume()}%
+          <input type="range" min="0" max="100" value={track.volume()}
+            onInput={e => {
+              change(track, e.currentTarget.valueAsNumber);
+              if (!track.enabled()) toggle.focus({ preventScroll: true });
+            }} />
+        </label>
+      </Show>
+    </>;
+  };
   const copy = msg.music;
   return (
     <>

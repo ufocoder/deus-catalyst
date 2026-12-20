@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { msg } from '../src/locales/index.ts';
 import { silhouette } from '../src/ui/collectionIcons.ts';
-import { catalogue, discoveries, readCollection, recordCollection } from '../src/game/collection.ts';
+import { catalogue, discoveries, hasVictory, readCollection, recordCollection } from '../src/game/collection.ts';
 import { losses, chronicle } from '../src/game/journal.ts';
 import { neighbourSettlements } from '../src/game/planetLife.ts';
 import { crisis } from '../src/crises.ts';
@@ -15,6 +15,12 @@ import { projects } from '../src/game/horizons.ts';
 const world = { ...systemAt(generateWorld(() => .5), 77), kind: 'rocky', water: 0, volcanism: 0 };
 const mind = { singers: 12, weavers: 1, guide: 'shell', guides: 3, path: 'network', scores: [62, 68, 64, 77] };
 const foundation = { scores: [60, 55, 60, 65], choices: [0], charter: { way: 0, kind: 'league', domain: 3 } };
+
+test('Открытия доступны после любого победного финала', () => {
+  assert.equal(hasVictory(new Set()), false);
+  assert.equal(hasVictory(new Set(['forms.star', 'events.relay', 'endings.unknown'])), false);
+  for (const [id] of catalogue.endings) assert.ok(hasVictory(new Set(['endings.' + id])));
+});
 
 test('Открытия сохраняются между партиями, даже если в другой вкладке появились новые записи', () => {
   let data = 'invalid';
@@ -31,11 +37,14 @@ test('Открытия сохраняются между партиями, да�
       screen: () => 'flight', horizon: () => 'flight', alternate: () => undefined,
     };
     const first = discoveries(game);
+    assert.equal(hasVictory(new Set(discoveries({ ...game, screen: () => 'stranded' }))), false);
+    assert.ok(hasVictory(new Set(first)));
     assert.ok(first.some(id => id.startsWith('forms.')));
     for (const id of ['neighbours.singers', 'neighbours.shell', 'governments.league', 'events.relay', 'endings.legacy-flight'])
       assert.ok(first.includes(id));
     assert.deepEqual(discoveries({selecting: () => true}), []);
     assert.ok(recordCollection(new Set(first)));
+    assert.ok(hasVictory(readCollection()));
     const second = discoveries({ ...game, alternate: () => 'engineers' });
     recordCollection(new Set(second));
     assert.deepEqual(readCollection(), new Set([...first, 'endings.engineers']));

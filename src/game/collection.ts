@@ -19,6 +19,10 @@ export const catalogue = {
 export type Group = keyof typeof catalogue;
 export const groups = Object.keys(catalogue) as Group[];
 
+export function hasVictory(items: ReadonlySet<string>) {
+  return catalogue.endings.some(([id]) => items.has('endings.' + id));
+}
+
 export function readCollection(): Set<string> {
   try {
     const data = JSON.parse(localStorage.getItem(storage) ?? '[]');

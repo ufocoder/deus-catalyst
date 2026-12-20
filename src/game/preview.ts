@@ -19,7 +19,12 @@ export type PreviewResult = 'complete' | Horizon;
 
 export type Preview = { episode?: EpisodeNumber; result?: PreviewResult; alternate?: Alternate };
 
+export function debugEnabled(params: URLSearchParams) {
+  return params.get('debug') === '1';
+}
+
 export function readPreview(params: URLSearchParams): Preview {
+  if (!debugEnabled(params)) return {};
   let episode = episodeNumbers.find(n => String(n) === params.get('episode'));
   const value = params.get('result');
   if (episode === 7 && isAlternate(value)) return { episode, result: alternateRoutes[value], alternate: value };

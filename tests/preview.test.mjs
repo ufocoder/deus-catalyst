@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { settle, firstSettlement, foundationStory } from '../src/game/foundation.ts';
 import { legacyEnding } from '../src/game/civilizationLegacy.ts';
 import { meet, organize, socialStory } from '../src/game/community.ts';
-import { communityStrategy, foundationStrategy, mindStrategy, readPreview, previewVictory } from '../src/game/preview.ts';
+import { communityStrategy, debugEnabled, foundationStrategy, mindStrategy, readPreview, previewVictory } from '../src/game/preview.ts';
 import { alternateEnding, alternateRoutes } from '../src/game/alternateEndings.ts';
 import { routes, projects } from '../src/game/horizons.ts';
 import { cellStrategy, creatureStrategy } from '../src/game/flightCheck.ts';
@@ -13,8 +13,19 @@ import { isolated } from '../src/game/neighbours.ts';
 import { generateWorld, systemAt } from '../src/world.ts';
 import { readiness } from '../src/society.ts';
 
+test('Для тестового меню и прямых ссылок на эпизоды нужен debug=1', () => {
+  for (const flag of ['', 'debug', 'debug=0', 'debug=true', 'debug=01']) {
+    const params = new URLSearchParams('episode=7&result=flight&' + flag);
+    assert.equal(debugEnabled(params), false);
+    assert.deepEqual(readPreview(params), {});
+  }
+  const menu = new URLSearchParams('debug=1');
+  assert.ok(debugEnabled(menu));
+  assert.equal(readPreview(menu).episode, undefined);
+});
+
 test('Тестовое меню открывает завершения первых шести эпизодов и победы седьмого', () => {
-  const read = query => readPreview(new URLSearchParams(query));
+  const read = query => readPreview(new URLSearchParams('debug=1&' + query));
   for (const episode of [1, 2, 3, 4, 5, 6]) {
     assert.deepEqual(read('episode=' + episode + '&result=complete'), { episode, result: 'complete' });
     assert.equal(read('episode=' + episode + '&result=unknown').result, undefined);

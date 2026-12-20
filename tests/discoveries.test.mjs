@@ -70,14 +70,14 @@ test('У альтернативных побед свои условия, тес
   for (const alternate of alternates) {
     const horizon = alternateRoutes[alternate];
     assert.equal(alternateEnding({ ...base, horizon }, 20), undefined);
-    const preview = readPreview(new URLSearchParams('episode=7&result=' + alternate));
+    const preview = readPreview(new URLSearchParams('debug=1&episode=7&result=' + alternate));
     assert.deepEqual(preview, { episode: 7, result: horizon, alternate });
     const text = msg.alternate[alternate];
     const share = victoryMessage({ alternate, horizon, ending: text.title, elapsed: '1 млн лет', species: 'Вид' }, 'url');
     assert.ok(share.includes(text.achievement) && share.includes(text.title));
     assert.ok(text.action && text.reason && text.caption && text.text);
   }
-  assert.equal(readPreview(new URLSearchParams('episode=7&result=constructor')).result, undefined);
+  assert.equal(readPreview(new URLSearchParams('debug=1&episode=7&result=constructor')).result, undefined);
 });
 
 test('Отложенные решения вернутся один раз, а наследие зависит от второго выбора', () => {

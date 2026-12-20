@@ -3,7 +3,7 @@ import { silhouette } from './collectionIcons';
 import { catalogue, groups, type Group } from '../game/collection';
 import { msg } from '../locales/index.ts';
 
-export default function Collection(p: { items: Set<string>; testing: boolean; failed: boolean; back: () => void }) {
+export default function Collection(p: { items: Set<string>; testing: boolean; failed: boolean; close: () => void }) {
   const [tab, select] = createSignal<Group>('forms');
   const copy = msg.collection;
   const has = (group: Group, id: string) => p.items.has(group + '.' + id);
@@ -27,7 +27,7 @@ export default function Collection(p: { items: Set<string>; testing: boolean; fa
         </li>
       }</For>
     </ul>
-    <button onClick={p.back}>← {copy.back}</button>
+    <button onClick={p.close}>{msg.actions.close}</button>
   </section>;
 }
 const icons: Partial<Record<Group, string>> = {

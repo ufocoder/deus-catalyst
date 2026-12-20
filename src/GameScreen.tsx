@@ -7,7 +7,7 @@ import EpisodeGoal from './ui/EpisodeGoal';
 import Discovery from './ui/Discovery';
 import { createSignal, lazy, Show, Switch, Match } from 'solid-js';
 import { createGame } from './game/createGame';
-import { readPreview } from './game/preview';
+import { debugEnabled, readPreview } from './game/preview';
 import TopBar from './ui/TopBar';
 import Transitions from './ui/Transitions';
 import PlanetSelection from './ui/PlanetSelection';
@@ -21,7 +21,8 @@ const SocialDevelopment = lazy(() => import('./ui/SocialDevelopment'));
 const Foundation = lazy(() => import('./ui/Foundation'));
 const Civilization = lazy(() => import('./Civilization'));
 
-export const preview = readPreview(new URLSearchParams(location.search));
+const params = new URLSearchParams(location.search);
+export const preview = readPreview(params);
 export const introText = msg.prologue;
 
 export function GameScreen(props: {
@@ -38,7 +39,7 @@ export function GameScreen(props: {
       <Transitions game={game} />
       <Show when={!game.rupture()}>
         <div inert={!!game.scene()}>
-          <TopBar game={game} testing={!!preview.episode} />
+          <TopBar game={game} debug={debugEnabled(params)} testing={!!preview.episode} />
           <Show when={game.saveError()}><p role="alert">{msg.gameScreen.saveError}</p></Show>
           <Switch>
             <Match when={game.selecting()}>
