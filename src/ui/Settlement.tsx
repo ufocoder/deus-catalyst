@@ -1,6 +1,8 @@
 import { msg } from '../locales/index.ts';
 import { createEffect, onCleanup } from 'solid-js';
 import type { Game } from '../game/createGame';
+import { civicStyle, districtStyle } from '../game/civicStyle';
+import { civicBuildings } from '../render/civic';
 import { settlementPlan } from '../game/settlements';
 import { biome } from '../render/biomes';
 import { settlementArt } from '../render/settlement';
@@ -34,14 +36,16 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
     const choices = props.game.community()?.choices;
     const foundation = props.game.foundation();
     const government = foundation?.charter?.kind;
+    const style = civicStyle(government);
     const power = government === 'crown' || government === 'presidency' ? 0 : choices?.[12];
     const spread = power === 2 || choices?.[11] === 1 || choices?.[11] === 2;
     const centre = power === 0 ? 27 : spread ? 12 : 20;
     const side = spread ? 17 : 14;
-    const districts = [
+    const sites: [number, number, number][] = [
       [130, 102, centre], [spread ? 60 : 76, 115, side], [spread ? 200 : 184, 115, side], [44, 88, 10], [216, 88, 10],
       [100, 79, 12], [160, 79, 12], [105, 137, 16], [155, 137, 16],
-    ].slice(0, 3 + Math.floor(turns / 2.5));
+    ];
+    const districts = sites.slice(0, 3 + Math.floor(turns / 2.5));
     const roads: number[][] = [];
     for (const [i, [x, y]] of districts.entries()) {
       if (!i) continue;
@@ -60,8 +64,8 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
     const traffic = 1 + Math.floor((foundation?.scores[2] ?? 0) / 30);
     for (const [i, [x, y, r]] of [...districts.entries()].sort((a,b) => a[1][1] - b[1][1])) {
       ledge(x, y, r + 4);
-      build(x, y, r, i === 0 && market !== undefined && market < 3 ? market : plan.style);
-      if (!i && power === 0) {
+      build(x, y, r, i === 0 && market !== undefined && market < 3 ? market : districtStyle(style, plan.style, i));
+      if (!i && power === 0 && !government) {
         // Keep local architecture under the central hall and its beacon.
         for (let tier = 0; tier < 4; tier++) {
           const width = 15 - tier * 3, top = y - 18 - tier * 9;
@@ -77,12 +81,15 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
     if (route === 2) {
       for (const [x, y, u, v] of roads) build((x + u) / 2, (y + v) / 2 + 6, 5);
     }
+    const pulse = style && civicBuildings(c, style, [districts[1], districts[0], districts[2]],
+      42 + Math.min(turns, 16), !danger);
     const base = document.createElement('canvas');
     base.width = 260;
     base.height = 180;
     base.getContext('2d')!.drawImage(canvas, 0, 0);
     function frame(t: number) {
       c.drawImage(base, 0, 0);
+      pulse?.(t);
       shimmer(t, danger ? .45 : 1);
       if (route !== undefined && route < 3 && danger !== msg.hazards.catastrophe) {
         roads.forEach(([x, y, u, v], i) => {

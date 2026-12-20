@@ -197,3 +197,13 @@ test('Ссылка на игру следует за адресом сайта �
       'https://ufocoder.github.io/deus-catalyst/',
     );
 });
+
+test('У финальных проектов разные ограничения даже при одинаковых показателях', () => {
+  const levels = [80, 85, 72, 72, 59];
+  assert.deepEqual(readiness(levels, projects.flight.goals), [3, 4]);
+  assert.deepEqual(readiness(levels, projects.contact.goals), [3, 4]);
+  assert.deepEqual(readiness(levels, projects.seeds.goals), [0, 2, 4]);
+  assert.deepEqual(readiness([80, 85, 72, 75, 68], projects.flight.goals), []);
+  assert.deepEqual(readiness([80, 85, 72, 75, 68], projects.contact.goals), [3]);
+  assert.deepEqual(readiness([82, 85, 74, 72, 65], projects.seeds.goals), []);
+});

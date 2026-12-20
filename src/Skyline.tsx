@@ -1,12 +1,15 @@
 import { msg, formatText } from './locales/index.ts';
 import { launchDuration, shipyard } from './render/shipyard';
 import type { Incident } from './render/incident';
+import { civicStyle } from './game/civicStyle';
+import type { Government } from './game/community';
 import { cityName, cityPlan, isHighTechCity } from './game/settlements';
 import { cityscape } from './render/city';
 import { createEffect, onCleanup } from 'solid-js';
 import type { System } from './world';
 
 export default function Skyline(props: {
+  government?: Government;
   levels: readonly number[];
   damage?: number;
   biology: number[];
@@ -21,7 +24,9 @@ export default function Skyline(props: {
     if (props.launch) return msg.skyline.launch;
     const { site, place, architecture } = cityPlan(props.world, props.biology);
     const name = cityName(site, props.path);
-    const scene = isHighTechCity(props.path) ? name : [name, place, architecture].join(' · ');
+    const style = civicStyle(props.government);
+    const setting = isHighTechCity(props.path) ? name : [name, place, architecture].join(' · ');
+    const scene = style ? setting + ' · ' + msg.cityStyles[style] : setting;
     return props.incident === 'blackout' ? formatText(msg.skyline.blackout, { scene }) : scene;
   }
   let canvas!: HTMLCanvasElement;
@@ -32,7 +37,7 @@ export default function Skyline(props: {
       launch = props.launch;
     const c = canvas.getContext('2d')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const paint = cityscape(c, w, path, levels, props.biology, props.incident, props.final, props.damage);
+    const paint = cityscape(c, w, path, levels, props.biology, props.incident, props.final, props.damage, civicStyle(props.government));
     const hasShipyard = props.rocket !== false && path.length >= 11;
     const afloat =
       hasShipyard && (isHighTechCity(path) ? w.kind === 'icy' : cityPlan(w, props.biology).site === 'water');

@@ -238,6 +238,7 @@ export default function Civilization(p: Props) {
   });
   const city = () => (
     <Skyline
+      government={foundation?.charter?.kind}
       biology={p.biology}
       incident={eruption() || eventMode() === msg.tabs.communities || step()?.event === 'storm' ? undefined
         : incident()}
@@ -254,6 +255,7 @@ export default function Civilization(p: Props) {
       fallback={
         <div class="departure">
           <Skyline
+            government={foundation?.charter?.kind}
             biology={p.biology}
             world={p.world}
             levels={society().levels}

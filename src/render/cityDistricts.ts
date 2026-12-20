@@ -1,3 +1,5 @@
+import { districtStyle, type CivicStyle } from '../game/civicStyle';
+import { civicBuildings } from './civic';
 import type { CityPlan } from '../game/settlements';
 import { goals } from '../society';
 import { hash, noise } from './noise';
@@ -38,6 +40,7 @@ export function cityDistricts(
   path: readonly number[],
   levels: readonly number[],
   damage = 0,
+  civic?: CivicStyle,
 ) {
   const { site, style, seed, medium } = plan;
   const land = site === 'land',
@@ -53,7 +56,7 @@ export function cityDistricts(
     light = sea ? '#98ffe7' : '#ffda80';
   const founding = path[3] === undefined,
     industrial = path[3] === 1,
-    scattered = path[3] === 2;
+    scattered = path[3] === 2 || civic === 'outposts';
   const scale = Math.min(1, 0.62 + city / 165) * (founding ? 0.76 : scattered ? 0.79 : 1);
   // These are the bases of the main districts, ordered from left to right.
   const layout: Record<CityPlan['site'], District[]> = {
@@ -89,7 +92,7 @@ export function cityDistricts(
   const districts: District[] = layout[site].map(([x, y, r], i) => [
     x + round(rand(i) * 10) - 5,
     y + round(rand(i + 9) * 16) - 8,
-    round(r * scale),
+    round((civic === 'outposts' ? Math.min(19, r) : r) * scale),
   ]);
   function rock(x: number, y: number, r: number) {
     // Layered rock pillars widen towards the gorge floor.
@@ -156,7 +159,7 @@ export function cityDistricts(
   const routes: [District, District][] = [];
   if (!founding && (path.length >= 5 || !scattered)) {
     for (let i = 1; i < districts.length; i++) routes.push([districts[i - 1], districts[i]]);
-    if (mountain || unity >= goals[1]) routes.push([districts[1], districts[3]]);
+    if (civic !== 'outposts' && (mountain || unity >= goals[1])) routes.push([districts[1], districts[3]]);
   }
   function crossing([a, b]: [District, District], t: number) {
     return a[1] + (b[1] - a[1]) * t + sin(t * PI) * (air ? 22 : sea ? -10 : 14);
@@ -181,10 +184,25 @@ export function cityDistricts(
     }
   }
   // Keep the first settlements in place when the player expands the city.
-  for (const [x, y, r] of founding ? districts.slice(1, 4) : districts) {
-    platform(x, y, r + (air ? 3 : 6), style);
-    build(x, y, r);
+  const centres = founding ? districts.slice(1, 4) : districts;
+  for (const [i, [x, y, r]] of districts.entries()) {
+    if (founding && (i === 0 || i === 4)) continue;
+    const variant = districtStyle(civic, style, i);
+    // Keep the new centre anchored, even where local houses hang from an ice shelf.
+    const central = i === 2 && civic && civic !== 'network' && civic !== 'outposts';
+    if (central && hanging) {
+      for (const dx of [-r, r]) {
+        box(x + dx - 1, 0, 3, y, ink);
+        box(x + dx, 0, 1, y, '#549fbc');
+      }
+      oval(x, y, r + 5, 5, ink);
+      box(x - r, y, 2 * r, 1, light);
+    } else {
+      platform(x, y, (central ? Math.max(r, founding ? 22 : 32) : r) + (air ? 3 : 6), variant);
+    }
+    if (!central) build(x, y, r, variant);
   }
+  const pulse = civic && civicBuildings(c, civic, centres, (founding ? 63 : 76) * scale + 18, energy > 0);
   // Mist collects in the gaps below the bridges.
   const haze = c.createLinearGradient(0, 140, 0, 225);
   haze.addColorStop(0, '#00000000');
@@ -193,7 +211,7 @@ export function cityDistricts(
   c.fillStyle = haze;
   c.fillRect(0, 140, 320, 120);
   // New neighbourhoods extend along the seabed, lower terraces or a second flight level.
-  const count = founding ? 0 : 2 + Math.floor(city / 14) + (industrial ? 3 : 0);
+  const count = founding ? 0 : civic === 'outposts' ? 3 : 2 + Math.floor(city / 14) + (industrial ? 3 : 0);
   for (let i = 0; i < count; i++) {
     let x = 14 + ((i * 113) % 298);
     if (land && Math.abs(x - 155) < 27) x += x < 155 ? -26 : 26;
@@ -279,6 +297,7 @@ export function cityDistricts(
     }
   }
   return (t: number) => {
+    pulse?.(t);
     shimmer(t, 0.25 + energy * 0.0075);
     if (path.length >= 5)
       for (const route of routes) {

@@ -131,9 +131,10 @@ test('Совместимость решений и защита за прошл�
 });
 
 test('Космическому проекту нужны общие резервы, технология увеличивает эффект ремонта', () => {
-  const city = { course: 'union', horizon: 'flight', technology: 0, path: Array(16).fill(0),
-    levels: [55,55,35,70,53], events: { council: 1 } };
   const goals = projects.flight.goals;
+  // The workshop needs 25 points, power needs 12. Only automation can repair both in two turns.
+  const city = { course: 'union', horizon: 'flight', technology: 0, path: Array(16).fill(0),
+    levels: [goals[0], goals[1], goals[2] - 25, goals[3] + 5, goals[4] - 12], events: { council: 1 } };
   assert.deepEqual(repairDeficit(city, goals, 2), [2,4]);
   assert.ok(projectForecast(world, campaign(world), city, 2).failure);
   assert.equal(projectForecast(world, campaign(world), { ...city, technology: 1 }, 2).failure, undefined);

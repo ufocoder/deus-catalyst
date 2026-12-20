@@ -70,6 +70,7 @@ export default function VoyageResult(props: { game: Game }) {
             const scene = projectDefeat(lost);
             return scene ? <Aftermath game={g} scene={scene} /> : (
               <Skyline
+                government={g.foundation()?.charter?.kind}
                 rocket={lost.society.horizon === 'flight'}
                 final
                 biology={props.game.biology()}

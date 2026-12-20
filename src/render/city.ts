@@ -1,3 +1,5 @@
+import type { CivicStyle } from '../game/civicStyle';
+import { civicBuildings } from './civic';
 import { cityPlan, isHighTechCity } from '../game/settlements';
 import { cityForeground, cityLayer, districtOutage, lightBuildings } from './cityDepth';
 import { cityLandscape } from './cityLandscape';
@@ -18,6 +20,7 @@ export function cityscape(
   incident?: Incident,
   final = false,
   damage = 0,
+  style?: CivicStyle,
 ) {
   const [science, unity, city, , energy] = levels;
   const { sin, cos, floor, PI } = Math;
@@ -185,15 +188,17 @@ export function cityscape(
     halo(x, y - 17, 10, '#72eeff99');
     dot(x, y - 17, 1, '#eaffff');
   }
+  let animate: ((t: number) => void) | undefined;
   function skyline() {
+    const sparse = style === 'outposts';
     for (let k = 0; k < 2; k++) {
       if (k === 1) halo(210, 144, 122, ice ? '#4cfaff61' : '#ff9b644d');
-      const count = 8 + floor(city * 0.26);
+      const count = sparse ? 4 + floor(city * .09) : 8 + floor(city * 0.26);
       for (let i = 0; i < count; i++) {
         const x = floor(((i * 97 + k * 41) % 319) - 4),
           b = 7 + floor(rand(i + 42 * k) * 12);
         const h = 9 + floor((0.32 + rand(i + 31 * k) * 0.68) * (k ? 44 : 74) * Math.min(1, city / 57));
-        building(x, k ? 205 : 189, h, b, i + k * 41, !k);
+        building(x, k ? 205 : 189, sparse ? floor(h * .65) : h, b, i + k * 41, !k);
       }
     }
     if (science >= goals[0]) {
@@ -212,7 +217,7 @@ export function cityscape(
         dot(x, y, 2, gold);
       }
     }
-    if (unity >= goals[1]) {
+    if (!sparse && style !== 'network' && unity >= goals[1]) {
       for (const x of [214, 281]) {
         box(x - 1, 98, 3, 106, dark);
         dot(x, 98, 2, amber);
@@ -224,17 +229,21 @@ export function cityscape(
         }
       }
     }
-    if (path.length >= 6) {
+    if (!sparse && style !== 'network' && path.length >= 6) {
       tower(84, 86);
       tower(266, 110);
     }
-    if (highTech) {
+    if (sparse) {
+      for (const x of [38, 101, 163, 230, 288]) building(x - 7, 205, 38 + floor(rand(x) * 21), 15, x, false);
+    } else if (highTech) {
       oval(141, 176, 25, 19, steel);
       oval(141, 177, 23, 18, dark);
       for (let j = 0; j < 6; j++) oval(141, 174, 21 - j * 3, 15, j % 2 ? dark : '#287595');
       building(116, 204, 29, 51, 3, false);
     } else for (let i = 0; i < 3; i++) building(111 + i * 13, 204, 84 - i * 5, 12, 3 + i, false);
-    drawDistricts(c, w, biology, city);
+    drawDistricts(c, w, biology, sparse ? city * .32 : city);
+    if (style) animate = civicBuildings(c, style, [[38,204,21],[100,204,28],[156,204,42],[230,204,30],[288,204,20]],
+      Math.min(137, 95 + city * .55), energy > 0);
     if (path.length >= 5) {
       for (let x = 0; x < 320; x += 24) box(x, 185, 4, 22, steel);
       box(0, 184, 320, 5, dark);
@@ -320,7 +329,6 @@ export function cityscape(
   const skyLayer = cityLayer();
   skyLayer.drawImage(c.canvas, 0, 0);
   c.clearRect(0, 0, 320, 260);
-  let animate: ((t: number) => void) | undefined;
   if (urban) {
     skyline();
     damagedBlock(c, 71, 204, 17, damage);
@@ -333,7 +341,7 @@ export function cityscape(
       drawDistricts(c, w, biology, city);
       c.restore();
     }
-    animate = cityDistricts(c, plan, seed, path, levels, damage);
+    animate = cityDistricts(c, plan, seed, path, levels, damage, style);
   }
   const cityLights = lightBuildings(c, ice || (!urban && plan.site === 'water'), urban);
   const outage = incident === 'blackout' && !final ? districtOutage(c, cityLights, urban) : undefined;

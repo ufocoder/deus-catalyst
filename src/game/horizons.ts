@@ -65,7 +65,7 @@ export const projects: Record<Horizon, Project> = {
   flight: {
     title: msg.projects.flight.title,
     start: msg.projects.flight.start,
-    goals: [55, 55, 60, 65, 65],
+    goals: [55, 55, 65, 75, 68],
     action: msg.projects.flight.action,
     ending: '',
     caption: msg.projects.flight.caption,
@@ -95,7 +95,7 @@ export const projects: Record<Horizon, Project> = {
   seeds: {
     title: msg.projects.seeds.title,
     start: msg.projects.seeds.start,
-    goals: [83, 55, 75, 59, 65],
+    goals: [82, 55, 74, 59, 65],
     action: msg.projects.seeds.action,
     ending:
       msg.projects.seeds.ending,
@@ -129,7 +129,7 @@ export const projects: Record<Horizon, Project> = {
   contact: {
     title: msg.projects.contact.title,
     start: msg.projects.contact.start,
-    goals: [72, 78, 50, 92, 55],
+    goals: [72, 78, 50, 92, 60],
     action: msg.projects.contact.action,
     ending:
       msg.projects.contact.ending,
