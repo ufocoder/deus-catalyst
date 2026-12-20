@@ -65,27 +65,27 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
       title: msg.foundation.food.title, story: formatText(msg.foundation.food.story, { arrival, discovery }),
       question: msg.foundation.food.question,
       options: [
-        [harvest, [12, 3, -6, 0], msg.foundation.food.choice1.outcome],
-        [msg.foundation.food.choice2.label, [5, 10, 0, -6], msg.foundation.food.choice2.outcome],
-        [msg.foundation.food.choice3.label, [4, -4, 9, 3], msg.foundation.food.choice3.outcome],
+        [harvest, [12, 3, -9, 0], msg.foundation.food.choice1.outcome],
+        [msg.foundation.food.choice2.label, [5, 10, 0, -9], msg.foundation.food.choice2.outcome],
+        [msg.foundation.food.choice3.label, [3, -7, 9, 3], msg.foundation.food.choice3.outcome],
       ],
     },
     {
       title: msg.foundation.surplus.title, story: msg.foundation.surplus.story,
       question: msg.foundation.surplus.question,
       options: [
-        [msg.foundation.surplus.choice1.label, [12, -5, 0, 3], msg.foundation.surplus.choice1.outcome],
-        [msg.foundation.surplus.choice2.label, [6, 7, -5, 0], msg.foundation.surplus.choice2.outcome],
-        [msg.foundation.surplus.choice3.label, [-6, 0, 11, 5], msg.foundation.surplus.choice3.outcome],
+        [msg.foundation.surplus.choice1.label, [12, -9, 0, 3], msg.foundation.surplus.choice1.outcome],
+        [msg.foundation.surplus.choice2.label, [6, 7, -9, 0], msg.foundation.surplus.choice2.outcome],
+        [msg.foundation.surplus.choice3.label, [-9, 0, 11, 4], msg.foundation.surplus.choice3.outcome],
       ],
     },
     {
       title: craft.title, story: craft.story,
       question: craft.question,
       options: [
-        [craft.choice1.label, [-6, 8, 0, 7], craft.choice1.outcome],
-        [craft.choice2.label, [5, 10, 0, -7], craft.choice2.outcome],
-        [craft.choice3.label, [7, 0, 8, -6], craft.choice3.outcome],
+        [craft.choice1.label, [-9, 8, 0, 7], craft.choice1.outcome],
+        [craft.choice2.label, [4, 10, 0, -10], craft.choice2.outcome],
+        [craft.choice3.label, [7, 0, 8, -9], craft.choice3.outcome],
       ],
     },
     {
@@ -95,26 +95,26 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
       protection: { turn: 1, choice: 1, resource: 0, gain: 8, note: msg.foundation.suppliesSpoil.protection },
       options: [
         [msg.foundation.suppliesSpoil.choice1.label, [-12, 0, 0, 11], msg.foundation.suppliesSpoil.choice1.outcome],
-        [msg.foundation.suppliesSpoil.choice2.label, [7, -9, 6, 0], msg.foundation.suppliesSpoil.choice2.outcome],
-        [msg.foundation.suppliesSpoil.choice3.label, [-6, 12, 0, -4], msg.foundation.suppliesSpoil.choice3.outcome],
+        [msg.foundation.suppliesSpoil.choice2.label, [7, -12, 5, 0], msg.foundation.suppliesSpoil.choice2.outcome],
+        [msg.foundation.suppliesSpoil.choice3.label, [-7, 12, 0, -5], msg.foundation.suppliesSpoil.choice3.outcome],
       ],
     },
     {
       title: msg.foundation.tradeRoutes.title, story: msg.foundation.tradeRoutes.story,
       question: msg.foundation.tradeRoutes.question,
       options: [
-        [msg.foundation.tradeRoutes.choice1.label, [-5, 4, 11, 0], msg.foundation.tradeRoutes.choice1.outcome],
-        [msg.foundation.tradeRoutes.choice2.label, [-4, 0, 8, 5], msg.foundation.tradeRoutes.choice2.outcome],
-        [msg.foundation.tradeRoutes.choice3.label, [10, -5, 4, 0], msg.foundation.tradeRoutes.choice3.outcome],
+        [msg.foundation.tradeRoutes.choice1.label, [-7, 4, 11, 0], msg.foundation.tradeRoutes.choice1.outcome],
+        [msg.foundation.tradeRoutes.choice2.label, [-8, 0, 8, 5], msg.foundation.tradeRoutes.choice2.outcome],
+        [msg.foundation.tradeRoutes.choice3.label, [10, -9, 3, 0], msg.foundation.tradeRoutes.choice3.outcome],
       ],
     },
     {
       title: msg.foundation.debts.title, story: msg.foundation.debts.story,
       question: msg.foundation.debts.question,
       options: [
-        [msg.foundation.debts.choice1.label, [0, 7, 8, -5], msg.foundation.debts.choice1.outcome],
-        [msg.foundation.debts.choice2.label, [-5, 0, 7, 7], msg.foundation.debts.choice2.outcome],
-        [msg.foundation.debts.choice3.label, [8, 0, -7, 7], msg.foundation.debts.choice3.outcome],
+        [msg.foundation.debts.choice1.label, [0, 7, 8, -9], msg.foundation.debts.choice1.outcome],
+        [msg.foundation.debts.choice2.label, [-9, 0, 7, 7], msg.foundation.debts.choice2.outcome],
+        [msg.foundation.debts.choice3.label, [8, 0, -11, 7], msg.foundation.debts.choice3.outcome],
       ],
     },
     {
@@ -124,8 +124,8 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
       question: guests.question,
       options: [
         [guests.choice1.label, workshop, visit?.workshop ?? guests.choice1.outcomeDefault],
-        [visit ? msg.neighbourProgress.buy : guests.choice2.label, [-6, 4, 12, 0], guests.choice2.outcome],
-        [guests.choice3.label, [7, 0, -6, 8], guests.choice3.outcome],
+        [visit ? msg.neighbourProgress.buy : guests.choice2.label, [-8, 4, 12, 0], guests.choice2.outcome],
+        [guests.choice3.label, [7, 0, -11, 8], guests.choice3.outcome],
       ],
     },
     {
@@ -134,36 +134,36 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
       question: msg.foundation.brokenRoute.question,
       protection: { turn: 4, choice: 1, resource: 2, gain: 8, note: msg.foundation.brokenRoute.protection },
       options: [
-        [rebuild, [-9, 9, 5, 0], msg.foundation.brokenRoute.choice1.outcome],
-        [msg.foundation.brokenRoute.choice2.label, [-7, 0, 3, 10], msg.foundation.brokenRoute.choice2.outcome],
-        [msg.foundation.brokenRoute.choice3.label, [6, -10, 9, 0], msg.foundation.brokenRoute.choice3.outcome],
+        [rebuild, [-12, 9, 5, 0], msg.foundation.brokenRoute.choice1.outcome],
+        [msg.foundation.brokenRoute.choice2.label, [-8, 0, 3, 10], msg.foundation.brokenRoute.choice2.outcome],
+        [msg.foundation.brokenRoute.choice3.label, [6, -14, 9, 0], msg.foundation.brokenRoute.choice3.outcome],
       ],
     },
     {
       title: msg.foundation.gathering.title, story: msg.foundation.gathering.story,
       question: msg.foundation.gathering.question,
       options: [
-        [msg.foundation.gathering.choice1.label, [4, 0, 12, -6], msg.foundation.gathering.choice1.outcome],
-        [msg.foundation.gathering.choice2.label, [-5, 0, 3, 12], msg.foundation.gathering.choice2.outcome],
-        [msg.foundation.gathering.choice3.label, [0, 12, -5, 3], msg.foundation.gathering.choice3.outcome],
+        [msg.foundation.gathering.choice1.label, [4, 0, 12, -10], msg.foundation.gathering.choice1.outcome],
+        [msg.foundation.gathering.choice2.label, [-9, 0, 3, 12], msg.foundation.gathering.choice2.outcome],
+        [msg.foundation.gathering.choice3.label, [0, 12, -9, 3], msg.foundation.gathering.choice3.outcome],
       ],
     },
     {
       title: msg.foundation.publicWorks.title, story: msg.foundation.publicWorks.story,
       question: msg.foundation.publicWorks.question,
       options: [
-        [msg.foundation.publicWorks.choice1.label, [5, -4, 0, 9], msg.foundation.publicWorks.choice1.outcome],
-        [msg.foundation.publicWorks.choice2.label, [-7, 12, 4, 0], msg.foundation.publicWorks.choice2.outcome],
-        [msg.foundation.publicWorks.choice3.label, [10, 5, -5, -2], msg.foundation.publicWorks.choice3.outcome],
+        [msg.foundation.publicWorks.choice1.label, [5, -8, 0, 9], msg.foundation.publicWorks.choice1.outcome],
+        [msg.foundation.publicWorks.choice2.label, [-11, 12, 4, 0], msg.foundation.publicWorks.choice2.outcome],
+        [msg.foundation.publicWorks.choice3.label, [10, 5, -9, -3], msg.foundation.publicWorks.choice3.outcome],
       ],
     },
     {
       title: msg.foundation.neighbours.title, story: msg.foundation.neighbours.story,
       question: msg.foundation.neighbours.question,
       options: [
-        [msg.foundation.neighbours.choice1.label, [12, -6, 0, 4], msg.foundation.neighbours.choice1.outcome],
-        [msg.foundation.neighbours.choice2.label, [6, -5, 9, 0], msg.foundation.neighbours.choice2.outcome],
-        [msg.foundation.neighbours.choice3.label, [-5, 0, 5, 10], msg.foundation.neighbours.choice3.outcome],
+        [msg.foundation.neighbours.choice1.label, [12, -10, 0, 4], msg.foundation.neighbours.choice1.outcome],
+        [msg.foundation.neighbours.choice2.label, [6, -9, 9, 0], msg.foundation.neighbours.choice2.outcome],
+        [msg.foundation.neighbours.choice3.label, [-9, 0, 5, 10], msg.foundation.neighbours.choice3.outcome],
       ],
     },
     {
@@ -171,18 +171,18 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
       question: msg.foundation.forgery.question,
       protection: { turn: 5, choice: 1, resource: 3, gain: 8, note: msg.foundation.forgery.protection },
       options: [
-        [msg.foundation.forgery.choice1.label, [-11, 0, 4, 9], msg.foundation.forgery.choice1.outcome],
-        [msg.foundation.forgery.choice2.label, [0, 9, 5, -9], msg.foundation.forgery.choice2.outcome],
-        [msg.foundation.forgery.choice3.label, [0, 0, -9, 13], msg.foundation.forgery.choice3.outcome],
+        [msg.foundation.forgery.choice1.label, [-13, 0, 4, 9], msg.foundation.forgery.choice1.outcome],
+        [msg.foundation.forgery.choice2.label, [0, 9, 5, -11], msg.foundation.forgery.choice2.outcome],
+        [msg.foundation.forgery.choice3.label, [0, 0, -13, 13], msg.foundation.forgery.choice3.outcome],
       ],
     },
     {
       title: msg.foundation.calendar.title, story: msg.foundation.calendar.story,
       question: msg.foundation.calendar.question,
       options: [
-        [msg.foundation.calendar.choice1.label, [9, 0, 7, -5], msg.foundation.calendar.choice1.outcome],
-        [msg.foundation.calendar.choice2.label, [-6, 12, 0, 3], msg.foundation.calendar.choice2.outcome],
-        [msg.foundation.calendar.choice3.label, [7, 3, -5, 5], msg.foundation.calendar.choice3.outcome],
+        [msg.foundation.calendar.choice1.label, [9, 0, 7, -9], msg.foundation.calendar.choice1.outcome],
+        [msg.foundation.calendar.choice2.label, [-10, 12, 0, 3], msg.foundation.calendar.choice2.outcome],
+        [msg.foundation.calendar.choice3.label, [7, 3, -9, 5], msg.foundation.calendar.choice3.outcome],
       ],
     },
     {
@@ -190,9 +190,9 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
       protection: { turn: 2, choice: 0, resource: 3, gain: 4, note: msg.speciesTraditions.shared },
       question: school.question,
       options: [
-        [school.choice1.label, [-5, 0, 9, 6], school.choice1.outcome],
-        [school.choice2.label, [0, 5, -5, 10], school.choice2.outcome],
-        [school.choice3.label, [12, 4, 0, -7], school.choice3.outcome],
+        [school.choice1.label, [-9, 0, 9, 6], school.choice1.outcome],
+        [school.choice2.label, [0, 5, -9, 10], school.choice2.outcome],
+        [school.choice3.label, [12, 4, 0, -11], school.choice3.outcome],
       ],
     },
     {
@@ -200,9 +200,9 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
       title: msg.foundation.nightSignals.title, story: msg.foundation.nightSignals.story,
       question: msg.foundation.nightSignals.question,
       options: [
-        [msg.foundation.nightSignals.choice1.label, [-6, 8, 8, 0], msg.foundation.nightSignals.choice1.outcome],
-        [msg.foundation.nightSignals.choice2.label, [0, -4, 5, 9], msg.foundation.nightSignals.choice2.outcome],
-        [msg.foundation.nightSignals.choice3.label, [12, 3, -6, 0], msg.foundation.nightSignals.choice3.outcome],
+        [msg.foundation.nightSignals.choice1.label, [-10, 8, 8, 0], msg.foundation.nightSignals.choice1.outcome],
+        [msg.foundation.nightSignals.choice2.label, [0, -8, 5, 9], msg.foundation.nightSignals.choice2.outcome],
+        [msg.foundation.nightSignals.choice3.label, [12, 3, -10, 0], msg.foundation.nightSignals.choice3.outcome],
       ],
     },
     {

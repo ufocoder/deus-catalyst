@@ -183,11 +183,11 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
   const creature = step.chapter === 3 && option >= 0;
   let effect = choice.effect;
   if (creature && step.stage === 10 && option < 2) {
-    // Practising alone costs vitality. Keeping teachers with the young consumes food.
+    // Both methods require effort. Feeding teachers costs extra supplies.
     const scarce = world.kind === 'icy' || world.sunlight === 0;
     effect = option === 0
       ? { vitality: -5, intellect: 6 }
-      : { vitality: -2, ecosystem: scarce ? -7 : -5, intellect: 8 };
+      : { vitality: -4, ecosystem: scarce ? -9 : -7, intellect: 8 };
   }
   for (const [key, delta] of Object.entries(effect) as [Stat, number][]) {
     const gain = option >= 0 ? decisionGain(episode, step, key, stats[key], delta) : delta;

@@ -24,8 +24,16 @@ export function membraneFailure(path: readonly number[]) {
   if (path[15] === 2 || path[15] === -1) return loss('dilute', msg.survival.membrane);
 }
 
-const saturationGoal = 34;
-const fragmentGoal = 50;
+const saturationGoal = 32;
+const fragmentGoal = 48;
+export function chemistryTargets(index: number): Chemistry {
+  return {
+    ...metabolismGoal, ...inheritanceGoal,
+    ...(index <= 9 && { concentration: saturationGoal }),
+    ...(index <= 14 && { complexity: fragmentGoal }),
+  };
+}
+
 export function chemistryCheckpoint(index: number): Effect {
   if (index === 9) return { concentration: saturationGoal };
   if (index === 14) return { complexity: fragmentGoal };
@@ -182,7 +190,7 @@ const survivalMinimum = { vitality: 12, ecosystem: 14, mutability: 1 };
 const feedingMinimum = 35;
 const refugeMinimum = { mutability: 30, ecosystem: 30, vitality: 28 };
 const climateMinimum = 36;
-export const organismGoal = { vitality: survivalMinimum.vitality, ecosystem: feedingMinimum, mutability: climateMinimum };
+export const organismGoal = { vitality: 40, ecosystem: feedingMinimum, mutability: climateMinimum };
 
 export function populationCheckpoint(step: Step): Effect {
   const { stage, phase } = step;

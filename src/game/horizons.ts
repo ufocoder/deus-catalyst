@@ -95,7 +95,7 @@ export const projects: Record<Horizon, Project> = {
   seeds: {
     title: msg.projects.seeds.title,
     start: msg.projects.seeds.start,
-    goals: [82, 55, 74, 59, 65],
+    goals: [82, 55, 74, 59, 62],
     action: msg.projects.seeds.action,
     ending:
       msg.projects.seeds.ending,

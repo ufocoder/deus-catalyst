@@ -125,3 +125,26 @@ test('При расколе стороны ведут переговоры с у
     assert.match(blockade.options[1][0], /земель/);
   }
 });
+
+test('Одинаковые ответы не заменяют баланс интересов общества и поселений', () => {
+  for (let crisis = 0; crisis < 4; crisis++) {
+    const society = play(communityStrategy, crisis);
+    const city = firstSettlement(mind, society);
+    const questions = foundationStory('water', mind, city.charter);
+    for (const choice of [0, 1, 2]) {
+      let social = meet(mind, crisis);
+      let settlement = city;
+      let failedSocial, failedSettlement;
+      for (let turn = 0; turn < questions.length; turn++) {
+        const communityResult = organize(social, socialStory(social, mind), choice);
+        const settlementResult = settle(settlement, questions, choice);
+        failedSocial ||= communityResult.failure;
+        failedSettlement ||= settlementResult.failure;
+        social = communityResult.next;
+        settlement = settlementResult.next;
+      }
+      assert.ok(failedSocial, 'Общество, вариант ' + (choice + 1));
+      assert.ok(failedSettlement, 'Поселения, вариант ' + (choice + 1));
+    }
+  }
+});
