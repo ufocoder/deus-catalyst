@@ -105,6 +105,7 @@ export default function Prologue(props: {
     function advance(event: KeyboardEvent) {
       if (
         !props.introText || props.started || choosing() || flying() || event.defaultPrevented ||
+        storageInfo?.open || (event.target instanceof Element && event.target.closest('.storage-notice')) ||
         event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey ||
         ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'PageUp', 'PageDown', 'Home', 'End',
           'ArrowUp', 'ArrowDown'].includes(event.key)
@@ -141,10 +142,10 @@ export default function Prologue(props: {
                 <button class="primary-action" onClick={() => location.reload()}>{labels.retry}</button>
               </div>
             </Show>
-            <Show when={props.introText}>
+            <Show when={props.introText} keyed>{text => (
               <Show when={props.resume} fallback={
                 <button class="press-key" lang="en" onClick={showIntro}>
-                  {matchMedia('(pointer: coarse)').matches ? 'TAP TO START' : 'PRESS ANY KEY'}
+                  {text.tapToStart}
                 </button>
               }>
                 <div class="start-actions">
@@ -152,7 +153,7 @@ export default function Prologue(props: {
                   <button class="primary-action" onClick={showIntro}>{labels.restart}</button>
                 </div>
               </Show>
-            </Show>
+            )}</Show>
           </section>
         }>{text => (
           <section class="game-intro" ref={intro} tabIndex={-1} aria-label={text.intro} classList={{ flying: flying() }}>
@@ -161,7 +162,7 @@ export default function Prologue(props: {
               width="720"
               height="240"
               alt=""
-              sizes="(max-height: 840px) min(100vw - 32px, 650px, 75svh), min(100vw - 44px, 650px, 75svh)"
+              sizes="(max-height: 780px) min(100vw - 32px, 650px, 75svh), min(100vw - 44px, 650px, 75svh)"
               srcset={`${newWorldBanner} 720w, ${newWorldBannerLarge} 1080w`}
               src={newWorldBanner}
             />
@@ -186,19 +187,21 @@ export default function Prologue(props: {
                 </svg>
               </button>
             </div>
-            <div class="storage-notice">
+          </section>
+        )}</Show>
+        <Show when={!choosing() && props.introText} keyed>{text => (
+          <>
+            <button type="button" class="storage-notice" aria-haspopup="dialog" onClick={() => storageInfo.showModal()}>
               <span>{text.storage.notice}</span>
-              <button type="button" aria-haspopup="dialog" disabled={flying()} onClick={() => storageInfo.showModal()}>
-                {text.storage.details}
-              </button>
-            </div>
+              <span class="storage-link">{text.storage.details}</span>
+            </button>
             <dialog ref={storageInfo} class="storage-info" aria-labelledby="storage-title">
               <h2 id="storage-title">{text.storage.title}</h2>
               <p>{text.storage.local}</p>
               <p>{text.storage.retention}</p>
               <button class="primary-action" type="button" onClick={() => storageInfo.close()}>{text.storage.back}</button>
             </dialog>
-          </section>
+          </>
         )}</Show>
       </Show>
     </div>

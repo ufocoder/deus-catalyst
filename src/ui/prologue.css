@@ -99,27 +99,39 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
 .difficulty-options svg { width: 24px; height: 24px; flex: none; fill: currentColor; }
 .difficulty-options small { font-size: 15px; font-weight: 500; white-space: nowrap; }
 .storage-notice {
+  position: absolute;
+  z-index: 1;
+  bottom: max(8px, env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  column-gap: 12px;
-  margin-top: 12px;
-  border-top: 1px solid #283749;
-  color: #b7c5d4;
-  font: 14px/1.4 system-ui, sans-serif;
-}
-.storage-notice button {
+  justify-content: center;
+  gap: .55em;
   min-height: 44px;
+  max-width: 100%;
   padding: 0 6px;
-  margin-inline: -6px;
-  outline-offset: -2px;
   border: none;
   background: transparent;
+  color: var(--muted);
+  font: 400 clamp(12px, 3.4vw, 14px)/1.4 system-ui, sans-serif;
+  text-shadow: 0 0 4px #030609;
+}
+.storage-link { color: #a4cbdc; }
+.storage-link::before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: 3px;
+  height: 3px;
+  margin-right: .55em;
+  background: var(--dim);
+}
+.storage-notice:is(:hover, :focus-visible) .storage-link {
   color: var(--cyan);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .storage-info {
+  text-align: left;
   width: min(440px, 100% - 32px);
   max-height: 90svh;
   padding: 20px;
@@ -128,11 +140,17 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
   color: #d3dce6;
   font: 16px/1.5 system-ui, sans-serif;
 }
-.game-intro .storage-info h2 { margin: 0 0 14px; font-size: 21px; }
+.storage-info h2 { margin: 0 0 14px; font-size: 21px; }
+.storage-info p { margin: 0; }
+.storage-info p + p { margin-top: 1em; }
 .storage-info .primary-action { width: 100%; font: 600 16px/1.5 system-ui, sans-serif; }
 .storage-info::backdrop { background: #010308dc; }
-@media (max-width: 600px) {
-  .storage-notice { padding-top: 10px; margin-bottom: -8px; }
+@media (min-width: 601px) and (max-height: 800px), (orientation: landscape) and (max-height: 600px) {
+  .start-actions { grid-template-columns: 1fr 1fr; width: min(100%, 520px); }
+  .start-actions .primary-action { padding-inline: 8px; }
+}
+@media (min-width: 601px) and (max-height: 620px), (orientation: landscape) and (max-height: 600px) {
+  .legend { gap: 42svh; }
 }
 .game-intro.flying { opacity: 0; pointer-events: none; }
 @media (max-width: 349px), (min-width: 561px) and (max-width: 650px) {
@@ -143,7 +161,7 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
 @media (min-width: 561px) and (max-width: 650px) {
   .difficulty-options { grid-template-columns: 1.1fr 1fr; }
 }
-@media (max-height: 840px) {
+@media (max-height: 780px) {
   .intro-banner { margin-bottom: 12px; }
   .game-intro { width: min(100% - 32px, 650px); padding-block: 16px; line-height: 1.4; }
   .game-intro h2 { margin: 18px 0; }
@@ -164,7 +182,7 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
   .difficulty-options { grid-template-columns: 1fr; gap: 8px; }
   .difficulty-options .primary-action { padding-block: 10px; }
 }
-@media (max-height: 680px) and (max-width: 560px), (max-width: 360px), (max-height: 530px) and (orientation: landscape) {
+@media (max-height: 660px) and (max-width: 560px), (max-width: 360px), (max-height: 530px) and (orientation: landscape) {
   .intro-story { display: none; }
   .intro-short { display: block; }
 }
@@ -174,7 +192,7 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
     grid-template-rows: auto auto;
     gap: 0;
     padding-top: clamp(12px, 9svh - 42px, 48px);
-    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
   .press-key, .start-actions { margin-top: 0; }
   .start-actions .primary-action { min-height: 44px; padding-block: clamp(8px, 2.5svh - 6px, 14px); }
@@ -186,7 +204,7 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
 @media (max-height: 530px) and (orientation: landscape) {
   .start-actions { grid-template-columns: 1fr 1fr; width: min(100%, 480px); }
   .start-actions .primary-action { padding-inline: 8px; }
-  .legend { padding-block: 8px max(12px, env(safe-area-inset-bottom)); font-size: clamp(15px, 4svh, 18px); line-height: 1.25; }
+  .legend { padding-block: 8px calc(56px + env(safe-area-inset-bottom)); font-size: clamp(15px, 4svh, 18px); line-height: 1.25; }
   .legend h1 { font-size: clamp(28px, 9svh, 42px); margin-bottom: 4px; }
   .legend .primary-action { padding-block: 10px; font-size: 17px; }
   .legend p { font-size: inherit; }
