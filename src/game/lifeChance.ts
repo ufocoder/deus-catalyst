@@ -1,4 +1,4 @@
-import { msg } from '../locales/index.ts';
+import { formatText, msg } from '../locales/index.ts';
 import { biospheres, biosphereIds, type Biosphere } from './biospheres.ts';
 import { canLaunch, type FirstCell } from './flightCheck.ts';
 import { generateWorld, systemAt, startingConditions, type World } from '../world.ts';
@@ -64,6 +64,12 @@ const routes = Array.from({ length: 1000 }, (_, index) => {
   if (source < 2) route.splice(3, 7, 2, source * 2, 1, 2, 0, 0, 1);
   return route;
 });
+
+export function modelResults(chance: number) {
+  return formatText(msg.planetSelection.modelResults, {
+    count: Math.round(chance * routes.length / 100), total: routes.length,
+  });
+}
 
 const minimumChance = 5;
 const startingChance = 20;

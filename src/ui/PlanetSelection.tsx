@@ -1,6 +1,6 @@
 import { msg, formatText } from '../locales/index.ts';
 import { swipe } from './swipe';
-import { difficulty } from '../game/lifeChance';
+import { difficulty, modelResults } from '../game/lifeChance';
 import StableText from './StableText';
 import { type System } from '../world';
 import StarGuide, { SystemSummary } from './StarGuide';
@@ -64,6 +64,9 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
   const FullProfile = () => (
     <div class="profile-more">
       <p>{climateDescription(planet())}</p>
+      <Show when={!game.isNova() && !origin().inhabited}>
+        <p>{modelResults(chance())}</p>
+      </Show>
       <PlanetProfile game={game} />
     </div>
   );
@@ -170,8 +173,7 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
           <Show when={origin().inhabited}><div class="planet-chance">{habitat()?.hint ?? msg.planetSelection.chooseStage}</div></Show>
           <Show when={!game.isNova() && !origin().inhabited}>
             <div class="planet-chance">
-              <StableText variants={[msg.planetSelection.chance]}>{msg.planetSelection.chanceDetails} <b>{chance().toLocaleString(msg.meta.numberLocale)}%</b>
-              </StableText>
+              {msg.planetSelection.conditions}
               <span class="planet-difficulty">{difficulty(chance())}</span>
             </div>
           </Show>

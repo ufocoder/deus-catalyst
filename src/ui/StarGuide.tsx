@@ -1,5 +1,6 @@
 import { msg, formatText } from '../locales/index.ts';
 import { Show } from 'solid-js';
+import { difficulty } from '../game/lifeChance';
 import StableText from './StableText';
 import { remainingTime, stars } from '../game/stars';
 import type { System, World } from '../world';
@@ -17,7 +18,10 @@ const descriptions = stars.flatMap(star =>
     : [star.hint],
 );
 const novaGoal = msg.starGuide.mission;
-const chanceLabel = msg.starGuide.chance;
+const systemRating = (rating: string) =>
+  formatText(msg.starGuide.conditions, { rating: rating.toLocaleLowerCase(msg.meta.numberLocale) });
+const { watch, extreme, hard, medium, favourable } = msg.lifeChance;
+const ratings = [novaGoal, ...[watch, extreme, hard, medium, favourable].map(systemRating)];
 
 export default function StarGuide(props: { world: System }) {
   const star = () => props.world.star;
@@ -50,8 +54,8 @@ export function SystemSummary(props: { world: World; average: number }) {
       <div>{msg.starGuide.remaining} <b>{remainingTime(props.world.lifetime - props.world.initialAge)}</b>
       </div>
       <div class="life-chance">
-        <StableText variants={[novaGoal, chanceLabel + '99,9%']}>
-          {props.world.star.type === 'O' ? novaGoal : chanceLabel + props.average.toLocaleString(msg.meta.numberLocale) + '%'}
+        <StableText variants={ratings}>
+          {props.world.star.type === 'O' ? novaGoal : systemRating(difficulty(props.average))}
         </StableText>
       </div>
       <Show when={props.world.organicBonus > 0}>

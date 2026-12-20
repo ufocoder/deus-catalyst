@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld, systemAt, atmosphere } from '../src/world.ts';
-import { difficulty, lifeChance, systemChances, planetChance, playableSystem } from '../src/game/lifeChance.ts';
+import { difficulty, modelResults, lifeChance, systemChances, planetChance, playableSystem } from '../src/game/lifeChance.ts';
 import { stellarStress } from '../src/game/orbitalClimate.ts';
 import { stars, stellarProfile } from '../src/game/stars.ts';
 
@@ -81,4 +81,11 @@ test('Система только с экстремальными мирами �
   const result = playableSystem(0, () => ++attempts === 1 ? hard : origin);
   assert.equal(attempts, 2);
   assert.ok(result.forecast.planets.get(result.slot) >= 20);
+});
+
+test('Оценка планеты показывает число успешных проб, без округления до целого процента', () => {
+  for (const [chance, count] of [[5, 50], [38.7, 387], [100, 1000]]) {
+    assert.ok(modelResults(chance).includes(count + ' из 1000'));
+    assert.doesNotMatch(modelResults(chance), /%|шанс/i);
+  }
 });

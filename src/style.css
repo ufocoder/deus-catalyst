@@ -2131,7 +2131,7 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
     row-gap: 6px;
   }
   .cosmos { padding: 6px 0; }
-  .cosmos .planet { height: min(85vw, 36svh); }
+  .cosmos .planet { height: min(85vw, 36svh, max(180px, 100svh - 432px)); }
   .cosmos > .cosmos-actions { padding-top: 6px; }
   .planet-picker {
     padding: 8px 0 0;
@@ -2226,6 +2226,7 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
 .conditions li::before { content:'✓'; color:#72dbab; display:inline-block; width:20px; }
 .conditions [data-risk=true]::before { content:'!'; color:#ffae66; }
 .profile-more p { margin:0; }
+.profile-more p + p { margin-top: 8px; }
 .planet-info .final-log .planet-profile { margin:18px 0 4px; row-gap:12px; }
 #profile-title:focus { outline:none; }
 @media (min-width:821px) {
