@@ -292,17 +292,17 @@ const copy: PixelScene = (brush) => {
 };
 
 export const machineShots = [
-  { name: msg.machineShots.farewell, caption: projects.machines.caption, stillTime: 5, paint: departure },
+  { name: msg.machineShots.farewell, caption: projects.machines.caption, duration: 13, stillTime: 5, paint: departure },
   {
     name: msg.machineShots.copy,
     caption: msg.machineShots.asteroid,
-    stillTime: 8.5,
+    duration: 16, stillTime: 8.5,
     paint: copy,
   },
   {
     name: msg.machineShots.generation,
     caption: msg.machineShots.replication,
-    stillTime: 11.1,
+    duration: 16, stillTime: 11.1,
     paint: nextGeneration,
   },
 ];

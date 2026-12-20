@@ -1,6 +1,7 @@
 import { msg } from '../locales/index.ts';
 import { legacyEnding } from '../game/civilizationLegacy';
-import { governments } from '../game/paths';
+import { digitalScene } from '../render/digital';
+import { endings, governments } from '../game/paths';
 import { formatAge } from '../presentation';
 import { planetNames } from '../game/indicators';
 import { creatureForm, speciesName } from '../morphology';
@@ -90,11 +91,24 @@ export default function VoyageResult(props: { game: Game }) {
 
   const alternate = g.alternate();
   const variant = alternate ? msg.alternate[alternate] : legacyEnding(g.foundation(), g.horizon());
+  const route = g.horizon();
+  // The journal also contains the species' origins. Lead with the actual ending here.
+  function description() {
+    if (alternate) return msg.alternate[alternate].text;
+    if (route === 'digital') {
+      const scene = digitalScene(g.planet(), g.biology());
+      const copy = msg.digitalStories;
+      if (scene === 'dialogue') return variant ? copy.memoryDialogue : copy.dialogue;
+      if (scene === 'tree') return variant?.text ?? copy.tree;
+      return variant ? copy.memoryNetwork : projects.digital.ending;
+    }
+    return variant?.text ?? (route === 'flight' ? endings[g.course() ?? 'union'] : projects[route].ending);
+  }
   let artwork!: HTMLCanvasElement;
   return (
     <SummaryLayout label={msg.voyageResult.congratulations} title={variant?.title ?? projects[g.horizon()].title}
-      description={history().at(-1)?.text}
-      artwork={<Finale game={g} scene={alternate ?? g.horizon()} onReady={(canvas) => (artwork = canvas)} />}>
+      description={description()}
+      artwork={<Finale game={g} scene={alternate ?? route} orbitalCity={!alternate && route === 'flight' && !!variant} onReady={(canvas) => (artwork = canvas)} />}>
       <EpisodeTime game={g} />
       <div class="voyage-time">{msg.voyageResult.duration} <span>{elapsed()}</span></div>
       <button class="voyage-summary" aria-haspopup="dialog" onClick={() => statistics.showModal()}>

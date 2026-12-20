@@ -1,5 +1,6 @@
 import { sails, wandererScene } from './wanderers';
 import { renderPixels } from './pixelScene';
+import { digitalFamily } from './octopods';
 import { buildDigital, digitalScene } from './digital';
 import type { System } from '../world';
 import { pixelBrush } from './specimen';
@@ -18,11 +19,13 @@ export function animateHorizon(
   biology: readonly number[],
 ) {
   if (route === 'wanderers') return renderPixels(c, sails[wandererScene(w, biology)]);
+  const digital = route === 'digital' ? digitalScene(w, biology) : undefined;
+  if (digital === 'dialogue') return renderPixels(c, digitalFamily);
   const { sky, globe, halo } = scenery(c, w.terrainSeed);
   const { box, oval, dot } = pixelBrush(c);
   const tint = w.kind === 'icy' ? 'glacier' : w.kind === 'giant' ? 'ember' : 'sea';
   const rand = (i: number) => hash(i, w.terrainSeed);
-  const animateScene = route === 'digital' ? buildDigital(c, digitalScene(w, biology)) : undefined;
+  const animateScene = digital ? buildDigital(c, digital) : undefined;
   if (!animateScene) sky('sea');
   if (route === 'seeds') {
     globe(76, 158, 95, tint);

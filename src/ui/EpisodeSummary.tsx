@@ -23,7 +23,7 @@ export function SummaryLayout(props: SummaryProps) {
   onMount(() => playEffect('complete'));
   const split = () => props.title.lastIndexOf(' ') + 1;
   return (
-    <section class="legacy-screen first-cell">
+    <section class="legacy-screen first-cell episode-summary">
       <header class="cell-intro">
         <div class="eyebrow">{props.label}</div>
         <h1>{props.title.slice(0, split())}<span>{props.title.slice(split())}</span></h1>

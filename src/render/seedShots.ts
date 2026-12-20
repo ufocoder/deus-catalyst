@@ -313,23 +313,23 @@ const greenPlanet: PixelScene = ({ space, glow, sun, oval, dot, line, box }) => 
 };
 
 export const seedShots = [
-  { name: msg.seedShots.launch, caption: projects.seeds.caption, stillTime: 4, paint: undefined },
+  { name: msg.seedShots.launch, caption: projects.seeds.caption, duration: 13, stillTime: 4, paint: undefined },
   {
     name: msg.seedShots.tide,
     caption: msg.seedShots.capsule,
-    stillTime: 11,
+    duration: 14, stillTime: 11,
     paint: tide,
   },
   {
     name: msg.seedShots.garden,
     caption: msg.seedShots.clouds,
-    stillTime: 10,
+    duration: 14, stillTime: 10,
     paint: garden,
   },
   {
     name: msg.seedShots.planet,
     caption: msg.seedShots.orbit,
-    stillTime: 10.7,
+    duration: 14, stillTime: 10.7,
     paint: greenPlanet,
   },
 ];

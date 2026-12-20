@@ -13,6 +13,9 @@ import { firstWord } from '../src/render/firstWord.ts';
 import { firstContact } from '../src/render/contact.ts';
 import { renderPixels } from '../src/render/pixelScene.ts';
 import { flightMoons } from '../src/render/flightMoons.ts';
+import { shotsFor } from '../src/render/finaleShots.ts';
+import { digitalFamily } from '../src/render/octopods.ts';
+import { alternateScenes } from '../src/render/alternate.ts';
 import { machineShots } from '../src/render/machineShots.ts';
 import { seedShots } from '../src/render/seedShots.ts';
 import { flightShots } from '../src/render/flightShots.ts';
@@ -84,13 +87,31 @@ test('Семена жизни начинаются с запуска капсу�
   for (const shot of seedShots.slice(1)) assert.equal(typeof shot.paint, 'function');
 });
 
+test('Сюжетные сцены сохраняют порядок, полную длительность и ручной выбор кадра', () => {
+  const ordinary = shotsFor('flight', world);
+  const union = shotsFor('flight', world, true);
+  assert.equal(ordinary.length, 4);
+  assert.equal(union.length, 5);
+  assert.equal(union.at(-1).name, 'Город на орбите');
+  assert.equal(shotsFor('cycle', world)[1].name, 'Первое деление');
+  assert.equal(shotsFor('heirs', world)[0].paint, alternateScenes.heirs);
+  for (const route of [...routes.flat(), 'heirs', 'cycle', 'network']) {
+    for (const shot of shotsFor(route, world, true)) {
+      assert.ok(shot.caption && shot.name);
+      assert.ok(shot.stillTime >= 0 && shot.stillTime < shot.duration);
+    }
+  }
+});
+
 test('Каждая сцена движется и воспроизводит исходный кадр при возврате', () => {
   let pixels;
   const canvas = {
     createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
     putImageData: frame => { pixels = frame.data.slice(); },
   };
-  for (const paint of [firstContact, firstWord, rhythm, secondVoice, twoWorlds, ...Object.values(sails), ...[...flightShots(world), ...seedShots, ...machineShots].map(shot => shot.paint).filter(Boolean)]) {
+  const gallery = ['flight', 'machines', 'seeds', 'heirs', 'cycle', 'network'].flatMap(id => shotsFor(id, world, true));
+  for (const paint of [firstContact, firstWord, rhythm, secondVoice, twoWorlds,
+    digitalFamily, alternateScenes.engineers, ...Object.values(sails), ...gallery.map(shot => shot.paint).filter(Boolean)]) {
     const draw = renderPixels(canvas, paint);
     draw(0);
     const first = pixels;

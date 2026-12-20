@@ -149,7 +149,7 @@ function pixelScene(data: Uint8ClampedArray) {
         ]);
       }
     }
-    return (cx: number, cy: number, time: number) => {
+    return (cx: number, cy: number, time: number, cityLights = true) => {
       cx = round(cx);
       cy = round(cy);
       const offset = time * tw * 0.0037;
@@ -171,7 +171,7 @@ function pixelScene(data: Uint8ClampedArray) {
         const idx = (px + py * 400) * 4,
           i = (row + (((floor(u - offset) % tw) + tw) % tw)) * 5;
         const fog = map[i + 4],
-          town = map[i + 3] * night;
+          town = cityLights ? map[i + 3] * night : 0;
         data[idx] = 6 + fog * 0.79 + day * map[i] + rim * 72 + town;
         data[idx + 1] = 13 + fog + day * map[i + 1] + rim * 154 + town * 0.66;
         data[idx + 2] = 29 + fog * 1.22 + day * map[i + 2] + rim * 249 + town * 0.28;

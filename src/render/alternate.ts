@@ -1,8 +1,10 @@
+import { engineers } from './orbitalScenes.ts';
+import { heirs } from './lunarRidge.ts';
 import type { Alternate } from '../game/alternateEndings';
-import { hash, noise } from './noise';
-import { aqua, blue, cool, dark, warm, white, mix, type PixelScene } from './pixelScene';
+import { hash } from './noise.ts';
+import { aqua, cool, dark, warm, white, mix, type PixelScene } from './pixelScene.ts';
 
-const { sin, cos, PI, sqrt } = Math;
+const { sin, cos, PI } = Math;
 const tau = PI * 2;
 
 const planetMind: PixelScene = ({ space, globe, glow, line, glint }) => {
@@ -16,6 +18,8 @@ const planetMind: PixelScene = ({ space, globe, glow, line, glint }) => {
   }));
   return t => {
     home(200, 90, t);
+    const chord = Math.max(0, cos(t * tau / 8 + PI)) ** 6;
+    glow(200, 90, 133, aqua, chord * .32);
     const points = nodes.map(({ lon, lat }) => {
       const a = lon + t * .0037 * tau;
       return { x: 200 + 70 * cos(lat) * sin(a), y: 90 + 70 * sin(lat), z: cos(a) * cos(lat) };
@@ -26,51 +30,13 @@ const planetMind: PixelScene = ({ space, globe, glow, line, glint }) => {
       for (const k of [right, i + 12]) {
         const to = points[k];
         if (!to || to.z < .04) continue;
-        line(x, y, to.x, to.y, aqua, .56);
+        line(x, y, to.x, to.y, aqua, .48 + .5 * chord);
         const p = (t * .43 + hash(i, k)) % 1;
         glint(mix(x, to.x, p), mix(y, to.y, p), aqua, .42);
       }
-      glint(x, y, aqua, .9 + .32 * sin(t * 3 + i));
+      glint(x, y, aqua, .9 + .32 * sin(t * 3 + i) + .8 * chord);
+      glow(x, y, 18, aqua, chord * .68);
     });
-  };
-};
-
-const engineers: PixelScene = ({ space, glow, dot, oval, box, glint, globe }) => {
-  space(13, [120, 55, 88]);
-  glow(200, 89, 143, [255, 91, 23], .87);
-  glow(200, 89, 67, warm, 1);
-  const outpost = globe(19, -.9, .3, -.24, -.1);
-  return t => {
-    // Draw the far side of the swarm first so panels pass behind the sun.
-    for (const front of [false, true]) {
-      if (front) {
-        oval(200, 89, 35, 35, warm);
-        for (let y = -34; y <= 34; y++) {
-          const w = Math.floor(sqrt(34 * 34 - y * y));
-          for (let x = -w; x <= w; x++) {
-            const field = noise(x / 8 + t * .4, y / 6) + .38 * hash(x, y) - (x*x + y*y) / 2800;
-            dot(200+x, 89+y, field < .16 ? [255, 103, 37] : field > .63 ? white : [255, 207, 72]);
-          }
-        }
-        glow(200, 89, 35, white, .7);
-      }
-      for (let j = 0; j < 3; j++) {
-        const tilt = j * .45 - .51;
-        const radius = 68 + 28 * j;
-        for (let i = 0; i < 32; i++) {
-          const a = i * tau / 32 + t * .24 * (68 / radius) ** 1.5;
-          if ((sin(a) > 0) !== front) continue;
-          const u = radius * cos(a), v = radius * .4 * sin(a);
-          const x = 200 + u * cos(tilt) - v * sin(tilt), y = 89 + v * cos(tilt) + u * sin(tilt);
-          box(x-3, y-2, 7, 5, dark);
-          box(x-2, y-1, 5, 3, front ? [36, 67, 117] : blue);
-          box(x-2, y > 89 ? y-2 : y+2, 5, 1, warm);
-          box(x, y-1, 1, 3, cool);
-          if (sin(3*a + j) > .965) glint(x, y, white);
-        }
-      }
-    }
-    outpost(336, 50, t);
   };
 };
 
@@ -81,7 +47,7 @@ const cycle: PixelScene = ({ space, globe, glow, line, glint, sun }) => {
   sun(212, 54, 1.1);
   return t => {
     source(92, 111, t);
-    target(307, 90, t + 91);
+    target(307, 90, t + 91, false);
     for (let i = 0; i < 6; i++) {
       const p = (t / 8 + i / 6) % 1;
       const arc = (u: number) => mix(96, 93, u) - (54 + 20 * (i % 3)) * sin(PI * u);
@@ -130,42 +96,6 @@ const garden: PixelScene = ({ space, glow, oval, line, mountain, dot, data, glin
     }
     for (let i = 0; i < 29; i++)
       glint(65 + hash(i, 6)*270 + 4*sin(i+t), 75 + hash(i, 17)*61 + 5*cos(i+t), warm, .5+.3*sin(t+i));
-  };
-};
-
-const heirs: PixelScene = ({ space, globe, mountain, line, box, oval, glow, glint }) => {
-  space(47, [137, 64, 162]);
-  const home = globe(42, .75, -.62, .2, -.3);
-  glow(234, 73, 101, blue, .66);
-  glow(169, 132, 205, [255, 113, 88], .84, 74);
-  const palette = [[43, 35, 65], [99, 64, 96], [215, 136, 121]];
-  return t => {
-    home(244, 62, t);
-    mountain(116, 61, 8, palette);
-    mountain(150, 34, 5, [dark, [52, 38, 67], warm]);
-    for (const [x, y, s] of [[132, 147, 2], [169, 150, 1.45]]) {
-      const top = y - 25*s;
-      for (const side of [-1, 1]) {
-        const foot = x + side*4*s;
-        box(foot-s, y-10*s, 3*s, 11*s, dark);
-        box(foot-s, y-9*s, s, 5*s, blue);
-        box(foot-2*s, y-2*s, 5*s, 2*s, dark);
-        box(x+side*7*s-s, y-17*s, 3*s, 9*s, dark);
-        oval(x+side*7*s, y-17*s, 2*s, 2*s, cool);
-      }
-      box(x-5*s, y-20*s, 11*s, 11*s, dark);
-      box(x-4*s, y-19*s, 8*s, 8*s, [45, 69, 111]);
-      box(x-3*s, y-18*s, 5*s, s, warm);
-      line(x-3*s, top, x-6*s, top-10*s, cool);
-      glint(x-6*s, top-10*s, warm, .8+.35*sin(t*4+x));
-      oval(x+2*s, top, 8*s, 6*s, dark);
-      box(x-4*s, top-5*s, 12*s, 8*s, [98, 134, 172]);
-      box(x-4*s, top-5*s, 11*s, s, white);
-      box(x+2*s, top-4*s, 8*s, 5*s, dark);
-      box(x+4*s, top-3*s, 5*s, s, aqua);
-      oval(x-s, top-s, 2*s, 2*s, blue);
-      glow(x+7*s, top-2*s, 10, aqua, .58);
-    }
   };
 };
 

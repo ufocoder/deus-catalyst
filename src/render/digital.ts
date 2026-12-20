@@ -21,11 +21,11 @@ export const digitalCaptions = {
 
 type Point = [number, number];
 type Path = (progress: number) => Point;
-const { abs, sin, cos, sqrt, floor, round, PI } = Math;
+const { sin, cos, sqrt, floor, round, PI } = Math;
 const mint = '#89faff', violet = '#ba92ff', peach = '#ffae78', ivory = '#fff4cc', white = '#eaffff';
 
 // Paint the landscape and the network once, then return only the moving lights and reflections.
-export function buildDigital(c: CanvasRenderingContext2D, scene: ReturnType<typeof digitalScene>) {
+export function buildDigital(c: CanvasRenderingContext2D, scene: 'tree' | 'network') {
   const { box } = pixelBrush(c);
   const pixel = (x: number, y: number, color: string) => box(x, y, 1, 1, color);
   const glow = (x: number, y: number, radius: number, color: string, power: number) =>
@@ -173,86 +173,6 @@ export function buildDigital(c: CanvasRenderingContext2D, scene: ReturnType<type
     };
   }
 
-  function dialogue() {
-    sky(['#08091c', '#1d1b4a', '#353274', '#5da29d']);
-    glow(110, 88, 86, '#138bcb', .26);
-    glow(290, 88, 80, '#ff746f', .2);
-    ridge(143, 46, 2, '#15214a');
-    ridge(155, 35, 15, '#0e1330');
-    towers(166, 12, 24, '#77afd5');
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 16; i++) {
-        const y = 121 + hash(i, side) * 53, x = 200 + side * (99 + hash(i, side + 4) * 60);
-        box(x, y, 1, 175 - y, '#7178d833');
-        pixel(x, y, '#7acaff8a');
-      }
-    }
-
-    function spirit(x: number, y: number, scale: number, side: number, t: number, color: string) {
-      c.save();
-      c.translate(round(x), round(y));
-      c.scale(side * scale, scale);
-      glow(0, -5, 59, color, .2);
-      for (let i = 0; i < 8; i++) {
-        const k = i - 3.5;
-        const arm: Path = u => [
-          k * 5 + (k * 7 - 13) * u + sin(u * 6 + t + i * .8) * u * 9,
-          -1 + u * (52 - abs(k) * 5) + sin(tau * u + t + i) * u * 6,
-        ];
-        trace(arm, color + '65', 60);
-        trace(u => {
-          const [a, b] = arm(u);
-          return [a + 1, b];
-        }, color + (i % 2 ? '33' : '77'), 60);
-        for (let j = 0; j < 10; j++) pixel(...arm(j / 10), color);
-        pulse(arm, t / 5 + .25 * i, color);
-      }
-      for (let row = -49; row < 6; row++) {
-        const u = (row + 21) / 28, span = sqrt(1 - u * u) * (28 + u * 3);
-        box(-span, row, span * 2, 1, '#09162dda');
-        box(-span, row, span * 2, 1, color + (row % 3 ? '19' : '3d'));
-        for (const sign of [-1, 1]) {
-          pixel(span * sign, row, color);
-          if (row % 2 === 0) pixel((span - 2) * sign, row, color + '7f');
-        }
-        if (row % 6 === 0) for (let i = -span + 2; i < span - 2; i += 4) pixel(i, row, color + '87');
-      }
-      for (let q = -2; q <= 2; q++) trace(u => [q * 10 * sin(PI * u), -49 + u * 53], color + '55', 55);
-      for (let k = 0; k < 3; k++) trace(u => [-20 + u * 40, -18 - 7 * k + sin(u * tau + t) * 2], color + '76', 42);
-      for (let i = 0; i < 8; i++) {
-        const a = i * .83 + t * .52, x = 12 * cos(a), y = -28 + 8 * sin(2 * a);
-        glow(x, y, 6, color, .46);
-        pixel(x, y, white);
-      }
-      for (const eye of [-6, 17]) {
-        glow(eye, -8, 10, color, .45);
-        box(eye - 5, -10, 11, 5, '#060a18');
-        box(eye - 4, -9, 9, 3, color);
-        box(eye + 1, -9, 2, 3, white);
-      }
-      for (let i = -15; i <= 16; i += 4) pixel(i, 2 + i * .05, white);
-      c.restore();
-    }
-
-    return (t: number) => {
-      const phase = t * tau / 12;
-      for (const side of [1, -1]) {
-        const color = side === 1 ? mint : peach;
-        spirit(200 - side * 79, 87 + 3 * sin(phase + side), 1, side, t * .75, color);
-        const link: Path = u => [200 - side * 51 * (1 - u), 82 - 15 * sin(u * PI) + u * 9];
-        trace(link, color + '56', 60);
-        pulse(link, t / 6 + (side === 1 ? 0 : .5), color, 2);
-      }
-      const birth = .5 - .5 * cos(phase);
-      glow(200, 91, 19 + birth * 9, '#da9cff', .4);
-      c.save();
-      c.globalAlpha = .27 + .72 * ease(birth * 2);
-      spirit(200, 94 - 4 * birth, .39 + .12 * birth, -1, t, '#e3b2ff');
-      c.restore();
-      for (let i = 0; i < 31; i++) pixel(63 + hash(i, 76) * 274, (hash(i, 9) * 170 + t * 1.6) % 170, '#b4d8ff80');
-    };
-  }
-
   function network() {
     sky(['#06091b', '#17173c', '#492d5b', '#73416a']);
     box(0, 0, 400, 180, '#02071a75');
@@ -315,5 +235,5 @@ export function buildDigital(c: CanvasRenderingContext2D, scene: ReturnType<type
     };
   }
 
-  return { tree: memoryTree, dialogue, network }[scene]();
+  return { tree: memoryTree, network }[scene]();
 }

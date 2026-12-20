@@ -267,18 +267,18 @@ export function flightShots(world: FlightSky) {
         ? { name: msg.flightShots.moon, caption: msg.flightShots.crossing }
         : { name: msg.flightShots.moons, caption: msg.flightShots.flyby };
   return [
-    { name: msg.flightShots.bay, caption: projects.flight.caption, stillTime: 0, paint: undefined },
-    { ...mountainView, stillTime: 6, paint: transit(world) },
+    { name: msg.flightShots.bay, caption: projects.flight.caption, duration: 8, stillTime: 0, paint: undefined },
+    { ...mountainView, duration: 9, stillTime: 6, paint: transit(world) },
     {
       name: msg.flightShots.separation,
       caption: msg.flightShots.edge,
-      stillTime: 6,
+      duration: 10, stillTime: 6,
       paint: separation,
     },
     {
       name: msg.flightShots.orbit,
       caption: msg.flightShots.planet,
-      stillTime: 8,
+      duration: 12, stillTime: 8,
       paint: orbit(world),
     },
   ];

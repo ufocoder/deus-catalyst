@@ -1,24 +1,35 @@
 import { msg } from '../locales/index.ts';
 import { createEffect, createSignal, on, onCleanup, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
-import { captions, finale, shotsFor, type Ending } from '../render/finale';
+import { captions, finale, type Ending } from '../render/finale';
+import { shotsFor } from '../render/finaleShots';
 import { wandererCaptions, wandererScene } from '../render/wanderers';
 import { digitalCaptions, digitalScene } from '../render/digital';
 
 export default function Finale({
   game,
   scene,
+  orbitalCity,
   stage,
   onReady,
 }: {
   game: Game;
   scene: Ending;
+  orbitalCity?: boolean;
   stage?: number;
   onReady?: (canvas: HTMLCanvasElement) => void;
 }) {
   let canvas!: HTMLCanvasElement;
   const compact = scene === 'teaching' || scene === 'village';
-  const shots = shotsFor(scene, game.planet());
+  const shots = shotsFor(scene, game.planet(), orbitalCity);
+  const gallery = shots.length > 1 && game.screen() === 'flight';
+  const family = scene === 'digital' && digitalScene(game.planet(), game.biology()) === 'dialogue';
+  const sails = scene === 'wanderers' && wandererScene(game.planet(), game.biology()) === 'octopus';
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const [reduced, setReduced] = createSignal(motion.matches);
+  const updateMotion = () => setReduced(motion.matches);
+  motion.addEventListener('change', updateMotion);
+  onCleanup(() => motion.removeEventListener('change', updateMotion));
   const [shotIndex, setShotIndex] = createSignal(0);
   const changeShot = (by: number) => setShotIndex((i) => (i + by + shots.length) % shots.length);
   const caption = () => {
@@ -31,7 +42,7 @@ export default function Finale({
     return digitalCaptions[digitalScene(game.planet(), game.biology())];
   };
   createEffect(
-    on(shotIndex, (index) => {
+    on([shotIndex, reduced], ([index, still]) => {
       const draw = finale(
         canvas.getContext('2d')!,
         scene,
@@ -41,17 +52,25 @@ export default function Finale({
         game.stats(),
         !game.survived(),
         stage,
-        index,
+        shots[index],
       );
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const stillTime = shots[index]?.stillTime ?? (scene === 'wanderers' ? 6 : scene === 'single' ? 9.5 : 0);
-      draw(reduced ? stillTime : 0);
+      const stillTime = shots[index]?.stillTime ?? (family || scene === 'wanderers' ? 6 : scene === 'single' ? 9.5 : 0);
+      draw(still ? stillTime : 0);
       onReady?.(canvas);
-      if (reduced) return;
-      const start = performance.now();
+      if (still) return;
+      let elapsed = 0;
+      let last = performance.now();
+      const smooth = family || sails || scene === 'engineers' || shots[index]?.smooth;
       const id = window.setInterval(() => {
-        if (!document.hidden) draw((performance.now() - start) / 1000);
-      }, scene === 'single' ? 1000 / 24 : 100);
+        const now = performance.now();
+        // Never skip the rest of a scene after a background tab resumes.
+        const delta = Math.min(now - last, 250);
+        last = now;
+        if (document.hidden || (gallery && document.querySelector('dialog[open]'))) return;
+        elapsed += delta;
+        if (gallery && elapsed >= shots[index].duration * 1000) changeShot(1);
+        else draw(elapsed / 1000);
+      }, scene === 'single' ? 1000 / 24 : smooth ? 50 : 100);
       onCleanup(() => clearInterval(id));
     }),
   );
@@ -65,16 +84,20 @@ export default function Finale({
         role="img"
         aria-label={caption()}
       />
-      <Show when={shots.length > 1 && game.screen() === 'flight'}>
+      <Show when={gallery}>
         <div class="finale-views">
           <button type="button" aria-label={msg.finale.previous} onClick={() => changeShot(-1)}>
-            ‹
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M11 2 5 8l6 6" fill="none" stroke="currentColor" stroke-width="2" />
+            </svg>
           </button>
-          <span aria-live="polite">
+          <span aria-live={reduced() ? 'polite' : 'off'}>
             {shots[shotIndex()].name} · {shotIndex() + 1}/{shots.length}
           </span>
           <button type="button" aria-label={msg.finale.next} onClick={() => changeShot(1)}>
-            ›
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M5 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" />
+            </svg>
           </button>
         </div>
       </Show>

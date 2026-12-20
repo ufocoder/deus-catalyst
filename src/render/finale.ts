@@ -1,12 +1,7 @@
 import { msg } from '../locales/index.ts';
 import { isAlternate, type Alternate } from '../game/alternateEndings';
 import { alternateScenes } from './alternate';
-import { firstContact } from './contact';
-import { firstWord } from './firstWord';
-import { rhythm, secondVoice, twoWorlds } from './contactSignals';
-import { machineShots } from './machineShots';
-import { seedShots } from './seedShots';
-import { flightShots } from './flightShots';
+import type { Shot } from './finaleShots';
 import { renderPixels } from './pixelScene';
 import { launchBay } from './launchBay';
 import { projects, type Horizon } from '../game/horizons';
@@ -50,38 +45,6 @@ export const captions: Record<Ending, string> = {
   wanderers: projects.wanderers.caption,
 };
 
-const contactShots = [
-  { name: msg.finale.skyReply, caption: captions.contact, stillTime: 6, paint: firstContact },
-  {
-    name: msg.finale.firstWord,
-    caption: msg.finale.octopus,
-    stillTime: 11, paint: firstWord,
-  },
-  {
-    name: msg.finale.rhythm,
-    caption: msg.finale.antenna,
-    stillTime: 10.5, paint: rhythm,
-  },
-  {
-    name: msg.finale.secondVoice,
-    caption: msg.finale.telescope,
-    stillTime: 12, paint: secondVoice,
-  },
-  {
-    name: msg.finale.twoWorlds,
-    caption: msg.finale.tower,
-    stillTime: 9.3, paint: twoWorlds,
-  },
-];
-
-export function shotsFor(scene: Ending, world: System) {
-  if (scene === 'flight') return flightShots(world);
-  if (scene === 'contact') return contactShots;
-  if (scene === 'seeds') return seedShots;
-  if (scene === 'machines') return machineShots;
-  return [];
-}
-
 const { sin, round, abs } = Math;
 export function finale(
   c: CanvasRenderingContext2D,
@@ -92,11 +55,10 @@ export function finale(
   stats: Chemistry & Population,
   extinct: boolean,
   stage = 10,
-  shotIndex = 0,
+  shot?: Shot,
 ) {
-  if (isAlternate(scene)) return renderPixels(c, alternateScenes[scene]);
-  const shot = shotsFor(scene, w)[shotIndex];
   if (shot?.paint) return renderPixels(c, shot.paint);
+  if (isAlternate(scene)) return renderPixels(c, alternateScenes[scene]);
   if (scene === 'flight') return launchBay(c, w);
   if (scene === 'single') return solitaryCells(c, chemistry);
   if (scene === 'digital' || scene === 'seeds' || scene === 'wanderers')

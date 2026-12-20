@@ -1,3 +1,4 @@
+import { solarSails as octopus } from './octopods.ts';
 import { msg } from '../locales/index.ts';
 import { creatureForm, forms } from '../morphology.ts';
 import type { World } from '../world.ts';
@@ -15,7 +16,7 @@ import {
   dark,
 } from './pixelScene.ts';
 import { ease } from './hazardLight.ts';
-const { round, cos, sin, PI, sqrt, max, hypot } = Math;
+const { round, cos, sin, PI, sqrt, max } = Math;
 const rosette: PixelScene = ({ space, globe, sun, dot, line, glow, glint }) => {
   space(22, [84, 42, 101]);
   const earth = globe(109, 0.79, -0.56, -0.44, -0.16);
@@ -59,66 +60,6 @@ const rosette: PixelScene = ({ space, globe, sun, dot, line, glow, glint }) => {
     animal(116 + 4 * cos(t * 0.26), 73 + 3 * sin(t * 0.4), 38, t + 2, false);
     animal(251 + 3 * sin(t * 0.4), 82 + 4 * cos(t * 0.33), 67, t, false);
     animal(163 + 3 * sin(t * 0.27), 123 - 5 * ease(t / 5), 28, t, true);
-  };
-};
-const octopus: PixelScene = ({ space, globe, sun, dot, line, glow }) => {
-  space(3, [28, 87, 118]);
-  const earth = globe(107, 0.78, -0.56, -0.35, 0.2);
-  sun(309, 51, 0.58, 0.9);
-  function animal(cx: number, cy: number, r: number, t: number, baby: boolean) {
-    const spread = baby ? 0.22 + 0.78 * ease(t / 6) : 0.95 + 0.05 * cos(0.63 * t);
-    const rim = baby ? [255, 226, 137] : [127, 252, 214],
-      base = baby ? [181, 68, 31] : [17, 89, 140];
-    const p = (x: number, y: number): Point => [cx + (x + 0.23 * y) * r, cy + (y - 0.23 * x) * r];
-    const arm = (i: number, u: number) => {
-      let k = i / 3.5 - 1;
-      const x = -1.42 * u + 0.84 * u * k * k + 0.18 * cos(t * 0.78 + i) * u ** 2;
-      const y =
-        k * (0.23 + spread * (1.12 * sin(u * 2.35) - 0.16 * u)) + 0.085 * sin(7 * u + i * 0.35 + t) * u;
-      return p(x, y);
-    };
-    glow(cx - r * 0.6, cy, r * 1.4, rim, 0.16);
-    for (let i = 0; i < 7; i++)
-      for (let j = 0; j < r * 4; j++) {
-        let u = j / (r * 4);
-        if (u > 0.65 + 0.07 * cos(i * 0.93)) break;
-        let l = arm(i, u),
-          q = arm(i + 1, u);
-        line(...l, ...q, blend(base, rim, 0.19 + 0.16 * sin(u * 17 + t)), 0.68);
-      }
-    for (let i = 0; i < 8; i++) {
-      let old = arm(i, 0);
-      for (let j = 1; j <= 64; j++) {
-        let u = j / 64,
-          w = arm(i, u);
-        line(...old, ...w, u < 0.8 ? rim : white, 0.9);
-        if (j % 9 === 1) dot(w[0] + 1, w[1] + 1, white);
-        old = w;
-      }
-      glow(...old, r * 0.12, rim, 0.44);
-    }
-    for (let j = -r * 0.46; j < r * 0.46; j += 0.55) {
-      const v = j / (0.46 * r),
-        w = sqrt(max(0, 1 - v * v));
-      for (let x = 0.37 - w * 0.53; x < 0.37 + w * 0.53; x += 0.64 / r) {
-        const h = clamp(0.88 - 0.68 * hypot((x - 0.51) * 1.3, v + 0.36));
-        dot(...p(x, 0.46 * v), blend(base, rim, h));
-      }
-    }
-    for (let i = 0; i < 7; i++) dot(...p(0.04 + i * 0.089, -0.24 + 0.14 * sin(i * 0.67)), white, 0.8);
-    for (const s of [-1, 1]) {
-      let e = p(0.05, s * 0.212);
-      for (let y = -round(r * 0.075); y <= round(r * 0.075); y++)
-        line(e[0] - r * 0.125, e[1] + y, e[0] + r * 0.125, e[1] + y, dark);
-      line(e[0] - 0.09 * r, e[1], e[0] + 0.09 * r, e[1], white);
-      glow(...e, r * 0.21, rim, 0.38);
-    }
-  }
-  return (t: number) => {
-    earth(61, 227, t * 0.34);
-    animal(126 + 4 * sin(t * 0.4), 68 + 4 * cos(t * 0.56), 32, t + 0.9, false);
-    animal(271 + 4 * sin(t * 0.27), 84 + 3 * sin(t * 0.39), 51, t, false);
-    animal(180 + 3 * sin(t * 0.64), 123 - 6 * ease(t / 6), 24, t, true);
   };
 };
 const wanderers: PixelScene = ({ space, globe, sun, dot, line, glow }) => {
