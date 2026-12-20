@@ -74,6 +74,8 @@ export function gamePages(): Plugin {
       if (entries.includes(id)) return readFileSync(template, 'utf8');
     },
     generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'LICENSE.txt', source: readFileSync('LICENSE.txt', 'utf8') });
+      this.emitFile({ type: 'asset', fileName: 'solid-license.txt', source: readFileSync('node_modules/solid-js/LICENSE', 'utf8') });
       const urls = languages.map(lang => `  <url><loc>${escapeHtml(site)}/${lang}/</loc></url>`);
       this.emitFile({
         type: 'asset',

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { build } from 'vite';
@@ -7,6 +8,8 @@ import ru from '../src/locales/ru.json' with { type: 'json' };
 test('GitHub Pages build serves a static Russian cover and a separate game dictionary', async () => {
   const { output } = await build({ base: './', logLevel: 'error', build: { write: false } });
   const files = new Map(output.map(asset => [asset.fileName, asset]));
+  assert.equal(files.get('LICENSE.txt').source, readFileSync('LICENSE.txt', 'utf8'));
+  assert.equal(files.get('solid-license.txt').source, readFileSync('node_modules/solid-js/LICENSE', 'utf8'));
   const page = files.get('ru/index.html').source;
   assert.match(page, /<html lang="ru">/);
   assert.ok(page.includes(ru.startup.slogan));

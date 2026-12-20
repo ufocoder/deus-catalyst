@@ -146,6 +146,7 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
           <Show when={panel() === 'about'}>
             <p>{msg.topBar.description}</p>
             <a href="https://github.com/ufocoder/deus-catalyst" target="_blank" rel="noopener noreferrer">{msg.topBar.source}</a>
+            <a href="../LICENSE.txt" target="_blank" rel="noopener noreferrer">{msg.topBar.license}</a>
           </Show>
           <Show when={panel() === 'restart'}>
             <p>{props.testing
