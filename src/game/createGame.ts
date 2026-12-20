@@ -120,7 +120,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   }
   let mindEvents = saved?.mindEvents ?? rollMindEvents();
   const [run, setRun] = createSignal(1);
-  const [panel, setPanel] = createSignal<'settings' | 'about' | 'restart' | 'testing' | 'legend' | 'collection'>();
+  const [panel, setPanel] = createSignal<'settings' | 'bugReport' | 'about' | 'restart' | 'testing' | 'legend' | 'collection'>();
   const [scene, setScene] = createSignal<
     View | Film | 'ocean' | 'organic' | 'shell' | 'division' | 'colony' | 'cell-encounter' | 'extinction'
   >();

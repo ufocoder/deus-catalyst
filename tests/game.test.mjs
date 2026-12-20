@@ -3,7 +3,7 @@ import { awaken, curriculum, learn, mindPath } from '../src/game/mind.ts';
 import { selectionClimateHint } from '../src/game/orbitalClimate.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateWorld, systemAt, startingConditions } from '../src/world.ts';
+import { generateWorld, orbitalCollision, systemAt, startingConditions } from '../src/world.ts';
 import { resolveTurn, initialPopulation, waitingChoice } from '../src/game/turn.ts';
 import { steps, planetRoutes } from '../src/scenarios/chemistry.ts';
 import { novaSteps } from '../src/game/supernova.ts';
@@ -198,13 +198,33 @@ test('От трёх до восьми планет доступны для вы�
     for (const candidate of system.candidates) {
       const home = { ...system, ...candidate };
       for (let age = 0; age < 80; age++) {
-        const { bodies } = systemAt(home, age);
+        const { bodies, home: slot } = systemAt(home, age);
+        assert.equal(slot, candidate.slot);
+        assert.ok(!bodies.some(body => body.slot === slot));
         const total = bodies.length + 1;
         if (age === 0) assert.equal(total, count);
         assert.ok(total >= 3 && total <= 8);
       }
     }
   }
+});
+
+test('На третьей орбите родной мир сохраняет расстояние до звезды и соседство с гигантом', () => {
+  const home = { ...origin, ...origin.candidates[2] };
+  const collision = origin.orbits.find(body => body.slot === home.slot).end;
+  const start = systemAt(home, 0);
+  for (const turn of [collision, steps.length, steps.length + episode2Steps.length]) {
+    const system = systemAt(home, turn);
+    assert.equal(system.distance, start.distance);
+    assert.equal(system.bodies.filter(body => body.slot < system.home).length, 2);
+    assert.equal(system.bodies.find(body => body.slot > system.home).kind, 'giant');
+    assert.ok(!system.events.includes(orbitalCollision));
+    assert.equal(system.merged, false);
+  }
+  const elsewhere = systemAt(origin, collision);
+  assert.ok(elsewhere.events.includes(orbitalCollision));
+  assert.equal(elsewhere.merged, true);
+  assert.ok(!elsewhere.bodies.some(body => body.slot === home.slot));
 });
 
 import { biologyTargets, chemistryFailure } from '../src/survival.ts';

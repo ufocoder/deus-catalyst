@@ -371,6 +371,9 @@ export default function Civilization(p: Props) {
                     <span class="choice-index">{i() + 1}</span>
                     <span>
                       {action}
+                      <Show when={step()?.project === 'technology' && i() === 2}>
+                        <small class="technology-benefit">{msg.paths.researchChoice.choice3.benefit}</small>
+                      </Show>
                       <Show when={comparison()[i()]}>{fit =>
                         <small class="project-fit">
                           <b>{msg.projectFit[fit().rating]}</b> · {fit().priorities.map(({i, goal}) => domains[i] + ' ' + goal).join(' · ')}

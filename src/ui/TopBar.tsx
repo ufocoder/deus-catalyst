@@ -1,4 +1,4 @@
-import { msg } from '../locales/index.ts';
+import { formatText, msg } from '../locales/index.ts';
 import type { Game } from '../game/createGame';
 import { saveProgress } from '../game/progress';
 import { alternates, type Alternate } from '../game/alternateEndings';
@@ -13,6 +13,7 @@ import { discoveries, readCollection, recordCollection } from '../game/collectio
 import { createEffect, createSignal, For, Show, untrack } from 'solid-js';
 
 const previewGroups = [msg.topBar.start, msg.topBar.completion, msg.topBar.victories] as const;
+const bugReport = msg.topBar.bugReport;
 
 export default function TopBar(props: { game: Game; testing: boolean }) {
   const { panel, setPanel, musicTheme } = props.game;
@@ -30,7 +31,10 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
     setCollection(updated);
     setFailed(!recordCollection(updated));
   });
-  const titles = { collection: msg.collection.title, legend: msg.legend.title, settings: msg.topBar.menu, restart: msg.topBar.restart, about: msg.topBar.about, testing: msg.topBar.testing };
+  const titles = {
+    collection: msg.collection.title, legend: msg.legend.title, settings: msg.topBar.menu,
+    restart: msg.topBar.restart, bugReport: bugReport.title, about: msg.topBar.about, testing: msg.topBar.testing,
+  };
   const [group, setGroup] = createSignal<typeof previewGroups[number]>(msg.topBar.start);
   function navigate(episode?: EpisodeNumber, result?: PreviewResult | Alternate) {
     const url = new URL(location.href);
@@ -105,6 +109,7 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
             <Show when={props.testing}>
               <button onClick={() => navigate()}>{msg.topBar.exit}</button>
             </Show>
+            <button onClick={() => show('bugReport')}>{bugReport.title}</button>
             <button onClick={() => show('about')}>{msg.topBar.about}</button>
           </div>
           <Show when={panel() === 'collection'}>
@@ -141,6 +146,11 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
                 }</For>
               </Show>
             </Show>
+            <button onClick={() => show('settings')}>{msg.topBar.back}</button>
+          </Show>
+          <Show when={panel() === 'bugReport'}>
+            <p>{formatText(bugReport.message, { subject: bugReport.subject })}</p>
+            <a href={`mailto:${bugReport.email}?subject=${encodeURIComponent(bugReport.subject)}`}>{bugReport.email}</a>
             <button onClick={() => show('settings')}>{msg.topBar.back}</button>
           </Show>
           <Show when={panel() === 'about'}>

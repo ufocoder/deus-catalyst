@@ -76,9 +76,7 @@ export function systemAt(origin: World, age: number, years = origin.initialAge) 
   const phase = (age * 2 * Math.PI) / origin.cycle;
   const flares = Math.max(0, Math.min(2, origin.flares + Math.round(Math.sin(phase))));
   const stellarLight = Math.min(2, origin.stellarLight + Number(age >= origin.brightening));
-  // The merged body remains on the innermost orbit.
-  const merged = origin.orbits.some((o) => o.slot === 2 && age >= o.end);
-  const home = merged && origin.slot === 2 ? 0 : origin.slot;
+  const home = origin.slot;
   const distance = orbitalDistances[home];
   const remaining = Math.max(0, origin.lifetime - years);
   const late = remaining <= origin.lifetime * 0.2;
@@ -97,7 +95,11 @@ export function systemAt(origin: World, age: number, years = origin.initialAge) 
     });
   neighbors.giant *= origin.scattering;
   const events: string[] = [];
+  let merged = false;
   for (const o of origin.orbits) {
+    // The selected world keeps its orbit even if it was scheduled to merge into the innermost planet.
+    if (o.slot === home) continue;
+    if (o.kind === 'rocky' && age >= o.end) merged = true;
     if (age && o.birth === age)
       events.push(
         o.kind === 'rocky'
@@ -112,7 +114,7 @@ export function systemAt(origin: World, age: number, years = origin.initialAge) 
       );
   }
   if (age === origin.brightening && stellarLight > origin.stellarLight) events.push(msg.world.brighter);
-  return { ...origin, remaining, late, home, baseFlares: origin.flares, stellarLight, age, flares, distance, flux, sunlight, neighbors, bodies, events };
+  return { ...origin, remaining, late, home, merged, baseFlares: origin.flares, stellarLight, age, flares, distance, flux, sunlight, neighbors, bodies, events };
 }
 
 export type System = ReturnType<typeof systemAt>;

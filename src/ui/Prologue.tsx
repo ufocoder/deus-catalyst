@@ -20,6 +20,7 @@ export default function Prologue(props: {
 }) {
   let sky!: HTMLCanvasElement;
   let intro!: HTMLElement;
+  let storageInfo!: HTMLDialogElement;
   const [choosing, setChoosing] = createSignal(false);
   const [flying, setFlying] = createSignal(false);
   let galaxy: ReturnType<typeof drawUniverse> | undefined;
@@ -160,7 +161,7 @@ export default function Prologue(props: {
               width="720"
               height="240"
               alt=""
-              sizes="(max-height: 780px) min(100vw - 32px, 650px, 75svh), min(100vw - 44px, 650px, 75svh)"
+              sizes="(max-height: 840px) min(100vw - 32px, 650px, 75svh), min(100vw - 44px, 650px, 75svh)"
               srcset={`${newWorldBanner} 720w, ${newWorldBannerLarge} 1080w`}
               src={newWorldBanner}
             />
@@ -185,6 +186,18 @@ export default function Prologue(props: {
                 </svg>
               </button>
             </div>
+            <div class="storage-notice">
+              <span>{text.storage.notice}</span>
+              <button type="button" aria-haspopup="dialog" disabled={flying()} onClick={() => storageInfo.showModal()}>
+                {text.storage.details}
+              </button>
+            </div>
+            <dialog ref={storageInfo} class="storage-info" aria-labelledby="storage-title">
+              <h2 id="storage-title">{text.storage.title}</h2>
+              <p>{text.storage.local}</p>
+              <p>{text.storage.retention}</p>
+              <button class="primary-action" type="button" onClick={() => storageInfo.close()}>{text.storage.back}</button>
+            </dialog>
           </section>
         )}</Show>
       </Show>

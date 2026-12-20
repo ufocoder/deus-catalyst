@@ -1,4 +1,4 @@
-import { msg } from '../locales/index.ts';
+import { formatText, msg } from '../locales/index.ts';
 import type { Decision, Society } from '../society.ts';
 import type { System } from '../world.ts';
 
@@ -24,26 +24,26 @@ export function chooseCourse(): Decision {
   };
 }
 
+const researchCost = 2;
 export const technology: Decision = {
   project: 'technology',
   title: msg.paths.researchChoice.title,
-  story:
-    msg.paths.researchChoice.story,
-  question: msg.paths.researchChoice.question,
+  story: msg.paths.researchChoice.story,
+  question: formatText(msg.paths.researchChoice.question, { cost: researchCost }),
   options: [
     [
       msg.paths.researchChoice.choice1.label,
-      [0, 0, 0, 6, -2],
+      [0, 0, 0, 6, -researchCost],
       msg.paths.researchChoice.choice1.outcome,
     ],
     [
       msg.paths.researchChoice.choice2.label,
-      [0, 0, 10, 0, -2],
+      [0, 0, 10, 0, -researchCost],
       msg.paths.researchChoice.choice2.outcome,
     ],
     [
       msg.paths.researchChoice.choice3.label,
-      [0, 0, 0, 0, -2],
+      [0, 0, 0, 0, -researchCost],
       msg.paths.researchChoice.choice3.outcome,
     ],
   ],
