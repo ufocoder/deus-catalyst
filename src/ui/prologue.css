@@ -140,10 +140,34 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
   color: #d3dce6;
   font: 16px/1.5 system-ui, sans-serif;
 }
-.storage-info h2 { margin: 0 0 14px; font-size: 21px; }
-.storage-info p { margin: 0; }
-.storage-info p + p { margin-top: 1em; }
-.storage-info .primary-action { width: 100%; font: 600 16px/1.5 system-ui, sans-serif; }
+.storage-info header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.storage-info h2 { margin: 0; font-size: 21px; }
+.storage-info header button { width: 44px; height: 44px; background: none; border: 0; font-size: 24px; }
+.game-menu[data-panel="privacy"] { width: min(440px, 100% - 32px); }
+.data-settings { display: grid; gap: 12px; font: 15px/1.45 system-ui, sans-serif; }
+.data-settings fieldset { margin: 0; padding: 10px 12px; min-width: 0; border: 1px solid #365674; }
+.data-settings legend { color: white; font-weight: 600; padding: 0 6px; }
+.data-settings p, .game-menu .data-settings p { margin: 0; padding: 0; border: 0; }
+.data-settings fieldset p + p { margin-top: .6em; }
+.data-settings a { color: var(--cyan); text-underline-offset: 3px; }
+.data-settings small { display: block; margin-top: 8px; color: var(--muted); }
+.data-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.data-settings button, .game-menu .data-settings button {
+  margin: 0; padding: 6px; min-height: 44px; background: var(--neutral-bg); color: var(--neutral);
+  border: 1px solid var(--neutral-border); justify-content: center; text-align: center; font: inherit;
+}
+.data-settings button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--cyan); background: #102331; border-color: var(--cyan);
+}
+.data-settings button.erase, .data-settings [role="alert"] { color: var(--orange); }
+.data-settings button.primary-action { color: var(--action); border-color: var(--action-border); background: var(--action-bg); }
+.data-settings button.primary-action:hover { background: var(--action-hover); }
+@media (max-width: 440px), (max-height: 720px) {
+  .storage-info { padding: 8px 14px 14px; max-height: 95svh; }
+  .storage-info header { margin-bottom: 4px; }
+  .data-settings { gap: 8px; font-size: 14px; }
+  .data-settings fieldset { padding: 6px 10px; }
+}
 .storage-info::backdrop { background: #010308dc; }
 @media (min-width: 601px) and (max-height: 800px), (orientation: landscape) and (max-height: 600px) {
   .start-actions { grid-template-columns: 1fr 1fr; width: min(100%, 520px); }

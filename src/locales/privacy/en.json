@@ -1,0 +1,54 @@
+{
+  "title": "Deus Catalyst privacy notice",
+  "intro": "The controller for the project is Sergey Ivanov (Russia). For privacy requests and support, contact",
+  "github": "GitHub General Privacy Statement",
+  "sections": {
+    "game": {
+      "title": "Game data and cookies",
+      "text": [
+        "No account is required. There is no advertising or session recording. The game code sets no cookies.",
+        "The game uses this browser’s localStorage to resume play and keep your journal, discoveries and sound preferences. It does not send your saved game to the developer. The page URL or browser language determines the language.",
+        "Anyone using the same browser profile on a shared device may see your saved game. Other pages on the same origin may also have access to local storage."
+      ]
+    },
+    "control": {
+      "title": "Retention and deletion",
+      "text": [
+        "Your save updates as you play. Local data has no preset expiry and remains until replaced, deleted by you or cleared by the browser.",
+        "Close other game tabs, open “Данные и cookies” on the title screen or in the menu and confirm deletion. The game returns to the title screen. There is no server backup.",
+        "This control does not delete old cookies, emails or hosting logs. Clearing site data in your browser can remove data from previous versions and may also affect other pages on the same domain."
+      ]
+    },
+    "analytics": {
+      "title": "Optional visit statistics",
+      "text": [
+        "Statistics are off by default in the Russian game on GitHub Pages. If you are 18 or older, you can separately allow page view counting under “Данные и cookies”. Playing and closing the panel do not give consent.",
+        "With consent, each page load sends one request to Yandex Metrica (Yandex LLC, 16 Lva Tolstogo St., Moscow, Russia). The service receives the IP address, request time, site domain and technical browser headers. The request excludes cookies, game saves, page paths and query parameters. There is no session replay, click mapping or action tracking.",
+        "Your choice and its date are stored in localStorage for 180 days. Expired choices are removed on the next check. Choose “Отозвать” in the same panel on the title screen or in the menu to withdraw and stop future requests. Withdrawal does not delete data already sent. Information may be processed outside your country under different safeguards. See Yandex’s policy for its processing and retention practices."
+      ]
+    },
+    "hosting": {
+      "title": "Hosting",
+      "text": [
+        "When you open the site, including this page, your browser requests files from GitHub Pages. GitHub logs and stores your IP address for security even if you are signed out. Processing may occur outside your country. For retention, transfers and how to contact GitHub, see its privacy statement."
+      ]
+    },
+    "contact": {
+      "title": "Support and sharing results",
+      "text": [
+        "Email is optional. The author receives your email address, message and attachments through Gmail to reply and investigate issues. Remove personal details from screenshots. If you are under 14, ask a parent or guardian to write on your behalf.",
+        "Replies typically take a few calendar days. The author currently keeps correspondence indefinitely in Gmail. Messages may be processed outside your country. You can contact the author to request deletion.",
+        "Selecting a sharing service may send it your result text, a link or an image. The service’s own policies apply. You can play without sending messages or sharing results."
+      ]
+    },
+    "rights": {
+      "title": "Your rights",
+      "text": [
+        "The author relies on the legitimate interest in providing support to reply and fix bugs where permitted by law. Statistics rely on separate consent. The published game uses HTTPS, limits the data in the request and runs no third-party analytics scripts.",
+        "Contact the address above to ask how your data is used, request access, a copy, correction, restriction, portability or erasure, object to processing or withdraw consent where consent is the basis for processing. Withdrawal does not affect the lawfulness of earlier processing. Rights depend on applicable law.",
+        "Identify the relevant correspondence. Do not send passwords, identity documents or a full save. You can complain to your data protection authority or seek a judicial remedy."
+      ]
+    }
+  },
+  "yandex": "Yandex Privacy Policy"
+}

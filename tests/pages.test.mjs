@@ -24,6 +24,17 @@ test('GitHub Pages build serves a static Russian cover and a separate game dicti
   assert.ok(!page.includes(dictionary.fileName));
 
   const root = files.get('index.html').source;
+  assert.doesNotMatch(root, /localStorage/);
+  assert.match(page, /href="\.\.\/privacy\/ru.html"/);
+  for (const language of ['ru', 'zh', 'en']) {
+    const policy = files.get('privacy/' + language + '.html').source;
+    assert.match(policy, /Sergey Ivanov/);
+    assert.ok(policy.includes(ru.topBar.bugReport.email));
+    assert.doesNotMatch(policy, /<script|<img|<iframe|mc\.yandex\.|\{\{/i);
+    assert.match(policy, /href="\.\/zh.html"/);
+  }
+  assert.ok(!files.has('zh/index.html') && !files.has('en/index.html'));
+  for (const html of [root, page]) assert.doesNotMatch(html, /mc\.yandex\.|metrika\/tag|webvisor/i);
   const game = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(game['@type'], 'VideoGame');
   assert.equal(game.inLanguage, 'ru');

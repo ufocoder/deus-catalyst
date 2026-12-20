@@ -9,10 +9,6 @@ if (!root) {
   throw new Error('Не найден элемент #root');
 }
 
-try {
-  localStorage.setItem('deus.language', document.documentElement.lang);
-} catch { /* The language URL also works when storage is disabled. */ }
-
 // Safari and desktop browsers can send zoom gestures outside the touch-action API.
 document.addEventListener('gesturestart', (event) => event.preventDefault(), { passive: false });
 document.addEventListener('wheel', (event) => {

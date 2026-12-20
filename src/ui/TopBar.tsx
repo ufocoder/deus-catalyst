@@ -7,6 +7,7 @@ import { episodeNumbers, type EpisodeNumber, type PreviewResult } from '../game/
 import { strongChangeLabel } from './ChoiceEffects';
 import Journal from './Journal';
 import Music from '../Music';
+import DataSettings from './DataSettings';
 import { missions } from './EpisodeGoal';
 import Collection from './Collection';
 import { discoveries, readCollection, recordCollection } from '../game/collection';
@@ -32,6 +33,7 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
     setFailed(!recordCollection(updated));
   });
   const titles = {
+    privacy: msg.prologue.storage.title,
     collection: msg.collection.title, legend: msg.legend.title, settings: msg.topBar.menu,
     restart: msg.topBar.restart, bugReport: bugReport.title, about: msg.topBar.about, testing: msg.topBar.testing,
   };
@@ -109,6 +111,7 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
             <Show when={props.testing}>
               <button onClick={() => navigate()}>{msg.topBar.exit}</button>
             </Show>
+            <button onClick={() => show('privacy')}>{msg.prologue.storage.details}</button>
             <button onClick={() => show('bugReport')}>{bugReport.title}</button>
             <button onClick={() => show('about')}>{msg.topBar.about}</button>
           </div>
@@ -148,8 +151,13 @@ export default function TopBar(props: { game: Game; testing: boolean }) {
             </Show>
             <button onClick={() => show('settings')}>{msg.topBar.back}</button>
           </Show>
+          <Show when={panel() === 'privacy'}>
+            <DataSettings text={msg.prologue.storage} back={() => show('settings')} />
+          </Show>
           <Show when={panel() === 'bugReport'}>
             <p>{formatText(bugReport.message, { subject: bugReport.subject })}</p>
+            <p>{bugReport.privacy}</p>
+            <a href={`../privacy/${msg.prologue.storage.language}.html`} target="_blank" rel="noopener noreferrer">{msg.prologue.storage.policy} ↗</a>
             <a href={`mailto:${bugReport.email}?subject=${encodeURIComponent(bugReport.subject)}`}>{bugReport.email}</a>
             <button onClick={() => show('settings')}>{msg.topBar.back}</button>
           </Show>

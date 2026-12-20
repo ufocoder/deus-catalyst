@@ -1,6 +1,7 @@
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import type { msg } from '../locales/index.ts';
 import type { Difficulty } from '../game/types';
+import DataSettings, { visits } from './DataSettings';
 import { drawStars, drawUniverse, galaxyFlight } from '../render/universe';
 import newWorldBanner from './new-world.webp';
 import newWorldBannerLarge from './new-world-1080.webp';
@@ -21,6 +22,7 @@ export default function Prologue(props: {
   let sky!: HTMLCanvasElement;
   let intro!: HTMLElement;
   let storageInfo!: HTMLDialogElement;
+  const [showData, setShowData] = createSignal(false);
   const [choosing, setChoosing] = createSignal(false);
   const [flying, setFlying] = createSignal(false);
   let galaxy: ReturnType<typeof drawUniverse> | undefined;
@@ -81,6 +83,12 @@ export default function Prologue(props: {
   });
 
   onMount(() => {
+    function sync(event: StorageEvent) {
+      if ((event.key === visits.preference || event.key === null) && !visits.choice()) visits.stop();
+    }
+    window.addEventListener('storage', sync);
+    onCleanup(() => window.removeEventListener('storage', sync));
+    visits.count();
     let last = 0;
     function spin(now: number) {
       if (props.started || choosing() || flying() || motion.matches || document.hidden) return;
@@ -191,15 +199,21 @@ export default function Prologue(props: {
         )}</Show>
         <Show when={!choosing() && props.introText} keyed>{text => (
           <>
-            <button type="button" class="storage-notice" aria-haspopup="dialog" onClick={() => storageInfo.showModal()}>
+            <button type="button" class="storage-notice" aria-haspopup="dialog" onClick={() => {
+              setShowData(true);
+              storageInfo.showModal();
+            }}>
               <span>{text.storage.notice}</span>
               <span class="storage-link">{text.storage.details}</span>
             </button>
-            <dialog ref={storageInfo} class="storage-info" aria-labelledby="storage-title">
-              <h2 id="storage-title">{text.storage.title}</h2>
-              <p>{text.storage.local}</p>
-              <p>{text.storage.retention}</p>
-              <button class="primary-action" type="button" onClick={() => storageInfo.close()}>{text.storage.back}</button>
+            <dialog ref={storageInfo} class="storage-info" aria-labelledby="storage-title" onClose={() => setShowData(false)}>
+              <header>
+                <h2 id="storage-title">{text.storage.title}</h2>
+                <button type="button" aria-label={text.storage.back} onClick={() => storageInfo.close()}>×</button>
+              </header>
+              <Show when={showData()}>
+                <DataSettings text={text.storage} back={() => storageInfo.close()} />
+              </Show>
             </dialog>
           </>
         )}</Show>

@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { HtmlTagDescriptor, Plugin } from 'vite';
 import type ru from '../src/locales/ru.json';
+import { policies } from './privacy';
 
 const fallback = 'ru';
 const preview = 'launch.png';
@@ -73,7 +74,19 @@ export function gamePages(): Plugin {
     load(id) {
       if (entries.includes(id)) return readFileSync(template, 'utf8');
     },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const path = new URL(request.url || '/', 'http://localhost').pathname;
+        const html = policies.get(path.slice(1));
+        if (!html) return next();
+        response.setHeader('Content-Type', 'text/html; charset=utf-8');
+        response.end(html);
+      });
+    },
     generateBundle() {
+      for (const [fileName, source] of policies) {
+        this.emitFile({ type: 'asset', fileName, source });
+      }
       this.emitFile({ type: 'asset', fileName: 'LICENSE.txt', source: readFileSync('LICENSE.txt', 'utf8') });
       this.emitFile({ type: 'asset', fileName: 'solid-license.txt', source: readFileSync('node_modules/solid-js/LICENSE', 'utf8') });
       const urls = languages.map(lang => `  <url><loc>${escapeHtml(site)}/${lang}/</loc></url>`);
@@ -105,6 +118,8 @@ export function gamePages(): Plugin {
           'meta.title': text.meta.title,
           'meta.description': text.meta.description,
           'actions.restart': text.actions.restart,
+          'storage.policy': text.prologue.storage.policy,
+          'storage.language': text.prologue.storage.language,
         };
         for (const [key, value] of Object.entries(text.startup)) values[`startup.${key}`] = value;
         const content = page.replace(/\{\{([\w.]+)\}\}/g, (_, key: string) => {

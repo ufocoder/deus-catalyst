@@ -60,7 +60,10 @@
         </section>
       </div>
     </div>
-    <noscript><p>{{startup.requiresJavaScript}}</p></noscript>
+    <noscript>
+      <p>{{startup.requiresJavaScript}}</p>
+      <a style="color:#86dff6" href="../privacy/{{storage.language}}.html">{{storage.policy}}</a>
+    </noscript>
     <div id="startup" role="progressbar" aria-label="{{startup.loading}}"
       data-failed="{{startup.failed}}" data-retry="{{startup.retry}}"
       data-resume="{{startup.resume}}" data-restart="{{actions.restart}}"></div>

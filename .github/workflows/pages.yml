@@ -24,15 +24,15 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Build for GitHub Pages
+        env:
+          VITE_METRIKA_ID: '115143601'
         run: npm run build -- --base=./
-      - name: Add Yandex Metrika to the production site
-        if: github.ref == 'refs/heads/main'
+      - name: Check published files for tracking scripts and pixels
         run: |
-          for page in dist/*/index.html; do
-            sed -i '/<body>/r .github/metrika.html' "$page"
-            grep -Fq 'mc.yandex.ru/metrika/tag.js?id=115143601' "$page"
-            grep -Fq 'mc.yandex.ru/watch/115143601' "$page"
-          done
+          if grep -riEl --include='*.html' 'mc[.]yandex[.]|115143601' dist ||
+             grep -riEl --include='*.html' --include='*.js' 'metrika/tag|webvisor|googletagmanager[.]com|google-analytics[.]com' dist; then
+            exit 1
+          fi
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
