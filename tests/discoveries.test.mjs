@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../src/world.ts';
-import { discoveryAt, discoveryOptions, nextDiscovery } from '../src/game/rareEvents.ts';
+import { discoveryAt, discoveryOptions, nextDiscovery, discoveryLegacy, inheritedScores, isContinuation } from '../src/game/rareEvents.ts';
 import { alternates, alternateRoutes, alternateEnding } from '../src/game/alternateEndings.ts';
 import { readPreview } from '../src/game/preview.ts';
 import { victoryMessage } from '../src/game/victory.ts';
@@ -62,6 +62,7 @@ test('Вид мира следует за развитием жизни, кри�
   assert.equal(life(adult, { ...city, technology: 2 }).smog, false);
   assert.equal(life(adult, { ...city, horizon: 'flight' }).orbit, true);
   assert.equal(life(adult, city).orbit, false);
+  assert.equal(life(adult, { ...city, beacons: true }).orbit, true);
 });
 
 test('У альтернативных побед свои условия, тестовые ссылки и текст для публикации', () => {
@@ -77,4 +78,46 @@ test('У альтернативных побед свои условия, тес
     assert.ok(text.action && text.reason && text.caption && text.text);
   }
   assert.equal(readPreview(new URLSearchParams('episode=7&result=constructor')).result, undefined);
+});
+
+test('Отложенные решения вернутся один раз, а наследие зависит от второго выбора', () => {
+  const scores = [40,40,40,40,40];
+  const labels = ['a','b','c','d','e'];
+  for (let episode = 1; episode <= 7; episode++) {
+    const turn = nextDiscovery(home, episode, 0);
+    const world = Array.from({ length: 100 }, (_, terrainSeed) => ({ ...home, terrainSeed }))
+      .find(w => Number.isFinite(nextDiscovery(w, episode, turn)));
+    const later = nextDiscovery(world, episode, turn);
+    const id = discoveryAt(world, episode, turn, [], [], false);
+    assert.equal(discoveryOptions(id, scores, labels).length, 2);
+    const defer = discoveryOptions(id, scores, labels, true)[2];
+    assert.ok(defer.deferred && defer.note && !defer.gain);
+    const history = JSON.parse(JSON.stringify([{ encounter: { id, episode, turn, choice: 2 } }]));
+    assert.equal(discoveryAt(world, episode, turn, [], history, false), undefined);
+    const sequel = discoveryAt(world, episode, later, [], history, false);
+    assert.ok(isContinuation(sequel));
+    assert.ok(!isContinuation(discoveryAt(world, episode, later, [], [{ encounter: { id, episode, turn, choice: 1 } }], false)));
+    const options = discoveryOptions(sequel, scores, labels);
+    assert.equal(options.length, 2);
+    for (const [choice, option] of options.entries()) {
+      assert.equal(option.gain, episode === 7 ? 10 : 6);
+      const journal = [...history, { encounter: { id: sequel, episode, turn: later, choice } }];
+      assert.equal(discoveryAt(world, episode, later, [], journal, false), undefined);
+      if (episode === 7) {
+        const contact = { horizon: 'contact' };
+        assert.equal(alternateEnding(contact, 40, undefined, journal), choice === 0 ? 'network' : undefined);
+        assert.equal(alternateEnding(contact, 40, undefined, history), undefined);
+      } else {
+        const next = episode + 1;
+        const bonus = discoveryLegacy(journal, next);
+        assert.equal(bonus.note, option.legacy);
+        assert.equal(discoveryLegacy(history, next), undefined);
+        const inherited = inheritedScores(scores, journal, next);
+        assert.equal(inherited[bonus.index], 44);
+        assert.equal(inherited.filter(v => v !== 40).length, 1);
+        assert.equal(inheritedScores(Array(5).fill(99), journal, next)[bonus.index], 100);
+        assert.equal(scores[bonus.index], 40);
+      }
+    }
+  }
 });

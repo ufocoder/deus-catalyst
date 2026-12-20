@@ -2,22 +2,25 @@ import { msg } from '../locales/index.ts';
 import { For, Show, createMemo, createSignal, useContext } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { MobileDetailsSlot } from './GamePanels';
-import { neighbours, neighbourStage, neighbourFate } from '../game/neighbours';
+import { neighbours, neighbourStage, neighbourFate, neighbourProgress } from '../game/neighbours';
+import type { Mind } from '../game/mind';
 import type { Affinity } from '../game/types';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 
-export default function Neighbours(p: { game: Game; stage: number; contact?: number }) {
+export default function Neighbours(p: { game: Game; stage: number; mind?: Mind; contact?: number }) {
   const [open, setOpen] = createSignal(false);
   const fate = createMemo(() => p.game.biology()[44] === undefined || !p.game.neighbours().known.has('weavers')
     ? undefined : neighbourFate(p.game.origin(), p.game.biology()));
   const species = createMemo(() => {
     const home = p.game.origin(), player = p.game.biology();
-    return neighbours(home, player, p.game.neighbours().guide).filter(other => other.id !== fate()?.lost).map(other => ({
+    return neighbours(home, player, p.mind?.guide ?? p.game.neighbours().guide).filter(other => other.id !== fate()?.lost).map(other => ({
       id: other.id, name: other.name, ...neighbourStage(home, other.path, player),
     }));
   });
   function note(id: keyof Affinity) {
+    if (p.mind) return neighbourProgress(p.mind, id, p.game.community()?.choices,
+      p.game.foundation(), p.game.screen() === 'civilization' ? p.game.city()?.society ?? { path: [] } : undefined);
     const trust = (p.game.mind() ?? p.game.neighbours())[id] ?? 0;
     if (id !== 'guides' && fate()?.pioneer === id && p.contact === undefined) return msg.neighbourEvents.pioneer[id];
     const notes = id === 'guides' ? msg.guides[p.game.neighbours().guide!] : msg.neighboursView[id];
@@ -30,7 +33,7 @@ export default function Neighbours(p: { game: Game; stage: number; contact?: num
   const SpeciesList = () => (
     <For each={species()}>{(other, i) =>
       <Show when={p.contact === undefined
-        ? !p.game.current().chapter || p.game.neighbours().known.has(other.id)
+        ? p.mind || !p.game.current().chapter || p.game.neighbours().known.has(other.id)
         : p.contact === i()}>
         <div class="neighbour">
           <Specimen home={p.game.origin()} chemistry={p.game.decisions()}

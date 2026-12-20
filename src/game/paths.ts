@@ -43,13 +43,14 @@ export const technology: Decision = {
     ],
     [
       msg.paths.researchChoice.choice3.label,
-      [0, 0, 0, 0, 8],
+      [0, 0, 0, 0, -2],
       msg.paths.researchChoice.choice3.outcome,
     ],
   ],
 };
 export function repairGain(s: Society, domain: number) {
-  return (s.technology === 1 && domain === 2) || (s.technology === 2 && domain === 4) ? 25 : 15;
+  if (s.technology === 1 && domain === 2) return 25;
+  return s.technology === 2 && domain === 4 ? 17 : 15;
 }
 
 export function adaptCampaign(story: Decision[], course: Course, w: System) {

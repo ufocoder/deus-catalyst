@@ -4,8 +4,7 @@ import type { World } from '../world.ts';
 import type { EpisodeNumber } from './preview.ts';
 import type { JournalRecord } from './journal.ts';
 
-// Indices follow the visible meters of each chapter. These are one-time gains,
-// so the ordinary route remains playable even without a particular encounter.
+// Indices follow the visible meters of each chapter.
 const rewards = {
   stardust: [1, 2],
   shadow: [3, 1],
@@ -28,12 +27,57 @@ const rewards = {
   silence: [3, 0],
   sail: [4, 2],
   relay: [3, 1],
+  lightTrap: [0, 3],
+  partnership: [2, 0],
+  trail: [0, 3],
+  call: [1, 2],
+  refuge: [3, 2],
+  blueprint: [1, 3],
+  thirdVoice: [3, 0],
 } as const;
 export type Discovery = keyof typeof rewards;
 export type Encounter = { episode: EpisodeNumber; turn: number; id: Discovery; choice: number };
 
 // Windows count completed decisions, never animation frames or time spent on a tab.
 const windows = { 1: [7, 16], 2: [7, 14], 3: [9, 20], 4: [5, 18], 5: [3, 11], 6: [5, 12], 7: [6, 14] };
+const continuations = {
+  1: 'lightTrap', 2: 'partnership', 3: 'trail', 4: 'call',
+  5: 'refuge', 6: 'blueprint', 7: 'thirdVoice',
+} as const satisfies Record<EpisodeNumber, Discovery>;
+
+const sequels = new Set<Discovery>(Object.values(continuations));
+export const isContinuation = (id: Discovery) => sequels.has(id);
+
+// Only completed continuations pass a benefit to the next chapter. Derive it
+// from the checkpoint journal rather than keeping a second set of save flags.
+const legacies = {
+  2: [continuations[1], 0, 1], 3: [continuations[2], 2, 0],
+  4: [continuations[3], 1, 0], 5: [continuations[4], 2, 0],
+  6: [continuations[5], 0, 2], 7: [continuations[6], 0, 2],
+} as const;
+
+export function discoveryLegacy(history: readonly JournalRecord[], episode: EpisodeNumber) {
+  if (episode === 1) return;
+  const [id, first, second] = legacies[episode];
+  const choice = history.find(h => h.encounter?.id === id)?.encounter?.choice;
+  if (choice !== 0 && choice !== 1) return;
+  const text = msg.rare[id];
+  return { index: choice === 0 ? first : second, gain: 4, title: text.title,
+    note: (choice === 0 ? text.first : text.second).legacy };
+}
+
+export function discoveryEffect(option: ReturnType<typeof discoveryOptions>[number]) {
+  if (option.deferred) return msg.rare.later;
+  return option.stat + ' ' + (option.gain ? '+' + option.gain : msg.rare.limit);
+}
+
+export function inheritedScores<T extends number[]>(scores: T, history: readonly JournalRecord[], episode: EpisodeNumber): T {
+  const bonus = discoveryLegacy(history, episode);
+  if (!bonus) return scores;
+  const result = scores.slice() as T;
+  result[bonus.index] = Math.min(100, result[bonus.index] + bonus.gain);
+  return result;
+}
 // A forecast must stop before an unresolved encounter. Its reward may
 // rescue a route that would otherwise be impossible.
 export function nextDiscovery(world: World, chapter: EpisodeNumber, completed: number) {
@@ -47,6 +91,10 @@ export function discoveryAt(world: World, chapter: EpisodeNumber, turn: number, 
   history: readonly JournalRecord[], airborne: boolean): Discovery | undefined {
   const window = windows[chapter].indexOf(turn);
   if (window < 0 || nextDiscovery(world, chapter, turn - 1) !== turn) return;
+  const previous = history.filter(h => h.encounter?.episode === chapter);
+  if (previous.some(h => h.encounter?.turn === turn)) return;
+  if (window === 1 && previous.some(({ encounter: e }) => e?.turn === windows[chapter][0] && e.choice === 2))
+    return continuations[chapter];
   const roll = (offset: number) => hash(world.terrainSeed, 131 * chapter + world.slot + offset);
   // A world's second encounter is always distinct from its first.
   const pools: Record<EpisodeNumber, Discovery[]> = {
@@ -65,15 +113,18 @@ export function discoveryAt(world: World, chapter: EpisodeNumber, turn: number, 
     if (chapter === 7) pools[7].push('silence');
   }
   const pool = pools[chapter].filter(id => !history.some(entry => entry.encounter?.id === id));
-  if (!pool.length || history.some(({ encounter }) => encounter?.episode === chapter && encounter.turn === turn)) return;
+  if (!pool.length) return;
   return pool[Math.floor(roll(17 * window) * pool.length)];
 }
 
-export function discoveryOptions(id: Discovery, scores: readonly number[], labels: readonly string[]) {
+export function discoveryOptions(id: Discovery, scores: readonly number[], labels: readonly string[], canDefer = false) {
   const copy = msg.rare[id];
-  return [copy.first, copy.second].map((choice, i) => {
+  const amount = id === 'thirdVoice' ? 10 : isContinuation(id) ? 6 : 5;
+  const options = [copy.first, copy.second].map((choice, i) => {
     const index = rewards[id][i];
-    const gain = Math.min(5, 100 - scores[index]);
-    return { ...choice, index, gain, stat: labels[index] };
+    const gain = Math.min(amount, 100 - scores[index]);
+    return { ...choice, index, gain, stat: labels[index], deferred: false as const };
   });
+  if (!canDefer || !('defer' in copy)) return options;
+  return [...options, { ...copy.defer, deferred: true as const }];
 }

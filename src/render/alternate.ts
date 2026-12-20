@@ -169,4 +169,31 @@ const heirs: PixelScene = ({ space, globe, mountain, line, box, oval, glow, glin
   };
 };
 
-export const alternateScenes: Record<Alternate, PixelScene> = { planetMind, garden, engineers, heirs, cycle };
+const network: PixelScene = ({ space, globe, glow, line, glint }) => {
+  space(47, [65, 81, 169]);
+  const worlds = [
+    { x: 82, y: 112, r: 43, color: aqua, paint: globe(43, .81, -.48, .16, -.25) },
+    { x: 199, y: 44, r: 29, color: warm, paint: globe(29, .42, .84, .2, .5) },
+    { x: 314, y: 108, r: 37, color: cool, paint: globe(37, -.83, -.45, .26, -.8) },
+  ];
+  return t => {
+    worlds.forEach((from, i) => {
+      from.paint(from.x, from.y, t + i * 57);
+      const to = worlds[(i + 1) % worlds.length];
+      const angle = Math.atan2(to.y - from.y, to.x - from.x);
+      const x = from.x + cos(angle) * from.r, y = from.y + sin(angle) * from.r;
+      const endX = to.x - cos(angle) * to.r, endY = to.y - sin(angle) * to.r;
+      line(x, y, endX, endY, from.color, .3);
+      const phase = (t / 4 + i * .38) % 1;
+      for (let j = 0; j < 3; j++) {
+        const p = (phase + 1 - j * .09) % 1;
+        const u = mix(x, endX, p), v = mix(y, endY, p);
+        glow(u, v, 9 - j, from.color, .66);
+        glint(u, v, white, j ? .55 : 1);
+      }
+      glow(endX, endY, 20, from.color, .85 * phase ** 6);
+    });
+  };
+};
+
+export const alternateScenes: Record<Alternate, PixelScene> = { planetMind, garden, engineers, heirs, cycle, network };

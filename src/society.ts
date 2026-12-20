@@ -21,6 +21,7 @@ export type Society = {
   events: Partial<Record<Crisis, number>>;
   levels: Levels;
   damage?: number;
+  beacons?: boolean;
   path: number[];
   failure?: string;
 };
@@ -29,6 +30,8 @@ export type Decision = {
   project?: 'course' | 'technology' | 'direction' | 'horizon';
   event?: Crisis;
   blackout?: string;
+  beaconChoice?: number;
+  afterTreaty?: Option;
   title: string;
   story: string;
   storyByPreviousChoice?: readonly string[];
@@ -303,7 +306,7 @@ export function campaign(
     },
   ];
   const adapted = adaptCampaign(story, course, w);
-  if (heritage) neighbourCampaign(adapted, heritage, foundation?.charter?.kind === 'symbiosis');
+  if (heritage) neighbourCampaign(adapted, heritage, foundation);
   // Heating isolated workshops is more costly on cold or dim worlds.
   if (ice || w.sunlight === 0) {
     for (const [, effect] of adapted[4].options) effect[4] -= 2;
@@ -317,6 +320,16 @@ export function nextCityDecision(world: System, s: Society, story: Decision[]): 
   if (s.path.length === 10 && !s.horizon)
     return s.direction === undefined ? direction : proposals[s.direction];
   const step = crisis(world, s) ?? story[s.path.length];
+  if (step?.afterTreaty && s.path[2] === 0) {
+    return { ...step, story: step.story + ' ' + msg.neighbourProgress.invitation,
+      options: step.options.map((option, i) => i === 1 ? step.afterTreaty! : option) };
+  }
+  if (s.path.length === 9 && step?.blackout && s.beacons) {
+    const copy = msg.neighbourProgress;
+    const relay: Option = [copy.useRelay, [4, 8, 0, 23, 10], copy.rescued];
+    return { ...step, story: step.story + ' ' + copy.backup,
+      options: [...step.options.slice(0, -1), relay] };
+  }
   const variant = step?.storyByPreviousChoice?.[s.path[s.path.length - 1]];
   return variant ? { ...step, story: variant } : step;
 }
@@ -326,7 +339,8 @@ function projectEnergy(s: Society, construction: number) {
   if (s.levels[2] < 50) return 0;
   const services = Math.floor((s.levels[2] - 50) / 14);
   const constructionCost = Math.ceil(Math.max(0, construction) / 5);
-  return 3 + services + constructionCost - (s.technology === 2 ? 2 : 0);
+  const savings = s.technology === 2 || (s.technology === 1 && constructionCost > 0) ? 1 : 0;
+  return 3 + services + constructionCost - savings;
 }
 
 export function advance(s: Society, decision: Decision, index: number): Society {
@@ -357,6 +371,8 @@ export function advance(s: Society, decision: Decision, index: number): Society 
     : undefined;
   return {
     ...s,
+    // Older saves used the same option index for optical cables.
+    ...(decision.beaconChoice === index && { beacons: true }),
     levels,
     path,
     events,

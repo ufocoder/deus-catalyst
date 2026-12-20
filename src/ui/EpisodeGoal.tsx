@@ -9,6 +9,7 @@ import { turnTimeRanges } from '../game/turn';
 import StellarClock from './StellarClock';
 import type { Game } from '../game/createGame';
 import type { EpisodeNumber } from '../game/preview';
+import { discoveryLegacy } from '../game/rareEvents';
 import Planet from '../Planet';
 import Specimen from '../Specimen';
 import { Show } from 'solid-js';
@@ -117,6 +118,9 @@ export default function EpisodeGoal({ game: g, number: n }: { game: Game; number
         <div class="eyebrow">{g.isNova() ? msg.missions.specialGoal : msg.missions.episodeGoal}</div>
         <h1>{title}</h1>
         <p>{copy}</p>
+        <Show when={discoveryLegacy(g.history(), n)}>{bonus =>
+          <p class="discovery-legacy"><strong>{msg.rare.inherited} · {bonus().title}</strong> {bonus().note}</p>
+        }</Show>
         <section class="win-conditions">
           <h2>{msg.missions.winConditions}</h2>
           <p>{win} {msg.missions.maintain}</p>

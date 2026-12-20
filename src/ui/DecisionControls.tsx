@@ -66,7 +66,7 @@ export default function DecisionControls(props: {
               </Show>
             </span>
             <Show when={g.showForecasts}>
-              <ChoiceEffects icons={props.icons} labels={props.labels} deltas={deltas(i())} wait={i() === 3} />
+              <ChoiceEffects icons={props.icons} labels={props.labels} highlighted={hint()} deltas={deltas(i())} wait={i() === 3} />
             </Show>
           </button>
         }</For>

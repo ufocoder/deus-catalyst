@@ -1,6 +1,7 @@
 import { For, Match, Show, Switch, createSignal, onMount, onCleanup } from 'solid-js';
 import { msg } from '../locales/index.ts';
 import type { Game } from '../game/createGame';
+import { discoveryEffect, isContinuation } from '../game/rareEvents';
 import Planet from '../Planet';
 import Specimen from '../Specimen';
 import Community from './Community';
@@ -26,7 +27,7 @@ export default function Discovery(props: {
     window.scrollTo(0, 0);
     function press(e: KeyboardEvent) {
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
-      if (e.key === '1' || e.key === '2') choose(Number(e.key) - 1);
+      if (/^[1-3]$/.test(e.key)) choose(Number(e.key) - 1);
     }
     window.addEventListener('keydown', press);
     onCleanup(() => window.removeEventListener('keydown', press));
@@ -34,7 +35,7 @@ export default function Discovery(props: {
   return (
     <section class="legacy-screen first-cell discovery">
       <header class="cell-intro">
-        <div class="eyebrow">{msg.rare.label}</div>
+        <div class="eyebrow">{isContinuation(event.id) ? msg.rare.sequel : msg.rare.label}</div>
         <h1>{copy.title}</h1>
         <p>{copy.story}</p>
       </header>
@@ -56,14 +57,17 @@ export default function Discovery(props: {
         <Show when={result()} fallback={<>
           <h2>{copy.question}</h2>
           <For each={event.options}>{(reward, i) =>
-            <button type="button" class="discovery-option" onClick={() => choose(i())}>
-              {reward.label}
-              <Show when={g.showForecasts}><small>{reward.stat} {reward.gain ? '+' + reward.gain : msg.rare.limit}</small></Show>
+            <button type="button" class="discovery-option" classList={{ deferred: reward.deferred }}
+              aria-keyshortcuts={String(i() + 1)} onClick={() => choose(i())}>
+              <span>{reward.label}</span>
+              <Show when={reward.deferred || g.showForecasts}>
+                <small>{reward.deferred ? msg.rare.deferred : discoveryEffect(reward)}</small>
+              </Show>
             </button>
           }</For>
         </>}>{reward => <>
           <h2>{reward().note}</h2>
-          <p>{reward().stat} · {reward().gain ? '+' + reward().gain : msg.rare.limit}</p>
+          <p>{discoveryEffect(reward())}</p>
           <button type="button" class="primary-action" onClick={props.resume}>{msg.rare.continue}<ResultIcon name="next" /></button>
         </>}</Show>
       </div>

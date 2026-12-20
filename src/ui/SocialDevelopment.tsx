@@ -1,3 +1,4 @@
+import Neighbours from './Neighbours';
 import { msg } from '../locales/index.ts';
 import { createSignal, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
@@ -91,6 +92,9 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
               mobileStory={people() ? step().story : undefined}>
               {index() === 0 ? msg.communityView.intro : ''}
             </SceneDetails>
+            <Show when={people() && !mind.isolated}>
+              <Neighbours game={g} stage={10} mind={mind} />
+            </Show>
           </section>
           <StoryPanel title={step().title} prompts={g.meetings()} question={step().question}>
             <p class="stage-copy">{step().story}</p>

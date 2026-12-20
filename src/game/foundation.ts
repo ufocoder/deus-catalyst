@@ -1,7 +1,7 @@
 import { msg, formatText } from '../locales/index.ts';
 import { charter, type Charter, type Community } from './community.ts';
 import type { FoundationFilm } from './films.ts';
-import { diplomats } from './neighbours.ts';
+import { diplomats, neighbourName } from './neighbours.ts';
 import type { Mind } from './mind.ts';
 import type { SettlementPlan } from './settlements.ts';
 
@@ -49,10 +49,16 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
   const { discovery, harvest, disaster, rebuild } = msg.foundation.surroundings[medium];
   const arrival = pact?.home === 2 ? msg.foundation.arrival.nomads
     : pact?.way === 2 ? msg.foundation.arrival.solitary : '';
-  const neighbours = mind.isolated ? msg.foundation.neighbours.distant : mind.guide
-    ? formatText(msg.foundation.neighbours.allThree, { species: msg.guides[mind.guide].name })
-    : msg.foundation.neighbours.allies;
-  const friends = diplomats(mind).allied;
+  const { allied: friends, friend } = diplomats(mind);
+  const visit = !mind.isolated && (mind[friend] ?? 0) >= 0 ? msg.neighbourProgress[friend] : undefined;
+  const delegation = visit && pact?.delegate === friend;
+  const guests = msg.foundation.guests;
+  const workshop: Option[1] = [-7, friends ? 15 : 10, 4, delegation ? 6 : 1];
+  if (visit) {
+    // Whistles build trust, looms improve craft, maps open trade routes.
+    const specialty = { singers: 3, weavers: 1, guides: 2 }[friend];
+    workshop[specialty] += 3;
+  }
   return [
     {
       film: 'harvest',
@@ -112,12 +118,14 @@ export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pa
       ],
     },
     {
-      title: msg.foundation.guests.title, story: formatText(msg.foundation.guests.story, { neighbours }),
-      question: msg.foundation.guests.question,
+      title: guests.title,
+      story: visit ? formatText(visit.visit, { species: neighbourName(friend, mind.guide) })
+        + (delegation ? ' ' + msg.neighbourProgress.delegation : '') : formatText(guests.story, { neighbours: msg.foundation.neighbours.distant }),
+      question: guests.question,
       options: [
-        [msg.foundation.guests.choice1.label, [-7, friends ? 15 : 10, 4, 1], friends ? msg.foundation.guests.choice1.outcomeAllies : msg.foundation.guests.choice1.outcomeDefault],
-        [msg.foundation.guests.choice2.label, [-6, 4, 12, 0], msg.foundation.guests.choice2.outcome],
-        [msg.foundation.guests.choice3.label, [7, 0, -6, 8], msg.foundation.guests.choice3.outcome],
+        [guests.choice1.label, workshop, visit?.workshop ?? guests.choice1.outcomeDefault],
+        [visit ? msg.neighbourProgress.buy : guests.choice2.label, [-6, 4, 12, 0], guests.choice2.outcome],
+        [guests.choice3.label, [7, 0, -6, 8], guests.choice3.outcome],
       ],
     },
     {

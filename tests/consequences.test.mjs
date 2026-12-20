@@ -4,11 +4,14 @@ import { generateWorld, systemAt } from '../src/world.ts';
 import { reinforcedMembrane } from '../src/game/cellProfile.ts';
 import { diminishingGain } from '../src/game/balance.ts';
 import { cellStrategy, creatureStrategy } from '../src/game/flightCheck.ts';
-import { isolated, neighbourFate } from '../src/game/neighbours.ts';
+import { isolated, neighbourFate, neighbourProgress, neighbourName } from '../src/game/neighbours.ts';
 import { anatomyPath, evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { movementStep } from '../src/scenarios/movement.ts';
-import { resolveTurn } from '../src/game/turn.ts';
-import { advance, campaign, founding, repair } from '../src/society.ts';
+import { charter } from '../src/game/community.ts';
+import { foundationStory } from '../src/game/foundation.ts';
+import { technology, repairGain } from '../src/game/paths.ts';
+import { decisionGain, resolveTurn } from '../src/game/turn.ts';
+import { advance, campaign, founding, repair, nextCityDecision } from '../src/society.ts';
 import { crisis } from '../src/crises.ts';
 import { projects } from '../src/game/horizons.ts';
 import { msg } from '../src/locales/index.ts';
@@ -84,6 +87,19 @@ test('Два вида действуют независимо, совместн�
   assert.deepEqual(campaign(world, { ...mind, isolated: true }), campaign(world));
 });
 
+test('Право прохода позволяет договориться с соперниками о доступе к их спутнику', () => {
+  const mind = { singers: -8, weavers: 0 };
+  const story = campaign(world, mind, 'union');
+  const city = { ...founding(80, 65, true), course: 'union', technology: 1,
+    path: [0,0,0,0,0], events: { disaster: 0 } };
+  const signal = () => nextCityDecision(world, city, story).options[1];
+  assert.equal(signal()[0], msg.neighbourProgress.exchange);
+  assert.ok(signal()[1][1] > 0);
+  city.path[2] = 1;
+  assert.equal(signal()[0], msg.neighbourEvents.listen);
+  assert.ok(signal()[1][1] < 0);
+});
+
 test('Стройки и размер городов увеличивают расход, энергоэффективность его снижает', () => {
   const city = { ...founding(80, 65, true), levels: [70, 70, 80, 70, 70], horizon: 'flight', technology: 0 };
   const step = projects.flight.stages[0];
@@ -105,4 +121,63 @@ test('Последствия войны сохраняются, ремонт г�
   const partial = repair(damaged, 2);
   assert.ok(partial.damage > 0 && partial.damage < damaged.damage);
   assert.equal(repair(partial, 2).damage, 0);
+});
+
+test('Рост замедляется только у высоких показателей химии и существ, потери остаются прежними', () => {
+  for (const [episode, chapter, key] of [[1,1,'energy'], [1,1,'complexity'], [2,3,'mutability'], [2,3,'ecosystem']]) {
+    const gain = (value, delta) => decisionGain(episode, { chapter }, key, value, delta);
+    assert.equal(gain(25, 10), 10);
+    assert.ok(gain(85, 10) < gain(60, 10));
+    assert.equal(gain(95, -10), -10);
+    assert.equal(gain(99, 5), 1);
+    assert.equal(gain(100, 5), 0);
+  }
+  assert.equal(decisionGain(2, { chapter: 2 }, 'mutability', 85, 10), 10);
+});
+
+test('Каждая технология требует вложений, у автоматизации и экономии разные преимущества', () => {
+  const city = { ...founding(70, 70, true), levels: [60,60,70,60,60] };
+  const research = technology.options.map((_, i) => advance(city, technology, i));
+  assert.deepEqual(research.map(s => s.levels[4]), [58,58,58]);
+  assert.deepEqual(research.map(s => repairGain(s, 4)), [15,15,17]);
+  assert.deepEqual(research.map(s => repairGain(s, 2)), [15,25,15]);
+  const cost = s => advance({ ...s, horizon: 'flight', levels: city.levels }, { options: [['',[0,0,0,0,0],'']] }, 0).levels[4];
+  assert.equal(cost(research[0]), cost(research[1]));
+  assert.equal(cost(research[2]), cost(research[0]) + 1);
+});
+
+test('Совет, мастерская и совместные маяки сохраняют историю каждого из трёх соседей', () => {
+  const social = Array(16).fill(1);
+  for (const id of ['singers', 'weavers', 'guides']) {
+    const mind = { guide: 'lights', guides: 3, singers: 3, weavers: -3, [id]: 12, path: 'network' };
+    const pact = charter({ choices: social }, mind);
+    assert.equal(pact.delegate, id);
+    const visit = foundationStory('water', mind, pact)[6];
+    assert.ok(visit.story.includes(neighbourName(id, mind.guide)));
+    assert.ok(visit.options[0][1][3] > foundationStory('water', mind)[6].options[0][1][3]);
+    const settlement = { charter: pact, choices: Array(16).fill(0) };
+    const stages = [neighbourProgress(mind, id), neighbourProgress(mind, id, social),
+      neighbourProgress(mind, id, social, settlement), neighbourProgress(mind, id, social, settlement, { path: [] })];
+    assert.equal(new Set(stages).size, 4);
+    assert.equal(stages[2], visit.options[0][2]);
+    assert.equal(neighbourProgress({ ...mind, isolated: true }, id), undefined);
+    const story = campaign(world, mind, 'union', 'water', JSON.parse(JSON.stringify(settlement)));
+    assert.ok(story[5].story.includes(neighbourName(id, mind.guide)));
+    const city = { levels: [65,65,65,65,65], course: 'union', technology: 0, path: Array(9).fill(0), events: { war: 0, disaster: 0, storm: 0 } };
+    const outage = () => nextCityDecision(world, city, story);
+    const ordinary = outage();
+    city.path[5] = 2;
+    assert.deepEqual(outage(), ordinary); // Optical cables in an older save.
+    city.beacons = advance({ ...city, path: city.path.slice(0, 5) }, story[5], 2).beacons;
+    assert.equal(city.beacons, true);
+    const storage = nextCityDecision(world, { ...city, path: city.path.slice(0, 7) }, story);
+    assert.deepEqual(storage, story[7]);
+    assert.equal(outage().options.at(-1)[0], msg.neighbourProgress.useRelay);
+    assert.ok(outage().options.at(-1)[1][4] > ordinary.options.at(-1)[1][4]);
+    city.beacons = false;
+    city.path[5] = 0;
+    assert.deepEqual(outage(), ordinary);
+    settlement.choices[6] = 1;
+    assert.equal(campaign(world, mind, 'union', 'water', settlement)[5].beaconChoice, undefined);
+  }
 });

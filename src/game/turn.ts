@@ -1,5 +1,5 @@
 import { msg, formatText } from '../locales/index.ts';
-import { diminishingGain } from './balance.ts';
+import { diminishingGain, saturationGain } from './balance.ts';
 import { depletionScene, loss } from './aftermath.ts';
 import { coldStress, stellarStress } from './orbitalClimate.ts';
 import { turnDuration } from './stars.ts';
@@ -12,8 +12,13 @@ import { chemistryOutcome, biologyFailure, branchEnd } from '../survival.ts';
 import { bodyForm, speciesName } from '../morphology.ts';
 import { elapsedTime } from '../presentation.ts';
 
-export function creatureThreshold(key: Stat) {
-  return key === 'intellect' ? 48 : 65;
+export function decisionGain(episode: 1 | 2, step: Step, key: Stat, value: number, delta: number) {
+  if (episode === 1) return key === 'complexity'
+    ? saturationGain(value, diminishingGain(value, delta, 70), 50)
+    : saturationGain(value, delta, 63);
+  if (step.chapter !== 3) return delta;
+  if (key === 'intellect') return diminishingGain(value, delta, 48);
+  return saturationGain(value, diminishingGain(value, delta, 65), 72);
 }
 
 function clamp(value: number) {
@@ -185,7 +190,7 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
       : { vitality: -2, ecosystem: scarce ? -7 : -5, intellect: 8 };
   }
   for (const [key, delta] of Object.entries(effect) as [Stat, number][]) {
-    const gain = creature ? diminishingGain(stats[key], delta, creatureThreshold(key)) : delta;
+    const gain = option >= 0 ? decisionGain(episode, step, key, stats[key], delta) : delta;
     next[key] = clamp(next[key] + gain);
   }
   if (episode === 2) applyInheritedTraits(next, step, world);

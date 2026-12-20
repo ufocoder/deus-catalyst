@@ -36,6 +36,7 @@ export default function Decisions(props: { game: Game }) {
 
   const icons = () => activeStats().map(stat => symbols[stat.id]);
   const labels = () => activeStats().map(stat => stat.short);
+  const highlighted = () => activeStats().findIndex(stat => stat.id === props.game.hint());
   const urgentWait = () => props.game.showForecasts &&
     ((episode() === 2 && current().era) || path().slice(-2).filter(i => i === -1).length === 2);
   function warning(i: number) {
@@ -80,7 +81,7 @@ export default function Decisions(props: { game: Game }) {
                     {(name) => <small class="form-name">{name()}</small>}
                   </Show>
                 </span>
-                <Show when={props.game.showForecasts}><ChoiceEffects icons={icons()} labels={labels()} deltas={props.game.choiceDeltas(i())} /></Show>
+                <Show when={props.game.showForecasts}><ChoiceEffects icons={icons()} labels={labels()} highlighted={highlighted()} deltas={props.game.choiceDeltas(i())} /></Show>
               </button>
             )}
           </For>

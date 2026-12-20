@@ -46,7 +46,8 @@ export function charter(state: Community, mind: Mind) {
   const authority = [c[4], c[6], c[7], c[8] === 2 ? 0 : -1, c[13], c[14]];
   const votes = (n: number) => authority.filter(x => x === n).length;
   const power = c[12] === 3 ? [0,1,2].sort((a,b) => votes(b) - votes(a))[0] : c[12];
-  const shared = c[9] === 1 && diplomats(mind).allied;
+  const { friend, allied } = diplomats(mind);
+  const shared = c[9] === 1 && allied;
   let kind: Government;
   if (power === 0) kind = c[7] === 1 ? 'presidency' : 'crown';
   else if (power === 1) {
@@ -58,7 +59,7 @@ export function charter(state: Community, mind: Mind) {
   else if (c[0] === 2) kind = 'solitary';
   else kind = c[0] === 0 && c[2] === 0 && c[11] === 0 ? 'commune' : 'league';
   const [name, resource, domain] = governments[kind];
-  return { kind, name, resource, domain, value: c[15], way: c[0], home: c[11] };
+  return { kind, name, resource, domain, ...(shared && { delegate: friend }), value: c[15], way: c[0], home: c[11] };
 }
 export type Charter = ReturnType<typeof charter>;
 

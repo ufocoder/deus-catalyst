@@ -1,6 +1,7 @@
+import Neighbours from './ui/Neighbours';
 import { msg, formatText } from './locales/index.ts';
 import { alternateEnding, type Alternate } from './game/alternateEndings';
-import { nextDiscovery } from './game/rareEvents';
+import { inheritedScores, nextDiscovery } from './game/rareEvents';
 import { projectForecast } from './game/projectRecovery';
 import { decisive } from './game/recovery';
 import { cityDisaster } from './game/journal';
@@ -59,9 +60,11 @@ export default function Civilization(p: Props) {
   const foundation = p.game.foundation();
   const duration = cityDuration(foundation);
   const ending = (route: Horizon) => legacyEnding(foundation, route);
-  const [society, setSociety] = createSignal(
-    p.game.city()?.society ?? founding(p.stats.intellect, p.stats.ecosystem, p.biology[17] === 0, p.heritage, p.game.foundation()),
-  );
+  function initialSociety() {
+    const state = founding(p.stats.intellect, p.stats.ecosystem, p.biology[17] === 0, p.heritage, foundation);
+    return { ...state, levels: inheritedScores(state.levels, p.game.history(), 7) };
+  }
+  const [society, setSociety] = createSignal(p.game.city()?.society ?? initialSociety());
   const route = () => society().horizon;
   const project = () => route() && projects[route()!];
   const goals = () => project()?.goals ?? defaultGoals;
@@ -86,7 +89,7 @@ export default function Civilization(p: Props) {
     'M8 0h6L9 6h5L3 16l3-7H2z',
   ];
   const alternate = createMemo(() => !step() && !missing().length
-    ? alternateEnding(society(), p.stats.ecosystem, foundation) : undefined);
+    ? alternateEnding(society(), p.stats.ecosystem, foundation, p.game.history()) : undefined);
   const actions = createMemo(() => {
     const decision = step();
     if (decision) return decision.options.map((o) => o[0]);
@@ -314,6 +317,9 @@ export default function Civilization(p: Props) {
                 {society().technology !== undefined && formatText(msg.spaceView.research, { research: research[society().technology!].toLowerCase() })}
               </Show>
             </SceneDetails>
+            <Show when={(view() === msg.tabs.cities || view() === msg.tabs.communities) && p.heritage && !p.heritage?.isolated}>
+              <Neighbours game={p.game} stage={10} mind={p.heritage} />
+            </Show>
           </section>
           <StoryPanel title={eventTitle()}
             prompts={[opening, technology, direction, ...proposals, ...story()]}
@@ -367,7 +373,7 @@ export default function Civilization(p: Props) {
                       {action}
                       <Show when={warning(i())}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
                     </span>
-                    <Show when={p.game.showForecasts}><ChoiceEffects icons={icons} labels={domains} deltas={deltas(i())} /></Show>
+                    <Show when={p.game.showForecasts}><ChoiceEffects icons={icons} labels={domains} highlighted={hint()} deltas={deltas(i())} /></Show>
                   </button>
                 )}
               </For>

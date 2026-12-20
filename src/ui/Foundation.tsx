@@ -1,3 +1,4 @@
+import Neighbours from './Neighbours';
 import { msg, formatText } from '../locales/index.ts';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
@@ -93,6 +94,9 @@ export default function Foundation({ game: g }: { game: Game }) {
                 : index() === 0 && state().charter ? formatText(msg.settlementView.government, { government: state().charter!.name.toLowerCase() })
                 : index() === 0 ? msg.settlementView.arrival : ''}
             </SceneDetails>
+            <Show when={settlement() && g.heritage() && !g.heritage()?.isolated}>
+              <Neighbours game={g} stage={10} mind={g.heritage()} />
+            </Show>
           </section>
           <StoryPanel title={step().title} prompts={steps} question={step().question}>
             <p class="stage-copy">{step().story}</p>

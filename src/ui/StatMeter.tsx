@@ -36,37 +36,39 @@ export default function StatMeter(props: Props) {
   const delta = () => props.motion.pending()?.deltas[props.index] ?? 0;
   const value = () => props.value + Math.round(delta() * props.motion.progress());
   const status = () => statStatus(value(), props.target, props.hot, props.critical);
-  let button!: HTMLButtonElement;
   let description: HTMLDivElement | undefined;
   function showDescription(element: HTMLDivElement) {
     description = element;
-    // The last meter can be visible even when the top of the grid is offscreen.
+    // On phones the description follows the meters in normal document flow.
     queueMicrotask(() => {
-      if (element.isConnected && element.getBoundingClientRect().top < 0)
-        element.scrollIntoView({ block: 'nearest' });
+      if (element.isConnected) element.scrollIntoView({ block: 'nearest' });
     });
   }
   createEffect(() => {
     if (!props.open) return;
     function dismiss(event: Event) {
-      const target = event.target as Node;
-      if (!button.contains(target) && !description?.contains(target)) props.onClose();
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      // Let the next meter replace the hint without collapsing the layout mid-tap.
+      if (target.closest('.stat') || (event.type === 'focusin' && !target.matches(':focus-visible'))) return;
+      if (!description?.contains(target)) props.onClose();
     }
     function key(event: KeyboardEvent) {
       if (event.key === 'Escape') props.onClose();
     }
-    document.addEventListener('pointerdown', dismiss);
+    // Collapsing the row on pointerdown can move the tapped button before click.
+    document.addEventListener('click', dismiss, true);
     document.addEventListener('focusin', dismiss);
     document.addEventListener('keydown', key);
     onCleanup(() => {
-      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('click', dismiss, true);
       document.removeEventListener('focusin', dismiss);
       document.removeEventListener('keydown', key);
     });
   });
   return (
     <>
-      <button ref={button}
+      <button
         class="stat"
         data-status={status()}
         data-unlocked={props.unlocked || undefined}

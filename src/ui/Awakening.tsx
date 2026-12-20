@@ -131,8 +131,9 @@ export default function Awakening({ game: g }: { game: Game }) {
                 ? creatureText(g.origin(), g.biology()) + ' ' + cognition[path]
                 : groupText(mind())}
             </SceneDetails>
-            <Show when={!mind().isolated && (index() === contactStart || index() === contactStart + 1) && view() === msg.tabs.group} keyed>
-              <Neighbours game={g} stage={10} contact={index() - contactStart} />
+            <Show when={!mind().isolated && view() === msg.tabs.group}>
+              <Neighbours game={g} stage={10} mind={mind()}
+                contact={index() === contactStart || index() === contactStart + 1 ? index() - contactStart : undefined} />
             </Show>
           </section>
           <StoryPanel title={step().title} prompts={steps} question={step().question}>

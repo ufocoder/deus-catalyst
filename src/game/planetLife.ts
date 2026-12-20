@@ -8,7 +8,7 @@ export function planetLife(world: World, chemistry: readonly number[], body: rea
   history: Progress['history'], community?: Progress['community'], foundation?: Progress['foundation'], city?: Progress['city']) {
   const life = chemistry[18] !== undefined || body[0] !== undefined || !!world.inhabited;
   const photosynthesis = life && ((world.kind !== 'icy' && body[5] === 0) ||
-    history.some(({ encounter: e }) => e?.id === 'spectrum' && e.choice === 0));
+    history.some(({ encounter: e }) => (e?.id === 'spectrum' || e?.id === 'lightTrap') && e.choice === 0));
   const scarred = body[17] !== undefined && body[47] === undefined;
   const habitat = creatureHabitat(world, body);
   const vegetation = world.kind === 'rocky' && body[27] !== undefined &&
@@ -22,7 +22,7 @@ export function planetLife(world: World, chemistry: readonly number[], body: rea
   const pollution = (path[3] === 1 ? 1 : 0) + (path[8] === 2 ? 1 : 0) -
     (path[8] === 0 ? 1 : 0) - (town?.technology === 2 ? 1 : 0);
   return { life, photosynthesis, vegetation, growth, scarred, habitat, lights,
-    smog: pollution > 0, orbit: !!town?.horizon };
+    smog: pollution > 0, orbit: !!town?.horizon || !!town?.beacons };
 }
 
 export type PlanetLife = ReturnType<typeof planetLife>;

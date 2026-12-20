@@ -1,9 +1,10 @@
 import type { Horizon } from './horizons.ts';
 import type { Society } from '../society.ts';
 import type { Foundation } from './foundation.ts';
+import type { JournalRecord } from './journal.ts';
 
 export const alternateRoutes = {
-  planetMind: 'digital', garden: 'wanderers', engineers: 'flight', heirs: 'machines', cycle: 'seeds',
+  planetMind: 'digital', garden: 'wanderers', engineers: 'flight', heirs: 'machines', cycle: 'seeds', network: 'contact',
 } as const satisfies Record<string, Horizon>;
 export type Alternate = keyof typeof alternateRoutes;
 export const alternates = Object.keys(alternateRoutes) as Alternate[];
@@ -13,9 +14,12 @@ export function isAlternate(id: string | null): id is Alternate {
 
 // Each project still offers its original launch. Only the second action
 // depends on earlier strategy, once the project's own goals have been met.
-export function alternateEnding(city: Society, food: number, foundation?: Foundation): Alternate | undefined {
+export function alternateEnding(city: Society, food: number, foundation?: Foundation, history: readonly JournalRecord[] = []): Alternate | undefined {
   const { horizon, path, technology, course, levels } = city;
   switch (horizon) {
+    case 'contact':
+      if (history.some(({ encounter: e }) => e?.id === 'thirdVoice' && e.choice === 0)) return 'network';
+      break;
     case 'digital':
       if (course === 'union' || foundation?.charter?.kind === 'symbiosis' || levels[3] >= 90) return 'planetMind';
       break;

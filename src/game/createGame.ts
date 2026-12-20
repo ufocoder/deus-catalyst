@@ -2,7 +2,7 @@ import { msg, formatText } from '../locales/index.ts';
 import { evolutionDisaster, evolutionMilestone, mindDisaster, type JournalRecord, type Milestone } from './journal.ts';
 import type { Alternate } from './alternateEndings.ts';
 import { planetLife } from './planetLife.ts';
-import { discoveryAt, discoveryOptions, nextDiscovery } from './rareEvents.ts';
+import { discoveryAt, discoveryEffect, discoveryLegacy, discoveryOptions, inheritedScores, nextDiscovery } from './rareEvents.ts';
 import { domains } from '../society.ts';
 import { rollMindEvents } from './mindEvents.ts';
 import { reinforcedMembrane } from './cellProfile';
@@ -553,8 +553,8 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
       setMindEnding(undefined);
       setDeathCause(null);
       setSurvived(false);
-      if (start.number === 5) setCommunity(meet(heritage()!, origin().terrainSeed & 3));
-      if (start.number === 6) setFoundation(firstSettlement(heritage()!, community()));
+      if (start.number === 5) setCommunity(initialCommunity(heritage()!));
+      if (start.number === 6) setFoundation(initialFoundation());
       setScreen(start.number === 7 ? 'civilization' : start.number === 6 ? 'foundation' :
         start.number === 5 ? 'community' : start.number === 4 ? 'mind' : 'game');
       setGoal(start.number);
@@ -614,7 +614,13 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     setLostCity(undefined);
   }
 
-  const nextStats = createMemo(() => initialPopulation(stats()));
+  function inheritPopulation<T extends ReturnType<typeof initialPopulation>>(population: T, number: 2 | 3) {
+    const bonus = discoveryLegacy(history(), number);
+    if (!bonus) return population;
+    const key = biologyStats[bonus.index].id;
+    return { ...population, [key]: Math.min(100, population[key] + bonus.gain) };
+  }
+  const nextStats = createMemo(() => inheritPopulation(initialPopulation(stats()), 2));
   function beginEpisodeTwo() {
     resetChapter();
     window.scrollTo(0, 0);
@@ -635,6 +641,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   function beginCreatures() {
     resetChapter();
     clearEffects();
+    setStats(s => inheritPopulation(s, 3));
     setShownAge(age());
     setStepIndex(cellTurns);
     setObservation('creature');
@@ -753,7 +760,16 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
 
   function initialMind(): Mind {
     const alone = isolated(origin()) || lineage()[feedingGrounds]?.neighbourPlan === 'single';
-    return { ...awaken(stats(), mindPath(origin(), biology()), alone ? undefined : neighbours()), isolated: alone };
+    const state = awaken(stats(), mindPath(origin(), biology()), alone ? undefined : neighbours());
+    return { ...state, scores: inheritedScores(state.scores, history(), 4), isolated: alone };
+  }
+  function initialCommunity(m: Mind) {
+    const state = meet(m, origin().terrainSeed & 3);
+    return { ...state, scores: inheritedScores(state.scores, history(), 5) };
+  }
+  function initialFoundation() {
+    const state = firstSettlement(heritage()!, community());
+    return { ...state, scores: inheritedScores(state.scores, history(), 6) };
   }
   function beginMind() {
     resetChapter();
@@ -775,7 +791,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   function beginCommunity(m: Mind) {
     resetChapter();
     setHeritage(m);
-    setCommunity(meet(m, origin().terrainSeed & 3));
+    setCommunity(initialCommunity(m));
     clearEffects();
     log(relations(m));
     chapter('society');
@@ -810,7 +826,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
 
   function beginFoundation() {
     resetChapter();
-    setFoundation(firstSettlement(heritage()!, community()));
+    setFoundation(initialFoundation());
     clearEffects();
     chapter('civilization');
     setScreen('foundation');
@@ -901,20 +917,24 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     const meters = number === 1 ? chemistryStats : biologyStats;
     const scores = state?.scores ?? town?.levels ?? meters.map(({ id }) => stats()[id]);
     const labels = number === 4 ? faculties : number === 5 ? traits : number === 6 ? resources : number === 7 ? domains : meters.map(s => s.short);
-    return { id, number, turn, options: discoveryOptions(id, scores, labels) } as const;
+    const canDefer = Number.isFinite(nextDiscovery(origin(), number, turn));
+    return { id, number, turn, options: discoveryOptions(id, scores, labels, canDefer) } as const;
   });
   function acceptDiscovery(choice: number) {
     const event = rare();
     const reward = event?.options[choice];
     if (!event || !reward) return;
     const { id, number, turn } = event;
-    const { index, gain, label, note, stat } = reward;
-    const boost = <T extends number[]>(values: T) => {
-      const updated = values.slice() as T;
-      updated[index] += gain;
-      return updated;
-    };
     batch(() => {
+      setHistory(items => [...items, { text: msg.rare[id].title + ' · ' + reward.label + ' — ' + reward.note + ' ' + discoveryEffect(reward),
+        age: age(), milestone: 'decision', encounter: { episode: number, turn, id, choice } }]);
+      if (reward.deferred) return;
+      const { index, gain } = reward;
+      const boost = <T extends number[]>(values: T) => {
+        const updated = values.slice() as T;
+        updated[index] += gain;
+        return updated;
+      };
       if (number === 4) setMind(m => m && { ...m, scores: boost(m.scores) });
       else if (number === 5) setCommunity(c => c && { ...c, scores: boost(c.scores) });
       else if (number === 6) setFoundation(f => f && { ...f, scores: boost(f.scores) });
@@ -923,8 +943,6 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
         const key = (number === 1 ? chemistryStats : biologyStats)[index].id;
         setStats(s => ({ ...s, [key]: s[key] + gain }));
       }
-      setHistory(items => [...items, { text: msg.rare[id].title + ' · ' + label + ' — ' + note + ' ' + stat + ' ' + (gain ? '+' + gain : msg.rare.limit),
-        age: age(), milestone: 'decision', encounter: { episode: number, turn, id, choice } }]);
     });
   }
   if (previewEpisode) startPreview();

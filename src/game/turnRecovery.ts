@@ -6,8 +6,7 @@ import { movementStep } from '../scenarios/movement.ts';
 import { steps } from '../scenarios/chemistry.ts';
 import { biologyStats, biologyStatsAt, chemistryStats } from './indicators.ts';
 import { allBlocked, unreachable } from './recovery.ts';
-import { diminishingGain } from './balance.ts';
-import { creatureThreshold, applyInheritedTraits, influenceFor, maxWaitGain, resolveTurn, waitingChoice } from './turn.ts';
+import { decisionGain, applyInheritedTraits, influenceFor, maxWaitGain, resolveTurn, waitingChoice } from './turn.ts';
 import type { Effect, Stat, Step } from './types.ts';
 
 type Result = ReturnType<typeof resolveTurn>;
@@ -41,7 +40,7 @@ export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2
         const gains = step.choices.map((choice, k) => {
           const orbit: Effect = event?.apply(k) ?? {};
           const gain = Math.max(0, choice.effect[id] ?? 0);
-          const adjusted = step.chapter === 3 ? diminishingGain(best[id], gain, creatureThreshold(id)) : gain;
+          const adjusted = decisionGain(episode, step, id, best[id], gain);
           return adjusted + Math.max(0, orbit[id] ?? 0);
         });
         const wait: Effect = event?.apply(-1) ?? {};

@@ -12,6 +12,7 @@ type Props = {
   labels: readonly string[];
   deltas: number[];
   wait?: boolean;
+  highlighted?: number;
 };
 
 export const strongChangeLabel = formatText(msg.legend.strong, { amount: strongChange });
@@ -29,11 +30,13 @@ export default function ChoiceEffects(props: Props) {
             const up = () => props.deltas[i] > 0;
             const strong = () => Math.abs(props.deltas[i]) >= strongChange;
             const label = () => props.labels[i] + (strong() ? msg.choiceEffects.strong : '') + (up() ? msg.choiceEffects.increased : msg.choiceEffects.decreased);
-            return <span role="img" style={{ "grid-column": i + 1 }} title={label()} aria-label={label()} classList={{ increase: up(), decrease: !up() }}>
+            return <span role="img" style={{ "grid-column": i + 1 }} title={label()} aria-label={label()}
+              classList={{ increase: up(), decrease: !up(), highlighted: props.highlighted === i }}>
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <path d={props.icons[i]} fill="currentColor" fill-rule="evenodd" />
               </svg>
-              <svg class="effect-arrow" viewBox="0 0 16 16" aria-hidden="true">
+              <svg class="effect-arrow" classList={{ single: !strong() }}
+                viewBox={strong() ? '0 0 16 16' : '0 0 8 16'} preserveAspectRatio="xMinYMid meet" aria-hidden="true">
                 <path d="M1 7l3-4 3 4M4 3v10" />
                 <Show when={strong()}><path d="M9 7l3-4 3 4M12 3v10" /></Show>
               </svg>

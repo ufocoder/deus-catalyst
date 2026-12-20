@@ -2,8 +2,9 @@ import { formatText, msg } from '../locales/index.ts';
 import { bodyForm, creatureForm, forms, gait, gaitOptions, speciesName } from '../morphology.ts';
 import { newNiche, type Gait } from './locomotion.ts';
 import { hash } from '../render/noise.ts';
+import type { Foundation } from './foundation.ts';
 import type { Mind } from './mind.ts';
-import type { Decision } from '../society.ts';
+import type { Decision, Society } from '../society.ts';
 import type { World } from '../world.ts';
 import type { Affinity, Step, Guide } from './types.ts';
 
@@ -71,7 +72,7 @@ export function foodWeb(step: Step, home: World, path: readonly number[]): Step 
 
 // Adapt a freshly built campaign. Keep option positions stable for event
 // checks, journal replays and saves that already contain a city path.
-export function neighbourCampaign(story: Decision[], mind: Mind, shared: boolean) {
+export function neighbourCampaign(story: Decision[], mind: Mind, foundation?: Foundation) {
   if (mind.isolated) return;
   const copy = msg.neighbourEvents;
   const { friend, other, allied, rival } = diplomats(mind);
@@ -88,7 +89,7 @@ export function neighbourCampaign(story: Decision[], mind: Mind, shared: boolean
     };
   }
   if (allied) {
-    if (shared) {
+    if (foundation?.charter?.kind === 'symbiosis') {
       story[4].story = name(copy.union, friend);
       story[4].options[0] = [copy.connect, [4, 6, 19, 8, -4], copy.connected];
     }
@@ -99,8 +100,57 @@ export function neighbourCampaign(story: Decision[], mind: Mind, shared: boolean
   if (rival < 8) {
     const radio = story[5];
     radio.story = name(copy.orbit, other);
+    if (rival < 0) {
+      const truce = msg.neighbourProgress;
+      radio.afterTreaty = [truce.exchange, [8, 8, 0, 20, -2], truce.cooperate];
+    }
     radio.options[1] = [copy.listen, [14, -3, 0, 20, -4], copy.decoded];
   }
+  if (workshopPartner(mind, foundation)) {
+    const progress = msg.neighbourProgress;
+    const radio = story[5];
+    radio.story += ' ' + name(progress[friend].orbit, friend);
+    radio.beaconChoice = 2;
+    radio.options[radio.beaconChoice] = [progress.link, [-4, 10, 0, 19, -6], progress.linked];
+  }
+}
+
+function workshopPartner(mind: Mind, foundation?: Foundation) {
+  const { friend } = diplomats(mind);
+  if (!mind.isolated && (mind[friend] ?? 0) >= 0 && foundation?.choices?.[6] === 0) return friend;
+}
+
+// Use the same choices as the campaign, so the record rewinds with a retry.
+export function neighbourProgress(mind: Mind, id: Species, social?: readonly number[],
+  foundation?: Foundation, town?: Pick<Society, 'path' | 'beacons'>) {
+  if (mind.isolated || (id === 'guides' && !mind.guide)) return;
+  const copy = msg.neighbourProgress;
+  const line = copy[id];
+  const { friend, other, allied, rival } = diplomats(mind);
+  const trust = mind[id] ?? 0;
+  const relation = trust >= 8 ? copy.allied : trust < 0 ? copy.hostile : copy.neutral;
+  const joint = id === workshopPartner(mind, foundation);
+  if (town) {
+    const city = town.path;
+    if (joint && town.beacons) return city[9] !== undefined ? copy.sharedOrbit : copy.linked;
+    if (joint && city.length >= 5) return line.station;
+    if (other === id && rival < 0 && city[2] === 0)
+      return city[5] === 1 ? copy.cooperate : city.length >= 5 ? copy.invitation : copy.passage;
+    if (other === id && rival < 8 && city.length >= 5) return copy.satellite;
+    if (other === id && rival < 0 && city.length >= 2) return copy.border;
+    return line.cities + ' ' + relation;
+  }
+  if (foundation) {
+    if (joint) return line.workshop;
+    if (id === friend && trust >= 0 && (foundation.choices[6] === 1 || foundation.choices[6] === 2))
+      return foundation.choices[6] === 1 ? copy.trade : copy.separate;
+    return line.craft + ' ' + relation;
+  }
+  if (social) {
+    if (allied && friend === id && social[9] === 1) return copy.council;
+    return line.groups + ' ' + relation;
+  }
+  return line.learning + ' ' + relation;
 }
 
 export function neighbours(home: World, player: readonly number[], guide?: Guide) {

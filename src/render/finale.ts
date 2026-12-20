@@ -25,6 +25,7 @@ import { silhouette } from './habitat';
 
 export type Ending = Alternate | MindEnding | 'single' | 'reflex' | 'lineage' | 'teaching' | 'village' | Horizon;
 export const captions: Record<Ending, string> = {
+  network: msg.alternate.network.caption,
   planetMind: msg.alternate.planetMind.caption,
   garden: msg.alternate.garden.caption,
   engineers: msg.alternate.engineers.caption,
