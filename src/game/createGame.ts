@@ -50,7 +50,8 @@ import type { Stat, Stats, Choice, Step, Difficulty, Era, View } from './types.t
 import { chemistryStats, biologyStats, biologyStatsAt, planetNames } from './indicators.ts';
 import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice } from './turn.ts';
 
-export function createGame(preview: Preview, saved?: Progress, difficulty: Difficulty = saved?.difficulty ?? 'normal') {
+export function createGame(preview: Preview, saved?: Progress, initialDifficulty: Difficulty = saved?.difficulty ?? 'normal') {
+  const [difficulty, setDifficulty] = createSignal(initialDifficulty);
   const { episode: previewEpisode, result: previewResult } = preview;
   const motion = createChoiceMotion();
   const [pendingDeath, setPendingDeath] = createSignal<string | null>(null);
@@ -592,8 +593,12 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     window.scrollTo(0, 0);
   }
 
-  function restart() {
-    startSystem(playableSystem());
+  function restart(nextDifficulty: Difficulty) {
+    const bonus = screen() === 'nova' ? novaOutcome(stats()).bonus : 0;
+    batch(() => {
+      setDifficulty(nextDifficulty);
+      startSystem(playableSystem(bonus));
+    });
   }
 
   function changePlanet() {
@@ -1063,7 +1068,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     }
     if (!checkpoint) return;
     setSaveError(!saveProgress({
-      ...snapshot(checkpoint.number), checkpoint, names: nameOverrides(), difficulty, origin: origin(), episode: episode(), splitBiology: splitBiology(), screen: page,
+      ...snapshot(checkpoint.number), checkpoint, names: nameOverrides(), difficulty: difficulty(), origin: origin(), episode: episode(), splitBiology: splitBiology(), screen: page,
       goal: goal(), run: run(), mindEvents, mind: mind(), heritage: heritage(), community: community(), foundation: foundation(), fate: fate(), city: city(), civilTurns: civilTurns(),
       last: last(), death: deathCause() ?? rupture()?.reason ?? pendingDeath(), survived: survived(),
       art: failureArt(), mindEnding: mindEnding(), lost: lostCity(), lineage: lineage(),
@@ -1071,7 +1076,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   });
   return {
     names, visibleNames, defaultNames, rename,
-    showForecasts: difficulty !== 'hard',
+    get showForecasts() { return difficulty() !== 'hard'; },
     episodeElapsed: () => age() - (checkpoint?.age ?? origin().initialAge),
     mindEvents: () => mindEvents,
     last, setLast, lineage, mind, setMind, city, setCity, saveError,
@@ -1120,7 +1125,6 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     isNova,
     restart,
     findSystem, beginInhabited,
-    followDust: () => startSystem(playableSystem(novaOutcome(stats()).bonus)),
     retryEpisode, changePlanet,
     beginEpisodeTwo, beginCreatures,
     initialMind,

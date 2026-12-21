@@ -1,8 +1,9 @@
 import { msg } from '../locales/index.ts';
 import ReplayEpisode from './ReplayEpisode';
 import ResultIcon from './ResultIcon';
-import { Show, type JSX } from 'solid-js';
+import { createSignal, Show, type JSX } from 'solid-js';
 import type { Game } from '../game/createGame';
+import DifficultyButtons from './DifficultyButtons';
 import Journal from './Journal';
 
 function canChangePlanet(game: Game) {
@@ -23,8 +24,29 @@ export default function ResultActions(props: { game: Game; hideNote?: boolean; c
   const nova = () => props.game.screen() === 'nova';
   const won = () => props.game.screen() === 'flight';
   const retryIsPrimary = () => !nova() && !won();
+  const [choosing, setChoosing] = createSignal(false);
+  let heading!: HTMLHeadingElement;
+  let newGame!: HTMLButtonElement;
+
+  function showDifficulty(open: boolean) {
+    setChoosing(open);
+    queueMicrotask(() => (open ? heading : newGame).focus());
+  }
+
   return (
-    <>
+    <Show when={!choosing()} fallback={
+      <div class="result-actions result-difficulty" role="group" aria-labelledby="new-difficulty-title"
+        onKeyDown={e => { if (e.key === 'Escape') showDifficulty(false); }}>
+        <div>
+          <h2 id="new-difficulty-title" ref={heading} tabIndex={-1}>{msg.prologue.difficulty}</h2>
+          <p>{msg.resultActions.keepDiscoveries}</p>
+        </div>
+        <DifficultyButtons text={msg.prologue} onChoose={props.game.restart} />
+        <button type="button" class="back-to-result" onClick={() => showDifficulty(false)}>
+          {msg.resultActions.backToResult} <ResultIcon name="back" />
+        </button>
+      </div>
+    }>
       <Show when={!props.hideNote}><ResultNote game={props.game} /></Show>
       <div class="result-actions">
         <ReplayEpisode
@@ -37,14 +59,16 @@ export default function ResultActions(props: { game: Game; hideNote?: boolean; c
           </button>
         </Show>
         <button
+          ref={newGame}
+          type="button"
           class={retryIsPrimary() ? 'reroll' : 'primary-action'}
-          onClick={() => (nova() ? props.game.followDust() : props.game.restart())}
+          onClick={() => showDifficulty(true)}
         >
           {nova() ? msg.resultActions.newSystem : won() ? msg.resultActions.newLife : msg.resultActions.newWorld}
           <ResultIcon name={won() ? 'sprout' : 'next'} />
         </button>
         {props.children}
       </div>
-    </>
+    </Show>
   );
 }

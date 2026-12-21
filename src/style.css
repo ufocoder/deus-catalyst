@@ -1274,12 +1274,13 @@ html:has(.cinema) { overflow:hidden; }
   border-color: var(--action);
 }
 .cosmos-actions .secondary,
+.result-actions .back-to-result,
 .decision-bar .back-to-world {
   color: var(--neutral);
   background: var(--neutral-bg);
   border-color: var(--neutral-border);
 }
-:is(.cosmos-actions .secondary, .decision-bar .back-to-world):is(:hover, :focus-visible, :active) {
+:is(.cosmos-actions .secondary, .result-actions .back-to-result, .decision-bar .back-to-world):is(:hover, :focus-visible, :active) {
   color: #fff;
   background: var(--neutral-hover);
   border-color: var(--neutral);
@@ -2942,14 +2943,14 @@ button.replay-episode:is(:hover, :focus-visible) {
 }
 @media (max-width: 820px) and (max-height: 800px) {
   .first-cell:has(.voyage-summary) .cell-intro p { line-height: 1.35; }
-  .cell-summary:has(.voyage-summary) {
+  .cell-summary:has(.voyage-summary):not(:has(.result-difficulty)) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
   .cell-summary:has(.voyage-summary) .voyage-time { grid-column: 1 / -1; margin: 0; }
-  .cell-summary:has(.voyage-summary) .result-actions { display: contents; }
-  .cell-summary:has(.voyage-summary) :is(.voyage-summary, .result-actions > button) {
+  .cell-summary:has(.voyage-summary) .result-actions:not(.result-difficulty) { display: contents; }
+  .cell-summary:has(.voyage-summary) :is(.voyage-summary, .result-actions:not(.result-difficulty) > button) {
     margin: 0;
     padding: 6px 8px;
     min-height: 46px;
@@ -2958,8 +2959,22 @@ button.replay-episode:is(:hover, :focus-visible) {
     text-align: center;
     text-wrap: balance;
   }
-  .cell-summary:has(.voyage-summary) :is(.voyage-summary, .result-actions > button) svg { display: none; }
+  .cell-summary:has(.voyage-summary) :is(.voyage-summary, .result-actions:not(.result-difficulty) > button) svg { display: none; }
 }
+
+.result-actions.result-difficulty {
+  grid-auto-flow: row;
+  grid-template-columns: minmax(0, 1fr);
+  text-align: left;
+  gap: 10px;
+}
+.failure-screen .result-difficulty { max-width: 380px; }
+.result-difficulty h2 { margin: 0; font: 600 21px/1.3 system-ui, sans-serif; }
+.result-difficulty p { margin: 4px 0 6px; color: #b9c5d3; font: 15px/1.4 system-ui, sans-serif; }
+.result-difficulty > button { justify-content: space-between; text-align: left; }
+.result-difficulty .primary-action span { margin: 0; }
+.result-difficulty .primary-action svg { width: 18px; height: 18px; fill: currentColor; }
+.result-difficulty small { font-size: 14px; white-space: nowrap; }
 
 .discovery .cell-portrait {
   display: grid;
