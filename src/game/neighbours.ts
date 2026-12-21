@@ -61,7 +61,7 @@ export function foodWeb(step: Step, home: World, path: readonly number[]): Step 
   const copy = msg.neighbourEvents;
   const choices = [...step.choices];
   if (fate.pioneer) {
-    choices[1] = { label: copy.observe, note: copy.learned, effect: { ecosystem: -5, intellect: 6 } };
+    choices[1] = { label: copy.observe, why: copy.observeWhy, note: copy.learned, effect: { ecosystem: -5, intellect: 6 } };
   } else if (fate.lost) {
     choices[0] = { ...choices[0], effect: { vitality: -5, ecosystem: 6 } };
   }

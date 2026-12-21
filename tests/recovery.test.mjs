@@ -40,7 +40,7 @@ function choices(state, i) {
 
 test('Адаптация 15 на общем ритме — решающий выбор, после него ещё два вопроса', () => {
   let state = initial;
-  for (const [i, key] of [...'1232133133111313212332'].entries()) {
+  for (const [i, key] of [...'1232133133111313212334'].entries()) {
     state = choices(state, i)[+key - 1];
     assert.equal(state.reason, undefined);
   }
@@ -60,7 +60,7 @@ test('Адаптация 15 на общем ритме — решающий вы
 
 test('Ожидание тоже может спасти колонию, ранний выбор одиночной жизни сохраняет свою концовку', () => {
   let state = initial;
-  for (const [i, key] of [...'14321341431241434113'].entries()) {
+  for (const [i, key] of [...'11321341431241434313'].entries()) {
     const turns = choices(state, i);
     if (i === 10) {
       assert.equal(turns[2].survived, true);

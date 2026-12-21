@@ -14,6 +14,7 @@ export type JournalRecord = {
   disaster?: string;
   loss?: number;
   milestone?: Milestone;
+  legacy?: string;
   encounter?: Encounter;
   chapter?: keyof typeof msg.createGame.chapter;
 };
@@ -52,7 +53,7 @@ export function journalChapters(entries: readonly JournalRecord[], filter: Journ
 export function evolutionMilestone(step: Step, episode: number, index: number): Milestone | undefined {
   if (step.discovers) return 'decision';
   const changes = episode === 1 ? [15, 18, 21, 22, 24] : step.chapter
-    ? [8, 10, 15, 20, 24, 31, 32, 33, 37, 38, 44, 52]
+    ? [8, 10, 15, 18, 20, 22, 24, 31, 32, 33, 37, 38, 44, 52]
     : [0, 1, 3, 11, 12, 13, 27, 28];
   return changes.includes(index) ? 'evolution' : undefined;
 }

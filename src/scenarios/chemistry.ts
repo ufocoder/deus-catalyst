@@ -1,8 +1,8 @@
 import { msg, type ChoiceText } from '../locales/index.ts';
 import type { Choice, Step } from '../game/types.ts';
 
-function choice({ label, outcome }: ChoiceText, effect: Choice['effect']): Choice {
-  return { label, effect, note: outcome };
+function choice({ label, outcome, why }: ChoiceText, effect: Choice['effect']): Choice {
+  return { label, why, effect, note: outcome };
 }
 
 export const steps: Step[] = [
@@ -31,9 +31,9 @@ export const steps: Step[] = [
     text: msg.chemistry.oceans.story,
     scene: 'magma',
     choices: [
-      choice(msg.chemistry.oceans.choice1, { concentration: 8, stability: 3 }),
+      choice(msg.chemistry.oceans.choice1, { concentration: 8, stability: -3 }),
       choice(msg.chemistry.oceans.choice2, { concentration: -6, stability: 12 }),
-      choice(msg.chemistry.oceans.choice3, { concentration: 5, stability: -3 }),
+      choice(msg.chemistry.oceans.choice3, { concentration: 5, complexity: 4, stability: -5 }),
     ],
   },
   {
@@ -258,154 +258,46 @@ export const steps: Step[] = [
   },
 ];
 
+type RegionalChoice = {
+  why: string;
+} & ({ label: string } | { labelGas: string; labelIce: string })
+  & ({ outcome: string } | { outcomeGas: string; outcomeIce: string });
+type RegionalOptions = { choice1: RegionalChoice; choice2: RegionalChoice; choice3: RegionalChoice };
+
 function alternateRoute(gas: boolean): Step[] {
   const route = steps.slice();
-  function scene(index: number, title: string, text: string, choices: [string, string][]) {
+  function scene(index: number, prompt: { title: string; story: string } & RegionalOptions) {
+    const options = [prompt.choice1, prompt.choice2, prompt.choice3];
     route[index] = {
       ...steps[index],
-      title,
-      text,
-      choices: steps[index].choices.map((option, i) => ({
-        ...option,
-        label: choices[i][0],
-        note: choices[i][1],
+      title: prompt.title,
+      text: prompt.story,
+      choices: options.map((copy, i) => ({
+        ...steps[index].choices[i],
+        label: 'label' in copy ? copy.label : gas ? copy.labelGas : copy.labelIce,
+        note: 'outcome' in copy ? copy.outcome : gas ? copy.outcomeGas : copy.outcomeIce,
+        why: copy.why,
       })),
     };
   }
-  if (gas) {
-    scene(
-      0,
-      msg.chemistry.gas.clouds.title,
-      msg.chemistry.gas.clouds.story,
-      [
-        [msg.chemistry.gas.clouds.choice1.label, msg.chemistry.gas.clouds.choice1.outcome],
-        [msg.chemistry.gas.clouds.choice2.label, msg.chemistry.gas.clouds.choice2.outcome],
-        [msg.chemistry.gas.clouds.choice3.label, msg.chemistry.gas.clouds.choice3.outcome],
-      ],
-    );
-    scene(1, msg.chemistry.gas.vapour.title, msg.chemistry.gas.vapour.story, [
-      [msg.chemistry.gas.vapour.choice1.label, msg.chemistry.gas.vapour.choice1.outcome],
-      [msg.chemistry.gas.vapour.choice2.label, msg.chemistry.gas.vapour.choice2.outcome],
-      [msg.chemistry.gas.vapour.choice3.label, msg.chemistry.gas.vapour.choice3.outcome],
-    ]);
-    scene(2, msg.chemistry.gas.belt.title, msg.chemistry.gas.belt.story, [
-      [msg.chemistry.gas.belt.choice1.label, msg.chemistry.gas.belt.choice1.outcome],
-      [msg.chemistry.gas.belt.choice2.label, msg.chemistry.gas.belt.choice2.outcome],
-      [msg.chemistry.gas.belt.choice3.label, msg.chemistry.gas.belt.choice3.outcome],
-    ]);
-  } else {
-    scene(
-      0,
-      msg.chemistry.ice.shelter.title,
-      msg.chemistry.ice.shelter.story,
-      [
-        [msg.chemistry.ice.shelter.choice1.label, msg.chemistry.ice.shelter.choice1.outcome],
-        [msg.chemistry.ice.shelter.choice2.label, msg.chemistry.ice.shelter.choice2.outcome],
-        [msg.chemistry.ice.shelter.choice3.label, msg.chemistry.ice.shelter.choice3.outcome],
-      ],
-    );
-    scene(
-      1,
-      msg.chemistry.ice.crust.title,
-      msg.chemistry.ice.crust.story,
-      [
-        [msg.chemistry.ice.crust.choice1.label, msg.chemistry.ice.crust.choice1.outcome],
-        [msg.chemistry.ice.crust.choice2.label, msg.chemistry.ice.crust.choice2.outcome],
-        [msg.chemistry.ice.crust.choice3.label, msg.chemistry.ice.crust.choice3.outcome],
-      ],
-    );
-    scene(
-      2,
-      msg.chemistry.ice.ocean.title,
-      msg.chemistry.ice.ocean.story,
-      [
-        [msg.chemistry.ice.ocean.choice1.label, msg.chemistry.ice.ocean.choice1.outcome],
-        [msg.chemistry.ice.ocean.choice2.label, msg.chemistry.ice.ocean.choice2.outcome],
-        [msg.chemistry.ice.ocean.choice3.label, msg.chemistry.ice.ocean.choice3.outcome],
-      ],
-    );
-  }
-  scene(
-    3,
-    msg.chemistry.alternate.dust.title,
-    msg.chemistry.alternate.dust.story,
-    [
-      [msg.chemistry.alternate.dust.choice1.label, msg.chemistry.alternate.dust.choice1.outcome],
-      [msg.chemistry.alternate.dust.choice2.label, msg.chemistry.alternate.dust.choice2.outcome],
-      [msg.chemistry.alternate.dust.choice3.label, msg.chemistry.alternate.dust.choice3.outcome],
-    ],
-  );
-  scene(
-    4,
-    msg.chemistry.alternate.energy.title,
-    msg.chemistry.alternate.energy.story,
-    gas
-      ? [
-          [msg.chemistry.alternate.energy.gas.choice1.label, msg.chemistry.alternate.energy.gas.choice1.outcome],
-          [msg.chemistry.alternate.energy.gas.choice2.label, msg.chemistry.alternate.energy.gas.choice2.outcome],
-          [msg.chemistry.alternate.energy.gas.choice3.label, msg.chemistry.alternate.energy.gas.choice3.outcome],
-        ]
-      : [
-          [msg.chemistry.alternate.energy.ice.choice1.label, msg.chemistry.alternate.energy.ice.choice1.outcome],
-          [msg.chemistry.alternate.energy.ice.choice2.label, msg.chemistry.alternate.energy.ice.choice2.outcome],
-          [msg.chemistry.alternate.energy.ice.choice3.label, msg.chemistry.alternate.energy.ice.choice3.outcome],
-        ],
-  );
-  scene(
-    5,
-    msg.chemistry.alternate.localChemistry.title,
-    msg.chemistry.alternate.localChemistry.story,
-    gas
-      ? [
-          [msg.chemistry.alternate.localChemistry.gas.choice1.label, msg.chemistry.alternate.localChemistry.gas.choice1.outcome],
-          [msg.chemistry.alternate.localChemistry.gas.choice2.label, msg.chemistry.alternate.localChemistry.gas.choice2.outcome],
-          [msg.chemistry.alternate.localChemistry.gas.choice3.label, msg.chemistry.alternate.localChemistry.gas.choice3.outcome],
-        ]
-      : [
-          [msg.chemistry.alternate.localChemistry.ice.choice1.label, msg.chemistry.alternate.localChemistry.ice.choice1.outcome],
-          [msg.chemistry.alternate.localChemistry.ice.choice2.label, msg.chemistry.alternate.localChemistry.ice.choice2.outcome],
-          [msg.chemistry.alternate.localChemistry.ice.choice3.label, msg.chemistry.alternate.localChemistry.ice.choice3.outcome],
-        ],
-  );
-  scene(6, msg.chemistry.alternate.collisions.title, msg.chemistry.alternate.collisions.story, [
-    [msg.chemistry.alternate.collisions.choice1.label, msg.chemistry.alternate.collisions.choice1.outcome],
-    [gas ? msg.chemistry.alternate.collisions.choice2.labelGas : msg.chemistry.alternate.collisions.choice2.labelIce, msg.chemistry.alternate.collisions.choice2.outcome],
-    [msg.chemistry.alternate.collisions.choice3.label, msg.chemistry.alternate.collisions.choice3.outcome],
-  ]);
-  scene(
-    7,
-    msg.chemistry.alternate.waterCycles.title,
-    gas
-      ? msg.chemistry.alternate.waterCycles.storyGas
-      : msg.chemistry.alternate.waterCycles.storyIce,
-    [
-      [gas ? msg.chemistry.alternate.waterCycles.choice1.labelGas : msg.chemistry.alternate.waterCycles.choice1.labelIce, msg.chemistry.alternate.waterCycles.choice1.outcome],
-      [msg.chemistry.alternate.waterCycles.choice2.label, msg.chemistry.alternate.waterCycles.choice2.outcome],
-      [gas ? msg.chemistry.alternate.waterCycles.choice3.labelGas : msg.chemistry.alternate.waterCycles.choice3.labelIce, gas ? msg.chemistry.alternate.waterCycles.choice3.outcomeGas : msg.chemistry.alternate.waterCycles.choice3.outcomeIce],
-    ],
-  );
-  scene(8, msg.chemistry.alternate.minerals.title, msg.chemistry.alternate.minerals.story, [
-    [msg.chemistry.alternate.minerals.choice1.label, msg.chemistry.alternate.minerals.choice1.outcome],
-    [msg.chemistry.alternate.minerals.choice2.label, msg.chemistry.alternate.minerals.choice2.outcome],
-    [msg.chemistry.alternate.minerals.choice3.label, msg.chemistry.alternate.minerals.choice3.outcome],
-  ]);
-  route[9] = { ...steps[9], text: msg.chemistry.alternate.saturation };
+  const { gas: clouds, ice, alternate: alt } = msg.chemistry;
+  scene(0, gas ? clouds.clouds : ice.shelter);
+  scene(1, gas ? clouds.vapour : ice.crust);
+  scene(2, gas ? clouds.belt : ice.ocean);
+  scene(3, alt.dust);
+  const kind = gas ? 'gas' : 'ice';
+  scene(4, { ...alt.energy, ...alt.energy[kind] });
+  scene(5, { ...alt.localChemistry, ...alt.localChemistry[kind] });
+  scene(6, alt.collisions);
+  const story = gas ? 'storyGas' : 'storyIce';
+  scene(7, { ...alt.waterCycles, story: alt.waterCycles[story] });
+  scene(8, alt.minerals);
+  route[9] = { ...steps[9], text: alt.saturation };
   route[10] = {
     ...steps[10],
-    choices: steps[10].choices.map((c, i) => (i === 2 ? { ...c, label: msg.chemistry.alternate.heat } : c)),
+    choices: steps[10].choices.map((c, i) => i === 2 ? { ...c, label: alt.heat } : c),
   };
-  scene(
-    12,
-    msg.chemistry.alternate.assembly.title,
-    gas
-      ? msg.chemistry.alternate.assembly.storyGas
-      : msg.chemistry.alternate.assembly.storyIce,
-    [
-      [gas ? msg.chemistry.alternate.assembly.choice1.labelGas : msg.chemistry.alternate.assembly.choice1.labelIce, msg.chemistry.alternate.assembly.choice1.outcome],
-      [msg.chemistry.alternate.assembly.choice2.label, msg.chemistry.alternate.assembly.choice2.outcome],
-      [msg.chemistry.alternate.assembly.choice3.label, msg.chemistry.alternate.assembly.choice3.outcome],
-    ],
-  );
+  scene(12, { ...alt.assembly, story: alt.assembly[story] });
   return route;
 }
 export const planetRoutes = { rocky: steps, icy: alternateRoute(false), giant: alternateRoute(true) };

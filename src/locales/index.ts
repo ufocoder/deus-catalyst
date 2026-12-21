@@ -6,7 +6,7 @@ const dictionary = typeof document === 'undefined'
   ? import(/* @vite-ignore */ defaultFile, { with: { type: 'json' } })
   : import.meta.glob<{ default: typeof ru }>('./*.json')[`./${document.documentElement.lang}.json`]();
 export const msg: typeof ru = (await dictionary).default;
-export type ChoiceText = { label: string; outcome: string };
+export type ChoiceText = { label: string; why?: string; outcome: string };
 
 // Replace named slots in a single pass so inserted text is never interpreted as a template.
 export function formatText(template: string, values: Record<string, string | number>) {

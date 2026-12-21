@@ -1,3 +1,4 @@
+import { adaptationFor, adaptationGain } from './adaptations.ts';
 import { biospheres, type Biosphere } from './biospheres.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { diminishingGain, saturationGain } from './balance.ts';
@@ -93,14 +94,20 @@ export function applyInheritedTraits(next: Stats, step: Step, world: System) {
   const climate = step.stage === 8 && step.phase === 0;
   if (traits.includes(msg.traits.thermophile) && climate) next.mutability = clamp(next.mutability + 10);
   if (traits.includes(msg.traits.cryophile) && (climate || (step.era === 'eruption' && world.kind !== 'giant')))
-    next.intellect = clamp(next.intellect + 8);
+    next.vitality = clamp(next.vitality + 8);
   if (traits.includes(msg.traits.lipids) && step.stage === 8 && step.phase === 3)
     next.vitality = clamp(next.vitality + 20);
   if (traits.includes(msg.traits.radiation) && step.era === 'radiation')
     next.vitality = clamp(next.vitality + 15);
   if (traits.includes(msg.traits.mutator)) {
-    next.mutability = clamp(next.mutability + 5);
-    next.intellect = clamp(next.intellect - 1);
+    if (!step.chapter) {
+      // Preserve the balance of saved runs with a single biology chapter.
+      next.mutability = clamp(next.mutability + 5);
+      next.intellect = clamp(next.intellect - 1);
+    } else if (step.hazard || step.era) {
+      next.mutability = clamp(next.mutability + 5);
+      next.vitality = clamp(next.vitality - 1);
+    }
   }
 }
 
@@ -213,6 +220,12 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
       if (!activeStats.some(stat => stat.id === id)) next[id] = stats[id];
     }
   }
+  const link = adaptationFor(episode, step, chemistry, biology);
+  let legacy: string | undefined;
+  if (link && link.response === option && next[link.stat] > 0 && next[link.stat] < 100) {
+    next[link.stat] = clamp(next[link.stat] + adaptationGain);
+    legacy = link.note;
+  }
   const dead = activeStats.find(({ id }) => next[id] <= 0);
 
   const traits = step.chapter ? anatomyPath(population) : population;
@@ -239,6 +252,7 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
       : '';
   const entry = `${step.title} · ${choice.label} — ${reason ?? choice.note}${stress}${impact}${shape}`;
   return {
+    legacy,
     survived: !!ending,
     art: failure?.art,
     critical: failure?.critical ?? [],

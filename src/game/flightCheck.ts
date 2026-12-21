@@ -1,4 +1,4 @@
-import { culturalLessons } from './culture.ts';
+import { culturalLessons, inheritedSense } from './culture.ts';
 import { civilizationStory } from './civilizations.ts';
 import { creatureHabitat, bodyForm, rockShelters } from '../morphology.ts';
 import { projects, projectStory } from './horizons.ts';
@@ -53,6 +53,7 @@ export function canLaunch(home: World, cell: FirstCell) {
     const affinity = alone ? undefined : neighbourHistory(route, lineage);
     let mind = awaken(stats, mindPath(home, body), affinity);
     mind.habitat = creatureHabitat(home, body);
+    mind.sense = inheritedSense(body);
     mind.isolated = alone;
     mind.displacedRivals = body[17] === 2;
     mind.photosynthesis = home.kind !== 'icy' && body[5] === 0;

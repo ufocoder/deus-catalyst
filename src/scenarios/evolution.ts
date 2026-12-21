@@ -12,8 +12,8 @@ export const colonyTurn = 10;
 export const bodyTurn = cellTurns - 1;
 
 // Each decision trades one of the visible population traits for another.
-function option({ label, outcome: note }: ChoiceText, vitality: number, mutability: number, ecosystem = 0): Choice {
-  return { label, note, effect: { vitality, mutability, ecosystem } };
+function option({ label, outcome: note, why }: ChoiceText, vitality: number, mutability: number, ecosystem = 0): Choice {
+  return { label, why, note, effect: { vitality, mutability, ecosystem } };
 }
 function cell({ title, story: text }: { title: string; story: string }, ...choices: Choice[]): Step {
   return { title, text, choices, scene: 'cell', view: 'cell', stage: 1 };
@@ -25,21 +25,21 @@ const single = [
     option(msg.cells.scarcity.choice2, -4, 7),
     option(msg.cells.scarcity.choice3, -2, 4)),
   cell(msg.cells.division,
-    option(msg.cells.division.choice1, 8, 0, -6),
-    option(msg.cells.division.choice2, 5, -4, 3),
-    option(msg.cells.division.choice3, -4, 5, 3)),
+    option(msg.cells.division.choice1, 8, 0),
+    option(msg.cells.division.choice2, 5, -4),
+    option(msg.cells.division.choice3, -4, 5)),
   { hazard: 'impurities' as const, ...cell(msg.cells.boundary,
-    option(msg.cells.boundary.choice1, 7, 0, -4),
+    option(msg.cells.boundary.choice1, 7, 0),
     option(msg.cells.boundary.choice2, -4, 7),
-    option(msg.cells.boundary.choice3, 0, -4, 7)) },
+    option(msg.cells.boundary.choice3, 5, -2)) },
   cell(msg.cells.orientation,
-    option(msg.cells.orientation.choice1, -4, 3, 5),
-    option(msg.cells.orientation.choice2, 5, -5, 3),
+    option(msg.cells.orientation.choice1, -4, 3),
+    option(msg.cells.orientation.choice2, 5, -5),
     option(msg.cells.orientation.choice3, -3, 6)),
   cell(msg.cells.dormancy,
-    option(msg.cells.dormancy.choice1, 6, -5, 3),
-    option(msg.cells.dormancy.choice2, 1, 5, -7),
-    option(msg.cells.dormancy.choice3, -3, 3, 4)),
+    option(msg.cells.dormancy.choice1, 6, -5),
+    option(msg.cells.dormancy.choice2, 1, 5),
+    option(msg.cells.dormancy.choice3, -3, 3)),
 ];
 
 const neighbours = [
@@ -94,9 +94,9 @@ const tissues = [
     option(msg.cells.repair.choice2, -3, 6),
     option(msg.cells.repair.choice3, 3, -5, 5)) },
   cell(msg.cells.impulse,
-    option(msg.cells.impulse.choice1, 3, 5, -8),
-    option(msg.cells.impulse.choice2, 0, -3, 3),
-    option(msg.cells.impulse.choice3, -4, 7)),
+    option(msg.cells.impulse.choice1, 8, 0, -8),
+    option(msg.cells.impulse.choice2, 2, 0, 3),
+    option(msg.cells.impulse.choice3, -4, 5)),
 ];
 
 const growth = [
@@ -109,9 +109,9 @@ const growth = [
     option(msg.cells.growth.choice2, -4, 7),
     option(msg.cells.growth.choice3, 1, -4, 6)),
   cell(msg.cells.rhythm,
-    option(msg.cells.rhythm.choice1, 3, -4, 5),
+    option(msg.cells.rhythm.choice1, 2, -4, 6),
     option(msg.cells.rhythm.choice2, -4, 6, 2),
-    option(msg.cells.rhythm.choice3, 7, -2, -5)),
+    option(msg.cells.rhythm.choice3, 7, 0, -5)),
   cell(msg.cells.newBody,
     option(msg.cells.newBody.choice1, 8, 0, -8),
     option(msg.cells.newBody.choice2, -8, 7),

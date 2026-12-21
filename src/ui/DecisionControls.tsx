@@ -18,6 +18,7 @@ type Forecast = {
 export default function DecisionControls(props: {
   game: Game;
   options: Forecast[];
+  why?: string[];
   scores: number[];
   labels: string[];
   descriptions: string[];
@@ -57,7 +58,9 @@ export default function DecisionControls(props: {
             <span class="choice-index">{i() + 1}</span>
             <span>
               {o.label}
-              <Show when={o.failure || timedOut(i())}>
+              <Show when={o.failure || timedOut(i())} fallback={
+                <Show when={props.why?.[i()]}>{text => <small class="choice-why">{text()}</small>}</Show>
+              }>
                 <small class="choice-risk">
                   {defeatWarning(g.showForecasts, o.risks.map(j => props.labels[j]), timedOut(i()) ? msg.decisions.timeout : o.warning)}
                 </small>

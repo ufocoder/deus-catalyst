@@ -8,7 +8,7 @@ const traits = msg.locomotion;
 export type Gait = keyof typeof traits;
 
 export function movementChoice(id: Gait, home: World): Choice {
-  const { label, outcome: note } = traits[id];
+  const { label, outcome: note, why } = traits[id];
   const heavy = home.gravity >= 10;
   const effect = id === 'upright' ? { intellect: 8, mutability: -5 }
     : id === 'arms' || id === 'spider' ? { intellect: 6, vitality: -3 }
@@ -18,7 +18,7 @@ export function movementChoice(id: Gait, home: World): Choice {
     : ['jet', 'jump', 'roll', 'bird'].includes(id)
       ? { mutability: 9, vitality: heavy ? -7 : -4 }
       : { vitality: heavy ? 9 : 6, mutability: -4 };
-  return { label, note, effect };
+  return { label, note, why, effect };
 }
 
 export function movementNote(id: Gait) {

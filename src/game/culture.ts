@@ -10,12 +10,23 @@ type Delta = [number, number, number, number];
 export const signalTurn = 3, memoryTurn = 18, scopeTurn = 23, thoughtTurn = 24;
 export const milestones = [signalTurn, memoryTurn, scopeTurn, thoughtTurn];
 
-export function channels(path: MindPath, habitat: Habitat): Signal[] {
+// Trait slot 12 is the sensory choice in the compact anatomy history.
+export function inheritedSense(body: readonly number[]): Mind['sense'] {
+  return (['light', 'chemical', 'wave'] as const)[body[12]];
+}
+
+function nativeChannels(path: MindPath, habitat: Habitat): Signal[] {
   if (path === 'network') return ['link', 'chemical', 'light'];
   if (habitat === 'water') return [path === 'arms' ? 'color' : 'wave', 'electric', 'light'];
   if (habitat === 'air') return ['wave', 'color', 'light'];
   return ['chemical', 'wave', path === 'swarm' ? 'light' : 'color'];
 }
+export function channels(path: MindPath, habitat: Habitat, sense?: Mind['sense']): Signal[] {
+  const available = nativeChannels(path, habitat);
+  if (sense && !available.includes(sense)) available[2] = sense;
+  return available;
+}
+
 const faculties: Record<Signal, Delta> = {
   link: [2, 4, 6, -2], chemical: [0, 3, -1, 6], wave: [1, 6, -3, 2],
   light: [0, 7, -2, 2], color: [4, 5, -2, 0], electric: [-1, 4, 5, 1],
@@ -32,7 +43,7 @@ const socialStrength: Record<Cognition, Delta> = {
 
 export function signalOf(m: Mind) {
   if (!m.habitat || m.choices.length <= signalTurn) return;
-  return channels(m.path, m.habitat)[m.choices[signalTurn] % 3];
+  return channels(m.path, m.habitat, m.sense)[m.choices[signalTurn] % 3];
 }
 export function cognitionOf(m: Mind) {
   if (!m.habitat || m.choices.length <= thoughtTurn) return;
@@ -47,7 +58,7 @@ export function identity(m: Mind) {
 export function culturalLessons(base: Lesson[], m: Mind) {
   if (!m.habitat) return base;
   const steps = base.slice();
-  const available = channels(m.path, m.habitat);
+  const available = channels(m.path, m.habitat, m.sense);
   const key = signalOf(m) ?? available[0];
   const signal = c.signals[key];
   const minds = modes[(m.choices[scopeTurn] ?? 0) % 3];
@@ -58,6 +69,14 @@ export function culturalLessons(base: Lesson[], m: Mind) {
   }
   rewrite(signalTurn, c.signalTitle, c.signalStory, c.signalQuestion,
     available.map(k => c.signals[k].label), available.map(k => c.signals[k].outcome), available.map(k => faculties[k]));
+  if (m.sense) {
+    const response = available.indexOf(m.sense);
+    const lesson = steps[signalTurn];
+    lesson.legacy = { response, note: c.sensitivity[m.sense] };
+    const delta: Delta = [...faculties[m.sense]];
+    delta[1] += 3;
+    lesson.options[response][1] = delta;
+  }
   // The visiting species can sing even if our own species has no voice.
   const contact = base[11];
   const [, change, singers, weavers] = contact.options[0];
@@ -71,6 +90,9 @@ export function culturalLessons(base: Lesson[], m: Mind) {
   rewrite(scopeTurn, c.scope, c.scopeStory, c.scopeQ, c.scopeChoices, c.scopeNotes);
   rewrite(thoughtTurn, c.thinking, c.thinkingStory, c.thinkingQ,
     minds.map(k => c.minds[k].label), minds.map(k => c.minds[k].outcome));
+  steps[memoryTurn].why = c.archiveTradeoffs;
+  steps[scopeTurn].why = c.scopeTradeoffs;
+  steps[thoughtTurn].why = minds.map(k => c.minds[k].why);
   return steps;
 }
 

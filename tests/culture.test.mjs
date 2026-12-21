@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { msg } from '../src/locales/index.ts';
 import { awaken, curriculum, paths } from '../src/game/mind.ts';
-import { channels, signalOf, cognitionOf, identity, culturalLessons, memoryTurn, signalTurn, scopeTurn, thoughtTurn } from '../src/game/culture.ts';
+import { anatomyPath } from '../src/scenarios/evolution.ts';
+import { channels, inheritedSense, signalOf, cognitionOf, identity, culturalLessons, memoryTurn, signalTurn, scopeTurn, thoughtTurn } from '../src/game/culture.ts';
 import { meet, socialStory } from '../src/game/community.ts';
 import { foundationStory, settle } from '../src/game/foundation.ts';
 import { ambition, ambitions, civilizationStory, fateStory, startFate } from '../src/game/civilizations.ts';
@@ -103,4 +104,30 @@ test('all six paths are playable and every living ending can be won without a sp
     }
   }
   assert.deepEqual(seen, new Set(Object.keys(c.destinies)));
+});
+
+test('Чувства из третьего эпизода открывают подходящий сигнал и помогают его освоить', () => {
+  const base = curriculum('arms', 'rocky');
+  for (const [i, key] of ['light', 'chemical', 'wave'].entries()) {
+    const history = Array(33).fill(-1);
+    history[32] = i;
+    const sense = inheritedSense(anatomyPath(history));
+    assert.equal(sense, key);
+    for (const habitat of ['land', 'water', 'air']) {
+      const current = { ...mind, sense, habitat, choices: [...mind.choices] };
+      const options = channels(current.path, habitat, sense);
+      assert.equal(new Set(options).size, 3);
+      const response = options.indexOf(key);
+      const lesson = culturalLessons(base, current)[signalTurn];
+      assert.deepEqual(lesson.legacy, { response, note: c.sensitivity[key] });
+      current.choices[signalTurn] = response;
+      assert.equal(signalOf(JSON.parse(JSON.stringify(current))), key);
+      const reference = culturalLessons(base, { ...mind, habitat: key === 'light' ? 'water' : 'land' });
+      const plain = reference[signalTurn].options.find(([label]) => label === c.signals[key].label);
+      assert.equal(lesson.options[response][1][1], plain[1][1] + 3);
+      assert.equal(culturalLessons(base, current)[memoryTurn].story, c.signals[key].archive);
+    }
+  }
+  assert.equal(inheritedSense(Array(13).fill(-1)), undefined);
+  assert.equal(culturalLessons(base, mind)[signalTurn].legacy, undefined);
 });

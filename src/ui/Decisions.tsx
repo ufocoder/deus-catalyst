@@ -24,6 +24,7 @@ export default function Decisions(props: { game: Game }) {
   const icons = () => activeStats().map(stat => symbols[stat.id]);
   const labels = () => activeStats().map(stat => stat.short);
   const highlighted = () => activeStats().findIndex(stat => stat.id === props.game.hint());
+  const inherited = (i: number) => !props.game.isNova() && props.game.forecasts()[i]?.legacy;
   const urgentWait = () => props.game.showForecasts &&
     ((episode() === 2 && current().era) || path().slice(-2).filter(i => i === -1).length === 2);
   function warning(i: number) {
@@ -44,7 +45,11 @@ export default function Decisions(props: { game: Game }) {
                 <span class="choice-index">{i() + 1}</span>
                 <span class="choice-text">
                   {choice.label}
-                  <Show when={warning(i())}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
+                  <Show when={warning(i())} fallback={
+                    <Show when={inherited(i())} fallback={choice.why && <small class="choice-why">{choice.why}</small>}>
+                      {note => <small class="choice-why inherited">{msg.past.heading} · {note()}</small>}
+                    </Show>
+                  }>{risk => <small class="choice-risk">{risk()}</small>}</Show>
                 </span>
                 <Show when={props.game.showForecasts}><ChoiceEffects icons={icons()} labels={labels()} highlighted={highlighted()} deltas={props.game.choiceDeltas(i())} hazardous={!!warning(i())} /></Show>
               </button>

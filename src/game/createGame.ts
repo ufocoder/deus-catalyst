@@ -1,5 +1,6 @@
+import { adaptedStep } from './adaptations.ts';
 import { ambitions, ambition, civilizationStory, fateStory, livingWay, startFate, type Fate } from './civilizations.ts';
-import { culturalLessons } from './culture.ts';
+import { culturalLessons, inheritedSense, milestones } from './culture.ts';
 import { customNames, nameKeys, worldNames, type Names } from './names.ts';
 import { playEffect } from '../soundEffects.ts';
 import { msg, formatText } from '../locales/index.ts';
@@ -137,8 +138,8 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     setNameOverrides(customNames({ ...nameOverrides(), ...values }));
   }
   const [history, setHistory] = createSignal<JournalRecord[]>([]);
-  function log(text: string, disaster?: string, milestone?: Milestone, loss?: number) {
-    setHistory(items => [...items, { text, age: age(), disaster, milestone, ...(disaster && loss !== undefined && { loss }) }]);
+  function log(text: string, disaster?: string, milestone?: Milestone, loss?: number, legacy?: string) {
+    setHistory(items => [...items, { text, age: age(), disaster, milestone, legacy, ...(disaster && loss !== undefined && { loss }) }]);
   }
   function chapter(key: keyof typeof msg.createGame.chapter) {
     setHistory(items => [...items, { text: msg.createGame.chapter[key], age: age(), chapter: key }]);
@@ -274,7 +275,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   const activeStats = createMemo(() => (episode() === 1 ? chemistryStats : biologyStatsAt(activeSteps(), stepIndex())));
   const baseStep = createMemo(() => {
     const step = activeSteps()[stepIndex()] ?? activeSteps()[activeSteps().length - 1];
-    return episode() === 2 ? movementStep(step, origin(), biology()) : step;
+    return episode() === 2 ? adaptedStep(movementStep(step, origin(), biology()), biologyChoices()) : step;
   });
   const path = () => (episode() === 1 ? decisions() : biologyChoices());
 
@@ -453,10 +454,10 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
       : -1;
     const alternative = safeIndex < 0 ? undefined : current().choices[safeIndex]?.label ?? msg.actions.wait;
     log(result.entry, evolutionDisaster(current(), collision), evolutionMilestone(current(), episode(), indexBefore),
-      losses(activeStats().map(s => stats()[s.id]), activeStats().map(s => result.stats[s.id])));
+      losses(activeStats().map(s => stats()[s.id]), activeStats().map(s => result.stats[s.id])), result.legacy);
     if (!advanceTime(result.elapsed, current().chapter ?? episode(), choice.label)) return;
     const { reason } = result;
-    record(choice.label, choice.note, result.elapsed, result.stats,
+    record(choice.label, result.legacy ? choice.note + ' ' + result.legacy : choice.note, result.elapsed, result.stats,
       reason ? retryAdvice(result.art, episode(), indexBefore, alternative) : undefined);
     if (episode() === 2 && !reason) recordLineage(current(), choice, result.stats.intellect);
     setDecisions(result.chemistry);
@@ -725,7 +726,8 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
     for (const i of lessons.keys()) {
       const lesson = culturalLessons(lessons, m)[i];
       const result = learn(m, lesson, Number(cultureStrategy[i]) - 1, i === lessons.length - 1);
-      log(lesson.title + ' · ' + result.label + ' — ' + result.outcome, mindDisaster(lesson), lesson.event === 'visitors' || i === lessons.length - 1 ? 'decision' : undefined, losses(m.scores, result.next.scores));
+      log(lesson.title + ' · ' + result.label + ' — ' + result.outcome, mindDisaster(lesson), lesson.event === 'visitors' || milestones.includes(i) ? 'decision' : undefined,
+        losses(m.scores, result.next.scores), lesson.legacy?.response === result.next.choices[i] ? lesson.legacy?.note : undefined);
       if (result.failure || !advanceTime(result.duration, 4, result.label)) throw new Error('Mind preview failed');
       m = result.next;
     }
@@ -790,7 +792,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
       const loss = losses(activeStats().map(s => stats()[s.id]), activeStats().map(s => result.stats[s.id]));
       setStats(result.stats);
       const impact = impactFor(origin().kind, episode(), index, step.era, Number(keys[offset]) - 1);
-      log(result.entry, evolutionDisaster(step, impact), evolutionMilestone(step, episode(), index), loss);
+      log(result.entry, evolutionDisaster(step, impact), evolutionMilestone(step, episode(), index), loss, result.legacy);
       if (!advanceTime(result.elapsed, step.chapter ?? episode(), step.title)) throw new Error('Evolution preview failed');
       if (episode() === 2) recordLineage(step, step.choices[Number(keys[offset]) - 1], result.stats.intellect);
     }
@@ -799,7 +801,7 @@ export function createGame(preview: Preview, saved?: Progress, difficulty: Diffi
   function initialMind(): Mind {
     const alone = isolated(origin()) || lineage()[feedingGrounds]?.neighbourPlan === 'single';
     const state = awaken(stats(), mindPath(origin(), biology()), alone ? undefined : neighbours());
-    return { ...state, habitat: creatureHabitat(origin(), biology()), scores: inheritedScores(state.scores, history(), 4), isolated: alone,
+    return { ...state, sense: inheritedSense(biology()), habitat: creatureHabitat(origin(), biology()), scores: inheritedScores(state.scores, history(), 4), isolated: alone,
       photosynthesis: surface().photosynthesis, displacedRivals: biology()[17] === 2,
       shelters: rockShelters(origin(), biology()) };
   }

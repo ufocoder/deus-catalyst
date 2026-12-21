@@ -11,7 +11,7 @@ export function traitEffects(traits: readonly string[], kind: keyof typeof plane
   if (traits.includes(msg.traits.lipids)) effects.push([20, msg.indicators.effects.epidemic]);
   if (traits.includes(msg.traits.radiation)) effects.push([15, msg.indicators.effects.radiation]);
   if (traits.includes(msg.traits.mutator)) {
-    effects.push([5, msg.indicators.effects.adaptation], [-1, msg.indicators.effects.learning]);
+    effects.push([5, msg.indicators.effects.adaptation], [-1, msg.indicators.effects.mutationCost]);
   }
   return effects;
 }

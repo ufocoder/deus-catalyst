@@ -48,6 +48,7 @@ export default function Awakening({ game: g }: { game: Game }) {
       step().title + ' · ' + result.label + ' — ' + note + (result.outcome ? '. ' + result.outcome : '') + (result.support ? '. ' + result.support : '') + (contact ? '. ' + relations(result.next) : ''),
       mindDisaster(step()),
       step().event === 'visitors' || milestones.includes(index()) || index() === steps().length - 1 ? 'decision' : undefined, losses(mind().scores, result.next.scores),
+      step().legacy?.response === i ? step().legacy?.note : undefined,
     );
     if (!g.spendMindTime(result.duration, result.label)) return;
     const best = faculties.map((_, j) => result.next.scores[j] - mind().scores[j]);
@@ -141,10 +142,10 @@ export default function Awakening({ game: g }: { game: Game }) {
                 contact={index() === contactStart || index() === contactStart + 1 ? index() - contactStart : undefined} />
             </Show>
           </section>
-          <StoryPanel title={step().title} prompts={steps()} question={step().question}>
+          <StoryPanel title={step().title} legacy={step().legacy?.note} prompts={steps()} question={step().question}>
             <p class="stage-copy">{step().story}</p>
           </StoryPanel>
-          <DecisionControls game={g} options={mind().habitat && milestones.includes(index()) ? options().slice(0, 3) : options()} scores={mind().scores} labels={faculties}
+          <DecisionControls game={g} why={step().why} options={mind().habitat && milestones.includes(index()) ? options().slice(0, 3) : options()} scores={mind().scores} labels={faculties}
             descriptions={lessons} icons={icons} target={target} apply={applyChoice} />
         </GamePanels>
       </section>

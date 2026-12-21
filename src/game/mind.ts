@@ -81,6 +81,8 @@ export function mindPath(w: World, b: readonly number[]): MindPath {
 type Scores = [number, number, number, number];
 type Option = [string, Scores, number?, number?];
 export type Lesson = {
+  why?: string[];
+  legacy?: { response: number; note: string };
   event?: MindEvent;
   outcomes: [string, string, string];
   scarcity?: boolean;
@@ -91,7 +93,7 @@ export type Lesson = {
   options: Option[];
 };
 // Existing saves without this flag finish their original ten lessons.
-export type Mind = { habitat?: Habitat; displacedRivals?: boolean; photosynthesis?: boolean; shelters?: boolean; contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; guide?: Guide; guides?: number; path: MindPath; choices: number[] };
+export type Mind = { sense?: 'light' | 'chemical' | 'wave'; habitat?: Habitat; displacedRivals?: boolean; photosynthesis?: boolean; shelters?: boolean; contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; guide?: Guide; guides?: number; path: MindPath; choices: number[] };
 export function awaken(stats: Population, path: MindPath, affinity: Affinity & { guide?: Guide } = {}): Mind {
   const scores = [
     22 + Math.round(stats.intellect / 8),

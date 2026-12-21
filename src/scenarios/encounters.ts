@@ -18,8 +18,8 @@ type Copy = typeof msg.encounters.signals;
 function encounter(copy: Copy, changes: Choice['affinity'][], discovers?: Step['discovers']): Encounter {
   return {
     title: copy.title, text: copy.story, discovers,
-    choices: [copy.choice1, copy.choice2, copy.choice3].map(({ label, outcome }, i) =>
-      ({ label, note: outcome, affinity: changes[i] })),
+    choices: [copy.choice1, copy.choice2, copy.choice3].map(({ label, outcome, why }, i) =>
+      ({ label, why, note: outcome, affinity: changes[i] })),
   };
 }
 

@@ -1,3 +1,4 @@
+import { possibleGain } from './adaptations.ts';
 import { novaGoal, novaSteps, novaTurn } from './supernova.ts';
 import { chemistryCheckpoint, populationCheckpoint, learningTarget } from '../survival.ts';
 import { systemAt, type World } from '../world.ts';
@@ -44,7 +45,7 @@ export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2
           return adjusted + Math.max(0, orbit[id] ?? 0);
         });
         const wait: Effect = event?.apply(-1) ?? {};
-        best[id] += Math.max(maxWaitGain + (wait[id] ?? 0), ...gains);
+        best[id] += Math.max(maxWaitGain + (wait[id] ?? 0), ...gains) + possibleGain(episode, step, i, id);
       }
       if (episode === 2) applyInheritedTraits(best, step, world);
       else if (i === 1) best.energy += 9;

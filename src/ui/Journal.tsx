@@ -22,6 +22,7 @@ function JournalItem(props: { entry: JournalRecord }) {
       </span>
       <strong>{event.charAt(0).toUpperCase() + event.slice(1)}</strong>
       <Show when={action}><br />{action}</Show>
+      <Show when={entry.legacy}>{note => <small class="choice-why inherited">{msg.past.heading} · {note()}</small>}</Show>
     </p>
   );
 }

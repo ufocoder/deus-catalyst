@@ -48,7 +48,7 @@ export function turnScene(step: Step, world: System, episode: 1 | 2, index: numb
       if (world.tidalHeat) story += ' ' + tide.warming;
       question = tide.question;
       const options = [tide.first, tide.second, danger ? tide.exposed : tide.third];
-      choices = choices.map((choice, i) => ({ ...choice, label: options[i].label, note: options[i].outcome }));
+      choices = choices.map((choice, i) => ({ ...choice, why: options[i].why, label: options[i].label, note: options[i].outcome }));
     } else if (index === 1) {
       ({ story, question } = warning?.escape ? copy.escape : copy.greenhouse);
     } else if (index === 2) {

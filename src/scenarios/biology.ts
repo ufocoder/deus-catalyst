@@ -8,8 +8,8 @@ const strategies = {
   coexist: { ecosystem: 10, vitality: -3 },
 };
 
-function strategy({ label, outcome: note }: ChoiceText, key: keyof typeof strategies): Choice {
-  return { label, effect: strategies[key], note };
+function strategy({ label, outcome: note, why }: ChoiceText, key: keyof typeof strategies | Choice['effect']): Choice {
+  return { label, why, effect: typeof key === 'string' ? strategies[key] : key, note };
 }
 
 type StageSpec = {
@@ -29,11 +29,7 @@ const biologyStages: StageSpec[] = [
         [
           strategy(msg.biology.adhesion.choice1, 'expand'),
           strategy(msg.biology.adhesion.choice2, 'adapt'),
-          {
-            label: msg.biology.adhesion.choice3.label,
-            effect: { vitality: 0 },
-            note: msg.biology.adhesion.choice3.outcome,
-          },
+          strategy(msg.biology.adhesion.choice3, { vitality: 0 }),
         ],
       ],
       [
@@ -51,11 +47,7 @@ const biologyStages: StageSpec[] = [
         [
           strategy(msg.biology.shell.choice1, 'expand'),
           strategy(msg.biology.shell.choice2, 'specialize'),
-          {
-            label: msg.biology.shell.choice3.label,
-            effect: { vitality: -9 },
-            note: msg.biology.shell.choice3.outcome,
-          },
+          strategy(msg.biology.shell.choice3, { vitality: -9, ecosystem: 7 }),
         ],
       ],
       [
@@ -139,11 +131,7 @@ const biologyStages: StageSpec[] = [
         [
           strategy(msg.biology.neurons.choice1, 'adapt'),
           strategy(msg.biology.neurons.choice2, 'learn'),
-          {
-            label: msg.biology.neurons.choice3.label,
-            effect: { vitality: -8 },
-            note: msg.biology.neurons.choice3.outcome,
-          },
+          strategy(msg.biology.neurons.choice3, { vitality: 4, mutability: -5 }),
         ],
       ],
       [
@@ -161,11 +149,7 @@ const biologyStages: StageSpec[] = [
         [
           strategy(msg.biology.brain.choice1, 'learn'),
           strategy(msg.biology.brain.choice2, 'adapt'),
-          {
-            label: msg.biology.brain.choice3.label,
-            effect: { vitality: -9 },
-            note: msg.biology.brain.choice3.outcome,
-          },
+          strategy(msg.biology.brain.choice3, { vitality: 5, intellect: -3 }),
         ],
       ],
       [
@@ -249,11 +233,7 @@ const biologyStages: StageSpec[] = [
         [
           strategy(msg.biology.warning.choice1, 'adapt'),
           strategy(msg.biology.warning.choice2, 'specialize'),
-          {
-            label: msg.biology.warning.choice3.label,
-            effect: { vitality: -32 },
-            note: msg.biology.warning.choice3.outcome,
-          },
+          strategy(msg.biology.warning.choice3, { vitality: -32 }),
         ],
       ],
       [
@@ -271,11 +251,7 @@ const biologyStages: StageSpec[] = [
         [
           strategy(msg.biology.shelter.choice1, 'specialize'),
           strategy(msg.biology.shelter.choice2, 'specialize'),
-          {
-            label: msg.biology.shelter.choice3.label,
-            effect: { vitality: -36 },
-            note: msg.biology.shelter.choice3.outcome,
-          },
+          strategy(msg.biology.shelter.choice3, { vitality: -36 }),
         ],
       ],
       [
@@ -409,7 +385,7 @@ const biologyStages: StageSpec[] = [
         msg.biology.climate.story,
         [
           strategy(msg.biology.climate.choice1, 'adapt'),
-          strategy(msg.biology.climate.choice2, 'adapt'),
+          strategy(msg.biology.climate.choice2, { mutability: 7, ecosystem: -6 }),
           strategy(msg.biology.climate.choice3, 'specialize'),
         ],
       ],
@@ -435,13 +411,9 @@ const biologyStages: StageSpec[] = [
         msg.biology.disease.title,
         msg.biology.disease.story,
         [
-          strategy(msg.biology.disease.choice1, 'coexist'),
+          strategy(msg.biology.disease.choice1, { vitality: 8, ecosystem: -5 }),
           strategy(msg.biology.disease.choice2, 'learn'),
-          {
-            label: msg.biology.disease.choice3.label,
-            effect: { vitality: -35 },
-            note: msg.biology.disease.choice3.outcome,
-          },
+          strategy(msg.biology.disease.choice3, { vitality: -35 }),
         ],
       ],
       [
@@ -595,21 +567,9 @@ biologyStages.forEach((stage, stageIndex) => {
         msg.biology.comet.story,
         'space',
         [
-          {
-            label: msg.biology.comet.choice1.label,
-            effect: { vitality: 5, mutability: 4 },
-            note: msg.biology.comet.choice1.outcome,
-          },
-          {
-            label: msg.biology.comet.choice2.label,
-            effect: { ecosystem: 8, vitality: -5 },
-            note: msg.biology.comet.choice2.outcome,
-          },
-          {
-            label: msg.biology.comet.choice3.label,
-            effect: { vitality: -65 },
-            note: msg.biology.comet.choice3.outcome,
-          },
+          strategy(msg.biology.comet.choice1, { vitality: 5, mutability: 4 }),
+          strategy(msg.biology.comet.choice2, { ecosystem: 8, vitality: -5 }),
+          strategy(msg.biology.comet.choice3, { vitality: -65 }),
         ],
       ),
     );
@@ -621,21 +581,9 @@ biologyStages.forEach((stage, stageIndex) => {
         msg.biology.radiation.story,
         'space',
         [
-          {
-            label: msg.biology.radiation.choice1.label,
-            effect: { vitality: 8, mutability: 3 },
-            note: msg.biology.radiation.choice1.outcome,
-          },
-          {
-            label: msg.biology.radiation.choice2.label,
-            effect: { mutability: 10, vitality: -4 },
-            note: msg.biology.radiation.choice2.outcome,
-          },
-          {
-            label: msg.biology.radiation.choice3.label,
-            effect: { vitality: -35 },
-            note: msg.biology.radiation.choice3.outcome,
-          },
+          strategy(msg.biology.radiation.choice1, { vitality: 8, mutability: 3 }),
+          strategy(msg.biology.radiation.choice2, { mutability: 10, vitality: -4 }),
+          strategy(msg.biology.radiation.choice3, { vitality: -35 }),
         ],
       ),
     );
@@ -647,148 +595,47 @@ biologyStages.forEach((stage, stageIndex) => {
         msg.biology.eruption.story,
         'magma',
         [
-          {
-            label: msg.biology.eruption.choice1.label,
-            effect: { vitality: 8, ecosystem: 5 },
-            note: msg.biology.eruption.choice1.outcome,
-          },
-          {
-            label: msg.biology.eruption.choice2.label,
-            effect: { vitality: 6, mutability: 7 },
-            note: msg.biology.eruption.choice2.outcome,
-          },
-          {
-            label: msg.biology.eruption.choice3.label,
-            effect: { vitality: -40 },
-            note: msg.biology.eruption.choice3.outcome,
-          },
+          strategy(msg.biology.eruption.choice1, { vitality: 8, ecosystem: 5 }),
+          strategy(msg.biology.eruption.choice2, { vitality: 6, mutability: 7 }),
+          strategy(msg.biology.eruption.choice3, { vitality: -40 }),
         ],
       ),
     );
 });
 
-type HabitatPrompt = [title: string, text: string, labels: [string, string, string], notes: [string, string, string]];
+type HabitatPrompt = { title: string; story: string; choice1: ChoiceText; choice2: ChoiceText; choice3: ChoiceText };
 function habitatRoute(overrides: Record<number, HabitatPrompt>) {
   return episode2Steps.map((step, i) => {
     const change = overrides[i];
     if (!change) return step;
-    const [title, text, labels, notes] = change;
+    const copies = [change.choice1, change.choice2, change.choice3];
     return {
       ...step,
-      title,
-      text,
-      choices: step.choices.map((c, j) => ({
-        ...c,
-        label: labels[j],
-        note: notes[j],
+      title: change.title,
+      text: change.story,
+      choices: step.choices.map((choice, j) => ({
+        ...choice, label: copies[j].label, note: copies[j].outcome, why: copies[j].why,
       })),
     };
   });
 }
 export const cloudBiology = habitatRoute({
-  5: [
-    msg.biology.air.food.title,
-    msg.biology.air.food.story,
-    [msg.biology.air.food.choice1.label, msg.biology.air.food.choice2.label, msg.biology.air.food.choice3.label],
-    [msg.biology.air.food.choice1.outcome, msg.biology.air.food.choice2.outcome, msg.biology.air.food.choice3.outcome],
-  ],
-  8: [
-    msg.biology.air.altitude.title,
-    msg.biology.air.altitude.story,
-    [msg.biology.air.altitude.choice1.label, msg.biology.air.altitude.choice2.label, msg.biology.air.altitude.choice3.label],
-    [msg.biology.air.altitude.choice1.outcome, msg.biology.air.altitude.choice2.outcome, msg.biology.air.altitude.choice3.outcome],
-  ],
-  12: [
-    msg.biology.air.senses.title,
-    msg.biology.air.senses.story,
-    [msg.biology.air.senses.choice1.label, msg.biology.air.senses.choice2.label, msg.biology.air.senses.choice3.label],
-    [msg.biology.air.senses.choice1.outcome, msg.biology.air.senses.choice2.outcome, msg.biology.air.senses.choice3.outcome],
-  ],
-  16: [
-    msg.biology.air.flares.title,
-    msg.biology.air.flares.story,
-    [msg.biology.air.flares.choice1.label, msg.biology.air.flares.choice2.label, msg.biology.air.flares.choice3.label],
-    [
-      msg.biology.air.flares.choice1.outcome,
-      msg.biology.air.flares.choice2.outcome,
-      msg.biology.air.flares.choice3.outcome,
-    ],
-  ],
-  24: [
-    msg.biology.air.vortices.title,
-    msg.biology.air.vortices.story,
-    [msg.biology.air.vortices.choice1.label, msg.biology.air.vortices.choice2.label, msg.biology.air.vortices.choice3.label],
-    [msg.biology.air.vortices.choice1.outcome, msg.biology.air.vortices.choice2.outcome, msg.biology.air.vortices.choice3.outcome],
-  ],
-  27: [
-    msg.biology.air.migration.title,
-    msg.biology.air.migration.story,
-    [msg.biology.air.migration.choice1.label, msg.biology.air.migration.choice2.label, msg.biology.air.migration.choice3.label],
-    [msg.biology.air.migration.choice1.outcome, msg.biology.air.migration.choice2.outcome, msg.biology.air.migration.choice3.outcome],
-  ],
-  37: [
-    msg.biology.air.storm.title,
-    msg.biology.air.storm.story,
-    [msg.biology.air.storm.choice1.label, msg.biology.air.storm.choice2.label, msg.biology.air.storm.choice3.label],
-    [
-      msg.biology.air.storm.choice1.outcome,
-      msg.biology.air.storm.choice2.outcome,
-      msg.biology.air.storm.choice3.outcome,
-    ],
-  ],
-  45: [
-    msg.biology.air.niches.title,
-    msg.biology.air.niches.story,
-    [msg.biology.air.niches.choice1.label, msg.biology.air.niches.choice2.label, msg.biology.air.niches.choice3.label],
-    [msg.biology.air.niches.choice1.outcome, msg.biology.air.niches.choice2.outcome, msg.biology.air.niches.choice3.outcome],
-  ],
+  5: msg.biology.air.food,
+  8: msg.biology.air.altitude,
+  12: msg.biology.air.senses,
+  16: msg.biology.air.flares,
+  24: msg.biology.air.vortices,
+  27: msg.biology.air.migration,
+  37: msg.biology.air.storm,
+  45: msg.biology.air.niches,
 });
 export const iceBiology = habitatRoute({
-  5: [
-    msg.biology.ice.darkness.title,
-    msg.biology.ice.darkness.story,
-    [msg.biology.ice.darkness.choice1.label, msg.biology.ice.darkness.choice2.label, msg.biology.ice.darkness.choice3.label],
-    [msg.biology.ice.darkness.choice1.outcome, msg.biology.ice.darkness.choice2.outcome, msg.biology.ice.darkness.choice3.outcome],
-  ],
-  8: [
-    msg.biology.ice.currents.title,
-    msg.biology.ice.currents.story,
-    [msg.biology.ice.currents.choice1.label, msg.biology.ice.currents.choice2.label, msg.biology.ice.currents.choice3.label],
-    [msg.biology.ice.currents.choice1.outcome, msg.biology.ice.currents.choice2.outcome, msg.biology.ice.currents.choice3.outcome],
-  ],
-  12: [
-    msg.biology.ice.senses.title,
-    msg.biology.ice.senses.story,
-    [msg.biology.ice.senses.choice1.label, msg.biology.ice.senses.choice2.label, msg.biology.ice.senses.choice3.label],
-    [msg.biology.ice.senses.choice1.outcome, msg.biology.ice.senses.choice2.outcome, msg.biology.ice.senses.choice3.outcome],
-  ],
-  16: [
-    msg.biology.ice.flares.title,
-    msg.biology.ice.flares.story,
-    [msg.biology.ice.flares.choice1.label, msg.biology.ice.flares.choice2.label, msg.biology.ice.flares.choice3.label],
-    [
-      msg.biology.ice.flares.choice1.outcome,
-      msg.biology.ice.flares.choice2.outcome,
-      msg.biology.ice.flares.choice3.outcome,
-    ],
-  ],
-  24: [
-    msg.biology.ice.faults.title,
-    msg.biology.ice.faults.story,
-    [msg.biology.ice.faults.choice1.label, msg.biology.ice.faults.choice2.label, msg.biology.ice.faults.choice3.label],
-    [msg.biology.ice.faults.choice1.outcome, msg.biology.ice.faults.choice2.outcome, msg.biology.ice.faults.choice3.outcome],
-  ],
-  27: [
-    msg.biology.ice.migration.title,
-    msg.biology.ice.migration.story,
-    [msg.biology.ice.migration.choice1.label, msg.biology.ice.migration.choice2.label, msg.biology.ice.migration.choice3.label],
-    [msg.biology.ice.migration.choice1.outcome, msg.biology.ice.migration.choice2.outcome, msg.biology.ice.migration.choice3.outcome],
-  ],
-  37: [
-    msg.biology.ice.eruption.title,
-    msg.biology.ice.eruption.story,
-    [msg.biology.ice.eruption.choice1.label, msg.biology.ice.eruption.choice2.label, msg.biology.ice.eruption.choice3.label],
-    [msg.biology.ice.eruption.choice1.outcome, msg.biology.ice.eruption.choice2.outcome, msg.biology.ice.eruption.choice3.outcome],
-  ],
+  5: msg.biology.ice.darkness,
+  8: msg.biology.ice.currents,
+  12: msg.biology.ice.senses,
+  16: msg.biology.ice.flares,
+  24: msg.biology.ice.faults,
+  27: msg.biology.ice.migration,
+  37: msg.biology.ice.eruption,
 });
 export const biologyRoutes = { rocky: episode2Steps, icy: iceBiology, giant: cloudBiology };

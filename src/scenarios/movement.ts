@@ -7,54 +7,44 @@ import type { Choice, Step } from '../game/types.ts';
 
 const adaptations: Record<Specialization, Choice> = {
   [msg.forms.sail]: {
-    label: msg.movement.sail.label,
+    ...msg.movement.sail,
     effect: { mutability: 7, ecosystem: -4 },
-    note: msg.movement.sail.note,
   },
   [msg.forms.lightTrap]: {
-    label: msg.movement.lightTrap.label,
+    ...msg.movement.lightTrap,
     effect: { vitality: 8, ecosystem: -5 },
-    note: msg.movement.lightTrap.note,
   },
   [msg.forms.balloon]: {
-    label: msg.movement.balloon.label,
+    ...msg.movement.balloon,
     effect: { vitality: 6, mutability: -3 },
-    note: msg.movement.balloon.note,
   },
   [msg.forms.upright]: {
-    label: msg.movement.upright.label,
+    ...msg.movement.upright,
     effect: { intellect: 8, mutability: -5 },
-    note: msg.movement.upright.note,
   },
   [msg.forms.glider]: {
-    label: msg.movement.glider.label,
+    ...msg.movement.glider,
     effect: { vitality: 7, mutability: -4 },
-    note: msg.movement.glider.note,
   },
   [msg.forms.flapper]: {
-    label: msg.movement.flapper.label,
+    ...msg.movement.flapper,
     effect: { vitality: -6, mutability: 9 },
-    note: msg.movement.flapper.note,
   },
   [msg.forms.sixLegged]: {
-    label: msg.movement.sixLegged.label,
+    ...msg.movement.sixLegged,
     effect: { vitality: 7, mutability: -5 },
-    note: msg.movement.sixLegged.note,
   },
   [msg.forms.armoured]: {
-    label: msg.movement.armoured.label,
+    ...msg.movement.armoured,
     effect: { vitality: 10, mutability: -7 },
-    note: msg.movement.armoured.note,
   },
   [msg.forms.fourWinged]: {
-    label: msg.movement.fourWinged.label,
+    ...msg.movement.fourWinged,
     effect: { intellect: 8, vitality: -6 },
-    note: msg.movement.fourWinged.note,
   },
   [msg.forms.flipper]: {
-    label: msg.movement.flipper.label,
+    ...msg.movement.flipper,
     effect: { mutability: 9, vitality: -4 },
-    note: msg.movement.flipper.note,
   },
 };
 
@@ -62,10 +52,8 @@ export function movementStep(step: Step, home: World, path: readonly number[]): 
   if (step.chapter === 3 && step.stage === 9 && step.phase === 4 && step.neighbourPlan !== 'single') return foodWeb(step, home, path);
   if (step.stage === 1 && step.phase === 3) {
     const extra = path[2] === 0
-      ? { label: msg.movement.crown.label, effect: { vitality: 6, mutability: -4 },
-          note: msg.movement.crown.note }
-      : { label: msg.movement.braid.label, effect: { mutability: 7, vitality: -4 },
-          note: msg.movement.braid.note };
+      ? { ...msg.movement.crown, effect: { vitality: 6, mutability: -4 } }
+      : { ...msg.movement.braid, effect: { mutability: 7, vitality: -4 } };
     return { ...step, choices: [...step.choices, extra] };
   }
   if (step.stage !== 6) return step;
@@ -128,6 +116,7 @@ function withNewNiche(step: Step, home: World, path: readonly number[]): Step {
       choices: step.choices.map((choice, i) => ({
         ...choice,
         label: labels[i],
+        why: msg.movement.habitatCosts[i],
         note: [
           gas ? msg.movement.layersOutcome : msg.movement.depthOutcome,
           msg.movement.extensions,
@@ -138,7 +127,7 @@ function withNewNiche(step: Step, home: World, path: readonly number[]): Step {
   }
   const label = ice ? msg.movement.explore : gas ? msg.movement.travel : msg.movement.cliffs;
   return { ...step, view: home.kind === 'rocky' ? 'creature' : step.view, choices: [...step.choices, {
-    label, effect: { mutability: 6, vitality: -4 },
+    label, why: msg.movement.habitatCosts[3], effect: { mutability: 6, vitality: -4 },
     note: gas ? msg.movement.search : msg.movement.climb,
   }] };
 }
