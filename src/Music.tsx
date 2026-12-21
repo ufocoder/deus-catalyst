@@ -40,14 +40,17 @@ export function createAudioControls(theme: () => Theme) {
   const initial = read('music') ?? String(desktop);
   const music = channel('music', 'volume', initial === 'true', 65);
   const effects = channel('effects', 'effectsVolume', (read('effects') ?? initial) === 'true', 60);
+  let trigger!: HTMLButtonElement;
+  let ready = false;
   let player: ReturnType<typeof score> | undefined;
   function update() {
-    if (document.hidden || (!music.enabled() && !effects.enabled())) return player?.pause();
+    const playMusic = ready && music.enabled();
+    if (document.hidden || (!playMusic && !effects.enabled())) return player?.pause();
     try {
       player ??= score(theme);
       player.volume(music.volume() / 100);
       player.effects(effects.enabled() ? effects.volume() / 100 : 0);
-      void player.play(music.enabled()).catch(() => player?.pause());
+      void player.play(playMusic).catch(() => player?.pause());
     } catch {
       player?.dispose();
       player = undefined;
@@ -94,10 +97,23 @@ export function createAudioControls(theme: () => Theme) {
     if (choice?.getClientRects().length) player?.effect('choice');
   }
   function visibility() {
-    if (player) update();
+    if (player || (ready && music.enabled() && navigator.userActivation?.hasBeenActive)) update();
   }
   onMount(() => {
-    if (music.enabled() && navigator.userActivation?.hasBeenActive) update();
+    // The toolbar mounts while the system view is still transparent.
+    const arrival = trigger.closest('.game-shell')?.getAnimations()
+      .find(animation => animation instanceof CSSAnimation && animation.animationName === 'arrive');
+    let frame = 0;
+    function reveal() {
+      if (!trigger.isConnected) return;
+      frame = requestAnimationFrame(() => {
+        ready = true;
+        if (music.enabled()) visibility();
+      });
+    }
+    if (arrival) void arrival.finished.then(reveal, reveal);
+    else frame = requestAnimationFrame(reveal);
+    onCleanup(() => cancelAnimationFrame(frame));
     document.addEventListener('deus-sound', sound);
     document.addEventListener('click', tap, true);
     document.addEventListener('keydown', shortcut, true);
@@ -134,7 +150,7 @@ export function createAudioControls(theme: () => Theme) {
     ? effects.enabled() ? 'all' : 'musicOnly'
     : effects.enabled() ? 'effectsOnly' : 'muted';
   const QuickSound = () => (
-    <button class="tool audio-trigger" onClick={cycle} aria-label={copy.quick[mode()]} title={copy.quick[mode()]}>
+    <button ref={trigger} class="tool audio-trigger" onClick={cycle} aria-label={copy.quick[mode()]} title={copy.quick[mode()]}>
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <Show when={mode() !== 'musicOnly'}>
           <path d="M1 9h5l5-5v16l-5-5H1z" />
