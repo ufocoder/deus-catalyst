@@ -152,16 +152,19 @@ export function createAudioControls(theme: () => Theme) {
   const QuickSound = () => (
     <button ref={trigger} class="tool audio-trigger" onClick={cycle} aria-label={copy.quick[mode()]} title={copy.quick[mode()]}>
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <Show when={mode() !== 'musicOnly'}>
-          <path d="M1 9h5l5-5v16l-5-5H1z" />
+        <Show when={effects.enabled()}>
+          <path transform={music.enabled() ? undefined : 'translate(6 0)'} d="M1 9h5l5-5v16l-5-5H1z" />
         </Show>
-        <Show when={music.enabled()}>
-          <path transform={effects.enabled() ? undefined : 'translate(-11 -4) scale(1.3)'}
-            d="M18 5l5 1v3l-3-1v8a3.5 3 0 1 1-2-2.7z" />
+        <Show when={mode() === 'all'}>
+          <path fill="none" stroke="currentColor" stroke-width="2" d="M15 8q4 4 0 8m3-11q7 7 0 14" />
         </Show>
-        <path fill="none" stroke="currentColor" stroke-width="2"
-          d={mode() === 'muted' ? 'M15 9l7 7m0-7-7 7'
-            : mode() === 'effectsOnly' ? 'M15 8q4 4 0 8m3-11q7 7 0 14' : undefined} />
+        <Show when={mode() === 'muted'}>
+          <path d="M7 9.5l10 10v.5l-5-5H7zM11.5 9h.5l5-5v10.5z" />
+          <path stroke="currentColor" stroke-width="2" d="M3 3l18 18" />
+        </Show>
+        <Show when={mode() === 'musicOnly'}>
+          <path transform="translate(-11 -4) scale(1.3)" d="M18 5l5 1v3l-3-1v8a3.5 3 0 1 1-2-2.7z" />
+        </Show>
       </svg>
     </button>
   );
