@@ -3027,7 +3027,7 @@ button.replay-episode:is(:hover, :focus-visible) {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));
   /* Fill the rest of the selected row before the full-width hint. */
   grid-auto-flow:row dense;
-  gap:6px; list-style:none; margin:16px 0; padding:0;
+  gap:6px; list-style:none; margin:16px 0 10px; padding:0;
 }
 .collection-grid li, .collection-grid .locked button {
   display:flex; flex-direction:column; align-items:center; justify-content:center;

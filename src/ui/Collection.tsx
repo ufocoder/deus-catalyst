@@ -8,7 +8,7 @@ const collectionHints = import.meta.glob<Record<Group, Record<string, string>>>(
 )[`../locales/hints/${document.documentElement.lang}.json`];
 
 export default function Collection(p: {
-  catalogue: ReturnType<typeof visibleCatalogue>; items: Set<string>; testing: boolean; failed: boolean; close: () => void;
+  catalogue: ReturnType<typeof visibleCatalogue>; items: Set<string>; testing: boolean; failed: boolean;
   unread?: string; onViewed: () => void;
 }) {
   const available = () => groups.filter(group => p.catalogue[group].length);
@@ -38,7 +38,6 @@ export default function Collection(p: {
               <svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
                 <path d="M4 3h8v2H4zM10 5h2v4h-2zM7 8h4v2H7zM7 12h2v2H7z" />
               </svg>
-              ???
             </button>
           </li>
           <Show when={hint() === id}>
@@ -60,7 +59,6 @@ export default function Collection(p: {
         </Show>
       }</For>
     </ul>
-    <button onClick={p.close}>{msg.actions.close}</button>
   </section>;
 }
 const icons: Partial<Record<Group, string>> = {

@@ -138,7 +138,7 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
           </div>
           <Show when={panel() === 'collection'}>
             <Collection catalogue={available()} items={collection()} testing={testing} failed={failed()}
-              unread={unread()} onViewed={acknowledgeDiscovery} close={() => dialog.close()} />
+              unread={unread()} onViewed={acknowledgeDiscovery} />
           </Show>
           <Show when={props.debug && panel() === 'testing'}>
             <p>{msg.topBar.notice}</p>
