@@ -39,7 +39,7 @@ export function GameScreen(props: {
       <Transitions game={game} />
       <Show when={!game.rupture()}>
         <div inert={!!game.scene()}>
-          <TopBar game={game} debug={debugEnabled(params)} testing={!!preview.episode} />
+          <TopBar game={game} debug={debugEnabled(params)} previewEpisode={preview.episode} />
           <Show when={game.saveError()}><p role="alert">{msg.gameScreen.saveError}</p></Show>
           <Switch>
             <Match when={game.selecting()}>

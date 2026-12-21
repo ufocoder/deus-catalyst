@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { msg } from '../src/locales/index.ts';
 import { silhouette } from '../src/ui/collectionIcons.ts';
-import { catalogue, discoveries, hasVictory, readCollection, recordCollection } from '../src/game/collection.ts';
+import { catalogue, discoveries, hasVictory, previewCollection, readCollection, recordCollection, visibleCatalogue } from '../src/game/collection.ts';
+import { episodeNumbers } from '../src/game/preview.ts';
+import hints from '../src/locales/hints/ru.json' with { type: 'json' };
 import { losses, chronicle } from '../src/game/journal.ts';
 import { neighbourSettlements } from '../src/game/planetLife.ts';
 import { crisis } from '../src/crises.ts';
@@ -16,10 +18,77 @@ const world = { ...systemAt(generateWorld(() => .5), 77), kind: 'rocky', water: 
 const mind = { singers: 12, weavers: 1, guide: 'shell', guides: 3, path: 'network', scores: [62, 68, 64, 77] };
 const foundation = { scores: [60, 55, 60, 65], choices: [0], charter: { way: 0, kind: 'league', domain: 3 } };
 
-test('Открытия доступны после любого победного финала', () => {
+test('У каждого открытия своя подсказка без названия ответа', () => {
+  const seen = new Set();
+  for (const [group, entries] of Object.entries(catalogue)) {
+    assert.deepEqual(Object.keys(hints[group]).sort(), entries.map(([id]) => id).sort());
+    for (const [id, label] of entries) {
+      const hint = hints[group][id];
+      assert.ok(hint.trim() && !seen.has(hint), id);
+      assert.ok(!hint.toLowerCase().includes(label.toLowerCase()), id);
+      seen.add(hint);
+    }
+  }
+});
+
+test('Открытия показывают только знакомые этапы и не считают будущие события', () => {
+  const entries = new Set(['events.unknown']);
+  const visible = () => visibleCatalogue(entries);
+  const tabs = () => Object.keys(catalogue).filter(group => visible()[group].length);
+  assert.deepEqual(tabs(), []);
+  entries.add('events.shadow');
+  assert.deepEqual(tabs(), ['events']);
+  assert.deepEqual(visible().events.map(([id]) => id), ['stardust', 'shadow', 'spectrum', 'lightTrap']);
+  entries.add('events.reserve');
+  assert.equal(visible().events.length, 8);
+  entries.add('forms.star');
+  assert.deepEqual(tabs(), ['forms', 'events']);
+  assert.ok(visible().forms.some(([id]) => id === 'star'));
+  assert.ok(!visible().forms.some(([id]) => id === 'upright'));
+  entries.add('events.migration');
+  assert.deepEqual(visible().forms, catalogue.forms);
+  entries.add('neighbours.singers');
+  assert.deepEqual(tabs(), ['forms', 'neighbours', 'events']);
+  entries.add('events.echo');
+  assert.equal(visible().events.length, 16);
+  entries.add('events.surplus');
+  assert.equal(visible().governments.length, 0);
+  entries.add('governments.league');
+  assert.deepEqual(visible().governments, catalogue.governments);
+  entries.add('events.seal');
+  assert.equal(visible().events.length, 24);
+  entries.add('events.relay');
+  assert.equal(visible().endings.length, 0);
+  assert.deepEqual(visible().events, catalogue.events);
+  entries.add('endings.heirs');
+  assert.deepEqual(visible(), catalogue);
+});
+
+test('У тестовых эпизодов есть независимые примеры открытий без будущих событий и финалов', () => {
+  const game = { origin: () => world, biology: () => [], biologyChoices: () => [] };
+  let previous = new Set();
+  for (const episode of episodeNumbers) {
+    const items = previewCollection(game, episode);
+    const visible = visibleCatalogue(items);
+    assert.equal(items.size, episode);
+    assert.ok([...previous].every(key => items.has(key)));
+    assert.equal(visible.events.length, episode * 4);
+    assert.equal(visible.events.filter(([id]) => items.has('events.' + id)).length, episode);
+    assert.equal(visible.endings.length, 0);
+    previous = items;
+  }
+  previous.add('endings.heirs');
+  assert.equal(hasVictory(previewCollection(game, 7)), false);
+});
+
+test('После любого победного финала видна вся коллекция', () => {
   assert.equal(hasVictory(new Set()), false);
   assert.equal(hasVictory(new Set(['forms.star', 'events.relay', 'endings.unknown'])), false);
-  for (const [id] of catalogue.endings) assert.ok(hasVictory(new Set(['endings.' + id])));
+  for (const [id] of catalogue.endings) {
+    const items = new Set(['endings.' + id]);
+    assert.ok(hasVictory(items));
+    assert.deepEqual(visibleCatalogue(items), catalogue);
+  }
 });
 
 test('Открытия сохраняются между партиями, даже если в другой вкладке появились новые записи', () => {

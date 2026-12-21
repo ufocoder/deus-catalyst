@@ -4,39 +4,41 @@ import { saveProgress } from '../game/progress';
 import { alternates, type Alternate } from '../game/alternateEndings';
 import { projects, routes } from '../game/horizons';
 import { episodeNumbers, type EpisodeNumber, type PreviewResult } from '../game/preview';
-import { strongChangeLabel } from './ChoiceEffects';
 import Journal from './Journal';
 import WorldNames from './WorldNames';
 import { createAudioControls } from '../Music';
 import DataSettings from './DataSettings';
 import { missions } from './EpisodeGoal';
-import Collection from './Collection';
-import { discoveries, hasVictory, readCollection, recordCollection } from '../game/collection';
-import { createEffect, createSignal, For, Show, untrack } from 'solid-js';
+import { discoveries, groups, previewCollection, readCollection, recordCollection, visibleCatalogue } from '../game/collection';
+import { createEffect, createMemo, createSignal, For, lazy, Show, untrack } from 'solid-js';
 
+const Collection = lazy(() => import('./Collection'));
 const previewGroups = [msg.topBar.start, msg.topBar.completion, msg.topBar.victories] as const;
 const bugReport = msg.topBar.bugReport;
 
-export default function TopBar(props: { game: Game; debug: boolean; testing: boolean }) {
+export default function TopBar(props: { game: Game; debug: boolean; previewEpisode?: EpisodeNumber }) {
+  const { previewEpisode } = props;
+  const testing = previewEpisode !== undefined;
   const { panel, setPanel, musicTheme } = props.game;
   const { QuickSound, Settings: AudioSettings } = createAudioControls(musicTheme);
   const [revealPreviews, setRevealPreviews] = createSignal(false);
   const [resetFailed, setResetFailed] = createSignal(false);
   let dialog!: HTMLDialogElement;
   let title!: HTMLHeadingElement;
-  const [collection, setCollection] = createSignal(readCollection());
+  const [collection, setCollection] = createSignal(testing ? previewCollection(props.game, previewEpisode) : readCollection());
+  const available = createMemo(() => visibleCatalogue(collection()));
   const [failed, setFailed] = createSignal(false);
-  if (!props.testing) createEffect(() => {
+  createEffect(() => {
     const found = discoveries(props.game);
     const previous = untrack(collection);
     if (!found.some(id => !previous.has(id))) return;
     const updated = new Set([...previous, ...found]);
     setCollection(updated);
-    setFailed(!recordCollection(updated));
+    if (!testing) setFailed(!recordCollection(updated));
   });
   const titles = {
     names: msg.naming.title, privacy: msg.prologue.storage.title,
-    collection: msg.collection.title, legend: msg.legend.title, settings: msg.topBar.menu,
+    collection: msg.collection.title, settings: msg.topBar.menu,
     restart: msg.topBar.restart, bugReport: bugReport.title, about: msg.topBar.about, testing: msg.topBar.testing,
   };
   const [group, setGroup] = createSignal<typeof previewGroups[number]>(msg.topBar.start);
@@ -50,14 +52,14 @@ export default function TopBar(props: { game: Game; debug: boolean; testing: boo
   }
   function show(page: keyof typeof titles) {
     setResetFailed(false);
-    if (page === 'testing') setRevealPreviews(props.testing);
+    if (page === 'testing') setRevealPreviews(testing);
     setPanel(page);
     dialog.scrollTop = 0;
     if (!dialog.open) dialog.showModal();
     title.focus({ preventScroll: true });
   }
   function restart() {
-    if (props.testing) return navigate();
+    if (testing) return navigate();
     if (!saveProgress()) {
       setResetFailed(true);
       return;
@@ -67,20 +69,25 @@ export default function TopBar(props: { game: Game; debug: boolean; testing: boo
   return (
     <header class="topbar">
       <div class="wordmark">{msg.brand.title}</div>
-      <button class="legend-trigger" aria-haspopup="dialog" aria-expanded={panel() === 'legend'}
-        onClick={() => show('legend')}>{msg.legend.title}</button>
-      <Show when={hasVictory(collection())}>
-        <button class="collection-trigger" aria-haspopup="dialog" aria-expanded={panel() === 'collection'}
-          onClick={() => show('collection')}>{msg.collection.title}</button>
-      </Show>
-      <QuickSound />
-      <button class="tool" aria-label={msg.topBar.menu} aria-haspopup="dialog"
-        aria-expanded={!!panel() && panel() !== 'legend' && panel() !== 'collection'}
-        onClick={() => show('settings')}>
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M1 4h18M1 10h18M1 16h18" stroke="currentColor" stroke-width="2" />
-        </svg>
-      </button>
+      <div class="topbar-actions">
+        <Show when={groups.some(group => available()[group].length)}>
+          <button class="collection-trigger" aria-haspopup="dialog" aria-expanded={panel() === 'collection'}
+            onClick={() => show('collection')}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9zM11 11v2h2v-2z" fill-rule="evenodd" />
+            </svg>
+            {msg.collection.title}
+          </button>
+        </Show>
+        <QuickSound />
+        <button class="tool" aria-label={msg.topBar.menu} aria-haspopup="dialog"
+          aria-expanded={!!panel() && panel() !== 'collection'}
+          onClick={() => show('settings')}>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M1 4h18M1 10h18M1 16h18" stroke="currentColor" stroke-width="2" />
+          </svg>
+        </button>
+      </div>
       <dialog ref={dialog} class="game-menu" data-panel={panel()} aria-labelledby="menu-title"
         onClose={() => setPanel(undefined)}
         onClick={e => { if (e.target === dialog) dialog.close(); }}>
@@ -89,27 +96,6 @@ export default function TopBar(props: { game: Game; debug: boolean; testing: boo
             <h2 ref={title} id="menu-title" tabIndex={-1} autofocus>{titles[panel() ?? 'settings']}</h2>
             <button aria-label={msg.actions.close} onClick={() => dialog.close()}>×</button>
           </header>
-          <Show when={panel() === 'legend'}>
-            <div class="indicator-legend">
-              <p>{msg.legend.hint}</p>
-              <p>{msg.legend.target}</p>
-              <dl>
-                <dt class="below">▬</dt><dd>{msg.legend.below}</dd>
-                <dt class="increase">▬</dt><dd>{msg.legend.reached}</dd>
-                <dt class="hot">!</dt><dd>{msg.legend.hot}</dd>
-                <dt class="critical">!</dt><dd>{msg.legend.critical}</dd>
-              </dl>
-              <Show when={props.game.showForecasts}>
-                <dl>
-                  <dt class="increase">↑</dt><dd>{msg.legend.increase}</dd>
-                  <dt class="decrease">↓</dt><dd>{msg.legend.decrease}</dd>
-                  <dt>↑↑ ↓↓</dt><dd>{strongChangeLabel}</dd>
-                  <dt>→</dt><dd>{msg.choiceEffects.unchanged}</dd>
-                  <dt>?</dt><dd>{msg.legend.unknown}</dd>
-                </dl>
-              </Show>
-            </div>
-          </Show>
           <div hidden={panel() !== 'settings'}>
             <div class="menu-group">
               <button onClick={() => show('restart')}>{msg.actions.restart}</button>
@@ -129,14 +115,14 @@ export default function TopBar(props: { game: Game; debug: boolean; testing: boo
             <Show when={props.debug}>
               <div class="menu-group">
                 <button onClick={() => show('testing')}>{msg.topBar.testing}</button>
-                <Show when={props.testing}>
+                <Show when={testing}>
                   <button onClick={() => navigate()}>{msg.topBar.exit}</button>
                 </Show>
               </div>
             </Show>
           </div>
           <Show when={panel() === 'collection'}>
-            <Collection items={collection()} testing={props.testing} failed={failed()} close={() => dialog.close()} />
+            <Collection catalogue={available()} items={collection()} testing={testing} failed={failed()} close={() => dialog.close()} />
           </Show>
           <Show when={props.debug && panel() === 'testing'}>
             <p>{msg.topBar.notice}</p>
@@ -191,7 +177,7 @@ export default function TopBar(props: { game: Game; debug: boolean; testing: boo
             <button onClick={() => show('settings')}>{msg.topBar.back}</button>
           </Show>
           <Show when={panel() === 'restart'}>
-            <p>{props.testing
+            <p>{testing
               ? msg.topBar.leaveTest
               : msg.topBar.confirm}</p>
             <Show when={resetFailed()}><p role="alert">{msg.topBar.failed}</p></Show>

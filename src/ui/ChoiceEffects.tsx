@@ -12,13 +12,11 @@ type Props = {
   highlighted?: number;
 };
 
-export const strongChangeLabel = formatText(msg.legend.strong, { amount: strongChange });
-
 export default function ChoiceEffects(props: Props) {
   return (
-    <span class="choice-effects" style={{ "--effect-count": props.labels.length }}>
+    <span class="choice-effects">
       <Show when={!props.wait} fallback={
-        <svg viewBox="0 0 16 16" role="img" aria-label={msg.legend.unknown}>
+        <svg viewBox="0 0 16 16" role="img" aria-label={msg.choiceEffects.unknown}>
           <path fill="currentColor" d="M5 1h6v2h2v5h-2v2H9v2H6V8h3V6h1V4H6v2H3V3h2zM6 13h3v3H6z"/>
         </svg>
       }>
@@ -33,7 +31,7 @@ export default function ChoiceEffects(props: Props) {
                 : (strong() ? copy.largeDecrease : copy.decreased);
               return formatText(change, { stat: props.labels[i] });
             };
-            return <span role="img" style={{ "grid-column": i + 1 }} title={label()} aria-label={label()}
+            return <span role="img" data-effect={i + 1} style={{ "grid-column": i + 1 }} title={label()} aria-label={label()}
               classList={{ increase: up(), decrease: !up(), highlighted: props.highlighted === i }}>
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <path d={props.icons[i]} fill="currentColor" fill-rule="evenodd" />
