@@ -33,6 +33,7 @@ function octopod(
   light: Color,
   sail: number,
   side = 1,
+  gesture = 0,
 ) {
   const { dot, line, glow, glint, oval } = b;
   const digital = !sail;
@@ -52,7 +53,7 @@ function octopod(
       const reach = i === 7 ? u * u : 0;
       return point(
         k * (0.16 + 0.63 * u) + u * (0.24 * wave - 0.2) + reach * 0.54,
-        0.03 + u * (1.3 - 0.43 * abs(k)) + 0.14 * u * sin(i + t + u * 5) - reach * 0.73,
+        0.03 + u * (1.3 - 0.43 * abs(k)) + 0.14 * u * sin(i + t + u * 5) - reach * (0.73 + gesture),
       );
     }
     const fan = sin(u * 2.15) * sail;
@@ -170,6 +171,7 @@ function octopod(
     dot(x + width * 0.38, y - size * 0.5, white);
     glow(x, y, size * 2.7, light, 0.24 * visible);
   }
+  return arm(7, 1);
 }
 
 export function sailingOctopod(b: Brush) {
@@ -241,5 +243,32 @@ export const digitalFamily: PixelScene = (b) => {
     }
     glow(200, 92, 42, violet, 0.68 + 0.15 * cos(t * 3));
     if (growth > 0.05) octopod(b, 200, 94 - 5 * growth + 2 * sin(t), 24 * growth, -0.17, t, violet, 0, -1);
+  };
+};
+
+// A close-up of the child. Its forward arm writes a new figure in the light.
+export const firstGesture: PixelScene = b => {
+  b.space(42, [76, 52, 141]);
+  b.glow(200, 125, 219, [35, 91, 147], 1.15, 98);
+  for (let j = 0; j < 80; j++) {
+    const x = hash(j, 8) * 400;
+    b.line(x, 148, x + (x - 200) * .28, 180, blueGlass, .37);
+    b.dot(x, 148, ice);
+  }
+  return t => {
+    const p = ease((t - 1) / 8);
+    const arm = octopod(b, 139, 85 + 2 * sin(t), 52, -.11, t, violet, 0, 1, .34 * sin(p * 6 * PI));
+    const curve = (u: number): Point => [
+      258 - 48 * cos(u * 4 * PI) * (1 - .45 * u), 82 + 32 * sin(u * 6 * PI) - 13 * u,
+    ];
+    const tip = curve(p);
+    for (let j = 0; j < 180 * p; j++) {
+      const col = blend(ice, gold, j / 180);
+      b.line(...curve(j / 180), ...curve((j + 1) / 180), col, .86);
+      if (j % 5 === 0) b.glow(...curve(j / 180), 10, col, .54);
+    }
+    b.line(...arm, ...tip, ice, .45 * (1 - ease((t - 8) / 2)));
+    b.glint(...tip, gold, 1.39);
+    b.glow(258, 82, 77, gold, .57 * ease((t - 7) / 3));
   };
 };

@@ -10,7 +10,9 @@ import { digitalScene } from '../src/render/digital.ts';
 import { wandererScene, sails } from '../src/render/wanderers.ts';
 import { renderPixels } from '../src/render/pixelScene.ts';
 import { flightMoons } from '../src/render/flightMoons.ts';
-import { shotsFor } from '../src/render/finaleShots.ts';
+import { alternates } from '../src/game/alternateEndings.ts';
+import { destinies } from '../src/game/preview.ts';
+import { natureShots, shotsFor } from '../src/render/finaleShots.ts';
 import { digitalFamily } from '../src/render/octopods.ts';
 import { alternateScenes } from '../src/render/alternate.ts';
 import { machineShots } from '../src/render/machineShots.ts';
@@ -92,15 +94,10 @@ test('Сюжетные сцены сохраняют порядок, полну�
   assert.equal(union.at(-1).name, 'Город на орбите');
   assert.equal(shotsFor('cycle', world)[1].name, 'Первое деление');
   assert.equal(shotsFor('heirs', world)[0].paint, alternateScenes.heirs);
-  for (const route of [...routes.flat(), 'heirs', 'cycle', 'network']) {
-    for (const shot of shotsFor(route, world, true)) {
-      assert.ok(shot.caption && shot.name);
-      assert.ok(shot.stillTime >= 0 && shot.stillTime < shot.duration);
-    }
-  }
+  assert.equal(ordinary[0].stillTime, 0);
 });
 
-test('Наследие добавляет собственный эпилог и сохраняет все предыдущие сцены проекта', () => {
+test('Наследие сохраняет общие сцены проекта и завершает их собственным эпилогом', () => {
   const expected = {
     machines: 'Чертёж издалека', wanderers: 'Самостоятельный полёт', seeds: 'Цветение лагуны',
     digital: 'Рассвет предков', contact: 'Новая нота',
@@ -109,8 +106,9 @@ test('Наследие добавляет собственный эпилог и
   for (const [route, name] of Object.entries(expected)) {
     const regular = shotsFor(route, world);
     const legacy = shotsFor(route, world, true);
-    assert.equal(legacy.length, Math.max(1, regular.length) + 1);
-    assert.deepEqual(legacy.slice(0, regular.length), regular);
+    const common = route === 'digital' ? regular.slice(0, 1) : route === 'wanderers' ? regular.slice(1) : regular;
+    assert.equal(legacy.length, common.length + 1);
+    assert.deepEqual(legacy.slice(0, -1), common);
     const last = legacy.at(-1);
     assert.equal(last.name, name);
     assert.equal(typeof last.paint, 'function');
@@ -122,6 +120,33 @@ test('Наследие добавляет собственный эпилог и
   for (const alternate of ['garden', 'planetMind', 'engineers', 'heirs', 'cycle', 'network']) {
     assert.deepEqual(shotsFor(alternate, world, true), shotsFor(alternate, world));
   }
+});
+
+test('Каждый победный сценарий имеет как минимум две подписанные сцены', () => {
+  const galleries = [
+    ...destinies.map(natureShots),
+    ...alternates.map(id => shotsFor(id, world)),
+    ...routes.flat().flatMap(id => [shotsFor(id, world), shotsFor(id, world, true)]),
+  ];
+  for (const shots of galleries) {
+    assert.ok(shots.length >= 2);
+    assert.equal(new Set(shots.map(s => s.name)).size, shots.length);
+    for (const shot of shots) {
+      assert.ok(shot.name && shot.caption);
+      assert.ok(shot.stillTime >= 0 && shot.stillTime < shot.duration, shot.name);
+    }
+  }
+  assert.equal(new Set(destinies.map(id => natureShots(id).find(s => s.paint).paint)).size, destinies.length);
+  assert.equal(natureShots('living')[0].name, 'После бури');
+  assert.equal(shotsFor('garden', world)[0].name, 'Лес на орбите');
+});
+
+const digitalHome = { ...world, kind: 'rocky', gravity: 8, water: 1 };
+const births = [[1, 1, 1, 0], [0, 0, 0, 1], [0, 0, 0, 0]].map(path => shotsFor('digital', digitalHome, false, path)[1]);
+
+test('Три версии цифрового бессмертия получают свои заключительные сцены', () => {
+  assert.deepEqual(births.map(s => s.name), ['Свой жест', 'Новая личность', 'Новый голос']);
+  assert.equal(new Set(births.map(s => s.paint)).size, 3);
 });
 
 test('Семья кочевников сохраняет форму парусов при переходе к самостоятельному полёту', () => {
@@ -146,9 +171,12 @@ test('Каждая сцена движется и воспроизводит и�
     createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
     putImageData: frame => { pixels = frame.data.slice(); },
   };
-  const gallery = [...routes.flat(), 'heirs', 'cycle', 'network'].flatMap(id => shotsFor(id, world, true));
+  const gallery = [
+    ...[...routes.flat(), ...alternates].flatMap(id => shotsFor(id, world, true)),
+    ...destinies.flatMap(natureShots), ...births, shotsFor('wanderers', world)[0],
+  ];
   for (const paint of [
-    digitalFamily, alternateScenes.engineers, alternateScenes.garden, ...Object.values(sails), ...gallery.map(shot => shot.paint).filter(Boolean)]) {
+    digitalFamily, ...Object.values(sails), ...gallery.map(shot => shot.paint).filter(Boolean)]) {
     const draw = renderPixels(canvas, paint);
     draw(0);
     const first = pixels;

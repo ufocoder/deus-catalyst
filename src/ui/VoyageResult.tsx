@@ -16,7 +16,7 @@ import Aftermath from './Aftermath';
 import Skyline from '../Skyline';
 import type { Game } from '../game/createGame';
 import Chronicle from './Chronicle';
-import Finale, { NatureFinale } from './Finale';
+import Finale from './Finale';
 import { Show } from 'solid-js';
 import { EpisodeTime, SummaryLayout } from './EpisodeSummary';
 
@@ -118,7 +118,7 @@ export default function VoyageResult(props: { game: Game }) {
   return (
     <SummaryLayout label={msg.voyageResult.congratulations} title={variant?.title ?? projects[g.horizon()].title}
       description={formatText(destiny ? msg.culture.endingIntro : msg.naming[route], g.names()) + ' ' + description()}
-      artwork={destiny ? <NatureFinale game={g} destiny={destiny} onReady={canvas => artwork = canvas} /> : <Finale game={g} scene={alternate ?? route} legacy={!alternate && !!variant} onReady={(canvas) => (artwork = canvas)} />}>
+      artwork={<Finale game={g} destiny={destiny} scene={alternate ?? route} legacy={!alternate && !!variant} onReady={(canvas) => (artwork = canvas)} />}>
       <EpisodeTime game={g} />
       <div class="voyage-time">{msg.voyageResult.duration} <span>{elapsed()}</span></div>
       <button class="voyage-summary" aria-haspopup="dialog" onClick={() => statistics.showModal()}>

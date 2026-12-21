@@ -7,7 +7,7 @@ const { abs, sin, cos, sqrt, floor, round, PI } = Math;
 const jade = [61, 220, 159], rose = [255, 112, 149], dusk = [104, 57, 123];
 
 // Each ripple samples the finished landscape, including the moving lights.
-function water({ data }: Brush, level: number, tint: Color) {
+export function water({ data }: Brush, level: number, tint: Color) {
   const phase = Array.from({ length: 180 - level }, (_, j) =>
     Array.from({ length: 100 }, (_, i) => noise(i / 10, j * 2) * 13 + j * 2));
   return (t: number) => {

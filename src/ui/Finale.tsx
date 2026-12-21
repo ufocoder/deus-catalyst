@@ -4,49 +4,28 @@ import { msg } from '../locales/index.ts';
 import { createEffect, createSignal, on, onCleanup, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { captions, finale, type Ending } from '../render/finale';
-import { shotsFor } from '../render/finaleShots';
-import { wandererCaptions, wandererScene } from '../render/wanderers';
-import { digitalCaptions, digitalScene } from '../render/digital';
-
-export function NatureFinale(props: { game: Game; destiny: Destiny; onReady: (canvas: HTMLCanvasElement) => void }) {
-  let canvas!: HTMLCanvasElement;
-  createEffect(() => {
-    const draw = natureFinale(canvas.getContext('2d')!, props.game, props.destiny);
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    let elapsed = 0;
-    let last = performance.now();
-    draw(5);
-    props.onReady(canvas);
-    const timer = window.setInterval(() => {
-      const now = performance.now();
-      if (!motion.matches && !document.hidden && !document.querySelector('dialog[open]')) {
-        elapsed += Math.min(160, now - last) / 1000;
-        draw(5 + elapsed);
-      }
-      last = now;
-    }, 75);
-    onCleanup(() => clearInterval(timer));
-  });
-  return <canvas class="finale" ref={canvas} width="400" height="180" role="img"
-    aria-label={msg.culture.destinies[props.destiny].caption} />;
-}
+import { natureShots, shotsFor } from '../render/finaleShots';
+import { wandererScene } from '../render/wanderers';
+import { digitalScene } from '../render/digital';
 
 export default function Finale({
   game,
   scene,
   legacy,
+  destiny,
   stage,
   onReady,
 }: {
   game: Game;
   scene: Ending;
   legacy?: boolean;
+  destiny?: Destiny;
   stage?: number;
   onReady?: (canvas: HTMLCanvasElement) => void;
 }) {
   let canvas!: HTMLCanvasElement;
   const compact = scene === 'teaching' || scene === 'village';
-  const shots = shotsFor(scene, game.planet(), legacy, game.biology());
+  const shots = destiny ? natureShots(destiny) : shotsFor(scene, game.planet(), legacy, game.biology());
   const gallery = shots.length > 1 && game.screen() === 'flight';
   const family = scene === 'digital' && digitalScene(game.planet(), game.biology()) === 'dialogue';
   const sails = scene === 'wanderers' && wandererScene(game.planet(), game.biology()) === 'octopus';
@@ -55,7 +34,8 @@ export default function Finale({
   const updateMotion = () => setReduced(motion.matches);
   motion.addEventListener('change', updateMotion);
   onCleanup(() => motion.removeEventListener('change', updateMotion));
-  const [shotIndex, setShotIndex] = createSignal(0);
+  // Only the victory gallery includes the prologue about the ancestors’ ship.
+  const [shotIndex, setShotIndex] = createSignal(!gallery && scene === 'wanderers' ? 1 : 0);
   let fill: HTMLDivElement | undefined;
   const [hidden, setHidden] = createSignal(document.hidden);
   if (gallery) {
@@ -64,28 +44,14 @@ export default function Finale({
     onCleanup(() => document.removeEventListener('visibilitychange', visibility));
   }
   const changeShot = (by: number) => setShotIndex((i) => (i + by + shots.length) % shots.length);
-  const caption = () => {
-    if (shots.length) return shots[shotIndex()].caption;
-    if (scene === 'wanderers') {
-      const variant = wandererScene(game.planet(), game.biology());
-      return variant === 'wanderers' ? captions.wanderers : wandererCaptions[variant];
-    }
-    if (scene !== 'digital') return captions[scene];
-    return digitalCaptions[digitalScene(game.planet(), game.biology())];
-  };
+  const caption = () => shots[shotIndex()]?.caption ?? captions[scene];
   createEffect(
     on([shotIndex, reduced], ([index, still]) => {
-      const draw = finale(
-        canvas.getContext('2d')!,
-        scene,
-        game.planet(),
-        game.decisions(),
-        game.biology(),
-        game.stats(),
-        !game.survived(),
-        stage,
-        shots[index],
-      );
+      const context = canvas.getContext('2d')!;
+      const draw = destiny && !shots[index].paint
+        ? natureFinale(context, game, destiny)
+        : finale(context, scene, game.planet(), game.decisions(), game.biology(), game.stats(),
+            !game.survived(), stage, shots[index]);
       const stillTime = shots[index]?.stillTime ?? (family || scene === 'garden' || scene === 'wanderers' ? 6 : scene === 'single' ? 9.5 : 0);
       draw(still ? stillTime : 0);
       onReady?.(canvas);

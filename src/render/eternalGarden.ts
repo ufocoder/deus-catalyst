@@ -7,12 +7,12 @@ const coral = [255, 131, 109], gold = [255, 218, 136], jade = [34, 178, 155];
 const lake = 129, sunX = 217;
 
 // One illuminated keel and two curved membranes. The ribs follow the camber of each sail.
-function sail(b: Brush, x: number, y: number, r: number, roll: number) {
+export function sail(b: Brush, x: number, y: number, r: number, roll: number, camber = 1) {
   for (const side of [-1, 1]) {
     const point = (u: number, v: number): Point => {
       const curve = sin(PI * u);
       const h = (0.26 + side * roll) * curve * (0.14 + v);
-      return [x + r * (u - 0.46 - 0.16 * v * curve), y + r * (0.26 * (0.48 - u) + h * side)];
+      return [x + r * (u - 0.46 - 0.16 * v * curve), y + r * (0.26 * (0.48 - u) + h * side * camber)];
     };
     for (let j = 0; j <= 2 * r; j++) {
       const u = j / (2 * r);
