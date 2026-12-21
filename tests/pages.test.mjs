@@ -13,7 +13,7 @@ test('GitHub Pages build serves a static Russian cover and a separate game dicti
   const page = files.get('ru/index.html').source;
   assert.match(page, /<html lang="ru">/);
   assert.ok(page.includes(ru.startup.slogan));
-  assert.ok(page.includes(ru.meta.description));
+  assert.ok(ru.meta.description.startsWith(ru.startup.slogan));
   assert.match(page, /href="\.\.\/favicon.png"/);
   assert.doesNotMatch(page, /\{\{/);
   const scripts = [...page.matchAll(/(?:src|href)="\.\.\/(assets\/[^"]+)"/g)];
@@ -48,6 +48,9 @@ test('GitHub Pages build serves a static Russian cover and a separate game dicti
   for (const html of [root, page]) {
     assert.ok(Buffer.from(html).subarray(0, 1024).includes('<meta charset="UTF-8"'));
     assert.ok(html.includes(`<title>${ru.meta.title}</title>`));
+    assert.ok(html.includes(`name="description" content="${ru.meta.description}"`));
+    assert.ok(html.includes(`property="og:description" content="${ru.meta.description}"`));
+    assert.ok(html.includes(`name="twitter:description" content="${ru.meta.description}"`));
     assert.ok(html.includes(`rel="canonical" href="${game.url}"`));
     assert.ok(html.includes(`property="og:image" content="${game.image}"`));
   }

@@ -29,6 +29,7 @@ function pageMetadata(site: string, lang: string, text: typeof ru, game: boolean
   const tags: HtmlTagDescriptor[] = [
     { tag: 'link', attrs: { rel: 'canonical', href: url } },
     { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+    { tag: 'meta', attrs: { name: 'twitter:description', content: description } },
     ...Object.entries(properties).map(([property, content]) => ({ tag: 'meta', attrs: { property, content } })),
   ];
   if (game) {
