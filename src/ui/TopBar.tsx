@@ -7,7 +7,7 @@ import { episodeNumbers, type EpisodeNumber, type PreviewResult } from '../game/
 import { strongChangeLabel } from './ChoiceEffects';
 import Journal from './Journal';
 import WorldNames from './WorldNames';
-import Music from '../Music';
+import { createAudioControls } from '../Music';
 import DataSettings from './DataSettings';
 import { missions } from './EpisodeGoal';
 import Collection from './Collection';
@@ -19,6 +19,7 @@ const bugReport = msg.topBar.bugReport;
 
 export default function TopBar(props: { game: Game; debug: boolean; testing: boolean }) {
   const { panel, setPanel, musicTheme } = props.game;
+  const { QuickSound, Settings: AudioSettings } = createAudioControls(musicTheme);
   const [revealPreviews, setRevealPreviews] = createSignal(false);
   const [resetFailed, setResetFailed] = createSignal(false);
   let dialog!: HTMLDialogElement;
@@ -72,6 +73,7 @@ export default function TopBar(props: { game: Game; debug: boolean; testing: boo
         <button class="collection-trigger" aria-haspopup="dialog" aria-expanded={panel() === 'collection'}
           onClick={() => show('collection')}>{msg.collection.title}</button>
       </Show>
+      <QuickSound />
       <button class="tool" aria-label={msg.topBar.menu} aria-haspopup="dialog"
         aria-expanded={!!panel() && panel() !== 'legend' && panel() !== 'collection'}
         onClick={() => show('settings')}>
@@ -117,7 +119,7 @@ export default function TopBar(props: { game: Game; debug: boolean; testing: boo
               </Show>
             </div>
             <div class="menu-group">
-              <Music theme={musicTheme()} />
+              <AudioSettings />
             </div>
             <div class="menu-group">
               <button onClick={() => show('privacy')}>{msg.prologue.storage.details}</button>

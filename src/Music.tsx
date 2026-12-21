@@ -34,17 +34,17 @@ function channel(key: string, volumeKey: string, initial: boolean, defaultVolume
   };
 }
 
-export default function Music(props: { theme: Theme }) {
+export function createAudioControls(theme: () => Theme) {
   // Before the channels were split the music switch also muted all effects.
-  const legacy = read('music');
   const desktop = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const music = channel('music', 'volume', legacy === 'true', 65);
-  const effects = channel('effects', 'effectsVolume', (read('effects') ?? legacy ?? String(desktop)) === 'true', 60);
+  const initial = read('music') ?? String(desktop);
+  const music = channel('music', 'volume', initial === 'true', 65);
+  const effects = channel('effects', 'effectsVolume', (read('effects') ?? initial) === 'true', 60);
   let player: ReturnType<typeof score> | undefined;
   function update() {
     if (document.hidden || (!music.enabled() && !effects.enabled())) return player?.pause();
     try {
-      player ??= score(() => props.theme);
+      player ??= score(theme);
       player.volume(music.volume() / 100);
       player.effects(effects.enabled() ? effects.volume() / 100 : 0);
       void player.play(music.enabled()).catch(() => player?.pause());
@@ -53,14 +53,26 @@ export default function Music(props: { theme: Theme }) {
       player = undefined;
     }
   }
-  function change(track: typeof music, value?: number) {
-    if (value === undefined) track.toggle();
-    else track.adjust(value);
+  function apply() {
     // Save both so changing music cannot change the effects default on reload.
     music.save();
     effects.save();
     update();
+  }
+  function change(track: typeof music, value?: number) {
+    if (value === undefined) track.toggle();
+    else track.adjust(value);
+    apply();
     if (track === effects && track.enabled() && value === undefined) player?.effect('choice');
+  }
+  function cycle() {
+    if (music.enabled()) music.toggle();
+    else if (effects.enabled()) effects.toggle();
+    else {
+      music.toggle();
+      effects.toggle();
+    }
+    apply();
   }
   function sound(e: Event) {
     if (effects.enabled() && !document.hidden) player?.effect((e as CustomEvent<SoundEffect>).detail);
@@ -71,7 +83,7 @@ export default function Music(props: { theme: Theme }) {
   function tap(e: MouseEvent) {
     unlock();
     if (!effects.enabled() || document.hidden || !(e.target instanceof Element)) return;
-    const button = e.target.closest('button:not(:disabled):not(.sound-toggle)');
+    const button = e.target.closest('button:not(:disabled):not(.sound-toggle, .audio-trigger)');
     if (button) player?.effect(button.matches('.choice') ? 'choice' : 'tap');
   }
   function shortcut(e: KeyboardEvent) {
@@ -85,6 +97,7 @@ export default function Music(props: { theme: Theme }) {
     if (player) update();
   }
   onMount(() => {
+    if (music.enabled() && navigator.userActivation?.hasBeenActive) update();
     document.addEventListener('deus-sound', sound);
     document.addEventListener('click', tap, true);
     document.addEventListener('keydown', shortcut, true);
@@ -117,10 +130,30 @@ export default function Music(props: { theme: Theme }) {
     </>;
   };
   const copy = msg.music;
-  return (
+  const mode = () => music.enabled()
+    ? effects.enabled() ? 'all' : 'musicOnly'
+    : effects.enabled() ? 'effectsOnly' : 'muted';
+  const QuickSound = () => (
+    <button class="tool audio-trigger" onClick={cycle} aria-label={copy.quick[mode()]} title={copy.quick[mode()]}>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <Show when={mode() !== 'musicOnly'}>
+          <path d="M1 9h5l5-5v16l-5-5H1z" />
+        </Show>
+        <Show when={music.enabled()}>
+          <path transform={effects.enabled() ? undefined : 'translate(-11 -4) scale(1.3)'}
+            d="M18 5l5 1v3l-3-1v8a3.5 3 0 1 1-2-2.7z" />
+        </Show>
+        <path fill="none" stroke="currentColor" stroke-width="2"
+          d={mode() === 'muted' ? 'M15 9l7 7m0-7-7 7'
+            : mode() === 'effectsOnly' ? 'M15 8q4 4 0 8m3-11q7 7 0 14' : undefined} />
+      </svg>
+    </button>
+  );
+  const Settings = () => (
     <>
       {control(music, copy.sound, copy.volume, copy.enabled, copy.disabled)}
       {control(effects, copy.effects, copy.effectsVolume, copy.effectsEnabled, copy.effectsDisabled)}
     </>
   );
+  return { QuickSound, Settings };
 }
