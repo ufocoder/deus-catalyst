@@ -38,8 +38,9 @@ export function CoverPrivacy(props: { text: StorageText; openSettings: () => voi
     <Show when={visits.available && choice() === undefined}>
       <section class="visit-invite data-settings" aria-label={copy.analytics}>
         <p><strong>{copy.invite}</strong> {copy.purpose}</p>
-        <p>{visits.preview ? copy.preview : copy.terms}{' '}
-          <a href={`../privacy/${copy.language}.html`} target="_blank" rel="noopener noreferrer">{copy.policy} ↗</a>
+        <p>{visits.preview ? copy.previewHint : copy.terms}{' '}
+          <a href={`../privacy/${copy.language}.html`} target="_blank" rel="noopener noreferrer"
+            title={copy.policy} aria-label={`${copy.more} — ${copy.policy}`}>{copy.more} ↗</a>
         </p>
         <VisitOptions text={copy} onSaved={() => {
           setAnswered(true);

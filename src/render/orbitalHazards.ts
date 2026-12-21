@@ -3,9 +3,13 @@ import { hash } from './noise.ts';
 import { ease, light } from './hazardLight.ts';
 const { cos, sin, atan2, hypot, min } = Math;
 
-// The ice caps advance once and stay in place until the event ends.
+export function coolingProgress(elapsed: number) {
+  return ease(elapsed / 4);
+}
+
+// Only rocky planets grow polar caps.
 export function iceFront(elapsed: number) {
-  return .98 - .52 * ease(elapsed / 4);
+  return .98 - .52 * coolingProgress(elapsed);
 }
 
 // The surge follows the terrain. Even a dry world fills its deepest

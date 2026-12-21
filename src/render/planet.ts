@@ -1,11 +1,11 @@
 import { drawFleet } from './neighbourCities.ts';
 import type { PlanetLife } from '../game/planetLife';
-import { drawFlare } from './hazards';
-import { drawRings, ringRadius } from './satellites';
-import { orbitalDistances, atmosphere as getAir, type System } from '../world';
+import { drawFlare } from './hazards.ts';
+import { drawRings, ringLight, ringRadius } from './satellites.ts';
+import { orbitalDistances, atmosphere as getAir, type System } from '../world.ts';
 import type { Era, Chemistry } from '../game/types';
-import { floodLevel } from './orbitalHazards';
-import { hash, noise } from './noise';
+import { coolingProgress, floodLevel, iceFront } from './orbitalHazards.ts';
+import { hash, noise } from './noise.ts';
 
 const colors = {
   bloom: ['#c5ffbb', '#54ecc4', '#16b59e', '#237983', '#204264'],
@@ -21,6 +21,7 @@ const colors = {
   land: ['#a1dc85', '#41b069', '#228258', '#185554', '#20313e'],
   sand: ['#ffe0a0', '#dfa566', '#b76d45', '#824542', '#48283c'],
   ice: ['#fffaff', '#e1e6ff', '#b5c8ff', '#788bb7', '#435578'],
+  crystal: ['#fffcf4', '#d2edff', '#91bde6', '#587eb4', '#364a7d'],
   mist: ['#ebffff', '#b3f4ff', '#74bfdd', '#487fa0', '#324367'],
   lava: ['#ffdd72', '#ff9835', '#ff531c', '#db3120', '#8c1831'],
 };
@@ -51,15 +52,19 @@ export function draw(
   update = false,
   large = false,
   selectable?: System['candidates'],
-  iceFront?: number,
+  coolingTime?: number,
   life?: PlanetLife,
   floodTime?: number,
 ) {
   const { floor, abs, sqrt, sin } = Math;
   const early = era === 'origins';
-  const molten = early && d.length < 3;
+  const molten = early && d.length < 3 && coolingTime === undefined && world.kind === 'rocky';
   const habitat = world.biosphere;
-  const iceLimit = era === 'ice' && iceFront === undefined ? .46
+  const coldTime = coolingTime ?? (era === 'ice' ? Infinity : 0);
+  const cooling = coolingProgress(coldTime);
+  const polarFront = world.kind === 'rocky' && coolingTime !== undefined ? iceFront(coldTime) : undefined;
+  const crackWidth = [.035, .005, .085][d[0]] ?? .022;
+  const iceLimit = era === 'ice' && coolingTime === undefined && world.kind === 'rocky' ? .46
     : habitat === 'glacier' ? .61 : world.kind === 'icy' ? .68 : 1.02;
   const heatTarget = early
     ? 0.035 * (world.volcanism - 1) + ([0.12, 0.025, 0.32][d[0]] ?? 0.23) + (s.energy - 48) / 500
@@ -136,7 +141,7 @@ export function draw(
     const halo = ctx.createRadialGradient(cx, cy, radius - 1, cx, cy, radius + 14);
     halo.addColorStop(
       0,
-      molten && world.kind === 'rocky'
+      molten
         ? '#ff602b75'
         : life?.smog ? '#ff8b4588' : life?.photosynthesis ? '#55ffca88' : atmosphere
           ? '#59cdff77'
@@ -167,7 +172,9 @@ export function draw(
         v = y / (0.86 + 0.14 * depth) + 0.16 * (1 - depth);
       const terrain = height(u, v);
       const slope = terrain - height(u - 0.016, v - 0.016);
-      const light = (world.sunlight - 1) * 0.1 + 0.63 * z - 0.48 * x - 0.55 * y;
+      const light = (world.sunlight - 1) * .1 + (world.rings
+        ? x * ringLight[0] + y * ringLight[1] + z * ringLight[2]
+        : .63 * z - .48 * x - .55 * y);
       const dither = ((i + j) & 1) * 0.34;
       const tone = (relief: number) => Math.min(4, Math.max(0, floor(3.2 - light * 3.1 + dither - relief)));
       let shade = tone(slope * 14);
@@ -178,9 +185,24 @@ export function draw(
         palette =
           vortex < 0.1 ? colors.basalt : band > 0.4 ? colors.peaks : band < -0.65 ? colors.mist : colors.sand;
         shade = tone(band * 0.6 + terrain - 0.5);
+        if (cooling > 0) {
+          // Ice crystals travel with the cloud belts, including near the equator.
+          // Wind shears adjacent belts in opposite directions around a storm.
+          const wind = u + .18 * sin(13 * v) * sin(angle * 6);
+          const dx = (wind - .22) * .53, dy = v + .28;
+          const eye = Math.hypot(dx, dy);
+          const twist = Math.max(0, 1 - eye * 3.8) ** 2 * (7 + sin(angle * 10));
+          const flow = v + dx * sin(twist) + dy * (Math.cos(twist) - 1);
+          const streak = sin(flow * 29 + terrain * 3 + wind * .9);
+          const cloud = .42 * streak + noise(wind * 4 + world.terrainSeed, flow * 21);
+          if (cloud > 1.42 - cooling * .78) {
+            palette = cloud > .76 ? colors.crystal : colors.mist;
+            shade = tone(.3 + .8 * streak + .32 * sin(95 * flow + 4 * terrain));
+          }
+        }
       } else if (early && world.kind === 'icy' && d.length < 3) {
         palette = terrain > 0.55 ? colors.ice : colors.mist;
-        if (abs(terrain - 0.49) < ([0.035, 0.005, 0.085][d[0]] ?? 0.022)) palette = colors.abyss;
+        if (abs(terrain - 0.49) < crackWidth) palette = colors.abyss;
       } else if (molten) {
         const crack = abs(terrain - 0.49);
         const vein = abs(noise(u * 5 + terrain * 3, v * 5) - 0.5);
@@ -247,8 +269,18 @@ export function draw(
           shade = tone(.3 * wave);
         }
       }
-      if (iceFront !== undefined) {
-        const frost = abs(y) + terrain * .21 + noise(14*u, 16*v)*.06 - iceFront;
+      if (world.kind === 'icy' && cooling > 0) {
+        // The narrowest cracks seal first. Their seams stay visible in the ice.
+        const seam = abs(terrain - .49);
+        const gap = crackWidth * (1 - cooling);
+        if (seam < gap) palette = colors.abyss;
+        else if (seam < crackWidth + cooling * .03 || terrain < cooling * .75) {
+          palette = seam < gap + .013 ? colors.shelf : seam < crackWidth + .02 ? colors.mist : colors.ice;
+          shade = tone(slope * 12 - (seam < .015 ? .45 : 0));
+        }
+      }
+      if (polarFront !== undefined) {
+        const frost = abs(y) + terrain * .21 + noise(14*u, 16*v)*.06 - polarFront;
         if (frost > 0) {
           palette = frost < .025 ? colors.mist : colors.ice;
           shade = tone(slope * 10 + (frost < .025 ? .9 : .2));
@@ -402,15 +434,16 @@ function drawSystem(
     const planet = world.candidates.find(body => body.slot === index);
     const giant = planet?.kind === 'giant';
     const rings = planet?.rings;
-    bodies[index][2] = rings ? Math.ceil(ringRadius(radius) * Math.hypot(1, .34)) : radius;
-    if (rings) drawRings(ctx, px, py, radius, false);
+    bodies[index][2] = rings ? Math.ceil(ringRadius(radius)) : radius;
+    const direction = [(cx - px) / orbits[index], (cy - py) / orbits[index], .46] as const;
+    if (rings) drawRings(ctx, px, py, radius, false, direction);
     for (let j = -radius; j <= radius; j++)
       for (let i = -radius; i <= radius; i++) {
         const x = i / radius,
           y = j / radius;
         if (x * x + y * y > 1) continue;
         const z = sqrt(1 - x * x - y * y);
-        const light = (x * (cx - px) + y * (cy - py)) / orbits[index] + 0.46 * z;
+        const light = x * direction[0] + y * direction[1] + z * direction[2];
         const texture =
           giant
             ? sin(17 * y + 2 * x + world.age * 0.4 + noise(x * 3 + seed, y * 4) * 2)
@@ -419,7 +452,7 @@ function drawSystem(
         const spot = giant && !rings && Math.hypot((x - 0.35) * 0.6, y - 0.25) < 0.14;
         dot(px + i, py + j, spot ? colors.basalt[3] : palette[Math.min(4, Math.max(0, tone))]);
       }
-    if (rings) drawRings(ctx, px, py, radius, true);
+    if (rings) drawRings(ctx, px, py, radius, true, direction);
   }
   const background = document.createElement('canvas');
   background.width = ctx.canvas.width;

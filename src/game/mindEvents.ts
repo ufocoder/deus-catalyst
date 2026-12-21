@@ -11,7 +11,7 @@ export function rollMindEvents(random = Math.random) {
 }
 export type MindEvents = ReturnType<typeof rollMindEvents>;
 
-const crises: Record<Exclude<MindEvent, 'visitors'>, Lesson> = {
+const crises: Record<Exclude<MindEvent, 'visitors' | 'freeze'>, Lesson> = {
   meteor: {
     event: 'meteor', title: msg.mindEvents.meteor.title,
     story: msg.mindEvents.meteor.story,
@@ -33,17 +33,6 @@ const crises: Record<Exclude<MindEvent, 'visitors'>, Lesson> = {
       [msg.mindEvents.flood.choice3.label, [-3, 1, 7, -4]],
     ],
     outcomes: [msg.mindEvents.flood.choice1.outcome, msg.mindEvents.flood.choice2.outcome, msg.mindEvents.flood.choice3.outcome],
-  },
-  freeze: {
-    event: 'freeze', title: msg.mindEvents.freeze.title,
-    story: msg.mindEvents.freeze.story,
-    question: msg.mindEvents.freeze.question,
-    options: [
-      [msg.mindEvents.freeze.choice1.label, [5, -3, 2, -2]],
-      [msg.mindEvents.freeze.choice2.label, [-3, 2, 6, -2]],
-      [msg.mindEvents.freeze.choice3.label, [2, -2, -4, 7]],
-    ],
-    outcomes: [msg.mindEvents.freeze.choice1.outcome, msg.mindEvents.freeze.choice2.outcome, msg.mindEvents.freeze.choice3.outcome],
   },
   vortex: {
     event: 'vortex', title: msg.mindEvents.vortex.title,
@@ -75,7 +64,18 @@ const visit: Lesson = {
 };
 
 export function applyMindEvents(steps: Lesson[], kind: World['kind'], events: MindEvents) {
-  const local = kind === 'giant' ? crises.vortex : kind === 'icy' ? crises.freeze : crises.flood;
-  steps[7] = [crises.meteor, local, crises.freeze][events.disaster];
+  const freeze: Lesson = {
+    event: 'freeze', title: msg.createGame.cold[kind],
+    story: msg.mindEvents.freeze.story[kind],
+    question: msg.mindEvents.freeze.question,
+    options: [
+      [msg.mindEvents.freeze.choice1.label, [5, -3, 2, -2]],
+      [msg.mindEvents.freeze.choice2.label, [-3, 2, 6, -2]],
+      [msg.mindEvents.freeze.choice3.label, [2, -2, -4, 7]],
+    ],
+    outcomes: [msg.mindEvents.freeze.choice1.outcome, msg.mindEvents.freeze.choice2.outcome, msg.mindEvents.freeze.choice3.outcome],
+  };
+  const local = kind === 'giant' ? crises.vortex : kind === 'icy' ? freeze : crises.flood;
+  steps[7] = [crises.meteor, local, freeze][events.disaster];
   if (events.visitors) steps[17] = visit;
 }

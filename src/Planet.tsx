@@ -2,7 +2,7 @@ import type { PlanetLife } from './game/planetLife';
 import { drawSettlements } from './render/neighbourCities';
 import { drawStation } from './render/satellites';
 import { msg, formatText } from './locales/index.ts';
-import { drawDebris, drawEscape, iceFront } from './render/orbitalHazards';
+import { drawDebris, drawEscape } from './render/orbitalHazards';
 import { drawPlume } from './render/hazards';
 import type { Impact } from './game/observation';
 import type { MindEvent } from './game/mindEvents';
@@ -169,7 +169,7 @@ export default function Planet(props: PlanetProps) {
         update,
         !!props.live,
         props.selectable,
-        freezeStart === undefined ? undefined : iceFront(moving ? time - freezeStart : Infinity),
+        freezeStart === undefined ? undefined : moving ? time - freezeStart : Infinity,
         life,
         event === 'flood' ? (moving ? time - started : 5) : undefined,
       );
@@ -228,7 +228,7 @@ export default function Planet(props: PlanetProps) {
           props.effect === 'debris' ? msg.planet.debris
             : props.effect === 'tides' ? msg.planet.tides
             : props.effect === 'escape' ? msg.planet.escape
-            : !props.star && props.freezeStart !== undefined ? msg.planet.freeze
+            : !props.star && props.freezeStart !== undefined ? msg.planet.freeze[props.world.kind]
             : approaching()
             ? msg.planet.comet
             : props.star && props.era === 'radiation' ? msg.planet.flare

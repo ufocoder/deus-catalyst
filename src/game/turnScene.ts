@@ -12,7 +12,7 @@ function planetWarning(world: System, index: number, path: number[]) {
   if (index === 2) {
     const { risk } = orbitalClimate(world, path);
     if (!risk) return;
-    return { freeze: risk === 'freeze', title: risk === 'freeze' ? msg.createGame.cold : msg.createGame.heat };
+    return { freeze: risk === 'freeze', title: risk === 'freeze' ? msg.createGame.cold[world.kind] : msg.createGame.heat };
   }
   if (world.kind !== 'rocky') return;
   if (index === 1) {
@@ -33,7 +33,7 @@ export function turnScene(step: Step, world: System, episode: 1 | 2, index: numb
   const tab = hazard?.tab ?? (warning ? (warning.flare ? 'star' : 'planet')
     : eventSource(step.era, influence) ?? (influence && (tidal ? 'planet' : 'star')));
   if (!tab) return;
-  const title = hazard?.title ?? warning?.title ??
+  const title = step.hazard === 'freeze' ? msg.createGame.cold[world.kind] : warning?.title ?? hazard?.title ??
     (step.era === 'radiation' ? msg.observationView.flare : step.era ? eventName(step.title, true) : influence!.title);
   const danger = !!(hazard || warning || step.era || influence?.danger);
   const kind = world.kind;
@@ -74,7 +74,7 @@ export function turnScene(step: Step, world: System, episode: 1 | 2, index: numb
     story = influence.hint + ' ' + copy.comet;
     question = copy.cometQuestion;
   } else if (step.hazard === 'freeze') {
-    story = (influence ? copy.climateOrbit : copy.climate) + ' ' + copy.food;
+    story = (influence ? copy.climateOrbit + ' ' : '') + copy.climate[kind] + ' ' + copy.food;
     question = copy.migration;
   }
   return {

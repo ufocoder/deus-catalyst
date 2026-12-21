@@ -1,25 +1,34 @@
 import type { System } from '../world';
-import { hash } from './noise';
+import { hash } from './noise.ts';
 
-// Draw the same inclined annulus at both map and surface scales.
+// Orthographic projection of a circular ring. Positive depth faces the viewer.
 export const ringRadius = (radius: number) => radius * 1.68;
+export const ringLight = [-.65, -.27, .70] as const;
+const tilt = Math.atan(.34);
+const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
+const aspect = .25, depthScale = Math.sqrt(1 - aspect ** 2);
+const bands = ['#71556a', '#b48a7d', '#dbb38e', '#f4dbae', '#d2a080', '#987070', '', '#bb8d7b', '#efc99c', '#906876'];
+const shadow = ['#302740', '#544156', '#72596a', '#907283', '#665064', '#46364a', '', '#584459', '#836578', '#40324d'];
 
-export function drawRings(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, front: boolean) {
-  const bands = ['#71556a', '#b48a7d', '#dbb38e', '#f4dbae', '#d2a080', '#987070', '', '#bb8d7b', '#efc99c', '#906876'];
-  const outer = ringRadius(radius);
-  const inner = radius * 1.19;
-  const limit = Math.ceil(outer);
-  for (let x = -limit; x <= limit; x++) {
-    const tilt = -0.34 * x;
-    const maxY = Math.sqrt(Math.max(0, outer * outer - x * x)) * 0.26;
-    const minY = Math.sqrt(Math.max(0, inner * inner - x * x)) * 0.26;
-    const start = Math.ceil(tilt + (front ? minY : -maxY));
-    const end = Math.floor(tilt + (front ? maxY : -minY));
-    for (let y = start; y <= end; y++) {
-      const distance = Math.hypot(x, (y - tilt) / 0.26);
-      const band = Math.floor(bands.length * (distance - inner) / (outer - inner));
+export function drawRings(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number,
+  front: boolean, light: readonly [number, number, number] = ringLight) {
+  const outer = ringRadius(radius), inner = radius * 1.19;
+  const halfHeight = Math.ceil(outer * Math.hypot(sinTilt, aspect * cosTilt));
+  const length = Math.hypot(...light);
+  for (let y = -halfHeight; y <= halfHeight; y++) {
+    for (let x = -Math.floor(outer); x <= outer; x++) {
+      const along = x * cosTilt - y * sinTilt;
+      const across = (x * sinTilt + y * cosTilt) / aspect;
+      if ((across >= 0) !== front) continue;
+      const r2 = along * along + across * across;
+      if (r2 < inner * inner || r2 >= outer * outer) continue;
+      const band = Math.floor(bands.length * (Math.sqrt(r2) - inner) / (outer - inner));
       if (!bands[band]) continue;
-      ctx.fillStyle = !front && x > 0 && x < radius * 1.12 ? '#564057' : bands[band];
+      // The ray towards the star must pass through the globe to be in shadow.
+      const z = across * depthScale;
+      const dot = (x * light[0] + y * light[1] + z * light[2]) / length;
+      const shaded = dot < 0 && r2 - dot * dot < radius * radius;
+      ctx.fillStyle = (shaded ? shadow : bands)[band];
       ctx.fillRect(cx + x, cy + y, 1, 1);
     }
   }
