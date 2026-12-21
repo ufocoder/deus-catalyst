@@ -172,6 +172,11 @@ function octopod(
   }
 }
 
+export function sailingOctopod(b: Brush) {
+  return (x: number, y: number, r: number, t: number, young: boolean) =>
+    octopod(b, x, y, r, 1.15 + 0.1 * sin(t), t, young ? gold : ice, young ? 0.17 + 0.83 * ease(t / 6) : 1);
+}
+
 export const solarSails: PixelScene = (b) => {
   b.space(3, [33, 88, 137]);
   const home = b.globe(112, 0.78, -0.56, -0.35, 0.2);

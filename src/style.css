@@ -1689,6 +1689,25 @@ body:has(.final-log[open]) { overflow: hidden; }
   cursor: pointer;
 }
 .finale-views button:hover { color: white; }
+.finale-timer {
+  grid-column: 2;
+  height: 2px;
+  background: #263341;
+}
+.finale-timer > div {
+  height: 100%;
+  background: var(--cyan);
+  transform-origin: left;
+  animation: finale-fill linear both;
+}
+.finale-timer.paused > div,
+body:has(dialog[open]) .finale-timer > div {
+  animation-play-state: paused;
+}
+@keyframes finale-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
 .divided {
   background: radial-gradient(ellipse, #511d2e, transparent 70%);
 }

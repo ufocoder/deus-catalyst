@@ -34,19 +34,19 @@ export function NatureFinale(props: { game: Game; destiny: Destiny; onReady: (ca
 export default function Finale({
   game,
   scene,
-  orbitalCity,
+  legacy,
   stage,
   onReady,
 }: {
   game: Game;
   scene: Ending;
-  orbitalCity?: boolean;
+  legacy?: boolean;
   stage?: number;
   onReady?: (canvas: HTMLCanvasElement) => void;
 }) {
   let canvas!: HTMLCanvasElement;
   const compact = scene === 'teaching' || scene === 'village';
-  const shots = shotsFor(scene, game.planet(), orbitalCity);
+  const shots = shotsFor(scene, game.planet(), legacy, game.biology());
   const gallery = shots.length > 1 && game.screen() === 'flight';
   const family = scene === 'digital' && digitalScene(game.planet(), game.biology()) === 'dialogue';
   const sails = scene === 'wanderers' && wandererScene(game.planet(), game.biology()) === 'octopus';
@@ -56,6 +56,13 @@ export default function Finale({
   motion.addEventListener('change', updateMotion);
   onCleanup(() => motion.removeEventListener('change', updateMotion));
   const [shotIndex, setShotIndex] = createSignal(0);
+  let fill: HTMLDivElement | undefined;
+  const [hidden, setHidden] = createSignal(document.hidden);
+  if (gallery) {
+    const visibility = () => setHidden(document.hidden);
+    document.addEventListener('visibilitychange', visibility);
+    onCleanup(() => document.removeEventListener('visibilitychange', visibility));
+  }
   const changeShot = (by: number) => setShotIndex((i) => (i + by + shots.length) % shots.length);
   const caption = () => {
     if (shots.length) return shots[shotIndex()].caption;
@@ -83,6 +90,8 @@ export default function Finale({
       draw(still ? stillTime : 0);
       onReady?.(canvas);
       if (still) return;
+      // Use the CSS timeline for both the canvas and the switch to the next shot.
+      const timer = fill?.getAnimations()[0];
       let elapsed = 0;
       let last = performance.now();
       const smooth = family || sails || scene === 'engineers' || scene === 'garden' || shots[index]?.smooth;
@@ -92,9 +101,9 @@ export default function Finale({
         const delta = Math.min(now - last, 250);
         last = now;
         if (document.hidden || (gallery && document.querySelector('dialog[open]'))) return;
-        elapsed += delta;
-        if (gallery && elapsed >= shots[index].duration * 1000) changeShot(1);
-        else draw(elapsed / 1000);
+        elapsed = typeof timer?.currentTime === 'number' ? timer.currentTime : elapsed + delta;
+        if (gallery && elapsed >= shots[index].duration * 1000) return changeShot(1);
+        draw(elapsed / 1000);
       }, scene === 'single' ? 1000 / 24 : smooth ? 50 : 100);
       onCleanup(() => clearInterval(id));
     }),
@@ -124,6 +133,13 @@ export default function Finale({
               <path d="M5 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" />
             </svg>
           </button>
+          <Show when={!reduced() && shots[shotIndex()]} keyed>
+            {(shot) => (
+              <div class="finale-timer" aria-hidden="true" classList={{ paused: hidden() }}>
+                <div ref={fill} style={{ 'animation-duration': `${shot.duration}s` }} />
+              </div>
+            )}
+          </Show>
         </div>
       </Show>
     </>

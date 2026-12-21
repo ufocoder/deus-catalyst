@@ -1,10 +1,12 @@
-import { solarSails as octopus } from './octopods.ts';
+import { solarSails as octopus, sailingOctopod } from './octopods.ts';
 import { msg } from '../locales/index.ts';
 import { creatureForm, forms } from '../morphology.ts';
 import type { World } from '../world.ts';
+import { hash, noise } from './noise.ts';
 import { tau } from './specimen.ts';
 import {
   type Color,
+  field,
   mix,
   type Point,
   type PixelScene,
@@ -16,12 +18,10 @@ import {
   dark,
 } from './pixelScene.ts';
 import { ease } from './hazardLight.ts';
+type Brush = Parameters<PixelScene>[0];
 const { round, cos, sin, PI, sqrt, max } = Math;
-const rosette: PixelScene = ({ space, globe, sun, dot, line, glow, glint }) => {
-  space(22, [84, 42, 101]);
-  const earth = globe(109, 0.79, -0.56, -0.44, -0.16);
-  sun(306, 51, 0.7, 0.81);
-  function animal(cx: number, cy: number, r: number, t: number, young: boolean) {
+function rosetteSprite({ dot, line, glow, glint }: Brush) {
+  return function (cx: number, cy: number, r: number, t: number, young: boolean) {
     const rim = young ? [255, 224, 132] : [152, 247, 255],
       base = young ? [166, 55, 46] : [66, 55, 150];
     const scale = young ? 0.32 + 0.68 * ease(t / 5) : 0.975 + 0.025 * sin(t);
@@ -54,7 +54,14 @@ const rosette: PixelScene = ({ space, globe, sun, dot, line, glow, glint }) => {
     }
     for (let j = 0; j < 6; j++) dot(...p(a + (j * tau) / 6, 0.14), warm);
     glint(cx, cy, young ? warm : aqua, r / 30);
-  }
+  };
+}
+const rosette: PixelScene = brush => {
+  const { space, globe, sun } = brush;
+  const animal = rosetteSprite(brush);
+  space(22, [84, 42, 101]);
+  const earth = globe(109, 0.79, -0.56, -0.44, -0.16);
+  sun(306, 51, 0.7, 0.81);
   return (t: number) => {
     earth(330, 226, t * 0.32);
     animal(116 + 4 * cos(t * 0.26), 73 + 3 * sin(t * 0.4), 38, t + 2, false);
@@ -62,11 +69,8 @@ const rosette: PixelScene = ({ space, globe, sun, dot, line, glow, glint }) => {
     animal(163 + 3 * sin(t * 0.27), 123 - 5 * ease(t / 5), 28, t, true);
   };
 };
-const wanderers: PixelScene = ({ space, globe, sun, dot, line, glow }) => {
-  space(5, [54, 57, 113]);
-  const earth = globe(115, 0.69, -0.61, -0.37, 0.28);
-  sun(320, 54, 0.59, 0.78);
-  function animal(cx: number, cy: number, size: number, t: number, baby: boolean) {
+function wanderersSprite({ dot, line, glow }: Brush) {
+  return function (cx: number, cy: number, size: number, t: number, baby: boolean) {
     const spread = baby ? 0.21 + 0.79 * ease(t / 6) : 0.9 + 0.06 * sin(t * 0.64);
     const edge = baby ? [255, 207, 110] : [111, 255, 221],
       body = baby ? [198, 81, 56] : [22, 108, 151];
@@ -125,7 +129,14 @@ const wanderers: PixelScene = ({ space, globe, sun, dot, line, glow }) => {
     for (let i = -17; i < 13; i += 4) stroke(i, -2, i + 1, 1, edge, 0.65 + 0.3 * sin(t + i));
     glow(...point(12, -2), 5 * size, edge, 0.83);
     stroke(12, -2, 15, -2, white);
-  }
+  };
+}
+const wanderers: PixelScene = brush => {
+  const { space, globe, sun } = brush;
+  const animal = wanderersSprite(brush);
+  space(5, [54, 57, 113]);
+  const earth = globe(115, 0.69, -0.61, -0.37, 0.28);
+  sun(320, 54, 0.59, 0.78);
   return (t: number) => {
     earth(62, 212, t * 0.46);
     animal(126 + 4 * sin(t * 0.25), 74 + 3 * sin(t * 0.5), 0.69, t + 2, false);
@@ -135,11 +146,8 @@ const wanderers: PixelScene = ({ space, globe, sun, dot, line, glow }) => {
 };
 
 // The colony shares one continuous sail. Its young unfurl it from head to tail.
-const thread: PixelScene = ({ space, globe, sun, glow, glint, line, oval, dot }) => {
-  space(27, [85, 42, 122]);
-  const earth = globe(127, 0.48, -0.64, -0.58, 0.22);
-  sun(219, 35, 0.69, 0.8);
-  function colony(x: number, y: number, r: number, t: number, young = false) {
+function threadSprite({ glow, glint, line, oval, dot }: Brush) {
+  return function (x: number, y: number, r: number, t: number, young = false) {
     const edge = young ? [255, 211, 119] : [120, 246, 236];
     const base = young ? [171, 41, 61] : [64, 40, 152];
     const path = (u: number, v: number): Point => {
@@ -179,7 +187,14 @@ const thread: PixelScene = ({ space, globe, sun, glow, glint, line, oval, dot })
       glow(...p, 11 * r, edge, 0.68 + 0.31 * cos(i * 0.63 - t));
     }
     glint(...path(0.03, 0), edge, r * 1.6);
-  }
+  };
+}
+const thread: PixelScene = brush => {
+  const { space, globe, sun } = brush;
+  const colony = threadSprite(brush);
+  space(27, [85, 42, 122]);
+  const earth = globe(127, 0.48, -0.64, -0.58, 0.22);
+  sun(219, 35, 0.69, 0.8);
   return (t) => {
     earth(326, 248, t * 0.25);
     colony(112 + 3 * sin(t * 0.4), 63, 0.63, t + 3);
@@ -201,3 +216,44 @@ export const wandererCaptions = {
   rosette: msg.wanderers.corona,
   octopus: msg.wanderers.dome,
 };
+
+// The camera travels with the parents as the youngster finds its own course.
+export function crossing(form: keyof typeof sails): PixelScene {
+  return brush => {
+    const { dot, space, sun, glint, glow } = brush;
+    const sprite = { rosette: rosetteSprite, wanderers: wanderersSprite, thread: threadSprite, octopus: sailingOctopod }[form](brush);
+    const scale = { rosette: 46, wanderers: 0.94, thread: 0.86, octopus: 43 }[form];
+    space(44, [35, 67, 117]);
+    for (let x = 0; x < 400; x++) {
+      for (let y = 0; y < 180; y++) {
+        const d = y + x * 0.34 - 149 + sin(x / 46) * 11;
+        const dust = field(x / 61, d / 18 + 5);
+        const strand = d + 47 * (dust - 0.5);
+        const weight = Math.exp(-strand * strand / 560) * dust;
+        dot(x, y, blend([98, 76, 195], [255, 118, 89], ease((x - 130) / 190)), weight * 0.85);
+        if (hash(x, y) + 0.11 * weight > 0.998) dot(x, y, white, noise(x, y + 9) * 0.65);
+      }
+    }
+    glow(290, 53, 137, [238, 92, 48], 0.65);
+    sun(304, 48, 1.16);
+    return t => {
+      const glide = ease((t - 1) / 12);
+      const catchUp = ease((t - 1.7) / 6.7);
+      const away = ease((t - 8) / 6);
+      const size = scale * (1 - 0.39 * away);
+      for (let i = 0; i < 80; i++) {
+        const x = 400 - (hash(22, i) * 400 + t * (2 + 7 * hash(i, 2))) % 400;
+        dot(x, hash(i, 16) * 180 - x * 0.31 + 62, aqua, 0.48);
+      }
+      const x = 130 + glide * 83;
+      const y = 98 - glide * 21;
+      sprite(x + 24, y - 42 + 3 * sin(t * 0.53), size * 0.63, t, false);
+      sprite(x + 92, y + 16 + 3 * cos(t * 0.47), size * 0.92, t + 2, false);
+      const cx = x - 44 + 36 * catchUp, cy = y + 24 - catchUp * 10 + sin(t) * 2;
+      sprite(cx, cy, size * 0.5, t, true);
+      const flash = Math.exp(-(((t - 5) / 1.1) ** 2));
+      glow(cx, cy, 44, warm, 0.58 * flash);
+      glint(304, 48, white, 1.4 + 0.55 * cos(t));
+    };
+  };
+}

@@ -8,9 +8,6 @@ import { crisis } from '../src/crises.ts';
 import { projects, routes, proposals, direction, outcome, projectStory } from '../src/game/horizons.ts';
 import { digitalScene } from '../src/render/digital.ts';
 import { wandererScene, sails } from '../src/render/wanderers.ts';
-import { rhythm, secondVoice, twoWorlds } from '../src/render/contactSignals.ts';
-import { firstWord } from '../src/render/firstWord.ts';
-import { firstContact } from '../src/render/contact.ts';
 import { renderPixels } from '../src/render/pixelScene.ts';
 import { flightMoons } from '../src/render/flightMoons.ts';
 import { shotsFor } from '../src/render/finaleShots.ts';
@@ -103,14 +100,54 @@ test('Сюжетные сцены сохраняют порядок, полну�
   }
 });
 
+test('Наследие добавляет собственный эпилог и сохраняет все предыдущие сцены проекта', () => {
+  const expected = {
+    machines: 'Чертёж издалека', wanderers: 'Самостоятельный полёт', seeds: 'Цветение лагуны',
+    digital: 'Рассвет предков', contact: 'Новая нота',
+  };
+  const paintings = new Set();
+  for (const [route, name] of Object.entries(expected)) {
+    const regular = shotsFor(route, world);
+    const legacy = shotsFor(route, world, true);
+    assert.equal(legacy.length, Math.max(1, regular.length) + 1);
+    assert.deepEqual(legacy.slice(0, regular.length), regular);
+    const last = legacy.at(-1);
+    assert.equal(last.name, name);
+    assert.equal(typeof last.paint, 'function');
+    assert.equal(regular.some(shot => shot.paint === last.paint), false);
+    assert.deepEqual(shotsFor(route, world), regular);
+    paintings.add(last.paint);
+  }
+  assert.equal(paintings.size, 5);
+  for (const alternate of ['garden', 'planetMind', 'engineers', 'heirs', 'cycle', 'network']) {
+    assert.deepEqual(shotsFor(alternate, world, true), shotsFor(alternate, world));
+  }
+});
+
+test('Семья кочевников сохраняет форму парусов при переходе к самостоятельному полёту', () => {
+  const home = { ...world, kind: 'rocky', gravity: 8, water: 1 };
+  const frames = new Set();
+  const captions = new Set();
+  for (const path of [[0, 0, 0, 0], [1, 1, 1, 0], [0, 0, 0, 1], [0, 0, 0, 2]]) {
+    const [opening, closing] = shotsFor('wanderers', home, true, path);
+    captions.add(opening.caption);
+    renderPixels({
+      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: ({ data }) => frames.add(Buffer.from(data).toString('base64')),
+    }, closing.paint)(closing.stillTime);
+  }
+  assert.equal(captions.size, 4);
+  assert.equal(frames.size, 4);
+});
+
 test('Каждая сцена движется и воспроизводит исходный кадр при возврате', () => {
   let pixels;
   const canvas = {
     createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
     putImageData: frame => { pixels = frame.data.slice(); },
   };
-  const gallery = ['flight', 'machines', 'seeds', 'heirs', 'cycle', 'network'].flatMap(id => shotsFor(id, world, true));
-  for (const paint of [firstContact, firstWord, rhythm, secondVoice, twoWorlds,
+  const gallery = [...routes.flat(), 'heirs', 'cycle', 'network'].flatMap(id => shotsFor(id, world, true));
+  for (const paint of [
     digitalFamily, alternateScenes.engineers, alternateScenes.garden, ...Object.values(sails), ...gallery.map(shot => shot.paint).filter(Boolean)]) {
     const draw = renderPixels(canvas, paint);
     draw(0);

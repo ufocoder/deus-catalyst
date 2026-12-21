@@ -13,6 +13,10 @@ import { rhythm, secondVoice, twoWorlds } from './contactSignals.ts';
 import { machineShots } from './machineShots.ts';
 import { seedShots } from './seedShots.ts';
 import { flightShots } from './flightShots.ts';
+import { digitalCaptions, digitalScene } from './digital.ts';
+import { crossing, wandererCaptions, wandererScene } from './wanderers.ts';
+import { blueprint, commonWord } from './legacySignals.ts';
+import { lagoon, memoryDawn } from './legacyLandscapes.ts';
 
 // Times are in seconds. Let a complete transmission or launch finish before advancing.
 export type Shot = {
@@ -72,22 +76,27 @@ const contactShots = [
   },
 ];
 
-export function shotsFor(scene: Ending, world: System, orbitalCity = false): Shot[] {
+function closeWith(shots: Shot[], text: { name: string; caption: string }, paint: PixelScene, duration: number, stillTime: number): Shot[] {
+  return [...shots, { ...text, duration, stillTime, smooth: true, paint }];
+}
+
+export function shotsFor(scene: Ending, world: System, legacy = false, biology: readonly number[] = []): Shot[] {
   if (scene === 'flight') {
-    const shots: Shot[] = flightShots(world);
-    if (orbitalCity)
-      shots.push({
-        ...msg.finaleScenes.orbitalCity,
-        duration: 12,
-        stillTime: 9,
-        smooth: true,
-        paint: cityInOrbit,
-      });
-    return shots;
+    const shots = flightShots(world);
+    return legacy ? closeWith(shots, names.orbitalCity, cityInOrbit, 12, 9) : shots;
   }
-  if (scene === 'contact') return contactShots;
-  if (scene === 'seeds') return seedShots;
-  if (scene === 'machines') return machineShots;
+  if (scene === 'contact') return legacy ? closeWith(contactShots, names.echo, commonWord, 14, 11) : contactShots;
+  if (scene === 'seeds') return legacy ? closeWith(seedShots, names.lagoon, lagoon, 13, 10) : seedShots;
+  if (scene === 'machines') return legacy ? closeWith(machineShots, names.blueprint, blueprint, 12, 9) : machineShots;
+  if (legacy && scene === 'wanderers') {
+    const form = wandererScene(world, biology);
+    const caption = form === 'wanderers' ? projects.wanderers.caption : wandererCaptions[form];
+    return closeWith([{ name: names.sails, caption, duration: 10, stillTime: 6 }], names.crossing, crossing(form), 14, 8);
+  }
+  if (legacy && scene === 'digital') {
+    const caption = digitalCaptions[digitalScene(world, biology)];
+    return closeWith([{ name: names.network, caption, duration: 12, stillTime: 6 }], names.memory, memoryDawn, 14, 10);
+  }
   if (scene === 'heirs' || scene === 'cycle' || scene === 'network') {
     const [opening, closing] = chapters[scene];
     return [

@@ -118,7 +118,7 @@ export default function VoyageResult(props: { game: Game }) {
   return (
     <SummaryLayout label={msg.voyageResult.congratulations} title={variant?.title ?? projects[g.horizon()].title}
       description={formatText(destiny ? msg.culture.endingIntro : msg.naming[route], g.names()) + ' ' + description()}
-      artwork={destiny ? <NatureFinale game={g} destiny={destiny} onReady={canvas => artwork = canvas} /> : <Finale game={g} scene={alternate ?? route} orbitalCity={!alternate && route === 'flight' && !!variant} onReady={(canvas) => (artwork = canvas)} />}>
+      artwork={destiny ? <NatureFinale game={g} destiny={destiny} onReady={canvas => artwork = canvas} /> : <Finale game={g} scene={alternate ?? route} legacy={!alternate && !!variant} onReady={(canvas) => (artwork = canvas)} />}>
       <EpisodeTime game={g} />
       <div class="voyage-time">{msg.voyageResult.duration} <span>{elapsed()}</span></div>
       <button class="voyage-summary" aria-haspopup="dialog" onClick={() => statistics.showModal()}>

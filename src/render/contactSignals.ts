@@ -23,7 +23,7 @@ function phrase(time: number) {
   return pulse(0.9, 0.34) + pulse(2.1, 0.34) + pulse(3.9, 0.63);
 }
 
-function dish({ line, dot }: Brush, x: number, y: number, scale: number, angle: number, light: number) {
+export function dish({ line, dot }: Brush, x: number, y: number, scale: number, angle: number, light: number) {
   const pt = (u: number, v: number): Point => [
     x + scale * (u * cos(angle) - v * sin(angle)),
     y + scale * (u * sin(angle) + v * cos(angle)),
