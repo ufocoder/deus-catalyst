@@ -150,6 +150,9 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
 .storage-info h2 { margin: 0; font-size: 21px; }
 .storage-info header button { width: 44px; height: 44px; background: none; border: 0; font-size: 24px; }
 .game-menu[data-panel="privacy"] { width: min(440px, 100% - 32px); }
+@media (max-width: 350px) {
+  .storage-info h2, .game-menu[data-panel="privacy"] h2 { font-size: 18px; }
+}
 .data-settings { display: grid; gap: 12px; font: 15px/1.45 system-ui, sans-serif; }
 .data-settings fieldset { margin: 0; padding: 10px 12px; min-width: 0; border: 1px solid #365674; }
 .data-settings legend { color: white; font-weight: 600; padding: 0 6px; }

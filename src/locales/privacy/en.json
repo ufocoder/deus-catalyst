@@ -15,16 +15,16 @@
       "title": "Retention and deletion",
       "text": [
         "Your save updates as you play. Local data has no preset expiry and remains until replaced, deleted by you or cleared by the browser.",
-        "Close other game tabs, open “Данные и cookies” on the title screen or in the menu and confirm deletion. The game returns to the title screen. There is no server backup.",
+        "Close other game tabs, open “Конфиденциальность” on the title screen or in the menu and confirm deletion. The game returns to the title screen. There is no server backup.",
         "This control does not delete old cookies, emails or hosting logs. Clearing site data in your browser can remove data from previous versions and may also affect other pages on the same domain."
       ]
     },
     "analytics": {
       "title": "Optional visit statistics",
       "text": [
-        "Statistics are off by default in the Russian game on GitHub Pages. If you are 18 or older, you can allow page view counting by choosing “Разрешить” (Allow) on the title screen or under “Данные и cookies”. Viewing the details or starting the game does not give consent.",
+        "Statistics are off by default in the Russian game on GitHub Pages. If you are 18 or older, you can allow page view counting by choosing “Разрешить” (Allow) on the title screen or under “Конфиденциальность”. Viewing the details or starting the game does not give consent.",
         "With consent, each page load sends one request to Yandex Metrica (Yandex LLC, 16 Lva Tolstogo St., Moscow, Russia). The service receives the IP address, request time, site domain and technical browser headers. The request excludes cookies, game saves, page paths and query parameters. There is no session replay, click mapping or action tracking.",
-        "Your choice and its date are stored in localStorage for 180 days. Expired choices are removed on the next check. Choose “Отозвать” under “Данные и cookies” on the title screen or in the menu to withdraw and stop future requests. Withdrawal does not delete data already sent. Information may be processed outside your country under different safeguards. See Yandex’s policy for its processing and retention practices."
+        "Your choice and its date are stored in localStorage for 180 days. Expired choices are removed on the next check. Choose “Отозвать” under “Конфиденциальность” on the title screen or in the menu to withdraw and stop future requests. Withdrawal does not delete data already sent. Information may be processed outside your country under different safeguards. See Yandex’s policy for its processing and retention practices."
       ]
     },
     "hosting": {
