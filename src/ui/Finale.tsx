@@ -1,3 +1,5 @@
+import { natureFinale } from '../render/natureFinale';
+import type { Destiny } from '../game/civilizations';
 import { msg } from '../locales/index.ts';
 import { createEffect, createSignal, on, onCleanup, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
@@ -5,6 +7,29 @@ import { captions, finale, type Ending } from '../render/finale';
 import { shotsFor } from '../render/finaleShots';
 import { wandererCaptions, wandererScene } from '../render/wanderers';
 import { digitalCaptions, digitalScene } from '../render/digital';
+
+export function NatureFinale(props: { game: Game; destiny: Destiny; onReady: (canvas: HTMLCanvasElement) => void }) {
+  let canvas!: HTMLCanvasElement;
+  createEffect(() => {
+    const draw = natureFinale(canvas.getContext('2d')!, props.game, props.destiny);
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let elapsed = 0;
+    let last = performance.now();
+    draw(5);
+    props.onReady(canvas);
+    const timer = window.setInterval(() => {
+      const now = performance.now();
+      if (!motion.matches && !document.hidden && !document.querySelector('dialog[open]')) {
+        elapsed += Math.min(160, now - last) / 1000;
+        draw(5 + elapsed);
+      }
+      last = now;
+    }, 75);
+    onCleanup(() => clearInterval(timer));
+  });
+  return <canvas class="finale" ref={canvas} width="400" height="180" role="img"
+    aria-label={msg.culture.destinies[props.destiny].caption} />;
+}
 
 export default function Finale({
   game,

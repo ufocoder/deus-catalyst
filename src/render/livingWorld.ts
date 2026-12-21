@@ -1,0 +1,110 @@
+import type { LivingWay } from '../game/civilizations';
+import type { Signal } from '../game/culture';
+import { pixelBrush } from './specimen';
+import { hash } from './noise';
+
+type Canvas = CanvasRenderingContext2D;
+type Point = { x: number; y: number };
+const colors = { chemical: '#c4ff7b', link: '#73ffcd', light: '#ffe77b', electric: '#8bddff', wave: '#8dfbff', color: '#ff96c6' };
+
+function bloom(c: Canvas, x: number, y: number, r: number, color: string) {
+  const gradient = c.createRadialGradient(x, y, 0, x, y, r);
+  gradient.addColorStop(0, color);
+  gradient.addColorStop(1, color + '00');
+  c.fillStyle = gradient;
+  c.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+
+// Sample in screen pixels so the wavefront stays sharp at mobile scale.
+function pulse(c: Canvas, a: Point, b: Point, t: number, color: string, arc: number, fixed: boolean) {
+  const { box } = pixelBrush(c);
+  const count = Math.ceil(Math.hypot(a.x - b.x, a.y - b.y) + Math.abs(arc) * 4);
+  const front = t % 1;
+  for (let i = 0; i <= count; i++) {
+    const f = i / count, trail = front - f;
+    const x = a.x + (b.x - a.x) * f;
+    const y = a.y + (b.y - a.y) * f - arc * Math.sin(f * Math.PI);
+    if (fixed) {
+      box(x, y, 1, 3, '#072435');
+      box(x, y, 1, 1, color + '80');
+    }
+    if (trail >= 0 && trail < .2) {
+      box(x, y, 2, 1, trail < .04 ? '#ffffff' : color);
+      if (trail * count < 1) bloom(c, x, y, 7, color);
+    }
+  }
+}
+
+export function convey(c: Canvas, contacts: Point[], signal: Signal, t: number) {
+  const { box, dot, oval } = pixelBrush(c);
+  const ink = colors[signal];
+  const i = Math.floor(t * .55) % (contacts.length - 1);
+  const b = contacts[i + 1];
+  if (b) {
+    const a = contacts[i], phase = t * .55 % 1;
+    const x = a.x + (b.x - a.x) * phase, y = a.y + (b.y - a.y) * phase;
+    if (signal === 'chemical') {
+      for (let j = 0; j < 17; j++) {
+        const f = (phase + j / 17) % 1;
+        box(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f + 6 * Math.sin(j * 3 + t), 1, 1, ink);
+      }
+      bloom(c, x, y, 6, ink);
+    } else if (signal === 'wave') {
+      const angle = Math.atan2(b.y - a.y, b.x - a.x);
+      for (let j = 0; j < 3; j++) for (let n = -7; n <= 7; n++) {
+        const r = 8 + j * 4;
+        box(x + r * Math.cos(angle + n * .075), y + r * Math.sin(angle + n * .075), 1, 1, ink);
+      }
+    } else if (signal === 'color') {
+      for (let k = 0; k < 3; k++) oval(a.x, a.y + k * 3 - 3, 3 + Math.sin(t * 4 + k) * 2, 0, (k + Math.floor(phase * 3)) % 3 ? ink : '#ffe76c');
+    } else if (signal === 'electric') {
+      for (let j = 0; j < 22; j++) {
+        const f = phase + (j - 11) * .007;
+        box(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f + Math.sin(j * .76 + t * 9) * 3, 2, 2, ink);
+      }
+    } else if (signal === 'link') pulse(c, a, b, phase, ink, -6, true);
+    if (phase < .27 || signal === 'light' && phase > .86) {
+      bloom(c, a.x, a.y, 13, ink);
+      dot(a.x, a.y, 2, '#fffce0');
+    }
+  }
+}
+
+export function communityLandscape(c: Canvas, t: number, way: LivingWay, stage: number) {
+  const { box, dot, oval } = pixelBrush(c);
+  const tint = { eco: '#73edb7', bio: '#f99fa2', info: '#88baff', sym: '#ffbd6a', nomad: '#82efea' }[way];
+  const count = Math.min(5, 2 + Math.floor(stage / 6));
+  const nodes: Point[] = [];
+  for (let i = 0; i < count; i++) {
+    const x = 25 + i * 190 / (count - 1);
+    const y = 116 - (18 + hash(i, 2) * 43) * Math.min(1, stage / 13);
+    const top = { x: x + Math.sin(t + i) * 2, y };
+    nodes.push(top);
+    if (way === 'nomad') {
+      pulse(c, { x: x - 36, y: y + 23 }, top, i + t * .45, tint, 9, false);
+      continue;
+    }
+    // Fan-shaped colonies with lit tips. Each branch grows from a shared base.
+    for (let branch = -1; branch <= 1; branch++) {
+      const h = (136 - y) * (1 - Math.abs(branch) * .12);
+      let bx = x, by = 136;
+      for (let j = 0; j <= h; j++) {
+        const f = j / h;
+        bx = x + f * (top.x - x) + branch * (way === 'info' ? 3 : 6) * f * f + f * Math.sin(i + j * .2);
+        by = 136 - j;
+        box(bx - 2, by, 5, 1, '#07182c');
+        box(bx - 1, by, 2, 1, j % 4 ? '#26586c' : '#36767d');
+        if (j % 6 === 0 && way === 'eco') oval(bx + Math.sin(j) * 4, by, 4, 1, '#389e89');
+      }
+      const color = branch % 2 && way === 'sym' ? '#66ffeb' : tint;
+      oval(bx, by, 4, way === 'bio' ? 7 : 3, '#153356');
+      oval(bx, by - 1, 3, 2, color + '99');
+      dot(bx - 1, by - 2, 1, '#f0ffe6');
+      if (Math.sin(t * 2 + i + branch) > .3) bloom(c, bx, by, 7, color);
+    }
+  }
+  if (way !== 'nomad' && stage > 9) {
+    const i = Math.floor(t * .45) % (count - 1);
+    pulse(c, nodes[i], nodes[i + 1], t * .45, tint, 8, way === 'info');
+  }
+}

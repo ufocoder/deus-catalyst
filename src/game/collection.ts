@@ -1,3 +1,4 @@
+import { ambition } from './civilizations.ts';
 import { msg } from '../locales/index.ts';
 import { bodyForm, creatureForm, creatureHabitat, forms } from '../morphology.ts';
 import { alternates } from './alternateEndings.ts';
@@ -13,7 +14,8 @@ export const catalogue = {
   neighbours: [...Object.entries(msg.species), ...Object.entries(msg.guides).map(([id, g]) => [id, g.name])],
   governments: Object.entries(msg.community.governments),
   events: discoveryIds.map((id): [Discovery, string] => [id, msg.rare[id].title]),
-  endings: [...routes.flat().map(id => [id, projects[id].title]),
+  endings: [...Object.entries(msg.culture.destinies).filter(([id]) => !['garden','planetMind','seeds'].includes(id)).map(([id,e]) => [id, e.title]),
+    ...routes.flat().map(id => [id, projects[id].title]),
     ...Object.entries(msg.endings).map(([id, e]) => ['legacy-' + id, e.title]),
     ...alternates.map(id => [id, msg.alternate[id].title])],
 };
@@ -105,7 +107,8 @@ export function discoveries(g: Game) {
   for (const entry of g.history()) if (entry.encounter) keys.push('events.' + entry.encounter.id);
   if (g.screen() === 'flight') {
     const route = g.horizon();
-    keys.push('endings.' + (g.alternate() ?? (legacyEnding(g.foundation(), route) ? 'legacy-' : '') + route));
+    const fate = g.fate?.();
+    keys.push('endings.' + (fate ? ambition(fate) : g.alternate() ?? (legacyEnding(g.foundation(), route) ? 'legacy-' : '') + route));
   }
   return keys;
 }

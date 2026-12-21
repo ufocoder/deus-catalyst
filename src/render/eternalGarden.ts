@@ -30,7 +30,7 @@ function sail(b: Brush, x: number, y: number, r: number, roll: number) {
   b.glint(x, y, gold, r / 21);
 }
 
-export const garden: PixelScene = (b) => {
+export const gardenLandscape = (orbital: boolean): PixelScene => (b) => {
   const { space, glow, mountain, dot, line, data, glint } = b;
   space(18, [105, 78, 159]);
   glow(sunX, 96, 263, coral, 1.05, 105);
@@ -120,7 +120,7 @@ export const garden: PixelScene = (b) => {
   });
   return t => {
     // The orbital gardens pass high over the gap between the crowns.
-    for (let i = -1; i <= 1; i++) {
+    if (orbital) for (let i = -1; i <= 1; i++) {
       const phase = t * 0.12 + i * 0.09 - 0.68;
       sail(b, 194 + 34 * i + 33 * sin(phase), 33 - i * 6 + 6 * cos(phase), i ? 20 : 37,
         0.09 * sin(t * 0.44 + i));
@@ -132,7 +132,7 @@ export const garden: PixelScene = (b) => {
       glint(x, y, phase < 1.5 ? gold : aqua, r);
       if (r > 0.6) glow(x, y, r * 15, jade, r * 0.36);
     }
-    for (let i = 0; i < 38; i++) {
+    for (let i = 0; i < (orbital ? 38 : 10); i++) {
       const x = 45 + hash(i, 6) * 310 + 4 * sin(i + t * 0.51);
       const y = 84 + hash(i, 17) * 41 + 4 * cos(i + t * 0.77);
       glint(x, y, warm, 0.49 + 0.32 * sin(t * 1.3 + i));
@@ -154,3 +154,5 @@ export const garden: PixelScene = (b) => {
     }
   };
 };
+
+export const garden = gardenLandscape(true);

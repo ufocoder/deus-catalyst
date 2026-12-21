@@ -9,6 +9,7 @@ import type { AftermathScene } from './aftermath';
 import type { LostCity } from '../render/incident';
 import type { EpisodeNumber } from './preview';
 import type { Community } from './community';
+import type { Fate } from './civilizations';
 import type { Foundation } from './foundation';
 
 export type Report = { early?: boolean; label: string; note: string; changes: string[]; deltas?: number[]; duration: number; advice?: string; event?: string; mode?: string };
@@ -42,6 +43,7 @@ export type Progress = Omit<Checkpoint, 'number'> & {
   heritage?: Mind;
   community?: Community;
   foundation?: Foundation;
+  fate?: Fate;
   city?: { society: Society; reserves: number; launch: boolean };
   civilTurns: number;
   last?: Report;

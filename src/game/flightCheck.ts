@@ -1,4 +1,6 @@
-import { bodyForm, rockShelters } from '../morphology.ts';
+import { culturalLessons } from './culture.ts';
+import { civilizationStory } from './civilizations.ts';
+import { creatureHabitat, bodyForm, rockShelters } from '../morphology.ts';
 import { projects, projectStory } from './horizons.ts';
 import { advance, campaign, founding, nextCityDecision, readiness, repair } from '../society.ts';
 import { anatomyPath, evolutionFor, feedingGrounds } from '../scenarios/evolution.ts';
@@ -10,7 +12,7 @@ import { firstSettlement, foundationStory, settle } from './foundation.ts';
 import { cityPlan, settlementPlan } from './settlements.ts';
 import { cityDuration } from './civilizationLegacy.ts';
 import { meet, socialStory, organize } from './community.ts';
-import { cityStrategy, communityStrategy, foundationStrategy, mindStrategy } from './preview.ts';
+import { cityStrategy, societyStrategy, foundationStrategy, cultureStrategy } from './preview.ts';
 import { initialPopulation, resolveTurn } from './turn.ts';
 import type { Choice, Stats } from './types.ts';
 
@@ -50,19 +52,21 @@ export function canLaunch(home: World, cell: FirstCell) {
     const alone = isolated(home) || route[feedingGrounds].neighbourPlan === 'single';
     const affinity = alone ? undefined : neighbourHistory(route, lineage);
     let mind = awaken(stats, mindPath(home, body), affinity);
+    mind.habitat = creatureHabitat(home, body);
     mind.isolated = alone;
     mind.displacedRivals = body[17] === 2;
     mind.photosynthesis = home.kind !== 'icy' && body[5] === 0;
     mind.shelters = rockShelters(home, body);
     const lessons = curriculum(mind.path, home.kind, alone);
-    for (const [i, lesson] of lessons.entries()) {
-      const turn = learn(mind, lesson, Number(mindStrategy[i]) - 1, i === lessons.length - 1);
+    for (const i of lessons.keys()) {
+      const lesson = culturalLessons(lessons, mind)[i];
+      const turn = learn(mind, lesson, Number(cultureStrategy[i]) - 1, i === lessons.length - 1);
       age = Math.round((age + turn.duration) * 1e6) / 1e6;
       if (turn.failure || age >= home.lifetime) return false;
       mind = turn.next;
     }
     let community = meet(mind, home.terrainSeed & 3);
-    for (const key of communityStrategy) {
+    for (const key of societyStrategy) {
       const turn = organize(community, socialStory(community, mind), Number(key) - 1);
       age = Math.round((age + turn.duration) * 1e6) / 1e6;
       if (turn.failure || age >= home.lifetime) return false;
@@ -71,7 +75,7 @@ export function canLaunch(home: World, cell: FirstCell) {
     let foundation = firstSettlement(mind, community);
     const settlements = foundationStory(settlementPlan(home, body).medium, mind, foundation.charter, bodyForm(home, body));
     for (const key of foundationStrategy) {
-      const turn = settle(foundation, settlements, Number(key) - 1);
+      const turn = settle(foundation, civilizationStory(settlements, mind, foundation), Number(key) - 1);
       age = Math.round((age + turn.duration) * 1e6) / 1e6;
       if (turn.failure || age >= home.lifetime) return false;
       foundation = turn.next;

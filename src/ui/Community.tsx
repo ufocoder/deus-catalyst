@@ -1,3 +1,6 @@
+import { signalOf } from '../game/culture';
+import type { LivingWay } from '../game/civilizations';
+import { communityLandscape, convey } from '../render/livingWorld';
 import { msg } from '../locales/index.ts';
 import { drawPredator, drawScarcity } from '../render/groupHazards';
 import { toolsStep } from '../game/mindPeriods';
@@ -33,7 +36,8 @@ function socialGroup(choices: number[]) {
   return [[60,88,77],[176,83,76],[112,128,56]];
 }
 
-export default function Community(p: { game: Game; mind: Mind; scarcity?: boolean; predator?: boolean; social?: number[] }) {
+export default function Community(p: { game: Game; mind: Mind; scarcity?: boolean; predator?: boolean; social?: number[];
+  development?: number; path?: LivingWay; final?: boolean; }) {
   let canvas!: HTMLCanvasElement;
   createEffect(() => {
     const world = p.game.origin(),
@@ -49,7 +53,9 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     const scarcity = p.scarcity;
     const predator = p.predator;
     const social = p.social;
-    const showing = !social && !scarcity && stage > tool && m.choices[tool] <= 1;
+    const signal = signalOf(m);
+    const path = p.path, level = (p.development ?? 0) + (p.final ? 16 : 0);
+    const showing = (!signal || stage === tool + 1) && !social && !scarcity && stage > tool && m.choices[tool] <= 1;
     const moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const strike = moving && stage === tool + 1;
     const c = canvas.getContext('2d')!;
@@ -100,10 +106,11 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       }
       habitat(c, sea, clouds, t);
       drawBiome(c, plan);
+      if (path) communityLandscape(c, t, path, level);
       paint(creature, state, t, true);
       const hunger = scarcity ? drawScarcity(c, env, t) : 0;
       const alert = predator ? drawPredator(c, env, t) : 0;
-      const positions = formation ?? [
+      const positions = path ? [[78,105,80],[153,109,74],[117,131,43]] : formation ?? [
         [73, 87, 92],
         [167, 87, 92],
         [117, 132, 57],
@@ -121,6 +128,10 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
           x += (shelter - x) * alert;
           cy += ((i < 2 ? 85 : 123) - cy) * alert;
         } else if (social?.[0] === 1 && social.length < 5) x += (120 - x) * .22 * Math.sin(t * .7);
+        if (path === 'nomad') {
+          x += 16 * Math.sin(t * .5 - i * .3);
+          cy += 5 * Math.cos(t - i);
+        }
         x += (x - 120) * .17 * hunger;
         cy += (i < 2 ? 10 : 4) * hunger;
         const scale = size / 180;
@@ -140,6 +151,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
         c.restore();
         return { x: x + (edge.x - 90) * scale * (x > 120 ? -1 : 1), y: y + (edge.y - 90) * scale };
       });
+      if (signal && !showing && !scarcity && !predator) convey(c, contacts, signal, t);
       if (showing) {
         const elapsed = m.path === 'land' ? (strike ? t : 2) : t;
         forage(c, m.path, elapsed, contacts[0], contacts[1], clouds);
@@ -166,7 +178,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       height="168"
       ref={canvas}
       role="img"
-      aria-label={p.predator ? msg.community.predator.scene : p.scarcity ? msg.groupView.kin : msg.groupView.group}
+      aria-label={p.path ? msg.culture.ways[p.path].name : p.predator ? msg.community.predator.scene : p.scarcity ? msg.groupView.kin : msg.groupView.group}
     />
   );
 }

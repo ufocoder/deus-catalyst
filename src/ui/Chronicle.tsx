@@ -1,3 +1,4 @@
+import { identity } from '../game/culture';
 import { For, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { cellProfile } from '../game/cellProfile';
@@ -17,11 +18,12 @@ export default function Chronicle(props: { game: Game }) {
   const roots = () => [
     g.decisions().length && cellProfile(g.decisions()).caption.join(' · '),
     g.names().species + ' · ' + speciesName(creatureForm(g.origin(), g.biology())),
-    mind && msg.mind.paths[mind.path].name,
+    mind && (identity(mind).join(' · ') || msg.mind.paths[mind.path].name),
+    g.foundation()?.way && msg.culture.ways[g.foundation()!.way!].name,
     pact?.name,
-    g.names().settlement,
+    (!g.foundation()?.way || g.foundation()?.way === 'engineer') && g.names().settlement,
     g.names().civilization,
-    g.horizon() === 'flight' && `«${g.names().ship}»`,
+    !g.fate() && g.horizon() === 'flight' && `«${g.names().ship}»`,
   ].filter(Boolean);
   function entry(record: JournalRecord) {
     const { event, action } = journalEntry(record.text);

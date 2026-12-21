@@ -20,7 +20,8 @@ export function planetLife(world: World, chemistry: readonly number[], body: rea
   const town = city?.society;
   const path = town?.path ?? [];
   const settled = community?.choices[11];
-  const lights = town ? Math.max(.08, .3 + town.levels[2] / 150 - (town.damage ? .3 : 0)) :
+  const organic = mind?.habitat && foundation?.way !== 'engineer';
+  const lights = organic ? 0 : town ? Math.max(.08, .3 + town.levels[2] / 150 - (town.damage ? .3 : 0)) :
     foundation ? .12 + .01 * foundation.choices.length : settled === undefined || settled === 2 ? 0 : .08;
   const pollution = (path[3] === 1 ? 1 : 0) + (path[8] === 2 ? 1 : 0) -
     (path[8] === 0 ? 1 : 0) - (town?.technology === 2 ? 1 : 0);

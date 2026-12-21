@@ -1,3 +1,4 @@
+import { livingWay } from '../game/civilizations';
 import { playEffect } from '../soundEffects.ts';
 import { For, Match, Show, Switch, createSignal, onMount, onCleanup } from 'solid-js';
 import { msg } from '../locales/index.ts';
@@ -49,6 +50,9 @@ export default function Discovery(props: {
           </Match>
           <Match when={event.number === 4 || event.number === 5}>
             <Community game={g} mind={(g.mind() ?? g.heritage())!} social={g.community()?.choices} />
+          </Match>
+          <Match when={event.number === 6 && livingWay(g.foundation())}>
+            <Community game={g} mind={g.heritage()!} social={g.community()?.choices} path={livingWay(g.foundation())} development={event.turn} />
           </Match>
           <Match when={event.number === 6}>
             <Settlement game={g} turns={event.turn} />

@@ -1,3 +1,6 @@
+import { ambition } from '../game/civilizations';
+import { identity } from '../game/culture';
+import Community from './Community';
 import { formatText, msg } from '../locales/index.ts';
 import { legacyEnding } from '../game/civilizationLegacy';
 import { digitalScene } from '../render/digital';
@@ -13,7 +16,7 @@ import Aftermath from './Aftermath';
 import Skyline from '../Skyline';
 import type { Game } from '../game/createGame';
 import Chronicle from './Chronicle';
-import Finale from './Finale';
+import Finale, { NatureFinale } from './Finale';
 import { Show } from 'solid-js';
 import { EpisodeTime, SummaryLayout } from './EpisodeSummary';
 
@@ -21,6 +24,9 @@ export default function VoyageResult(props: { game: Game }) {
   const { planet, screen, history } = props.game;
 
   const g = props.game;
+  const fate = g.fate();
+  const destiny = fate && ambition(fate);
+  let artwork!: HTMLCanvasElement;
   const turns =
     g.decisions().length + g.biologyChoices().length + (g.heritage()?.choices.length ?? 0) + (g.community()?.choices.length ?? 0) + (g.foundation()?.choices.length ?? 0) + g.civilTurns();
   let statistics!: HTMLDialogElement;
@@ -40,10 +46,15 @@ export default function VoyageResult(props: { game: Game }) {
         <Show when={g.foundation()?.charter}>{pact =>
           <div><dt>{msg.voyageResult.society}</dt><dd>{pact().name}</dd></div>
         }</Show>
+        <Show when={g.heritage()?.habitat}>
+          <div><dt>{msg.culture.identity}</dt><dd>{identity(g.heritage()!).join(' · ')}</dd></div>
+        </Show>
+        <Show when={!fate} fallback={<div><dt>{msg.culture.way}</dt><dd>{fate && msg.culture.ways[fate.path].name}</dd></div>}>
         <div>
           <dt>{msg.voyageResult.government}</dt>
           <dd>{g.course() ? governments[g.course()!] : '—'}</dd>
         </div>
+        </Show>
         <div>
           <dt>{msg.voyageResult.elapsed}</dt>
           <dd>{elapsed()}</dd>
@@ -60,12 +71,12 @@ export default function VoyageResult(props: { game: Game }) {
     return (
       <section class="failure-screen voyage">
         <div class="eyebrow">{msg.voyageResult.complete}</div>
-        <h1>{msg.voyageResult.failed}<span>.</span></h1>
+        <h1>{fate ? msg.culture.failed : msg.voyageResult.failed}<span>.</span></h1>
         <p>{history().at(-1)?.text} {g.last()?.advice}</p>
         <Show
           when={props.game.lostCity()}
           keyed
-          fallback={<Finale game={g} scene={g.horizon()} />}
+          fallback={fate ? <Community game={g} mind={g.heritage()!} social={g.community()?.choices} path={fate.path} final scarcity /> : <Finale game={g} scene={g.horizon()} />}
         >
           {(lost) => {
             const scene = projectDefeat(lost);
@@ -90,7 +101,7 @@ export default function VoyageResult(props: { game: Game }) {
   }
 
   const alternate = g.alternate();
-  const variant = alternate ? msg.alternate[alternate] : legacyEnding(g.foundation(), g.horizon());
+  const variant = destiny ? msg.culture.destinies[destiny] : alternate ? msg.alternate[alternate] : legacyEnding(g.foundation(), g.horizon());
   const route = g.horizon();
   // The journal also contains the species' origins. Lead with the actual ending here.
   function description() {
@@ -104,11 +115,10 @@ export default function VoyageResult(props: { game: Game }) {
     }
     return variant?.text ?? (route === 'flight' ? endings[g.course() ?? 'union'] : projects[route].ending);
   }
-  let artwork!: HTMLCanvasElement;
   return (
     <SummaryLayout label={msg.voyageResult.congratulations} title={variant?.title ?? projects[g.horizon()].title}
-      description={formatText(msg.naming[route], g.names()) + ' ' + description()}
-      artwork={<Finale game={g} scene={alternate ?? route} orbitalCity={!alternate && route === 'flight' && !!variant} onReady={(canvas) => (artwork = canvas)} />}>
+      description={formatText(destiny ? msg.culture.endingIntro : msg.naming[route], g.names()) + ' ' + description()}
+      artwork={destiny ? <NatureFinale game={g} destiny={destiny} onReady={canvas => artwork = canvas} /> : <Finale game={g} scene={alternate ?? route} orbitalCity={!alternate && route === 'flight' && !!variant} onReady={(canvas) => (artwork = canvas)} />}>
       <EpisodeTime game={g} />
       <div class="voyage-time">{msg.voyageResult.duration} <span>{elapsed()}</span></div>
       <button class="voyage-summary" aria-haspopup="dialog" onClick={() => statistics.showModal()}>
@@ -132,7 +142,7 @@ export default function VoyageResult(props: { game: Game }) {
       </dialog>
       <ResultActions game={g} hideNote>
         <ShareResult
-          ending={variant?.title} alternate={alternate}
+          ending={variant?.title} destiny={destiny} alternate={alternate}
           horizon={g.horizon()}
           elapsed={elapsed()}
           species={species()}

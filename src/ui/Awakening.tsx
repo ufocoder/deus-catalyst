@@ -1,3 +1,4 @@
+import { culturalLessons, identity, milestones } from '../game/culture';
 import { msg, formatText } from '../locales/index.ts';
 import { losses, mindDisaster } from '../game/journal';
 import { firstContact } from '../game/mindPeriods';
@@ -26,15 +27,16 @@ export default function Awakening({ game: g }: { game: Game }) {
   const icons = ['M7 0h2v3H7zM3 5h10v6H3zM6 12h4v3H6z','M1 2h14v9H8l-4 4v-4H1z','M3 2h3v4H3zM10 2h3v4h-3zM1 8h14v5H1z','M1 2h6v12H1zM9 2h6v12H9z'];
   const path = mind().path;
   const expanded = !!mind().expanded;
-  const steps = curriculum(path, g.origin().kind, mind().isolated, expanded, g.mindEvents());
+  const original = curriculum(path, g.origin().kind, mind().isolated, expanded, g.mindEvents());
+  const steps = createMemo(() => culturalLessons(original, mind()));
   const contactStart = expanded ? firstContact : 3;
   const index = () => mind().choices.length;
-  const finished = () => index() === steps.length;
-  const step = () => steps[Math.min(index(), steps.length - 1)];
+  const finished = () => index() === steps().length;
+  const step = () => steps()[Math.min(index(), steps().length - 1)];
   const freezeStart = createMemo(() => step().event === 'freeze' ? performance.now() / 1000 : undefined);
   const source = () => step().event ? msg.tabs.planet : step().scarcity ? msg.tabs.group : undefined;
   const [view, setView] = createSignal<string>(source() ?? mindMode(index(), step().scarcity));
-  const options = createMemo(() => mindOptions(mind(), steps, mind().expanded ? nextDiscovery(g.origin(), 4, mind().choices.length) : Infinity));
+  const options = createMemo(() => mindOptions(mind(), steps(), mind().expanded ? nextDiscovery(g.origin(), 4, mind().choices.length) : Infinity));
   const views = [msg.tabs.system, msg.tabs.planet, msg.tabs.creature, msg.tabs.group];
   function applyChoice(i: number) {
     const result = options()[i];
@@ -45,7 +47,7 @@ export default function Awakening({ game: g }: { game: Game }) {
     g.log(
       step().title + ' · ' + result.label + ' — ' + note + (result.outcome ? '. ' + result.outcome : '') + (result.support ? '. ' + result.support : '') + (contact ? '. ' + relations(result.next) : ''),
       mindDisaster(step()),
-      step().event === 'visitors' || index() === steps.length - 1 ? 'decision' : undefined, losses(mind().scores, result.next.scores),
+      step().event === 'visitors' || milestones.includes(index()) || index() === steps().length - 1 ? 'decision' : undefined, losses(mind().scores, result.next.scores),
     );
     if (!g.spendMindTime(result.duration, result.label)) return;
     const best = faculties.map((_, j) => result.next.scores[j] - mind().scores[j]);
@@ -72,7 +74,7 @@ export default function Awakening({ game: g }: { game: Game }) {
           description={<>{msg.awakening.summary} {relations(mind())}</>}
           artwork={<Community game={g} mind={mind()} />}
           next={msg.awakening.next} advance={() => g.beginCommunity(mind())}>
-          <p>{paths[path][0]}</p>
+          <p>{identity(mind()).join(' · ') || paths[path][0]}</p>
           <p>{msg.awakening.sharedLanguage}</p>
         </ChapterSummary>
       }
@@ -88,7 +90,7 @@ export default function Awakening({ game: g }: { game: Game }) {
               planet={view() === msg.tabs.planet}
               creature={view() === msg.tabs.creature}
               system={view() === msg.tabs.system}
-              caption={view() === msg.tabs.group ? [paths[path][0], formatText(msg.awakening.advantage, { skill: faculties[paths[path][5]].toLowerCase() })]
+              caption={view() === msg.tabs.group ? [identity(mind())[0] ?? paths[path][0], formatText(msg.awakening.advantage, { skill: faculties[paths[path][5]].toLowerCase() })]
                 : undefined}
             >
               <Show when={view() === msg.tabs.planet || view() === msg.tabs.system}>
@@ -139,10 +141,10 @@ export default function Awakening({ game: g }: { game: Game }) {
                 contact={index() === contactStart || index() === contactStart + 1 ? index() - contactStart : undefined} />
             </Show>
           </section>
-          <StoryPanel title={step().title} prompts={steps} question={step().question}>
+          <StoryPanel title={step().title} prompts={steps()} question={step().question}>
             <p class="stage-copy">{step().story}</p>
           </StoryPanel>
-          <DecisionControls game={g} options={options()} scores={mind().scores} labels={faculties}
+          <DecisionControls game={g} options={mind().habitat && milestones.includes(index()) ? options().slice(0, 3) : options()} scores={mind().scores} labels={faculties}
             descriptions={lessons} icons={icons} target={target} apply={applyChoice} />
         </GamePanels>
       </section>

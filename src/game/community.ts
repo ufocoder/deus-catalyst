@@ -1,3 +1,4 @@
+import { inheritedCulture, culturalMeetings } from './culture.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { diplomats, neighbourName } from './neighbours.ts';
 import type { Mind } from './mind.ts';
@@ -14,7 +15,7 @@ export const homes = [msg.community.homes.common, msg.community.homes.independen
 export type Community = { scores: number[]; choices: number[]; crisis: number };
 type Delta = [number, number, number, number];
 type Option = [string, Delta, string];
-type Question = {
+export type Question = {
   title: string; story: string; question: string; options: [Option, Option, Option];
   legacy?: string;
   danger?: string;
@@ -22,7 +23,8 @@ type Question = {
 };
 
 export function meet(mind: Mind, crisis: number): Community {
-  return { choices: [], crisis, scores: [2, 0, 1, 3].map(i => 35 + Math.round((mind.scores[i] - 50) / 5)) };
+  const legacy = inheritedCulture(mind);
+  return { choices: [], crisis, scores: [2, 0, 1, 3].map((i, j) => legacy[j] + 35 + Math.round((mind.scores[i] - 50) / 5)) };
 }
 
 // Each tradition helps a settlement and, later, one field of the space programme.
@@ -76,7 +78,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
     : c[12] === 2 ? revolt.autonomy : revolt.customs;
   const loss = c[4] === 3 ? msg.community.loss.noLeader : c[4] === 0 ? msg.community.loss.chief : c[4] === 1
     ? msg.community.loss.elders : msg.community.loss.assembly;
-  return [
+  const story: Question[] = [
     {
       title: msg.community.kinMeeting.title,
       story: msg.community.kinMeeting.story,
@@ -262,6 +264,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
   ];
+  return culturalMeetings(story, mind, solo);
 }
 
 export const socialAdvice = [

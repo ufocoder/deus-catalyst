@@ -89,11 +89,12 @@ export default function EpisodeGoal({ game: g, number: n }: { game: Game; number
     title: msg.missions.legacy.title,
     copy: msg.missions.legacy.description,
     win: missions[3].win,
-  } : missions[n];
+  } : n === 7 && g.fate() ? { title: missions[7].title, copy: msg.culture.livingCopy, win: msg.culture.livingWin } : missions[n];
   return (
     <section class="mission episode-goal">
       <div class="mission-art">
-        <Show when={n !== 5} fallback={<Community game={g} mind={g.heritage()!} />} >
+        <Show when={n !== 5 && !(n === 6 && g.heritage()?.habitat) && !(n === 7 && g.fate())}
+          fallback={<Community game={g} mind={g.heritage()!} social={g.community()?.choices} path={g.fate()?.path} final={!!g.fate()} />} >
         <Show when={n !== 6} fallback={<Settlement game={g} turns={0} />}>
           <Show
             when={n !== 1}
@@ -119,7 +120,7 @@ export default function EpisodeGoal({ game: g, number: n }: { game: Game; number
         <h1>{title}</h1>
         <p>{copy}</p>
         <Show when={discoveryLegacy(g.history(), n)}>{bonus =>
-          <p class="discovery-legacy"><strong>{msg.rare.inherited} · {bonus().title}</strong> {bonus().note}</p>
+          <p class="discovery-legacy"><strong>{msg.rare.inherited} · {bonus().title}</strong> {n === 7 && g.fate() ? msg.culture.legacyNotes[bonus().index === 0 ? 0 : 1] : bonus().note}</p>
         }</Show>
         <section class="win-conditions">
           <h2>{msg.missions.winConditions}</h2>

@@ -1,3 +1,4 @@
+import { ambitions, type Destiny, type LivingWay } from './civilizations.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { alternateRoutes, isAlternate, type Alternate } from './alternateEndings.ts';
 import { legacyEnding } from './civilizationLegacy.ts';
@@ -10,6 +11,15 @@ import type { Foundation } from './foundation.ts';
 import { cityPlan } from './settlements.ts';
 import type { Stats } from './types.ts';
 
+export const societyStrategy = '1333121223313231';
+export const cultureStrategy = '2213111121311121232132221';
+export const livingStrategies: Record<LivingWay, string> = {
+  eco: '1122311231323133', bio: '1232112233111131', nomad: '1332213233223323',
+  info: '2323131311131131', sym: '3122211223121232',
+};
+export const fateStrategies = ['11133312233', '21133323232', '33221112332'];
+export const livingPaths = Object.keys(ambitions) as LivingWay[];
+export const destinies = Object.keys(msg.culture.destinies) as Destiny[];
 export const mindStrategy = '2213111121211131232112211';
 export const communityStrategy = '1333122223213231';
 export const foundationStrategy = '2232122231321231';
@@ -17,7 +27,7 @@ export const episodeNumbers = [1, 2, 3, 4, 5, 6, 7] as const;
 export type EpisodeNumber = typeof episodeNumbers[number];
 export type PreviewResult = 'complete' | Horizon;
 
-export type Preview = { episode?: EpisodeNumber; result?: PreviewResult; alternate?: Alternate };
+export type Preview = { way?: LivingWay; destiny?: Destiny; episode?: EpisodeNumber; result?: PreviewResult; alternate?: Alternate };
 
 export function debugEnabled(params: URLSearchParams) {
   return params.get('debug') === '1';
@@ -27,6 +37,11 @@ export function readPreview(params: URLSearchParams): Preview {
   if (!debugEnabled(params)) return {};
   let episode = episodeNumbers.find(n => String(n) === params.get('episode'));
   const value = params.get('result');
+  if (episode === 7) {
+    const destiny = destinies.find(id => value === 'nature-' + id);
+    const way = livingPaths.find(id => destiny ? ambitions[id].includes(destiny) : !value && id === params.get('way'));
+    if (way) return { episode, way, ...(destiny && { destiny }) };
+  }
   if (episode === 7 && isAlternate(value)) return { episode, result: alternateRoutes[value], alternate: value };
   const victory = routes.flat().find(route => route === value);
   if ((episode === 5 || episode === 6) && victory) episode = 7; // Preserve links to existing finale previews.

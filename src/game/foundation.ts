@@ -1,3 +1,4 @@
+import type { Way } from './civilizations.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { charter, type Charter, type Community } from './community.ts';
 import type { FoundationFilm } from './films.ts';
@@ -8,9 +9,10 @@ import type { SettlementPlan } from './settlements.ts';
 export const resources = [msg.foundation.resources.food, msg.foundation.resources.craft, msg.foundation.resources.trade, msg.foundation.resources.trust];
 export const foundationGoal = 50;
 export const foundationTime = { decision: 0.01, wait: 0.013 };
-export type Foundation = { scores: number[]; choices: number[]; charter?: Charter };
+export type Foundation = { way?: Way; scores: number[]; choices: number[]; charter?: Charter };
 type Option = [label: string, change: [number, number, number, number], outcome: string];
-type Dilemma = {
+export type Dilemma = {
+  ways?: Way[];
   title: string;
   story: string;
   question: string;
@@ -243,14 +245,17 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
   const scores = state.scores.map((n, i) =>
     Math.min(100, Math.max(0, n + delta[i] + (help?.resource === i ? help.gain : 0))));
   const risks = scores.flatMap((score, i) => score === 0 || (last && score < foundationGoal) ? [i] : []);
-  const failure = last && choice === 3 ? msg.foundation.noTreaty
-    : risks.length ? (scores[risks[0]] === 0 ? setbacks[risks[0]] :
+  const final = 'path' in state;
+  const organic = final || (state.way && state.way !== 'engineer') || !!step.ways;
+  const losses = organic ? msg.culture.losses : setbacks;
+  const failure = last && choice === 3 ? (final ? msg.culture.unfinished : msg.foundation.noTreaty)
+    : risks.length ? (scores[risks[0]] === 0 ? losses[risks[0]] :
       formatText(msg.foundation.failure, { resources: risks.map(i => resources[i]).join('», «') })) : undefined;
   return {
-    next: { ...state, scores, choices: [...state.choices, choice] },
+    next: { ...state, ...(step.ways && { way: step.ways[choice] }), scores, choices: [...state.choices, choice] },
     film: choice === 3 || failure ? undefined : step.film,
     label, note: (help ? help.note + ' ' : '') + outcome, failure, risks,
-    advice: last && choice === 3 ? msg.foundation.advice : foundationAdvice[risks[0]],
+    advice: final ? msg.culture.advice : last && choice === 3 ? msg.foundation.advice : (organic ? msg.culture.tips : foundationAdvice)[risks[0]],
     duration: choice === 3 ? foundationTime.wait : foundationTime.decision,
   };
 }

@@ -74,6 +74,9 @@ export function GameScreen(props: {
             <Match when={game.screen() === 'foundation'}>
               <Foundation game={game} />
             </Match>
+            <Match when={game.screen() === 'civilization' && game.fate()}>
+              <Foundation game={game} final />
+            </Match>
             <Match when={game.screen() === 'civilization'}>
               <Civilization game={game}
                 heritage={game.heritage()}

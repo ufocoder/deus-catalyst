@@ -1,3 +1,4 @@
+import { msg } from '../locales/index.ts';
 import { allBlocked, proveLoss, unreachable } from './recovery.ts';
 import { cooperationBonus, faculties, learn, mindWait, outcomes, scarcityMinimum, target, type Lesson, type Mind } from './mind.ts';
 import { communityWait, organize, socialAdvice, socialGoal, socialStory, traits, type Community } from './community.ts';
@@ -79,5 +80,5 @@ export function communityOptions(state: Community, mind: Mind, beforeDiscovery =
 export function settlementOptions(state: Foundation, story: Parameters<typeof settle>[1], beforeDiscovery = Infinity) {
   return forecast(state, story, foundationGoal, settlementWait, resources,
     (s, i) => settle(s, story, i),
-    (turn, risks) => ({ ...turn, advice: foundationAdvice[risks[0]] }), beforeDiscovery);
+    (turn, risks) => ({ ...turn, advice: 'path' in state ? msg.culture.advice : state.way && state.way !== 'engineer' ? msg.culture.tips[risks[0]] : foundationAdvice[risks[0]] }), beforeDiscovery);
 }

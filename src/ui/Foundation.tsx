@@ -1,3 +1,6 @@
+import Community from './Community';
+import { identity } from '../game/culture';
+import { livingWay, ambition } from '../game/civilizations';
 import Neighbours from './Neighbours';
 import { msg, formatText } from '../locales/index.ts';
 import { createSignal, Show } from 'solid-js';
@@ -28,13 +31,25 @@ const descriptions = [
 ];
 const phases = [msg.settlementView.phases.craft, msg.settlementView.phases.routes, msg.settlementView.phases.city, msg.settlementView.phases.alliance];
 
-export default function Foundation({ game: g }: { game: Game }) {
-  const state = () => g.foundation()!;
-  const steps = g.settlements();
+export default function Foundation({ game: g, final }: { game: Game; final?: boolean }) {
+  const state = () => final ? g.fate()! : g.foundation()!;
+  const steps = final ? g.finalStory : g.settlements;
+  const path = () => livingWay(g.foundation());
+  const organic = () => g.heritage()?.habitat && g.foundation()?.way !== 'engineer';
+  const matter = () => final && g.fate()?.choices.length ? msg.culture.destinies[ambition(g.fate()!)].label : undefined;
+  const landscape = () => <Community game={g} mind={g.heritage()!} social={g.community()?.choices}
+    development={index()} path={path()} final={final} />;
   const index = () => state().choices.length;
-  const step = () => steps[Math.min(index(), steps.length - 1)];
+  const step = () => steps()[Math.min(index(), steps().length - 1)];
+  const protection = () => {
+    const help = step().protection;
+    return help && state().choices[help.turn] === help.choice ? help.note : undefined;
+  };
   const phase = () => Math.min(3, Math.floor(index() / 4));
-  const options = g.settlementOptions;
+  const options = () => {
+    const turns = final ? g.finalOptions() : g.settlementOptions();
+    return g.heritage()?.habitat && index() < (final ? 1 : 2) ? turns.slice(0, 3) : turns;
+  };
   const [view, setView] = createSignal(msg.tabs.settlements);
   const plan = settlementPlan(g.origin(), g.biology());
   const settlement = () => view() === msg.tabs.settlements;
@@ -42,10 +57,11 @@ export default function Foundation({ game: g }: { game: Game }) {
   const system = () => view() === msg.tabs.system;
   const people = () => view() === msg.tabs.inhabitants;
   return (
-    <Show when={index() < steps.length || g.deathCause()} fallback={
+    <Show when={final || index() < steps().length || g.deathCause()} fallback={
       <ChapterSummary game={g} label={msg.settlementView.complete} title={msg.settlementView.title}
-        description={formatText(msg.naming.founding, g.names()) + ' ' + (g.last()?.note ?? '')} artwork={<Settlement game={g} turns={index()} />}
+        description={formatText(path() ? msg.culture.pathSummary : msg.naming.founding, g.names()) + ' ' + (g.last()?.note ?? '')} artwork={path() ? landscape() : <Settlement game={g} turns={index()} />}
         next={msg.settlementView.next} advance={g.beginCivilization}>
+        <Show when={g.foundation()?.way}>{way => <p>{msg.culture.ways[way()].name}</p>}</Show>
         <p>{formatText(msg.settlementView.basis, { treaty: treaties[state().choices.at(-1)!].toLowerCase() })}</p>
         <Show when={state().charter}>{pact =>
           <p>{formatText(msg.settlementView.government, { government: pact().name.toLowerCase() })}</p>
@@ -58,7 +74,7 @@ export default function Foundation({ game: g }: { game: Game }) {
             <ObservationTabs tabs={[msg.tabs.system, msg.tabs.planet, msg.tabs.inhabitants, msg.tabs.settlements]} subject={msg.tabs.settlements} selected={view()} select={setView}
               obscured={!!g.scene()} source={step().danger ? msg.tabs.settlements : undefined} turn={g.last()} />
             <SceneView game={g} system={system()} planet={planet()} creature={people()}
-              caption={[g.names().settlement, phases[phase()]]}>
+              caption={organic() ? [path() ? msg.culture.ways[path()!].name : msg.culture.choice, (final ? msg.culture.finalChapters : msg.culture.pathChapters)[phase()]] : [g.names().settlement, phases[phase()]]}>
               <Show when={system() || planet()}>
                 <Planet world={g.planet()} life={g.surface()} decisions={g.decisions()} stats={g.stats()} era="biosphere"
                   star={system()} onHome={() => setView(msg.tabs.planet)} live />
@@ -67,12 +83,12 @@ export default function Foundation({ game: g }: { game: Game }) {
                 <Specimen home={g.origin()} kind="creature" chemistry={g.decisions()} biology={g.biology()}
                   title={msg.settlementView.people} stage={10} phase={4} intellect={g.stats().intellect} />
               </Show>
-              <Show when={settlement()}><Settlement game={g} turns={index()} danger={step().danger} /></Show>
+              <Show when={settlement()}><Show when={organic()} fallback={<Settlement game={g} turns={index()} danger={step().danger} />}>{landscape()}</Show></Show>
             </SceneView>
             <SceneDetails life={g.surface()} event={settlement() && step().danger ? { title: step().title, story: step().story } : undefined} world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
-              chemistry={g.decisions()} facts={settlement() ? [plan.place, plan.architecture] : undefined}
-              mobileStory={settlement() && index() > 0 ? step().story : undefined}>
-              {people() ? msg.settlementView.roles
+              chemistry={g.decisions()} facts={settlement() ? organic() ? identity(g.heritage()!) : [plan.place, plan.architecture] : undefined}
+              mobileStory={settlement() && (organic() || index() > 0) ? step().story : undefined}>
+              {matter() && settlement() ? matter() : people() ? msg.settlementView.roles
                 : index() === 0 && state().charter ? formatText(msg.settlementView.government, { government: state().charter!.name.toLowerCase() })
                 : index() === 0 ? msg.settlementView.arrival : ''}
             </SceneDetails>
@@ -80,11 +96,11 @@ export default function Foundation({ game: g }: { game: Game }) {
               <Neighbours game={g} stage={10} mind={g.heritage()} />
             </Show>
           </section>
-          <StoryPanel title={step().title} prompts={steps} question={step().question}>
+          <StoryPanel legacy={protection()} title={step().title} prompts={steps()} question={step().question}>
             <p class="stage-copy">{step().story}</p>
           </StoryPanel>
           <DecisionControls game={g} options={options()} scores={state().scores} labels={resources}
-            descriptions={descriptions} icons={icons} target={foundationGoal} apply={g.applySettlement} />
+            descriptions={descriptions} icons={icons} target={foundationGoal} apply={final ? g.applyFate : g.applySettlement} />
         </GamePanels>
       </section>
     </Show>

@@ -3,7 +3,7 @@ import type { Game } from '../game/createGame';
 import { saveProgress } from '../game/progress';
 import { alternates, type Alternate } from '../game/alternateEndings';
 import { projects, routes } from '../game/horizons';
-import { episodeNumbers, type EpisodeNumber, type PreviewResult } from '../game/preview';
+import { destinies, livingPaths, type Preview, episodeNumbers, type EpisodeNumber, type PreviewResult } from '../game/preview';
 import Journal from './Journal';
 import WorldNames from './WorldNames';
 import { createAudioControls } from '../Music';
@@ -42,8 +42,10 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
     restart: msg.topBar.restart, bugReport: bugReport.title, about: msg.topBar.about, testing: msg.topBar.testing,
   };
   const [group, setGroup] = createSignal<typeof previewGroups[number]>(msg.topBar.start);
-  function navigate(episode?: EpisodeNumber, result?: PreviewResult | Alternate) {
+  function navigate(episode?: EpisodeNumber, result?: PreviewResult | Alternate | `nature-${typeof destinies[number]}`, way?: Preview['way']) {
     const url = new URL(location.href);
+    if (way) url.searchParams.set('way', way);
+    else url.searchParams.delete('way');
     if (episode) url.searchParams.set('episode', String(episode));
     else url.searchParams.delete('episode');
     if (result) url.searchParams.set('result', result);
@@ -142,8 +144,16 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
                   <For each={alternates}>{id =>
                     <button onClick={() => navigate(7, id)}>{msg.alternate[id].title}</button>
                   }</For>
+                  <For each={destinies}>{id =>
+                    <button onClick={() => navigate(7, `nature-${id}`)}>{msg.culture.destinies[id].title} · {msg.tabs.settlements}</button>
+                  }</For>
                 </>
               }>
+                <Show when={group() === msg.topBar.start}>
+                  <For each={livingPaths}>{id =>
+                    <button onClick={() => navigate(7, undefined, id)}>7. {msg.culture.ways[id].name}</button>
+                  }</For>
+                </Show>
                 <For each={episodeNumbers}>{n =>
                   <Show when={n !== 7 || group() === msg.topBar.start} fallback={
                     <button onClick={() => setGroup(msg.topBar.victories)}>{msg.topBar.chooseVictory}</button>

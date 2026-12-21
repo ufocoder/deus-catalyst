@@ -1,3 +1,4 @@
+import { identity } from '../game/culture';
 import Neighbours from './Neighbours';
 import { msg } from '../locales/index.ts';
 import { createSignal, Show } from 'solid-js';
@@ -57,8 +58,9 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
   return (
     <Show when={!complete() || g.deathCause()} fallback={
       <ChapterSummary game={g} label={msg.communityView.complete} title={msg.communityView.title}
-        description={g.last()?.note} artwork={<Settlement game={g} turns={0} />}
+        description={g.last()?.note} artwork={<Community game={g} mind={mind} social={choices()} />}
         next={msg.communityView.next} advance={g.beginFoundation}>
+        <p>{identity(mind).join(' · ')}</p>
         <p>{ways[pact().way]} · {homes[pact().home]}</p>
         <p>{msg.communityView.government} {pact().name.toLowerCase()}</p>
         <p>{msg.communityView.value} {values[pact().value].toLowerCase()}</p>
@@ -77,14 +79,14 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
                   star={system()} onHome={() => setView(msg.tabs.planet)} live />
               </Show>
               <Show when={people()}>
-                <Show when={index() < 12} fallback={<Settlement game={g} turns={0} danger={step().danger} />}>
+                <Show when={mind.habitat || index() < 12} fallback={<Settlement game={g} turns={0} danger={step().danger} />}>
                   <Community game={g} mind={mind} social={choices()} scarcity={step().danger === msg.hazards.hunger}
                     predator={step().danger === msg.community.predator.danger} />
                 </Show>
               </Show>
             </SceneView>
             <SceneDetails life={g.surface()} event={people() && step().danger ? { title: step().title, story: step().story } : undefined} world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
-              chemistry={g.decisions()} facts={people() ? facts() : undefined}
+              chemistry={g.decisions()} facts={people() ? [...identity(mind), ...facts()] : undefined}
               mobileStory={people() ? step().story : undefined}>
               {index() === 0 ? msg.communityView.intro : ''}
             </SceneDetails>
