@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { msg } from '../src/locales/index.ts';
 import { silhouette } from '../src/ui/collectionIcons.ts';
-import { catalogue, discoveries, hasVictory, previewCollection, readCollection, recordCollection, visibleCatalogue } from '../src/game/collection.ts';
+import { catalogue, discoveries, hasVictory, markDiscovery, previewCollection, readCollection, recordCollection, unreadDiscovery, visibleCatalogue } from '../src/game/collection.ts';
 import { episodeNumbers } from '../src/game/preview.ts';
 import hints from '../src/locales/hints/ru.json' with { type: 'json' };
 import { losses, chronicle } from '../src/game/journal.ts';
@@ -88,6 +88,31 @@ test('После любого победного финала видна вся 
     const items = new Set(['endings.' + id]);
     assert.ok(hasVictory(items));
     assert.deepEqual(visibleCatalogue(items), catalogue);
+  }
+});
+
+test('Индикатор хранит последнее новое открытие и не сбрасывается просмотром старого в другой вкладке', () => {
+  const data = new Map();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key),
+  } });
+  try {
+    recordCollection(new Set(['events.reserve']));
+    assert.equal(unreadDiscovery(readCollection()), undefined);
+    markDiscovery('events.reserve');
+    assert.equal(unreadDiscovery(readCollection()), 'events.reserve');
+    assert.equal(unreadDiscovery(new Set()), undefined);
+    recordCollection(new Set(['events.bridge']));
+    markDiscovery('events.bridge');
+    markDiscovery('events.reserve', true);
+    assert.equal(unreadDiscovery(readCollection()), 'events.bridge');
+    markDiscovery('events.bridge', true);
+    assert.equal(unreadDiscovery(readCollection()), undefined);
+    assert.equal(readCollection().size, 2);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
+    else delete globalThis.localStorage;
   }
 });
 

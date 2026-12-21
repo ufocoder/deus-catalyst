@@ -46,7 +46,7 @@ export function SceneView(props: {
       <Switch>
         <Match when={props.system || props.planet}>
           <div class="scene-time scene-caption">
-            <Show when={props.system} fallback={<>{props.game.names().planet} · {msg.sceneView.age} <b>{formatAge(age())}</b></>}>
+            <Show when={props.system} fallback={<>{props.game.names().planet} · <span class="planet-age-label">{msg.sceneView.age} </span><b>{formatAge(age())}</b></>}>
               <span classList={{ urgent: props.game.planet().late }}>
                 {props.game.planet().late ? msg.sceneView.late : msg.sceneView.remaining}
                 {' '}<b>{starLifetime(props.game.planet())}</b>

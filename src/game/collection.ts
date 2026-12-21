@@ -9,6 +9,7 @@ import { legacyEnding } from './civilizationLegacy.ts';
 import type { Game } from './createGame.ts';
 
 const storage = 'deus.discoveries.v1';
+const unreadKey = 'deus.discoveries.unread';
 export const catalogue = {
   forms: Object.entries(msg.forms).filter(([id]) => id !== 'embryo'),
   neighbours: [...Object.entries(msg.species), ...Object.entries(msg.guides).map(([id, g]) => [id, g.name])],
@@ -64,6 +65,20 @@ export function readCollection(): Set<string> {
     if (Array.isArray(data)) return new Set(data.filter(id => typeof id === 'string'));
   } catch { /* Storage is optional. */ }
   return new Set();
+}
+
+export function unreadDiscovery(items: ReadonlySet<string>) {
+  try {
+    const id = localStorage.getItem(unreadKey);
+    if (id && items.has(id)) return id;
+  } catch { /* Storage is optional. */ }
+}
+
+export function markDiscovery(id: string, viewed = false) {
+  try {
+    if (!viewed) localStorage.setItem(unreadKey, id);
+    else if (localStorage.getItem(unreadKey) === id) localStorage.removeItem(unreadKey);
+  } catch { /* Keep the indicator in memory when storage is unavailable. */ }
 }
 
 // Preview replays skip encounters. Sample one per chapter without changing the journal or rewards.

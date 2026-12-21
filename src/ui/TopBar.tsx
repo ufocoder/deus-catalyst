@@ -9,7 +9,7 @@ import WorldNames from './WorldNames';
 import { createAudioControls } from '../Music';
 import DataSettings from './DataSettings';
 import { missions } from './EpisodeGoal';
-import { discoveries, groups, previewCollection, readCollection, recordCollection, visibleCatalogue } from '../game/collection';
+import { discoveries, groups, markDiscovery, previewCollection, readCollection, recordCollection, unreadDiscovery, visibleCatalogue } from '../game/collection';
 import { createEffect, createMemo, createSignal, For, lazy, Show, untrack } from 'solid-js';
 
 const Collection = lazy(() => import('./Collection'));
@@ -26,16 +26,27 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
   let dialog!: HTMLDialogElement;
   let title!: HTMLHeadingElement;
   const [collection, setCollection] = createSignal(testing ? previewCollection(props.game, previewEpisode) : readCollection());
+  const [unread, setUnread] = createSignal(testing ? [...collection()].at(-1) : unreadDiscovery(collection()));
   const available = createMemo(() => visibleCatalogue(collection()));
   const [failed, setFailed] = createSignal(false);
   createEffect(() => {
     const found = discoveries(props.game);
     const previous = untrack(collection);
-    if (!found.some(id => !previous.has(id))) return;
+    const latest = found.filter(id => !previous.has(id)).at(-1);
+    if (!latest) return;
     const updated = new Set([...previous, ...found]);
     setCollection(updated);
-    if (!testing) setFailed(!recordCollection(updated));
+    setUnread(latest);
+    if (!testing) {
+      setFailed(!recordCollection(updated));
+      markDiscovery(latest);
+    }
   });
+  function acknowledgeDiscovery() {
+    const id = unread();
+    if (id && !testing) markDiscovery(id, true);
+    setUnread(undefined);
+  }
   const titles = {
     names: msg.naming.title, privacy: msg.prologue.storage.title,
     collection: msg.collection.title, settings: msg.topBar.menu,
@@ -74,11 +85,13 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
       <div class="topbar-actions">
         <Show when={groups.some(group => available()[group].length)}>
           <button class="collection-trigger" aria-haspopup="dialog" aria-expanded={panel() === 'collection'}
+            aria-label={msg.collection.title} aria-description={unread() ? msg.collection.unread : undefined}
+            classList={{ 'has-unread': !!unread() }}
             onClick={() => show('collection')}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9zM11 11v2h2v-2z" fill-rule="evenodd" />
             </svg>
-            {msg.collection.title}
+            <span>{msg.collection.title}</span>
           </button>
         </Show>
         <QuickSound />
@@ -124,7 +137,8 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
             </Show>
           </div>
           <Show when={panel() === 'collection'}>
-            <Collection catalogue={available()} items={collection()} testing={testing} failed={failed()} close={() => dialog.close()} />
+            <Collection catalogue={available()} items={collection()} testing={testing} failed={failed()}
+              unread={unread()} onViewed={acknowledgeDiscovery} close={() => dialog.close()} />
           </Show>
           <Show when={props.debug && panel() === 'testing'}>
             <p>{msg.topBar.notice}</p>

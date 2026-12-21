@@ -1,4 +1,4 @@
-import { For, Show, createSignal } from 'solid-js';
+import { For, Show, createSignal, onMount } from 'solid-js';
 import { silhouette } from './collectionIcons';
 import { groups, type Group, type visibleCatalogue } from '../game/collection';
 import { formatText, msg } from '../locales/index.ts';
@@ -9,9 +9,11 @@ const collectionHints = import.meta.glob<Record<Group, Record<string, string>>>(
 
 export default function Collection(p: {
   catalogue: ReturnType<typeof visibleCatalogue>; items: Set<string>; testing: boolean; failed: boolean; close: () => void;
+  unread?: string; onViewed: () => void;
 }) {
   const available = () => groups.filter(group => p.catalogue[group].length);
-  const [tab, select] = createSignal(available()[0]);
+  const [tab, select] = createSignal(available().find(group => p.unread?.startsWith(group + '.')) ?? available()[0]);
+  onMount(p.onViewed);
   const [hint, setHint] = createSignal<string>();
   const copy = msg.collection;
   const has = (group: Group, id: string) => p.items.has(group + '.' + id);
