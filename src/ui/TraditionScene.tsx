@@ -1,15 +1,17 @@
 import { For, Match, Show, Switch, createMemo, createSignal, onMount } from 'solid-js';
-import { msg } from '../locales/index.ts';
+import { formatText, msg } from '../locales/index.ts';
 import { signalOf } from '../game/culture';
 import type { Game } from '../game/createGame';
-import { familyMemory, reserveIndices, rhythmText, traditionEffect, type Tradition } from '../game/tradition';
+import { distributeReserve, familyMemory, reserveIndices, rhythmText, traditionEffect, type Tradition } from '../game/tradition';
 import { noise } from '../render/noise';
 import { playEffect } from '../soundEffects';
 import Community from './Community';
+import ResultIcon from './ResultIcon';
 import Settlement from './Settlement';
 import './tradition.css';
 
 const t = msg.tradition;
+const reserveSize = 3;
 const sites = [[25, 55], [51, 30], [73, 62]];
 function MeetingMap(props: { game: Game; site: number; select: (i: number) => void }) {
   let canvas!: HTMLCanvasElement;
@@ -55,14 +57,21 @@ export default function TraditionScene({ game: g, kind }: { game: Game; kind: Tr
   const [reply, setReply] = createSignal('');
   const [site, setSite] = createSignal(1);
   const [shares, setShares] = createSignal([0, 0, 0]);
-  const assigned = () => shares().reduce((n, k) => n + k, 0);
+  const remaining = () => reserveSize - shares().reduce((n, k) => n + k, 0);
   const instructions = { meeting: t.map, call: t.meaning, answer: t.lost, reserve: t.allocate };
   const submit = { meeting: t.meet, call: t.send, answer: t.listen, reserve: t.assign };
-  const areas = g.fate() ? t.living : t.cities;
-  const indices = reserveIndices(!!g.fate());
+  const living = !!g.fate();
+  const areas = living ? t.living : t.cities;
+  const indices = reserveIndices(living);
   const scores = g.fate()?.scores ?? g.city()?.society.levels;
-  const risk = createMemo(() => kind === 'reserve' && assigned() === 3 && g.reserveAtRisk(shares()));
+  const preview = createMemo(() => scores && distributeReserve(scores, shares(), living));
+  const risk = createMemo(() => kind === 'reserve' && remaining() === 0 && g.reserveAtRisk(shares()));
   const skipRisk = kind === 'reserve' && g.reserveAtRisk([0,0,0]);
+  function adjust(area: number, delta: 1 | -1) {
+    if (delta > 0 ? !remaining() : !shares()[area]) return;
+    setShares(current => current.map((count, i) => i === area ? count + delta : count));
+    playEffect('tap');
+  }
   function finish() {
     if (kind === 'answer' && rhythm() !== memory.rhythm) {
       setMissed(true);
@@ -127,18 +136,36 @@ export default function TraditionScene({ game: g, kind }: { game: Game; kind: Tr
         </Match>
         <Match when={kind === 'reserve'}>
           <div class="dispatch">
-            <For each={areas}>{(label, i) =>
-              <button disabled={assigned() === 3} onClick={() => {
-                setShares(s => s.map((v,j) => v + Number(j === i())));
+            <div class="dispatch-header">
+              <span aria-live="polite" aria-atomic="true">{t.available} <strong>{remaining()} / {reserveSize}</strong></span>
+              <button type="button" class="dispatch-reset" disabled={remaining() === reserveSize} onClick={() => {
+                setShares([0, 0, 0]);
                 playEffect('tap');
-              }}>{label}<span>{scores![indices[i()]]} +{Math.min(100 - scores![indices[i()]], 2*shares()[i()])}</span></button>
-            }</For>
+              }}><ResultIcon name="replay" />{t.reset}</button>
+            </div>
+            <For each={areas}>{(label, i) => {
+              const index = indices[i()];
+              const score = scores![index];
+              const count = () => shares()[i()];
+              return (
+                <div class="dispatch-row" role="group" aria-label={label}>
+                  <div class="dispatch-area">
+                    {label}
+                    <span class="dispatch-score">{score} <strong>+{preview()![index] - score}</strong></span>
+                  </div>
+                  <button type="button" aria-label={formatText(t.removeGroup, { area: label })}
+                    disabled={count() === 0} onClick={() => adjust(i(), -1)}>−</button>
+                  <strong class="dispatch-count">{count()}</strong>
+                  <button type="button" aria-label={formatText(t.addGroup, { area: label })}
+                    disabled={remaining() === 0} onClick={() => adjust(i(), 1)}>+</button>
+                </div>
+              );
+            }}</For>
           </div>
-          <button class="recall" onClick={() => setShares([0,0,0])}>{t.reset} · {assigned()}/3</button>
           <Show when={risk()}><p role="status">{t.redistribute}</p></Show>
         </Match>
       </Switch>
-      <button class="primary-action" disabled={kind === 'reserve' && (assigned() < 3 || risk())} onClick={finish}>{submit[kind]}<span>→</span></button>
+      <button class="primary-action" disabled={kind === 'reserve' && (remaining() > 0 || risk())} onClick={finish}>{submit[kind]}<span>→</span></button>
       <Show when={!skipRisk} fallback={<small>{t.needed}</small>}>
         <button class="recall" onClick={() => g.finishTradition()}>{t.skip}</button>
       </Show>

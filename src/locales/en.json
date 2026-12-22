@@ -7604,7 +7604,10 @@
     "again": "Change the rhythm or remember the first call.",
     "restored": "From the back of the parking lot came an answer, and the old family call became a common sign for the news.",
     "reserve": "Last reserve",
-    "allocate": "Allocate three groups. Each click adds one group.",
+    "allocate": "Assign three teams. Each adds 2 points to the chosen stat, up to 100.",
+    "available": "Teams left",
+    "addGroup": "Add a team · {area}",
+    "removeGroup": "Return a team to the reserve · {area}",
     "living": [
       "Food extraction",
       "Workshops",
@@ -7616,9 +7619,9 @@
       "Connection"
     ],
     "assigned": "The council sent assistance to selected areas.",
-    "reset": "Distribute again",
+    "reset": "Reset",
     "assign": "Send teams",
-    "redistribute": "With this distribution, communities can't cope. Try to re-distribute the groups.",
+    "redistribute": "The communities need a different mix of support. Reassign the teams.",
     "needed": "To continue, communities need the help of a reserve.",
     "skip": "Continue unaided",
     "reunion": "That day {place}, they repeated the signal once used to call a lost child. Thousands of families answered.",
