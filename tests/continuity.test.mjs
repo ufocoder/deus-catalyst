@@ -13,7 +13,7 @@ import { settle } from '../src/game/foundation.ts';
 import { projects } from '../src/game/horizons.ts';
 import { campaign } from '../src/society.ts';
 import { ambitions, fateStory } from '../src/game/civilizations.ts';
-import { closingMemory, familyMemory, nextTradition, traditionEffect, distributeReserve, reserveOutcomes } from '../src/game/tradition.ts';
+import { closingMemory, familyMemory, futureEpilogue, nextTradition, traditionEffect, distributeReserve, reserveOutcomes } from '../src/game/tradition.ts';
 import { msg } from '../src/locales/index.ts';
 
 test('Прогноз видит тупик на шестом ходу до встречи на восьмом', () => {
@@ -90,6 +90,19 @@ test('Семейный знак и место встречи переживаю�
   assert.deepEqual(inheritedScores([60,60,60,60,60], restored, 7), [60,60,60,64,60]);
   assert.ok(closingMemory(restored, true).includes(msg.tradition.sites[2].place));
   assert.equal(closingMemory([], false), undefined);
+});
+
+test('Во «Втором рассвете» семейный зов остаётся на пластинах только если игрок его придумал', () => {
+  const history = [{ tradition: { kind: 'call', rhythm: '010' } }];
+  const story = msg.futures.dawn.text;
+  assert.equal(futureEpilogue('dawn', [], true), story);
+  for (const living of [true, false]) {
+    const inscription = futureEpilogue('dawn', history, living);
+    assert.ok(inscription.startsWith(story));
+    assert.match(inscription, /короткий · длинный · короткий/);
+    assert.ok(!inscription.includes(closingMemory(history, living)));
+    assert.equal(futureEpilogue('peers', history, living), closingMemory(history, living) + ' ' + msg.futures.peers.text);
+  }
 });
 
 test('Резерв даёт ровно три группы, прогноз не тратит одну группу дважды', () => {

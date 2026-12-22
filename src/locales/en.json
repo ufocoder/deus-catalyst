@@ -7,38 +7,38 @@
   "futures": {
     "rewild": {
       "title": "Returning to nature",
-      "action": "Limit the growth of cities and restore place to wildlife",
-      "text": "Colonies of tiny creatures settled on the site of the last workshop, first people came here for food, then they taught children to tell their neighbors by their signals, and after a few generations, no one could tell where the city ended.",
+      "action": "Limit city growth and make room for wildlife",
+      "text": "Your species stopped expanding its cities. Families gave whole districts back to the wild and learned to live alongside the creatures that moved in. A few generations later, children could tell their neighbors apart by their calls, but nobody could say where the city ended.",
       "achievement": "make room for wildlife again",
-      "caption": "The old towers gradually hide the greenery."
+      "caption": "Greenery slowly covers the old towers."
     },
     "peers": {
       "title": "Two civilizations",
-      "action": "Sharing control of a planet with a neighboring species",
-      "text": "Each species has its own calendar, its own advice, and its own map of the sky, and a clock with two dials appeared in the meeting places, and when the neighbors started the new year, they were first met on both sides of the border.",
+      "action": "Share responsibility for the planet with another species",
+      "text": "Your species and its neighbors began making decisions about the planet together. Each kept its own council, calendar and map of the sky. At the border they built a clock with two faces. Ever since, the whole planet has celebrated New Year twice a year.",
       "achievement": "share the planet with another civilization",
       "caption": "Two settlements exchange signals across the border."
     },
     "wardens": {
       "title": "Guardians of life",
-      "action": "Protecting the places where new life is born",
-      "text": "They left signs on the boundaries of the protected areas that every young person recognizes, that no one hunts or builds, and thousands of generations later, they noticed that one of the colonies had its own way of signaling.",
+      "action": "Protect the places where new life begins",
+      "text": "Your species set aside sanctuaries for new life. Each generation taught its young to recognize the signs marking the boundaries. Thousands of generations later, their descendants saw a colony inside one of the sanctuaries exchanging signals for the first time.",
       "achievement": "preserve shelters for new species",
       "caption": "Guard lights flicker around the growing colony."
     },
     "dawn": {
       "title": "Second dawn",
-      "action": "Leave knowledge to those who come after us",
-      "text": "The last guardians sealed the knowledge in plates. Millions of years have passed. From the previous civilization, only traces of rock remained. One day, a creature of another species drew on the first furrow and repeated it on the next plate.",
+      "action": "Leave our knowledge to those who come after us",
+      "text": "The last keepers carved their knowledge into stone. Your species died out and the cities fell to ruin. Millions of years later, a creature of another species found the tablets. It traced the first symbol and carved a copy beside it.",
       "achievement": "transfer knowledge to the next intelligent species",
-      "caption": "After long darkness, the new species finds glowing plates."
+      "caption": "Millions of years later, a creature of another species finds the glowing tablets in the ruins."
     },
     "observers": {
       "title": "Observers of evolution",
-      "action": "Watching someone else’s biosphere without interfering",
-      "text": "In the light of a distant planet, the atmospheric composition changed, and over the generations, observers saw the first mobile colonies in shallow water, and a familiar entry appeared in the magazine: \"There is movement in the water. What will they become?\"",
+      "action": "Observe life on another world without interfering",
+      "text": "Your species devoted itself to watching life on a distant planet. Generation after generation took a turn at the telescope. One day the first colonies stirred in the shallows of an alien ocean. “They can move now,” the observer wrote. “What will they become?”",
       "achievement": "follow the development of life in another world",
-      "caption": "The telescope finds a distant ocean, and as you zoom in, you can see a cell dividing."
+      "caption": "A telescope tracks a distant ocean planet."
     }
   },
   "council": {
@@ -46,13 +46,14 @@
     "story": "Communities have achieved their goal, and now they have to decide what to devote to the next generation.",
     "reserve": "In a quiet lagoon grow the first protected colonies.",
     "watch": "The search for life",
-    "archive": "The Last Guardians",
+    "archive": "The last settlements",
     "monument": "First monument",
     "growth": "From the first houses to the city",
     "city": "The settlement grows around the meeting place.",
     "ruins": "Plants hide empty houses.",
     "split": "Some families are leaving the community.",
-    "signal": "A repeating signal gradually emerges from the noise."
+    "signal": "A repeating signal gradually emerges from the noise.",
+    "inheritors": "Another species"
   },
   "naming": {
     "title": "World names",
@@ -7593,19 +7594,19 @@
     "sites": [
       {
         "name": "Off the forage",
-        "place": "grassland",
+        "place": "by the feeding grounds",
         "note": "Families have left a supply of food for those who will be the last to reach.",
         "bonus": "Stocks"
       },
       {
         "name": "At the crossroads",
-        "place": "crossroads",
+        "place": "at the crossroads",
         "note": "At the meeting point, the travelers began to exchange findings.",
         "bonus": "Exchange"
       },
       {
         "name": "In a quiet shelter",
-        "place": "quietly",
+        "place": "in a quiet shelter",
         "note": "In the shelter, families took turns looking after other people's cubs.",
         "bonus": "Trust"
       }
@@ -7641,7 +7642,8 @@
     "reunion": "That day {place}, they repeated the signal once used to call a lost child. Thousands of families answered.",
     "families": "Their descendants still greet each other with the old sign for “I’m here” — {pattern}.",
     "council": "The council opened with the sign once used to call a lost child — {pattern}.",
-    "home": "ancestral"
+    "home": "in their ancestral homeland",
+    "inscription": "The marks echoed your family’s old call for “I’m here” — {pattern}."
   },
   "choiceContext": {
     "blocked": "There's no way left",
@@ -9421,6 +9423,7 @@
     "duration": "From cell to civilization in {elapsed}"
   },
   "voyageResult": {
+    "playerSpecies": "Your species",
     "statistics": "Game statistics",
     "home": "Homeworld",
     "form": "Creature shape",

@@ -1,5 +1,6 @@
 import { formatText, msg } from '../locales/index.ts';
 import type { JournalRecord } from './journal.ts';
+import type { Future } from './heritage.ts';
 
 export type Tradition =
   | { kind: 'call'; rhythm: string }
@@ -88,4 +89,14 @@ export function closingMemory(history: readonly JournalRecord[], living: boolean
   return formatText(answered ? copy.reunion : living ? copy.families : copy.council, {
     place: site === undefined ? copy.home : copy.sites[site].place, pattern: rhythmText(rhythm),
   });
+}
+
+export function futureEpilogue(future: Future, history: readonly JournalRecord[], living: boolean) {
+  const story = msg.futures[future].text;
+  // In Second Dawn the signal survives its senders only as an inscription.
+  if (future === 'dawn') {
+    const { rhythm } = familyMemory(history);
+    return rhythm ? story + ' ' + formatText(copy.inscription, { pattern: rhythmText(rhythm) }) : story;
+  }
+  return [closingMemory(history, living), story].filter(Boolean).join(' ');
 }
