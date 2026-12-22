@@ -1146,6 +1146,7 @@
 .game-menu a { color:var(--cyan); }
 .game-menu button { color:var(--neutral); }
 .game-menu button:is(:hover,:focus-visible) { color:white; }
+.game-menu .itch-return { gap:10px; color:var(--muted); }
 .game-menu button.restart-game { color:var(--action); }
 .game-menu button.restart-game:is(:hover,:focus-visible) { background:var(--action-hover); }
 .preview-groups { display: flex; justify-content: space-between; gap: 6px; }

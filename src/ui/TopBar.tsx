@@ -1,4 +1,6 @@
 import InstallGame from './InstallGame';
+import { itchReturnLabel, returnToItch } from './itch';
+import ResultIcon from './ResultIcon';
 import { futures, type Future } from '../game/heritage';
 import { formatText, msg } from '../locales/index.ts';
 import type { Game } from '../game/createGame';
@@ -30,6 +32,7 @@ function CollectionIcon() {
 export default function TopBar(props: { game: Game; debug: boolean; previewEpisode?: EpisodeNumber }) {
   const { previewEpisode } = props;
   const testing = previewEpisode !== undefined;
+  const itchLabel = itchReturnLabel(location.ancestorOrigins, document.documentElement.lang);
   const { panel, setPanel } = props.game;
   const sound = useContext(AudioMood)!;
   const musicTheme = createMemo(() => musicProfile(props.game, sound.mood()));
@@ -107,7 +110,8 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
     else url.searchParams.delete('episode');
     if (result) url.searchParams.set('result', result);
     else url.searchParams.delete('result');
-    location.assign(url.href);
+    if (itchLabel) location.replace(url.href);
+    else location.assign(url.href);
   }
   function show(page: keyof typeof titles) {
     setResetFailed(false);
@@ -195,6 +199,14 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
                   <button onClick={() => navigate()}>{msg.topBar.exit}</button>
                 </Show>
               </div>
+            </Show>
+            <Show when={itchLabel}>
+              <button type="button" class="itch-return" onClick={() => {
+                dialog.close();
+                returnToItch();
+              }}>
+                <ResultIcon name="back" />{itchLabel}
+              </button>
             </Show>
           </div>
           <Show when={panel() === 'collectionIntro'}>

@@ -37,6 +37,19 @@
         box-shadow: 0 0 28px #5ad8ff24, inset 0 0 18px #5ad8ff0d;
       }
       a:hover, a:focus-visible { color: #80e6ac; background: #0a2018; border-color: currentColor }
+      #itch-return {
+        position: fixed;
+        top: max(6px, env(safe-area-inset-top));
+        left: max(6px, env(safe-area-inset-left));
+        width: 44px;
+        height: 44px;
+        padding: 10px;
+        background: transparent;
+        border: 0;
+        color: #9aa8b8;
+        cursor: pointer;
+      }
+      #itch-return:hover, #itch-return:focus-visible { color: #86dff6 }
       @media (max-width: 520px) {
         nav { grid-template-columns: min(76vw, 290px) }
         a { min-height: 50px }
@@ -52,6 +65,12 @@
     </style>
   </head>
   <body>
+    <button type="button" id="itch-return" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12H3m7-7-7 7 7 7"/>
+      </svg>
+    </button>
     <main class="first-light" translate="no">
       <h1 lang="en">Deus <span>Catalyst</span></h1>
       <canvas class="spark-art" aria-hidden="true"></canvas>
@@ -128,6 +147,23 @@
     </script>
     <script type="module">
       import { animateSpark } from '/src/ui/firstSpark.ts';
+      import { itchReturnLabel, returnToItch } from '/src/ui/itch.ts';
+      const label = itchReturnLabel(location.ancestorOrigins, document.documentElement.lang);
+      if (label) {
+        const button = document.getElementById('itch-return');
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.addEventListener('click', returnToItch);
+        button.hidden = false;
+        // Keep the host's Restore game entry one step away after choosing a language.
+        for (const link of document.querySelectorAll('nav a')) {
+          link.addEventListener('click', event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+            event.preventDefault();
+            location.replace(link.href);
+          });
+        }
+      }
       animateSpark(document.querySelector('.spark-art'));
     </script>
   </body>
