@@ -10,8 +10,17 @@ export default function App(props: { resumeOnLoad?: boolean }) {
   const [start, setStart] = createSignal<Difficulty | 'resume' | undefined>(props.resumeOnLoad && saved ? 'resume' : undefined);
   const mode = () => (game()?.preview.episode ? 'normal' : start());
 
-  // Start loading the game immediately, while the much smaller prologue renders.
-  import('./GameScreen')
+  // Resolve the saved text before createGame starts its autosave effect.
+  async function loadGame() {
+    const module = await import('./GameScreen');
+    if (saved && !module.preview.episode && saved.language !== document.documentElement.lang) {
+      const { translateSavedGame } = await import('./game/localizeProgress');
+      await translateSavedGame(saved);
+    }
+    return module;
+  }
+
+  loadGame()
     .then(
       (module) => setGame(module),
       () => setFailed(true),

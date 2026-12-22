@@ -1230,6 +1230,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     }
     if (!checkpoint) return;
     setSaveError(!saveProgress({
+      language: msg.prologue.storage.language,
       ...snapshot(checkpoint.number), checkpoint, names: nameOverrides(), difficulty: difficulty(), origin: origin(), episode: episode(), splitBiology: splitBiology(), screen: page,
       goal: goal(), run: run(), mindEvents, mind: mind(), heritage: heritage(), community: community(), foundation: foundation(), fate: fate(), city: city(), civilTurns: civilTurns(),
       last: last(), death: deathCause() ?? rupture()?.reason ?? pendingDeath(), survived: survived(),

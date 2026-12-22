@@ -29,6 +29,8 @@ type Checkpoint = {
   index: number;
 };
 export type Progress = Omit<Checkpoint, 'number'> & {
+  // Absent in older saves, which may contain a mix of languages.
+  language?: string;
   checkpoint: Checkpoint;
   names?: Partial<Names>;
   origin: ReturnType<typeof playableSystem>;
