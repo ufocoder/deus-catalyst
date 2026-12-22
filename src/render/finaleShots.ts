@@ -1,3 +1,9 @@
+import type { Future } from '../game/heritage.ts';
+import type { StoryArt } from './heritage.ts';
+import type { PerformanceScene } from './epilogueStage.ts';
+import { engrave, rediscover } from './tabletEpilogues.ts';
+import { festival, workshop } from './cityEpilogues.ts';
+import { observers, rewild, wardens } from './habitatEpilogues.ts';
 import type { Destiny } from '../game/civilizations.ts';
 import { rareBloom, hatching, nursery, dream } from './wildEpilogues.ts';
 import { coastline, awakening, recovery, prediction, stormMemory } from './valleyEpilogues.ts';
@@ -32,9 +38,48 @@ export type Shot = {
   stillTime: number;
   smooth?: boolean;
   paint?: PixelScene;
+  perform?: PerformanceScene;
+  heritage?: StoryArt;
 };
 
 const names = msg.finaleScenes;
+const openings: Record<Future, Pick<Shot, 'name' | 'caption' | 'heritage' | 'paint'>> = {
+  rewild: { name: msg.council.growth, caption: msg.council.city, heritage: 'growth' },
+  peers: { name: msg.rare.allyReturns.title, caption: msg.rare.allyReturns.caption, heritage: 'allyReturns' },
+  wardens: { name: msg.rare.birthplace.title, caption: msg.council.reserve, paint: lagoon },
+  dawn: { name: msg.council.archive, caption: msg.council.ruins, heritage: 'ruins' },
+  observers: { name: msg.council.watch, caption: msg.futures.observers.caption, heritage: 'observers' },
+};
+
+export function futureShots(id: Future): Shot[] {
+  const opening: Shot = { ...openings[id], duration: 7, stillTime: 5.5, smooth: true };
+  const outcome: Shot = {
+    name: id === 'dawn' ? msg.council.inheritors : msg.futures[id].title,
+    caption: id === 'observers' ? msg.rare.birthplace.caption : msg.futures[id].caption,
+    duration: 8,
+    stillTime: 6,
+    smooth: true,
+    heritage: id === 'observers' ? 'birthplace' : id,
+  };
+  switch (id) {
+    case 'dawn':
+      return [
+        { ...names.engrave, duration: 10, stillTime: 6.1, smooth: true, perform: engrave },
+        opening,
+        outcome,
+        { ...names.rediscover, duration: 12, stillTime: 8.5, smooth: true, perform: rediscover },
+      ];
+    case 'observers':
+      return [opening, { ...names.observers, duration: 11, stillTime: 8.9, smooth: true, perform: observers }, outcome];
+    case 'wardens':
+      return [opening, outcome, { ...names.wardens, duration: 11, stillTime: 5.7, smooth: true, perform: wardens }];
+    case 'peers':
+      return [opening, outcome, { ...names.festival, duration: 11, stillTime: 7.1, smooth: true, paint: festival }];
+    case 'rewild':
+      return [opening, outcome, { ...names.rewild, duration: 11, stillTime: 6, smooth: true, perform: rewild }];
+  }
+}
+
 const chapters = {
   planetMind: [names.relayWorld, { ...names.shore, duration: 12, stillTime: 10, paint: coastline }],
   engineers: [names.collectors, { ...names.dock, duration: 12, stillTime: 9, paint: shipyard }],
@@ -47,7 +92,7 @@ const chapters = {
   network: [names.relay, { ...names.chart, duration: 11, stillTime: 8, paint: starChart }],
 } as const;
 
-const contactShots = [
+const contactShots: Shot[] = [
   {
     name: msg.finale.skyReply,
     caption: projects.contact.caption,
@@ -57,10 +102,11 @@ const contactShots = [
   },
   {
     name: msg.finale.firstWord,
-    caption: msg.finale.octopus,
+    caption: msg.finale.firstWordCaption,
     duration: 18,
-    stillTime: 11,
-    paint: firstWord,
+    stillTime: 10.4,
+    perform: firstWord,
+    smooth: true,
   },
   {
     name: msg.finale.rhythm,
@@ -138,6 +184,9 @@ export function shotsFor(scene: Ending, world: System, legacy = false, biology: 
       paint: alternateScenes[scene],
     };
     const extra = { ...detail, smooth: true };
+    if (scene === 'heirs') {
+      return [original, extra, { ...names.workshop, duration: 10, stillTime: 6.45, perform: workshop, smooth: true }];
+    }
     return scene === 'garden' ? [extra, original] : [original, extra];
   }
   return [];

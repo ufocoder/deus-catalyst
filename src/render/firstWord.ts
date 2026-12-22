@@ -1,20 +1,10 @@
 import { hash } from './noise.ts';
+import type { PerformanceScene } from './epilogueStage.ts';
 import { ease } from './hazardLight.ts';
 import { tau } from './specimen.ts';
-import {
-  type PixelScene,
-  type Point,
-  blend,
-  field,
-  mix,
-  clamp,
-  white,
-  cool,
-  dark,
-  aqua,
-} from './pixelScene.ts';
+import { type Point, blend, field, mix, white, cool, dark } from './pixelScene.ts';
 
-const { sin, cos, floor, round, max, min, sqrt, abs, PI } = Math;
+const { sin, cos, floor, round, max, min, sqrt, PI } = Math;
 const ice = [83, 221, 255],
   honey = [255, 161, 75],
   pearl = [252, 239, 205];
@@ -30,18 +20,9 @@ const knots: Point[] = [
 ];
 const water = [4, 14, 37];
 
-export const firstWord: PixelScene = ({
-  data,
-  space,
-  dot,
-  box,
-  line,
-  oval,
-  glow,
-  glint,
-  mountain,
-  pebble,
-}) => {
+export const firstWord: PerformanceScene = (cast) => (b) => {
+  const player = cast(b);
+  const { data, space, dot, box, line, oval, glow, glint, mountain, pebble } = b;
   space(16, [115, 67, 156]);
   for (let y = 0; y < 136; y++) {
     const v = ease(y / 145);
@@ -154,60 +135,13 @@ export const firstWord: PixelScene = ({
       for (let j = 2; j < 13; j++)
         if (field(i / 13, j / 6) > 0.41 + j * 0.03) dot(i, h + j, [27, 48, 74], 0.8);
     }
-    const cx = round(97 - 12 * travel),
-      cy = round(86 + 3 * sin(t * 0.69)),
-      r = 35 + 6 * travel;
-    glow(cx + 19, cy, 81, ice, 0.25);
-    // abs foreground observer reaches out as the distant figure answers.
-    function arm(i: number) {
-      const reach = i === 7,
-        f = (i - 3) / 3;
-      for (let j = 0; j <= 70; j++) {
-        const q = j / 70,
-          dx = reach ? mix(cx + 16, 146, q) : cx + f * (14 + q * 43) + q * 8 * sin(q * 6 + t + i * 2);
-        const dy = reach
-          ? mix(cy + 16, 101, q) + 21 * sin(q * PI) - 5 * q * travel
-          : mix(cy + 18, 158 - 4 * abs(f) + 3 * sin(i + t * 0.57), q) +
-            3 * sin(q * 5 + i + t * 0.57) * (1 - q);
-        const w = 1.1 + 7 * (1 - q) ** 1.17;
-        oval(dx, dy, w + 1, w + 1, [4, 13, 31]);
-        oval(dx, dy, w, w, [9, 52, 75]);
-        oval(dx + w * 0.32, dy - w * 0.3, w * 0.62, w * 0.61, [18, 112, 130]);
-        dot(dx + w * 0.68, dy - w * 0.54, ice, 0.7);
-        if (j % 3 === 0) dot(dx + w * 0.87, dy - w * 0.25, ice, 0.88);
-        if (j % 7 === 0) dot(dx + w * 0.1, dy - 1, aqua);
-      }
+    const hand: Point = [143 + 3 * sin(t), 106 - 4 * travel];
+    glow(107, 107, 79, ice, 0.35);
+    player(t, 99, 149, 126, { target: hand, light: ice });
+    glint(...hand, ice, 1.3);
+    for (let k = 0; k < 15; k++) {
+      const f = (t * 0.66 + k / 15) % 1;
+      dot(mix(hand[0], 154, f), mix(hand[1], 96, f) - 4 * sin(PI * f), ice, sin(PI * f));
     }
-    for (let i = 0; i < 8; i++) arm(i);
-    for (let j = -round(r); j <= r; j++)
-      for (let i = -round(r * 1.08); i <= r * 1.08; i++) {
-        const a = i / (r * 1.08),
-          b = j / r,
-          d = a * a + b * b;
-        if (d > 1) continue;
-        const z = sqrt(1 - d),
-          light = clamp(0.24 + a * 0.38 - b * 0.42 + z * 0.13);
-        const edge = clamp((0.36 - z) * 3.2) * clamp(0.26 + a * 0.6 - b * 0.54);
-        const v = floor((light + 0.08 * hash(i, j)) * 10) / 10;
-        const col = blend([5, 14, 36], [23, 154, 169], v);
-        dot(cx + i, cy + j, blend(col, [163, 255, 220], edge));
-      }
-    for (let i = 0; i < 15; i++) {
-      const a = PI * 0.56 + i * 0.13;
-      oval(
-        cx + r * 0.81 * cos(a),
-        cy + r * 0.89 * sin(a),
-        1.2,
-        1.2,
-        ice,
-        0.58 + 0.33 * cos(t * 0.78 + i * 0.34),
-      );
-    }
-    oval(cx + r * 0.86, cy + 6, 8, 9, [2, 22, 44]);
-    oval(cx + r * 0.91, cy + 5, 5, 6, aqua);
-    line(cx + r * 0.86, cy + 5, cx + r + 2, cy + 4, dark);
-    dot(cx + r * 0.94, cy + 2, white);
-    glow(cx + r * 0.91, cy + 4, 11, aqua, 0.45);
-    glint(146, 101 - 5 * travel, ice, 0.65 + 0.34 * sin(t * 1.45));
   };
 };

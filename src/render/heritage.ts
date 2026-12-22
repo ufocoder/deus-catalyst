@@ -1,23 +1,22 @@
-import type { Shot } from './finaleShots';
+import { gold, type Cast } from './epilogueStage';
 import { msg } from '../locales/index.ts';
 import type { Game } from '../game/createGame';
 import type { Future } from '../game/heritage';
 import type { Discovery } from '../game/rareEvents';
 import { neighbours } from '../game/neighbours';
 import { anatomyPath, successionTurn } from '../scenarios/evolution';
-import { creatureForm, creatureHabitat } from '../morphology';
+import { creatureForm, creatureHabitat, gait } from '../morphology';
 import { drawCreature } from './creature';
 import { silhouette } from './habitat';
 import { ease } from './hazardLight';
 import { hash, noise } from './noise';
 import { pixelBrush } from './specimen';
 import { draw as drawPlanet } from './planet';
-import { lagoon } from './legacyLandscapes';
 import { firstDivision } from './vesicle';
 import { observatory, settlementMemory } from './heritageLandscapes';
-import { aqua, blend, cool, dark, warm, white, renderPixels, type PixelScene } from './pixelScene';
+import { aqua, blend, cool, dark, warm, white, mix, renderPixels, type PixelScene } from './pixelScene';
 
-const { sin, cos, round, abs, PI } = Math;
+const { sin, cos, round, floor, abs, PI } = Math;
 type Brush = Parameters<PixelScene>[0];
 type Memory = { [K in Discovery]: (typeof msg.rare)[K] extends { caption: string } ? K : never }[Discovery];
 export type StoryArt = Memory | 'split' | 'monument' | 'growth' | 'ruins' | Future;
@@ -37,50 +36,15 @@ export function artCaption(id: StoryArt) {
   return id in msg.futures ? msg.futures[id as Future].caption : msg.rare[id as Memory].caption;
 }
 
-const prelude: Record<Future, StoryArt> = {
-  rewild: 'growth',
-  peers: 'allyReturns',
-  wardens: 'birthplace',
-  dawn: 'ruins',
-  observers: 'observers',
-};
-export function futurePainter(c: CanvasRenderingContext2D, g: Game, id: Future, index: number) {
-  if (id === 'wardens' && !index) return renderPixels(c, lagoon);
-  return heritagePainter(c, g, index ? id : prelude[id], index > 0);
-}
-export function futureShots(id: Future): Shot[] {
-  const opening = prelude[id];
-  return [
-    {
-      name:
-        opening === 'growth'
-          ? msg.council.growth
-          : opening === 'observers'
-            ? msg.council.watch
-            : opening === 'ruins'
-              ? msg.council.archive
-              : msg.rare[opening as Memory | 'ruins'].title,
-      caption: id === 'wardens' ? msg.council.reserve : artCaption(opening),
-      duration: 7,
-      stillTime: 5.5,
-      smooth: true,
-    },
-    { name: msg.futures[id].title, caption: msg.futures[id].caption, duration: 8, stillTime: 6, smooth: true },
-  ];
-}
-
 function surface(size: number) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   return canvas.getContext('2d', { willReadFrequently: true })!;
 }
 
-// Render the inherited body, including the former lineage when succession occurred.
-function specimen(g: Game, body: readonly number[]) {
-  const ctx = surface(180),
-    home = g.origin();
-  const state = {
-    home,
+function creatureState(g: Game, body: readonly number[]) {
+  return {
+    home: g.origin(),
     chemistry: g.decisions(),
     biology: body,
     stage: body.length === 4 ? 1 : 10,
@@ -90,7 +54,85 @@ function specimen(g: Game, body: readonly number[]) {
     title: '',
     kind: 'creature' as const,
   };
-  const land = creatureHabitat(home, body) === 'land';
+}
+
+// Both tablet scenes use the same successor to the extinct civilization.
+function dawnVisitor(g: Game) {
+  const home = g.origin(),
+    body = g.biology();
+  const adjacent = neighbours(home, body, g.neighbours().guide);
+  const others = adjacent.filter((n) => creatureForm(home, n.path) !== creatureForm(home, body));
+  return (
+    others.find((n) => n.id !== g.successor()?.id && n.id !== g.past()?.other) ??
+    others[0] ??
+    adjacent[adjacent.length - 1]
+  );
+}
+
+// Transform the tool's screen position into the creature's local coordinates.
+// The actor and the scenery share a pixel grid, including the rim lighting.
+export function finaleCast(g: Game): Cast {
+  return (b, role) => {
+    const body = role === 'visitor' ? dawnVisitor(g).path : g.biology();
+    const state = creatureState(g, body);
+    const env = creatureHabitat(state.home, body);
+    const form = creatureForm(state.home, body);
+    const articulated =
+      gait(state.home, body) === 'upright' ||
+      [msg.forms.upright, msg.forms.climber, msg.forms.octopus, msg.forms.webbedOctopus].includes(form);
+    const ctx = surface(180);
+    let anchor = 143;
+    if (env === 'land') {
+      drawCreature(ctx, state, 0);
+      anchor = silhouette(ctx).bottom + 1;
+    }
+    return (t, x, ground, size, pose = {}) => {
+      if (pose.alpha === 0) return;
+      const hover = env === 'land' ? 0 : 4 * sin(1.7 * t) - 5;
+      const scale = size / 180,
+        sign = pose.flip ? -1 : 1;
+      const top = round(ground - anchor * scale + hover);
+      const reach = pose.target
+        ? { x: 90 + (sign * (pose.target[0] - x)) / scale, y: (pose.target[1] - top) / scale }
+        : undefined;
+      ctx.clearRect(0, 0, 180, 180);
+      drawCreature(ctx, { ...state, reach }, t);
+      const pixels = ctx.getImageData(0, 0, 180, 180).data;
+      const a = pose.alpha ?? 1;
+      b.oval(x, ground + 1, size * 0.24, 3, dark, a * 0.56);
+      const col = [0, 0, 0];
+      for (let j = 0; j < size; j++)
+        for (let i = 0; i < size; i++) {
+          const k = 4 * (floor((j + 0.5) / scale) * 180 + floor((i + 0.5) / scale));
+          if (!pixels[k + 3]) continue;
+          const px = x + sign * (i - size / 2),
+            py = top + j;
+          const edge = !pixels[k + 4 + 3] || !pixels[k - 180 * 4 + 3];
+          col[0] = pixels[k];
+          col[1] = pixels[k + 1];
+          col[2] = pixels[k + 2];
+          b.dot(px, py, edge ? blend(col, pose.light ?? gold, 0.33) : col, (a * pixels[k + 3]) / 255);
+        }
+      if (pose.target && !articulated) {
+        const [u, v] = pose.target;
+        for (let i = 0; i < 32; i++) {
+          const f = i / 32;
+          b.dot(
+            mix(x + sign * size * 0.14, u, f),
+            mix(top + size * 0.52, v, f) + sin(PI * f) * 3,
+            aqua,
+            0.74,
+          );
+        }
+      }
+    };
+  };
+}
+
+function specimen(g: Game, body: readonly number[]) {
+  const ctx = surface(180);
+  const state = creatureState(g, body);
+  const land = creatureHabitat(state.home, body) === 'land';
   let time = -1,
     bottom = 0;
   return (c: CanvasRenderingContext2D, t: number, x: number, y: number, size: number, mirror = false) => {
@@ -262,13 +304,12 @@ function meeting(id: StoryArt, marine: boolean): PixelScene {
   };
 }
 
-export function heritagePainter(c: CanvasRenderingContext2D, g: Game, id: StoryArt, second = false) {
+export function heritagePainter(c: CanvasRenderingContext2D, g: Game, id: StoryArt) {
   if (id === 'stoneArt' || id === 'fossil' || id === 'remains') return renderPixels(c, imprint(g, id));
-  if (id === 'oldSun' || id === 'deepSignal' || (id === 'observers' && !second))
-    return renderPixels(c, observatory(id));
+  if (id === 'oldSun' || id === 'deepSignal' || id === 'observers') return renderPixels(c, observatory(id));
   if (id === 'rewild' || id === 'peers' || id === 'growth' || id === 'ruins' || id === 'monument')
     return renderPixels(c, settlementMemory(id));
-  if (id === 'birthplace' || id === 'observers' || id === 'wardens') {
+  if (id === 'birthplace' || id === 'wardens') {
     const draw = renderPixels(c, firstDivision);
     const { dot, oval } = pixelBrush(c);
     return (t: number) => {
@@ -323,19 +364,12 @@ export function heritagePainter(c: CanvasRenderingContext2D, g: Game, id: StoryA
   }
   const home = g.origin(),
     body = g.biology();
-  const info = g.neighbours();
-  const adjacent = neighbours(home, body, info.guide);
-  const other =
-    id === 'dawn'
-      ? adjacent.find(
-          (n) =>
-            n.id !== g.successor()?.id &&
-            n.id !== g.past()?.other &&
-            creatureForm(home, n.path) !== creatureForm(home, body),
-        ) ?? adjacent.at(-1)
-      : id === 'refound' || id === 'allyReturns'
-        ? adjacent.find((n) => n.id === g.past()?.other) ?? adjacent[0]
-        : undefined;
+  let other;
+  if (id === 'dawn') other = dawnVisitor(g);
+  else if (id === 'refound' || id === 'allyReturns') {
+    const adjacent = neighbours(home, body, g.neighbours().guide);
+    other = adjacent.find((n) => n.id === g.past()?.other) ?? adjacent[0];
+  }
   const draw = renderPixels(c, meeting(id, creatureHabitat(home, body) === 'water'));
   const player = specimen(g, body);
   const guest = other ? specimen(g, other.path) : player;

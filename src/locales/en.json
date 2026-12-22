@@ -3151,7 +3151,7 @@
       }
     },
     "rhythm": {
-      "title": "General rhythm",
+      "title": "A shared rhythm",
       "story": "The open edge of the colony catches food particles, but it is easy to damage. The compressed edge protects the cells, but misses the feed. How will the cells shrink at the edge of the colony?",
       "choice1": {
         "label": "Take turns, bringing food to the center",
@@ -8015,7 +8015,7 @@
     "lights": "The lights of the first settlement are lit.",
     "skyReply": "Answer from the sky",
     "firstWord": "First word",
-    "octopus": "The eight-armed creature on the shore and the luminous image of the ray above the water together paint the constellation.",
+    "firstWordCaption": "On the shore, a member of your species and the glowing likeness of a visitor from another world take turns connecting stars into a constellation.",
     "rhythm": "General rhythm",
     "antenna": "The orbital antenna sends out two short pulses and one long pulse, and years later, a familiar rhythm comes from a distant system.",
     "secondVoice": "Second voice",
@@ -8026,6 +8026,34 @@
     "next": "Next scene"
   },
   "finaleScenes": {
+    "engrave": {
+      "name": "The last record",
+      "caption": "As the last city goes dark, a keeper of your species carves a spiral and three strokes into stone."
+    },
+    "rediscover": {
+      "name": "A mark in stone",
+      "caption": "Millions of years later, a creature of another species copies the mark. Both spirals pulse in the same rhythm."
+    },
+    "festival": {
+      "name": "Two calendars",
+      "caption": "Two clocks run at different speeds. When the new year begins in the neighbouring city, lanterns light up on both banks."
+    },
+    "wardens": {
+      "name": "The language of the sanctuary",
+      "caption": "An adult and a child watch from shore as three colonies in the lagoon exchange signals of light."
+    },
+    "rewild": {
+      "name": "Under the old arch",
+      "caption": "Beneath an old city arch among the trees, a young member of your species reaches out to a winged neighbour."
+    },
+    "observers": {
+      "name": "Changing shifts at the telescope",
+      "caption": "A young observer grows up, takes the mentor’s place at the telescope and welcomes a new apprentice."
+    },
+    "workshop": {
+      "name": "A familiar beat",
+      "caption": "A craftsman starts the old hammer. Its blows echo the first song the machines sent from the moon."
+    },
     "ancestors": {
       "name": "Ancestorship",
       "caption": "A ship with two habitable rings leaves from its home planet to the light of the star."

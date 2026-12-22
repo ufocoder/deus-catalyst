@@ -1,12 +1,14 @@
 import type { Future } from '../game/heritage';
-import { futurePainter, futureShots } from '../render/heritage';
+import { finaleCast, heritagePainter } from '../render/heritage';
+import { renderPixels } from '../render/pixelScene';
+import { familyMemory } from '../game/tradition';
 import { natureFinale } from '../render/natureFinale';
 import type { Destiny } from '../game/civilizations';
 import { msg } from '../locales/index.ts';
 import { createEffect, createSignal, on, onCleanup, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { captions, finale, type Ending } from '../render/finale';
-import { natureShots, shotsFor } from '../render/finaleShots';
+import { futureShots, natureShots, shotsFor, type Shot } from '../render/finaleShots';
 import { wandererScene } from '../render/wanderers';
 import { digitalScene } from '../render/digital';
 
@@ -49,13 +51,20 @@ export default function Finale({
   }
   const changeShot = (by: number) => setShotIndex((i) => (i + by + shots.length) % shots.length);
   const caption = () => shots[shotIndex()]?.caption ?? captions[scene];
+  function painter(context: CanvasRenderingContext2D, shot?: Shot) {
+    if (shot?.perform) {
+      const rhythm = future === 'dawn' ? familyMemory(game.history()).rhythm : undefined;
+      return renderPixels(context, shot.perform(finaleCast(game), rhythm));
+    }
+    if (shot?.heritage) return heritagePainter(context, game, shot.heritage);
+    if (destiny && !future && !shot?.paint) return natureFinale(context, game, destiny);
+    return finale(context, scene, game.planet(), game.decisions(), game.biology(), game.stats(),
+      !game.survived(), stage, shot);
+  }
   createEffect(
     on([shotIndex, reduced], ([index, still]) => {
       const context = canvas.getContext('2d')!;
-      const draw = future ? futurePainter(context, game, future, index) : destiny && !shots[index].paint
-        ? natureFinale(context, game, destiny)
-        : finale(context, scene, game.planet(), game.decisions(), game.biology(), game.stats(),
-            !game.survived(), stage, shots[index]);
+      const draw = painter(context, shots[index]);
       const stillTime = shots[index]?.stillTime ?? (family || scene === 'garden' || scene === 'wanderers' ? 6 : scene === 'single' ? 9.5 : 0);
       draw(still ? stillTime : 0);
       onReady?.(canvas);
@@ -96,7 +105,7 @@ export default function Finale({
             </svg>
           </button>
           <span aria-live={reduced() ? 'polite' : 'off'}>
-            {shots[shotIndex()].name} · {shotIndex() + 1}/{shots.length}
+            {shots[shotIndex()].name}
           </span>
           <button type="button" aria-label={msg.finale.next} onClick={() => changeShot(1)}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">

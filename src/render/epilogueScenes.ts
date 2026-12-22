@@ -7,6 +7,8 @@ const steel = [81, 102, 143],
   silver = [177, 201, 218],
   shadow = [26, 34, 65];
 
+export const moonBeats = [0, 0.45, 0.9, 1.9];
+
 // The terraces light up in the same rhythm as the transmissions from the spire.
 export const moonSong: PixelScene = ({ space, globe, glow, box, line, oval, glint, mountain, dot }) => {
   space(47, [137, 64, 162]);
@@ -76,7 +78,7 @@ export const moonSong: PixelScene = ({ space, globe, glow, box, line, oval, glin
       glow(x, y, 10, warm, beat);
       dot(x, y, white, beat);
     }
-    for (const offset of [0, 0.45, 0.9, 1.9]) {
+    for (const offset of moonBeats) {
       const p = ((t + 4 - offset) % 4) / 2.4;
       if (p > 1) continue;
       const x = mix(165, 241, p),

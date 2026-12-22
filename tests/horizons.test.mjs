@@ -12,7 +12,8 @@ import { renderPixels } from '../src/render/pixelScene.ts';
 import { flightMoons } from '../src/render/flightMoons.ts';
 import { alternates } from '../src/game/alternateEndings.ts';
 import { destinies } from '../src/game/preview.ts';
-import { natureShots, shotsFor } from '../src/render/finaleShots.ts';
+import { futures } from '../src/game/heritage.ts';
+import { futureShots, natureShots, shotsFor } from '../src/render/finaleShots.ts';
 import { digitalFamily } from '../src/render/octopods.ts';
 import { alternateScenes } from '../src/render/alternate.ts';
 import { machineShots } from '../src/render/machineShots.ts';
@@ -124,6 +125,7 @@ test('Наследие сохраняет общие сцены проекта �
 
 test('Каждый победный сценарий имеет как минимум две подписанные сцены', () => {
   const galleries = [
+    ...futures.map(futureShots),
     ...destinies.map(natureShots),
     ...alternates.map(id => shotsFor(id, world)),
     ...routes.flat().flatMap(id => [shotsFor(id, world), shotsFor(id, world, true)]),
@@ -165,6 +167,41 @@ test('Семья кочевников сохраняет форму парусо
   assert.equal(frames.size, 4);
 });
 
+test('Сцены совета, наследников и контакта следуют истории финала', () => {
+  assert.deepEqual(futureShots('dawn').map(s => s.name), [
+    'Последняя запись', 'Последние поселения', 'Другой вид у пластин', 'Знак на камне',
+  ]);
+  assert.equal(futureShots('observers')[1].name, 'Смена у телескопа');
+  assert.equal(futureShots('observers')[2].heritage, 'birthplace');
+  assert.equal(futureShots('wardens').at(-1).name, 'Язык заповедника');
+  assert.equal(futureShots('rewild').at(-1).name, 'Соседи под аркой');
+  assert.equal(futureShots('peers').at(-1).name, 'Два календаря');
+  assert.equal(shotsFor('heirs', world).at(-1).name, 'Знакомый стук');
+  assert.equal(typeof shotsFor('contact', world)[1].perform, 'function');
+});
+
+test('Хранитель и другой вид оставляют на камне одинаковый семейный ритм', () => {
+  const roles = [];
+  const cast = (_, role = 'player') => {
+    roles.push(role);
+    return () => {};
+  };
+  function inscription(shot, rhythm) {
+    let frame;
+    renderPixels({
+      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: ({ data }) => { frame = data.slice(); },
+    }, shot.perform(cast, rhythm))(8.5);
+    return frame;
+  }
+  const dawn = futureShots('dawn');
+  for (const [shot, role] of [[dawn[0], 'player'], [dawn.at(-1), 'visitor']]) {
+    assert.notDeepEqual(inscription(shot, '000'), inscription(shot, '111'));
+    assert.deepEqual(inscription(shot), inscription(shot, '010'));
+    assert.deepEqual(roles.splice(0), Array(4).fill(role));
+  }
+});
+
 test('Каждая сцена движется и воспроизводит исходный кадр при возврате', () => {
   let pixels;
   const canvas = {
@@ -173,10 +210,10 @@ test('Каждая сцена движется и воспроизводит и�
   };
   const gallery = [
     ...[...routes.flat(), ...alternates].flatMap(id => shotsFor(id, world, true)),
-    ...destinies.flatMap(natureShots), ...births, shotsFor('wanderers', world)[0],
+    ...futures.flatMap(futureShots), ...destinies.flatMap(natureShots), ...births, shotsFor('wanderers', world)[0],
   ];
   for (const paint of [
-    digitalFamily, ...Object.values(sails), ...gallery.map(shot => shot.paint).filter(Boolean)]) {
+    digitalFamily, ...Object.values(sails), ...gallery.map(shot => shot.paint ?? shot.perform?.(() => () => {})).filter(Boolean)]) {
     const draw = renderPixels(canvas, paint);
     draw(0);
     const first = pixels;
