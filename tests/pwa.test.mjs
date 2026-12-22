@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const scope = 'https://example.test/deus-catalyst/';
 const files = ['index.html', 'ru/index.html', 'assets/chapter.js', 'ru.webmanifest'];
-function worker() {
+function worker(fetch = async () => { throw new Error('offline'); }) {
   const events = {};
   const cached = new Set(), deleted = [];
   const cache = {
@@ -20,7 +20,7 @@ function worker() {
   const self = { registration: { scope }, addEventListener(type, fn) { events[type] = fn; } };
   const source = readFileSync('scripts/worker.js', 'utf8')
     .replace('__VERSION__', 'current').replace('__FILES__', JSON.stringify(files));
-  runInNewContext(source, { URL, Request, self, caches, fetch: async () => 'network' });
+  runInNewContext(source, { URL, Request, Response, self, caches, fetch });
   function fire(type, request) {
     let result;
     const take = value => { result = value; };
@@ -42,6 +42,29 @@ test('offline play includes locale navigation and lazy episodes under a reposito
   assert.equal(get('https://mc.yandex.ru/metrika/tag.js', 'cors'), undefined);
   assert.equal(get('https://example.test/ru/'), undefined);
   assert.equal(fire('fetch', { url: scope, method: 'POST' }), undefined);
+});
+
+test('reload revalidates the page even with a cached release and leaves its offline assets intact', async () => {
+  const requests = [];
+  const { fire } = worker(async (request, options) => {
+    requests.push([request.url, options.cache]);
+    return new Response('new release');
+  });
+  await fire('install');
+  const url = scope + 'ru/?from=home';
+  const page = await fire('fetch', { url, mode: 'navigate', method: 'GET' });
+  assert.equal(await page.text(), 'new release');
+  const chapter = scope + 'assets/chapter.js';
+  assert.equal(await fire('fetch', { url: chapter, mode: 'cors', method: 'GET' }), chapter);
+  assert.deepEqual(requests, [[url, 'no-cache']]);
+});
+
+test('a failed deployment falls back to the installed page without replacing it', async () => {
+  const { fire } = worker(async () => new Response('unavailable', { status: 503 }));
+  const request = { url: scope + 'ru/', mode: 'navigate', method: 'GET' };
+  assert.equal((await fire('fetch', request)).status, 503);
+  await fire('install');
+  assert.equal(await fire('fetch', request), scope + 'ru/index.html');
 });
 
 test('activation only deletes obsolete releases of the same installation', async () => {
