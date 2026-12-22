@@ -6,6 +6,8 @@ import { clearLegacyVisitPreference } from '../privacy';
 import DataSettings, { CoverPrivacy } from './DataSettings';
 import { drawStars, drawUniverse, galaxyFlight } from '../render/universe';
 import { fromLanguagePicker, revealGalaxy } from './galaxyArrival';
+import { itchReturnLabel, returnToItch } from './itch';
+import ResultIcon from './ResultIcon';
 import newWorldBanner from './new-world.webp';
 import newWorldBannerLarge from './new-world-1080.webp';
 import './prologue.css';
@@ -31,6 +33,7 @@ export default function Prologue(props: {
   let galaxy: ReturnType<typeof drawUniverse> | undefined;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const arriving = !motion.matches && !props.started && fromLanguagePicker();
+  const itchLabel = itchReturnLabel(location.ancestorOrigins, document.documentElement.lang);
   let rotation = 0;
   let frame = 0;
   let flight: ReturnType<typeof galaxyFlight> | undefined;
@@ -122,7 +125,7 @@ export default function Prologue(props: {
     function advance(event: KeyboardEvent) {
       if (
         !props.introText || props.started || choosing() || flying() || event.defaultPrevented ||
-        storageInfo?.open || (event.target instanceof Element && event.target.closest('.cover-privacy')) ||
+        storageInfo?.open || (event.target instanceof Element && event.target.closest('.cover-privacy, #itch-return')) ||
         event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey ||
         ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'PageUp', 'PageDown', 'Home', 'End',
           'ArrowUp', 'ArrowDown'].includes(event.key)
@@ -152,6 +155,11 @@ export default function Prologue(props: {
       <Show when={!props.started}>
         <Show when={choosing() && props.introText} keyed fallback={
           <section class="legend" translate="no">
+            <Show when={itchLabel}>
+              <button id="itch-return" type="button" aria-label={itchLabel} title={itchLabel} onClick={returnToItch}>
+                <ResultIcon name="back" />
+              </button>
+            </Show>
             {cover}
             <Show when={props.failed}>
               <div class="start-actions" role="alert">

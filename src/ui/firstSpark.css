@@ -1,4 +1,20 @@
 /* Use the same geometry on both pages, including when the picker stacks its buttons. */
+#itch-return {
+  position: fixed;
+  z-index: 3;
+  top: max(6px, env(safe-area-inset-top));
+  left: max(6px, env(safe-area-inset-left));
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  background: transparent;
+  border: 0;
+  color: #9aa8b8;
+  cursor: pointer;
+}
+#itch-return svg { display: block; width: 100%; height: 100%; }
+#itch-return:is(:hover, :focus-visible) { color: #86dff6; }
+
 .first-light {
   display: grid;
   height: 100svh;

@@ -123,11 +123,11 @@ export default function VoyageResult(props: { game: Game }) {
   }
   return (
     <SummaryLayout label={msg.voyageResult.congratulations} title={variant?.title ?? projects[g.horizon()].title}
+      elapsed={elapsed()}
       description={[future ? '' : formatText(destiny ? msg.culture.endingIntro : msg.naming[route], g.names()),
         closingMemory(history(), !!fate), description()].filter(Boolean).join(' ')}
       artwork={<Finale game={g} future={future} destiny={destiny} scene={alternate ?? route} legacy={!alternate && !!variant} onReady={(canvas) => (artwork = canvas)} />}>
       <div class="voyage-time replay-tip"><span>{msg.voyageResult.tip}</span> · {tip}</div>
-      <div class="voyage-time">{msg.voyageResult.duration} <span>{elapsed()}</span></div>
       <button class="voyage-summary" aria-haspopup="dialog" onClick={() => { setOpened(true); statistics.showModal(); }}>
         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
           <path d="M1 8h3v7H1zM6 1h3v14H6zM11 5h3v10h-3z" />

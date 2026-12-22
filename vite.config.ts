@@ -10,7 +10,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           // The picker shares the opening frame, but must not bootstrap the game.
-          firstSpark: ['./src/ui/firstSpark.ts'],
+          firstSpark: ['./src/ui/firstSpark.ts', './src/ui/itch.ts'],
           // Keep the galaxy's shared noise functions out of the finale bundle.
           startup: ['./src/index.tsx', './src/render/noise.ts'],
           locale: ['./src/locales/index.ts'],

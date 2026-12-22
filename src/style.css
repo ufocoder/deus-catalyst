@@ -2448,13 +2448,12 @@ html:has(.lineage[open]) { overflow:hidden; }
   .scene-attributes > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; }
   .scene-attributes dd { margin:0; font-size:14px; }
   .civilization .viewport { height:clamp(215px,calc(100svh - 380px),min(39vw,450px)); }
-  /* Keep the answer anchor across observation tabs, including hazards with a short prompt. */
-  .play-screen .story-panel { min-height: 210px; }
+  .play-screen .story-panel .stage-copy { font-size: 15px; line-height: 1.4; }
+  /* Size the answer anchor from the same layout as the visible prompt. */
   .play-screen .active-prompt, .play-screen .prompt-sizes > div {
     display:flex;
     flex-direction:column;
-    justify-content:flex-end;
-    padding-bottom:6px;
+    justify-content:flex-start;
   }
   .play-screen .choices { --answer-size:78px; }
   .play-screen .choice { line-height:1.25; }
@@ -2481,17 +2480,6 @@ html:has(.lineage[open]) { overflow:hidden; }
   }
   .civilization .choices { min-height:0; }
   .stats-row .stat:last-of-type:nth-of-type(odd) { grid-column:1/-1; }
-  /* Only the event's own tab shows its description beside the decision. */
-  .game-panels:has(.scene-event) .active-prompt :is(.decision-heading, .stage-copy) {
-    display:none;
-  }
-  .game-panels:has(.scene-event) .active-prompt .decision-question {
-    margin:0;
-    font-size:clamp(23px,2.4vw,32px);
-    line-height:1.16;
-    letter-spacing:-0.03em;
-    text-wrap:balance;
-  }
 }
 @media (max-width:820px) {
   .game-shell:has(.play-screen) {
@@ -2758,6 +2746,15 @@ html:has(.lineage[open]) { overflow:hidden; }
   margin: 0 0 clamp(10px, 1.6svh, 16px);
   font-weight: 600;
 }
+@media (min-width: 821px) {
+  /* Align the first line with the tabs, even for multiline headings. */
+  .play-screen .story-panel .decision-heading {
+    order: -2;
+    padding-top: max(0px, (46px - 1lh) / 2);
+    margin-bottom: 0;
+  }
+  .play-screen .story-panel .decision-question { order: -1; margin: 18px 0 10px; }
+}
 .story-panel .decision-question {
   margin: clamp(12px, 2svh, 20px) 0 0;
   color: #eef4fa;
@@ -2914,7 +2911,7 @@ button.replay-episode:is(:hover, :focus-visible) {
 .cell-summary > .result-note { margin-top: 14px; }
 .voyage-time { color: #b6c1cc; font-size: 15px; }
 .replay-tip { line-height: 1.4; text-wrap: balance; }
-.replay-tip + .voyage-time { margin-top: 5px; }
+.cell-intro .voyage-time { margin-bottom: 10px; text-wrap: balance; }
 .episode-actions .voyage-time + .inherited-effects { margin-top: 16px; }
 .voyage-time span { color: var(--cyan); white-space: nowrap; }
 .episode-actions .voyage-summary {
@@ -2996,9 +2993,9 @@ button.replay-episode:is(:hover, :focus-visible) {
 
 .scene-more { width:100%; margin-top:8px; font-size:14px; text-align:left; }
 .scene-more summary { color:var(--cyan); cursor:pointer; }
-/* On phones the observation panel disappears while choosing. Keep the situation with the question. */
+/* Desktop keeps the situation with the question on every observation tab. */
 @media (min-width:821px) {
-  .game-panels:has(.current-story) .active-prompt .stage-copy { display:none; }
+  .game-panels:has(.active-prompt .stage-copy) .world-panel :is(.current-story, .scene-event p) { display:none; }
 }
 
 .timeline .journal-filters {

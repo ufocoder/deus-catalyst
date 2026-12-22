@@ -1,12 +1,13 @@
 import { practiceHints, practiceStatus } from '../game/practices';
 import Community from './Community';
 import { identity } from '../game/culture';
-import { livingWay, ambition } from '../game/civilizations';
+import { livingWay, ambition, approaches, civilizationStory } from '../game/civilizations';
 import Neighbours from './Neighbours';
 import { msg, formatText } from '../locales/index.ts';
 import { createSignal, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
-import { foundationGoal, resources, treaties } from '../game/foundation';
+import { foundationGoal, foundationStory, resources, treaties } from '../game/foundation';
+import { creatureForm } from '../morphology';
 import { settlementPlan } from '../game/settlements';
 import Planet from '../Planet';
 import Specimen from '../Specimen';
@@ -50,6 +51,22 @@ export default function Foundation({ game: g, final }: { game: Game; final?: boo
   const options = () => final ? g.finalOptions() : g.settlementOptions();
   const [view, setView] = createSignal(msg.tabs.settlements);
   const plan = settlementPlan(g.origin(), g.biology());
+  // The second choice replaces the entire settlement script. Include every
+  // possible route once, keeping a single copy of their shared questions.
+  function settlementPrompts() {
+    const mind = g.heritage()!;
+    const initial = g.foundation()!;
+    const base = foundationStory(plan.medium, mind, initial.charter, creatureForm(g.origin(), g.biology()));
+    if (!mind.habitat) return base;
+    const routes = approaches.flatMap((ways, family) => ways.flatMap(way =>
+      civilizationStory(base, mind, { ...initial, way, choices: [family] })));
+    return [...new Map(routes.map(step => [
+      [step.title, step.story, step.question, step.protection?.note].join('\n'), step,
+    ])).values()];
+  }
+  const settlementQuestions = final ? undefined : settlementPrompts();
+  const prompts = () => (settlementQuestions ?? steps()).map(({ title, story, question, protection }) =>
+    ({ title, story, question, legacy: protection }));
   const settlement = () => view() === msg.tabs.settlements;
   const planet = () => view() === msg.tabs.planet;
   const system = () => view() === msg.tabs.system;
@@ -94,7 +111,7 @@ export default function Foundation({ game: g, final }: { game: Game; final?: boo
               <Neighbours game={g} stage={10} mind={g.heritage()} />
             </Show>
           </section>
-          <StoryPanel legacy={protection()} title={step().title} prompts={steps()} question={step().question}>
+          <StoryPanel legacy={protection()} title={step().title} prompts={prompts()} question={step().question}>
             <p class="stage-copy">{step().story}</p>
             <Show when={practiceStatus(state().practice)}>{text => <p class="practice-status">{text()}</p>}</Show>
           </StoryPanel>

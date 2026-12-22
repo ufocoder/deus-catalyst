@@ -15,6 +15,7 @@ type SummaryProps = {
   pulse?: boolean;
   label: string;
   title: string;
+  elapsed?: string;
   description: JSX.Element;
   artwork: JSX.Element;
   children: JSX.Element;
@@ -28,6 +29,9 @@ export function SummaryLayout(props: SummaryProps) {
       <header class="cell-intro">
         <div class="eyebrow">{props.label}</div>
         <h1>{props.title.slice(0, split())}<span>{props.title.slice(split())}</span></h1>
+        <Show when={props.elapsed}>{elapsed =>
+          <div class="voyage-time"><span>{elapsed()}</span> · {msg.voyageResult.duration}</div>
+        }</Show>
         <p>{props.description}</p>
       </header>
       <figure class="cell-portrait">{props.artwork}</figure>
