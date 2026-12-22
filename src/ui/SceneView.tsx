@@ -104,6 +104,7 @@ export function SceneDetails(props: Details) {
   let dialog!: HTMLDialogElement;
   const title = () => props.cell ? msg.sceneView.aboutCell : props.planet ? msg.sceneView.aboutPlanet : msg.sceneView.aboutSystem;
   const slot = useContext(MobileDetailsSlot);
+  const inlineDescription = () => !props.sceneStory || (props.mode === msg.tabs.communities && !slot?.());
   const DetailsButton = () => (
     <button class="scene-details-button" aria-haspopup="dialog" onClick={() => dialog.showModal()}>
       {title()}
@@ -222,7 +223,7 @@ export function SceneDetails(props: Details) {
         }</Show>
         <Show when={props.planet || props.system} fallback={<>
           <Show when={!props.cell && facts().length}><Facts /></Show>
-          <Show when={!props.sceneStory}>
+          <Show when={inlineDescription()}>
             <p class="scene-description" classList={{ "prompt-story": !!props.mobileStory }}>
               {(slot?.() && props.mobileStory) || props.children}
             </p>
@@ -239,7 +240,7 @@ export function SceneDetails(props: Details) {
             <strong>{msg.sceneView.previousTurn}</strong> {text()}
           </p>
         }</Show>
-        <Show when={props.sceneStory && props.infoTitle}>{label =>
+        <Show when={!inlineDescription() && props.infoTitle}>{label =>
           <details class="scene-more">
             <summary>{label()}</summary>
             <p class="scene-description">{props.children}</p>
