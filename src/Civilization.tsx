@@ -1,3 +1,4 @@
+import { createStrategicWarning } from './ui/StrategicWarning';
 import { playEffect } from './soundEffects.ts';
 import Neighbours from './ui/Neighbours';
 import { msg, formatText } from './locales/index.ts';
@@ -134,13 +135,13 @@ export default function Civilization(p: Props) {
   const critical = (j: number) => society().levels[j] < goals()[j] &&
     decisive(forecasts(), o => !!o.failure, o => o.risks.includes(j));
   const timedOut = () => p.world.remaining <= duration;
-  const risk = createMemo(() => p.game.showForecasts || !step() || comparison().length || timedOut()
+  const { risk, Warning, grouped } = createStrategicWarning(p.game.showForecasts, () => !step() || comparison().length || timedOut()
     ? undefined : strategicRisk(domains, forecasts().map((o, i) => ({
       lost: !!o.failure, early: !o.next.failure, risks: o.risks, deltas: deltas(i),
-    }))));
+    })), p.game.showForecasts));
   function warning(i: number) {
     if (timedOut()) return defeatWarning(p.game.showForecasts, [], msg.decisions.timeout);
-    if (risk()?.covers(i)) return;
+    if (grouped(i)) return;
     const forecast = forecasts()[i];
     const risks = forecast?.failure ? forecast.risks : !step() && !reserves() ? missing() : [];
     if (forecast?.failure || risks.length) return defeatWarning(p.game.showForecasts, risks.map(j => domains[j]));
@@ -385,6 +386,7 @@ export default function Civilization(p: Props) {
             </Show>
           </StoryPanel>
           <aside class="control-panel">
+            <Warning />
             <section class="decision-area choices" aria-labelledby="decision-prompt">
               <For each={actions()}>
                 {(action, i) => (
@@ -430,8 +432,8 @@ export default function Civilization(p: Props) {
                   />
                 )}
               </For>
-              <Show when={risk() || domains.some((_, j) => critical(j))}>
-                <p class="stat-warning" role="status">{risk()?.message ?? msg.statMeter.warning}</p>
+              <Show when={!risk() && domains.some((_, j) => critical(j))}>
+                <p class="stat-warning" role="status">{msg.statMeter.warning}</p>
               </Show>
             </div>
           </aside>

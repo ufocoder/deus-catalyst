@@ -47,7 +47,7 @@ export default function Chronicle(props: { game: Game }) {
       <Show when={mind?.isolated}>{isolatedStory} {msg.mind.onlySpecies}</Show>
       <For each={g.surface().settlements}>{site =>
         <p><strong style={{ color: site.color }}>{site.name}</strong> · {msg.colonies[site.stage]}<br />
-          {neighbourProgress(mind!, site.id, g.community()?.choices, g.foundation(), g.city()?.society)}</p>
+          {neighbourProgress(mind!, site.id, g.community()?.choices, g.foundation(), g.city()?.society, g.fate()?.choices.length)}</p>
       }</For>
     </Show>
     <h3>{msg.voyageResult.statistics}</h3>

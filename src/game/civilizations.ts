@@ -60,6 +60,7 @@ function seasons(path: LivingWay, mind: Mind): Dilemma[] {
     chapter(t.border, [[-10,8,8,0],[0,-8,5,9],[12,3,-10,0]]),
     chapter(t.treaty, [[7,0,0,7],[0,10,0,4],[3,0,11,0]], c.treatyQ),
   ];
+  for (const i of [3, 7, 11]) steps[i].usePractice = path;
   steps[5].protection = { turn: 4, choice: 1, resource: 2, gain: 8, note: c.backup };
   steps[9].protection = { turn: 5, choice: 1, resource: 3, gain: 8, note: c.verified };
   steps[11].protection = { turn: 4, choice: 0, resource: 3, gain: 4, note: c.mentors };
@@ -85,6 +86,20 @@ export function civilizationStory(original: Dilemma[], mind: Mind, state?: Found
   choose.why = ways.map(k => c.wayHints[k]);
   const path = livingWay(state);
   const rest = path ? seasons(path, mind) : original.slice(2);
+  // The neighbours who founded the first camp can honour the agreement
+  // from episode V, whichever way the player has since taken.
+  const partner = state.charter?.partner;
+  if (partner && !mind.isolated) {
+    const border = rest[12];
+    const resource = { singers: 2, weavers: 0, guides: 3 }[partner];
+    const help = msg.neighbourWorld[partner].help;
+    const options = structuredClone(border.options);
+    for (const option of options) {
+      option[1][resource] += 6;
+      option[2] += ' ' + help;
+    }
+    rest[12] = { ...border, story: border.story + ' ' + help, options };
+  }
   return [start, choose, ...rest];
 }
 
@@ -140,6 +155,7 @@ export function fateStory(fate: Fate, mind: Mind): Dilemma[] {
     decision(c.future, lead + ' ' + c.closure, c.futureQ, c.endChoices, c.endNotes,
       [[7,0,0,7],[0,10,0,4],[3,0,11,0]]),
   ];
+  for (const i of [3, 5]) steps[i].usePractice = fate.path;
   steps[0].why = c.purposeHints[fate.path];
   steps[8].why = c.keepHints;
   steps[10].why = c.futureHints;

@@ -12,12 +12,13 @@ const hazards: Partial<Record<AftermathScene, string>> = {
   uniform: msg.decisions.uniform, impact: msg.decisions.impact, radiation: msg.decisions.radiation,
 };
 
-// In hard mode, name the scarce resources instead of solving a long-term
+// For strategic decisions, name the scarce resources instead of solving a long-term
 // trade-off. Direct losses, waiting, timeouts and story traps stay explicit.
 export function strategicRisk(labels: string[], options: {
   lost: boolean; early?: boolean; risks: number[]; deltas: number[];
-}[]) {
-  if (!options.some(o => !o.lost)) return;
+}[], assisted = false) {
+  // A single escape is a critical turn. Keep it identifiable in assisted mode.
+  if (options.filter(o => !o.lost).length <= (assisted ? 1 : 0)) return;
   const grouped = options.map(o => o.lost && o.early ? o.risks.filter(j => o.deltas[j] < 0) : []);
   const names = labels.filter((_, j) => grouped.some(indices => indices.includes(j)));
   if (names.length) return {

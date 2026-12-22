@@ -1,3 +1,4 @@
+import { createStrategicWarning } from './StrategicWarning';
 import { msg } from '../locales/index.ts';
 import { decisive } from '../game/recovery';
 import { novaGoal } from '../game/supernova';
@@ -36,16 +37,16 @@ export default function Decisions(props: { game: Game }) {
   }
   const urgentWait = () => props.game.showForecasts &&
     ((episode() === 2 && current().era) || path().slice(-2).filter(i => i === -1).length === 2);
-  const risk = createMemo(() => !props.game.showForecasts && !props.game.isNova() ?
+  const { risk, Warning, grouped } = createStrategicWarning(props.game.showForecasts, () => !props.game.isNova() ?
     strategicRisk(labels(), current().choices.map((_, i) => {
       const next = props.game.forecasts()[i];
       const timeout = !next || next.elapsed >= props.game.planet().remaining;
       return { lost: timeout || !!next.reason, early: !timeout && next.early,
         risks: activeStats().flatMap((stat, j) => next?.critical.includes(stat.id) ? [j] : []),
         deltas: props.game.choiceDeltas(i) };
-    })) : undefined);
+    }), props.game.showForecasts) : undefined);
   function warning(i: number) {
-    if (risk()?.covers(i)) return;
+    if (grouped(i)) return;
     const nova = props.game.novaWarnings()[i];
     const next = props.game.forecasts()[i];
     const risks = nova ?? next?.critical ?? [];
@@ -55,6 +56,7 @@ export default function Decisions(props: { game: Game }) {
 
   return (
     <aside class="control-panel">
+      <Warning />
       <section class="decision-area" aria-labelledby="decision-prompt">
         <div class="choices">
           <For each={current().choices}>
@@ -86,12 +88,12 @@ export default function Decisions(props: { game: Game }) {
           </button>
         </div>
       </section>
-      <WorldStats game={props.game} warning={risk()?.message} />
+      <WorldStats game={props.game} strategic={!!risk()} />
     </aside>
   );
 }
 
-function WorldStats(props: { game: Game; warning?: string }) {
+function WorldStats(props: { game: Game; strategic: boolean }) {
   const { hint, setHint, stats, activeStats } = props.game;
   const targets = createMemo<Partial<Record<Stat, number>>>(() => {
     if (props.game.isNova()) return novaGoal;
@@ -130,8 +132,8 @@ function WorldStats(props: { game: Game; warning?: string }) {
           />
         )}
       </For>
-      <Show when={props.warning || activeStats().some(({ id }) => critical(id))}>
-        <p class="stat-warning" role="status">{props.warning ?? msg.statMeter.warning}</p>
+      <Show when={!props.strategic && activeStats().some(({ id }) => critical(id))}>
+        <p class="stat-warning" role="status">{msg.statMeter.warning}</p>
       </Show>
     </div>
   );

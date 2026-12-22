@@ -1,3 +1,4 @@
+import { development, epoch } from './neighbourWorld.ts';
 import { formatText, msg } from '../locales/index.ts';
 import { creatureHabitat, bodyForm, creatureForm, forms, gait, gaitOptions, speciesName } from '../morphology.ts';
 import { newNiche, type Gait } from './locomotion.ts';
@@ -127,18 +128,21 @@ export function neighbourCampaign(story: Decision[], mind: Mind, foundation?: Fo
 
 function workshopPartner(mind: Mind, foundation?: Foundation) {
   const { friend } = diplomats(mind);
-  if (!mind.isolated && (mind[friend] ?? 0) >= 0 && foundation?.choices?.[6] === 0) return friend;
+  if (!mind.isolated && (mind[friend] ?? 0) >= 0 && (!foundation?.way || foundation.way === 'engineer') && foundation?.choices?.[6] === 0) return friend;
 }
 
 // Use the same choices as the campaign, so the record rewinds with a retry.
 export function neighbourProgress(mind: Mind, id: Species, social?: readonly number[],
-  foundation?: Foundation, town?: Pick<Society, 'path' | 'beacons'>) {
+  foundation?: Foundation, town?: Pick<Society, 'path' | 'beacons'>, final?: number) {
   if (mind.isolated || (id === 'guides' && !mind.guide)) return;
   const copy = msg.neighbourProgress;
   const line = copy[id];
   const { friend, other, allied, rival } = diplomats(mind);
   const trust = mind[id] ?? 0;
   const relation = trust >= 8 ? copy.allied : trust < 0 ? copy.hostile : copy.neutral;
+  const people = mind.peoples?.find(p => p.id === id);
+  const event = people && development(people, epoch(mind, social?.length, foundation?.choices.length, final ?? town?.path.length));
+  const summary = event && event.story + ' ' + relation;
   const joint = id === workshopPartner(mind, foundation);
   if (town) {
     const city = town.path;
@@ -148,19 +152,19 @@ export function neighbourProgress(mind: Mind, id: Species, social?: readonly num
       return city[5] === 1 ? copy.cooperate : city.length >= 5 ? copy.invitation : copy.passage;
     if (other === id && rival < 8 && city.length >= 5) return copy.satellite;
     if (other === id && rival < 0 && city.length >= 2) return copy.border;
-    return line.cities + ' ' + relation;
+    return summary ?? line.cities + ' ' + relation;
   }
   if (foundation) {
     if (joint) return line.workshop;
-    if (id === friend && trust >= 0 && (foundation.choices[6] === 1 || foundation.choices[6] === 2))
+    if ((!foundation.way || foundation.way === 'engineer') && id === friend && trust >= 0 && (foundation.choices[6] === 1 || foundation.choices[6] === 2))
       return foundation.choices[6] === 1 ? copy.trade : copy.separate;
-    return line.craft + ' ' + relation;
+    return summary ?? line.craft + ' ' + relation;
   }
   if (social) {
     if (allied && friend === id && social[9] === 1) return copy.council;
-    return line.groups + ' ' + relation;
+    return summary ?? line.groups + ' ' + relation;
   }
-  return line.learning + ' ' + relation;
+  return summary ?? line.learning + ' ' + relation;
 }
 
 export function neighbours(home: World, player: readonly number[], guide?: Guide) {

@@ -63,7 +63,8 @@ export function charter(state: Community, mind: Mind) {
   else if (c[0] === 2) kind = 'solitary';
   else kind = c[0] === 0 && c[2] === 0 && c[11] === 0 ? 'commune' : 'league';
   const [name, resource, domain] = governments[kind];
-  return { kind, name, resource, domain, ...(shared && { delegate: friend }), value: c[15], way: c[0], home: c[11] };
+  const partner = !mind.isolated && c[8] === 0 ? mind.peoples?.[0]?.id : undefined;
+  return { kind, name, resource, domain, ...(partner && { partner }), ...(shared && { delegate: friend }), value: c[15], way: c[0], home: c[11] };
 }
 export type Charter = ReturnType<typeof charter>;
 
@@ -265,6 +266,18 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
   ];
+  const first = mind.peoples?.[0];
+  if (!mind.isolated && first) {
+    const t = msg.neighbourWorld, venture = t[first.id];
+    const meeting = story[8];
+    meeting.title = venture.title;
+    meeting.story = formatText(venture.offer, { name: neighbourName(first.id, mind.guide) });
+    meeting.question = t.question;
+    meeting.why = [t.why, ...msg.community.strangers.why.slice(1)];
+    meeting.options[0] = [venture.share, meeting.options[0][1], venture.result];
+    meeting.options[1][0] = t.trade;
+    meeting.options[2][0] = t.seize;
+  }
   return culturalMeetings(story, mind, solo);
 }
 

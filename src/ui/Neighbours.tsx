@@ -23,7 +23,7 @@ export default function Neighbours(p: { game: Game; stage: number; mind?: Mind; 
     const found = p.game.rediscovery();
     if (found && id === p.game.past()?.other) return (found.choice === 0 ? msg.rare.refound.first : msg.rare.refound.second).note;
     if (p.mind) return neighbourProgress(p.mind, id, p.game.community()?.choices,
-      p.game.foundation(), p.game.screen() === 'civilization' ? p.game.city()?.society ?? { path: [] } : undefined);
+      p.game.foundation(), p.game.city()?.society, p.game.fate()?.choices.length);
     const trust = (p.game.mind() ?? p.game.neighbours())[id] ?? 0;
     if (id !== 'guides' && fate()?.pioneer === id && p.contact === undefined) return msg.neighbourEvents.pioneer[id];
     const notes = id === 'guides' ? msg.guides[p.game.neighbours().guide!] : msg.neighboursView[id];

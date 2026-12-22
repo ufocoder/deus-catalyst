@@ -7,6 +7,7 @@ export type Question = {
   cooperation?: boolean;
   protection?: Dilemma['protection'];
   practice?: Dilemma['practice'];
+  usePractice?: Dilemma['usePractice'];
   ways?: Dilemma['ways'];
   danger?: string;
 };
@@ -31,8 +32,15 @@ export function scoreBounds(story: Question[], goal: number, wait: number[]) {
       const extra = step.practice === 'eco' && group.includes(0) ? 4 :
         step.practice === 'bio' && i + 2 < story.length && group.some(j => j < 3) ? 9 :
         step.practice === 'info' && group.some(j => j < 3) ? 9 : 0;
+      // Optimistic upper bound for the follow-up, including delayed rewards.
+      const use = step.usePractice;
+      const bonus = use === 'sym' ? 8 :
+        use === 'bio' && group.some(j => j < 3) ? 4 :
+        use === 'info' && group.some(j => j < 3) ? 9 :
+        use === 'nomad' && group.includes(0) ? 8 :
+        use === 'eco' && group.includes(0) ? 4 : 0;
       const floor = step.scarcity && group.includes(2) ? scarcityMinimum + group.length - 1 : group.length;
-      need[i] = Math.max(floor, need[i + 1]) - best - extra;
+      need[i] = Math.max(floor, need[i + 1]) - best - extra - bonus;
     }
     return { group, need };
   });
@@ -58,8 +66,8 @@ export function scoreBounds(story: Question[], goal: number, wait: number[]) {
           (j === 2 && state.guide && (state.guides ?? 0) >= 8) ||
           (j === 3 && ((state.weavers ?? 0) + weavers[i] >= 8)))) total += shared;
       }
-      if (p?.kind === 'bio' && group.includes(p.crop) && p.left <= remaining.length) total += 9;
-      if (p?.kind === 'info' && group.includes(p.backup)) total += 9;
+      if (p?.kind === 'bio' && group.includes(p.crop) && p.left <= remaining.length) total += p.grafted ? 13 : 9;
+      if (p?.kind === 'info' && group.includes(p.backup)) total += p.double ? 18 : 9;
       if (circles) total += circles * ((group.includes(2) ? 9 : 0) + (group.includes(3) ? 6 : 0));
       for (const bonus of protections) {
         if (bonus.at >= i && group.includes(bonus.resource) &&

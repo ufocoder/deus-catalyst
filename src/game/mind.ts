@@ -1,3 +1,4 @@
+import type { People } from './neighbourWorld.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { applyMindEvents, type Contact, type MindEvent, type MindEvents } from './mindEvents.ts';
 import { expandLessons, firstContact } from './mindPeriods.ts';
@@ -95,7 +96,7 @@ export type Lesson = {
   options: Option[];
 };
 // Existing saves without this flag finish their original ten lessons.
-export type Mind = { regrouped?: boolean; sense?: 'light' | 'chemical' | 'wave'; habitat?: Habitat; displacedRivals?: boolean; photosynthesis?: boolean; shelters?: boolean; contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; guide?: Guide; guides?: number; path: MindPath; choices: number[] };
+export type Mind = { peoples?: People[]; regrouped?: boolean; sense?: 'light' | 'chemical' | 'wave'; habitat?: Habitat; displacedRivals?: boolean; photosynthesis?: boolean; shelters?: boolean; contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; guide?: Guide; guides?: number; path: MindPath; choices: number[] };
 export function awaken(stats: Population, path: MindPath, affinity: Affinity & { guide?: Guide } = {}): Mind {
   const scores = [
     22 + Math.round(stats.intellect / 8),

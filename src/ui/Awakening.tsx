@@ -1,3 +1,4 @@
+import { news } from '../game/neighbourWorld';
 import { culturalLessons, identity, milestones } from '../game/culture';
 import { msg, formatText } from '../locales/index.ts';
 import { losses, mindDisaster } from '../game/journal';
@@ -42,9 +43,10 @@ export default function Awakening({ game: g }: { game: Game }) {
     if (!result) return;
     const delta = result.next.scores.map((n, j) => n - mind().scores[j]);
     const note = delta.flatMap((n, j) => (n ? [faculties[j] + ' ' + (n > 0 ? '+' : '') + n] : [])).join(', ');
+    const reportNews = result.failure ? '' : news(result.next, result.next.choices.length);
     const contact = result.next.singers !== mind().singers || result.next.weavers !== mind().weavers;
     g.log(
-      step().title + ' · ' + result.label + ' — ' + note + (result.outcome ? '. ' + result.outcome : '') + (result.support ? '. ' + result.support : '') + (contact ? '. ' + relations(result.next) : ''),
+      step().title + ' · ' + result.label + ' — ' + note + (result.outcome ? '. ' + result.outcome : '') + (result.support ? '. ' + result.support : '') + (contact ? '. ' + relations(result.next) : '') + reportNews,
       result.next.regrouped && !mind().regrouped ? msg.regroup.title : mindDisaster(step()),
       step().event === 'visitors' || milestones.includes(index()) || index() === steps().length - 1 ? 'decision' : undefined, losses(mind().scores, result.next.scores),
       step().legacy?.response === i ? step().legacy?.note : undefined,
@@ -53,7 +55,7 @@ export default function Awakening({ game: g }: { game: Game }) {
     const best = faculties.map((_, j) => result.next.scores[j] - mind().scores[j]);
     const lead = best.indexOf(Math.max(...best));
     const mode = step().event ? msg.tabs.planet : mindMode(index(), step().scarcity);
-    g.setLast({ ...report(result.label, result.support || result.outcome || msg.awakening.lostPractice,
+    g.setLast({ ...report(result.label, (result.support || result.outcome || msg.awakening.lostPractice) + reportNews,
       result.duration, faculties, mind().scores, result.next.scores,
       result.ending === 'exhaustion' ? msg.awakening.exhaustionAdvice :
       result.extinct && result.risks.includes(2) ? msg.awakening.cohesionAdvice :

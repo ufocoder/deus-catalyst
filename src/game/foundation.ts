@@ -14,6 +14,7 @@ export type Foundation = { way?: Way; practice?: Practice; retreated?: boolean; 
 type Option = [label: string, change: [number, number, number, number], outcome: string];
 export type Dilemma = {
   practice?: LivingWay;
+  usePractice?: LivingWay;
   why?: string[];
   ways?: Way[];
   title: string;
@@ -246,7 +247,7 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
   const p = step.protection;
   const help = p && state.choices[p.turn] === p.choice ? p : undefined;
   const scores = state.scores.map((n, i) => n + delta[i] + (help?.resource === i ? help.gain : 0));
-  const { practice, notes } = practiceTurn(state.practice, step, choice, state.scores, scores);
+  const { practice, notes, tactic } = practiceTurn(state.practice, step, choice, state.scores, scores);
   scores.forEach((value, i) => scores[i] = Math.min(100, value));
   // A community can retreat once per episode. It spends a real surplus,
   // never buys a treaty on the last turn or rescues two collapses at once.
@@ -274,7 +275,7 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
   else delete next.practice;
   if (retreat) next.retreated = true;
   return {
-    warning: failure ? undefined : warning,
+    tactic, warning: failure ? undefined : warning,
     next,
     film: choice === 3 || failure ? undefined : step.film,
     label, note: [help?.note, outcome, ...notes].filter(Boolean).join(' '), failure, risks,

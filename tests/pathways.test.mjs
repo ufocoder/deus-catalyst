@@ -164,3 +164,58 @@ test('mandatory forks forecast only playable choices and keep their own story', 
     assert.equal(settlementOptions(fate, fateStory(fate, mind), Infinity, mind).length, 3);
   }
 });
+
+test('follow-up policies can spend or preserve the result of each practice', () => {
+  function use(p, choice, danger) {
+    const scores = initial.slice();
+    const turn = practiceTurn(p, { usePractice: p.kind, danger }, choice, initial, scores);
+    return { ...turn, scores };
+  }
+  const crop = seed('bio', 1);
+  assert.equal(use(crop, 0).scores[1], 67);
+  const graft = use(crop, 1).practice;
+  assert.equal(graft.left, 1);
+  const next = initial.slice();
+  practiceTurn(graft, {}, 3, initial, next);
+  assert.equal(next[1], 73);
+  const land = seed('eco', 0);
+  assert.equal(use(land, 0).practice, undefined);
+  assert.equal(use(land, 1).scores[0], 64);
+  const route = { kind: 'nomad', stops: [0,1] };
+  assert.equal(use(route, 0).scores[0], 68);
+  const scouts = use(route, 1).practice;
+  assert.deepEqual(practiceTurn(scouts, practiceStep('nomad', 1), 0, initial, initial.slice()).practice, route);
+  const colony = seed('sym', 1);
+  assert.equal(use(colony, 0).practice.colonies, 0);
+  assert.equal(use(colony, 1).practice.colonies, 2);
+  assert.equal(use(colony, 1, 'storm').practice.colonies, 1);
+  const archive = seed('info', 2);
+  assert.equal(use(archive, 0).scores[2], 67);
+  const double = use(archive, 1).practice;
+  const damage = () => [60,60,45,60];
+  const single = practiceTurn(double, {}, 3, initial, damage()).practice;
+  assert.deepEqual(single, archive);
+  assert.equal(practiceTurn(single, {}, 3, initial, damage()).practice, undefined);
+  assert.deepEqual(crop, { kind: 'bio', crop: 1, left: 2 });
+});
+
+test('all five follow-ups agree with the forecast after restoring each civilization', () => {
+  for (const way of ['bio','eco','sym','nomad','info']) {
+    const state = { way, choices: [0,0], scores: initial };
+    for (const final of [false, true]) {
+      const game = final ? startFate(state, way, mind) : state;
+      const story = final ? fateStory(game, mind) : civilizationStory(foundationStory('water', mind), mind, game);
+      const indices = story.flatMap((step, i) => step.usePractice ? [i] : []);
+      assert.deepEqual(indices, final ? [3,5] : [5,9,13]);
+      for (const i of indices) {
+        const saved = { ...game, choices: Array(i).fill(1), scores: initial, practice: seed(way, 1) };
+        const forecasts = settlementOptions(saved, story);
+        for (const choice of [0,1,2,3]) {
+          const played = settle(structuredClone(saved), story, choice);
+          assert.deepEqual(played.next, forecasts[choice].next);
+          assert.equal(!!played.tactic, choice < 2);
+        }
+      }
+    }
+  }
+});

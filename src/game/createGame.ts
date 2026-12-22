@@ -1,3 +1,4 @@
+import { epoch, news, peoples } from './neighbourWorld.ts';
 import { adaptedStep } from './adaptations.ts';
 import { ambitions, ambition, civilizationStory, fateStory, livingWay, startFate, type Fate } from './civilizations.ts';
 import { culturalLessons, inheritedSense, milestones } from './culture.ts';
@@ -167,7 +168,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   const [impact, setImpact] = createSignal<Impact>();
   const [beforeScene, setBeforeScene] = createSignal<AppearanceFrame>();
   const surface = createMemo(() => planetLife(origin(), decisions(), biology(), stats().ecosystem,
-    history(), community(), foundation(), city(), heritage()));
+    history(), community(), foundation(), city(), heritage() ?? mind(), fate()?.choices.length));
   function appearanceFrame(): AppearanceFrame {
     const kind = subject();
     return {
@@ -858,6 +859,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     const alone = !!successor() || isolated(origin()) || lineage()[feedingGrounds]?.neighbourPlan === 'single';
     const state = awaken(stats(), mindPath(origin(), biology()), alone ? undefined : neighbours());
     return { ...state, sense: inheritedSense(biology()), habitat: creatureHabitat(origin(), biology()), scores: inheritedScores(state.scores, history(), 4), isolated: alone,
+      peoples: alone ? [] : peoples(origin(), neighbours().known),
       photosynthesis: surface().photosynthesis, displacedRivals: biology()[17] === 2,
       shelters: rockShelters(origin(), biology()) };
   }
@@ -906,9 +908,10 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     if (!step) return;
     const turn = socialOptions()[choice];
     if (!advanceTime(turn.duration, 5, turn.label)) return;
-    const entry = report(turn.label, turn.note, turn.duration, traits, state.scores, turn.next.scores, turn.advice, step.title);
+    const note = turn.note + (turn.failure ? '' : news(heritage()!, epoch(heritage()!, turn.next.choices.length)));
+    const entry = report(turn.label, note, turn.duration, traits, state.scores, turn.next.scores, turn.advice, step.title);
     setLast({ ...entry, early: turn.early, mode: msg.tabs.society });
-    log(step.title + ' · ' + turn.label + ' — ' + turn.note, step.danger,
+    log(step.title + ' · ' + turn.label + ' — ' + note, step.danger,
       [0, 4, 7, 9, 11, 12, 15].includes(state.choices.length) ? 'decision' : undefined, losses(state.scores, turn.next.scores));
     setCommunity(turn.next);
     if (turn.failure) {
@@ -940,9 +943,10 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     if (!step) return;
     const turn = townOptions()[choice];
     if (!advanceTime(turn.duration, 6, turn.label)) return;
-    const entry = report(turn.label, turn.note, turn.duration, resources, state.scores, turn.next.scores, turn.advice, step.title);
+    const note = turn.note + (turn.failure ? '' : news(heritage()!, epoch(heritage()!, undefined, turn.next.choices.length)));
+    const entry = report(turn.label, note, turn.duration, resources, state.scores, turn.next.scores, turn.advice, step.title);
     setLast({ ...entry, early: turn.early, mode: msg.tabs.settlements });
-    log(step.title + ' · ' + turn.label + ' — ' + turn.note, turn.warning ? msg.regroup.title : step.danger,
+    log(step.title + ' · ' + turn.label + ' — ' + note, turn.warning ? msg.regroup.title : step.danger,
       [0, 1, 2, 13, 15].includes(state.choices.length) ? 'decision' : undefined, losses(state.scores, turn.next.scores), turn.warning);
     setFoundation(turn.next);
     if (turn.failure) {
@@ -970,9 +974,10 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     if (!advanceTime(turn.duration, 7, turn.label)) return;
     setCivilTurns(i + 1);
     const next = { ...turn.next, path: state.path };
-    setLast({ ...report(turn.label, turn.note, turn.duration, resources, state.scores, next.scores,
+    const note = turn.note + (turn.failure ? '' : news(heritage()!, epoch(heritage()!, undefined, undefined, next.choices.length)));
+    setLast({ ...report(turn.label, note, turn.duration, resources, state.scores, next.scores,
       turn.advice, step.title), early: turn.early, mode: msg.tabs.settlements });
-    log(step.title + ' · ' + turn.label + ' — ' + turn.note, turn.warning ? msg.regroup.title : step.danger,
+    log(step.title + ' · ' + turn.label + ' — ' + note, turn.warning ? msg.regroup.title : step.danger,
       !i || i === finalStory().length - 1 ? 'decision' : undefined, losses(state.scores, next.scores), turn.warning);
     setFate(next);
     if (turn.failure) finishCivilization(false, turn.failure);
