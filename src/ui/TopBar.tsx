@@ -1,3 +1,4 @@
+import InstallGame from './InstallGame';
 import { futures, type Future } from '../game/heritage';
 import { formatText, msg } from '../locales/index.ts';
 import type { Game } from '../game/createGame';
@@ -139,6 +140,7 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
               <AudioSettings />
             </div>
             <div class="menu-group">
+              <InstallGame text={msg.install} />
               <button onClick={() => show('privacy')}>{msg.prologue.storage.details}</button>
               <button onClick={() => show('bugReport')}>{bugReport.title}</button>
               <button onClick={() => show('about')}>{msg.topBar.about}</button>

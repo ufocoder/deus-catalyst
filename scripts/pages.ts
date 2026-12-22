@@ -33,6 +33,11 @@ function pageMetadata(site: string, lang: string, text: typeof ru, game: boolean
     ...Object.entries(properties).map(([property, content]) => ({ tag: 'meta', attrs: { property, content } })),
   ];
   if (game) {
+    tags.push(
+      { tag: 'link', attrs: { rel: 'manifest', href: '../' + lang + '.webmanifest' } },
+      { tag: 'link', attrs: { rel: 'apple-touch-icon', sizes: '180x180', href: '../icon-180.png' } },
+      { tag: 'meta', attrs: { name: 'apple-mobile-web-app-title', content: 'Deus Catalyst' } },
+    );
     const data = {
       '@context': 'https://schema.org',
       '@type': 'VideoGame',
@@ -64,6 +69,16 @@ export function gamePages(): Plugin {
   const entries = languages.map(language => resolve(language, 'index.html'));
   const site = (process.env.VITE_PROJECT_URL || 'https://ufocoder.github.io/deus-catalyst').replace(/\/+$/, '');
 
+  function manifest(lang: string) {
+    const text: typeof ru = JSON.parse(readFileSync(resolve(locales, lang + '.json'), 'utf8'));
+    return JSON.stringify({
+      id: './', name: 'Deus Catalyst', short_name: 'Deus Catalyst', lang,
+      start_url: './' + lang + '/', scope: './', display: 'standalone',
+      theme_color: '#030609', background_color: '#030609', description: text.meta.description,
+      icons: [192, 512].map(size => ({ src: './icon-' + size + '.png', sizes: size + 'x' + size, type: 'image/png' })),
+    });
+  }
+
   return {
     name: 'game-pages',
     enforce: 'pre',
@@ -78,6 +93,12 @@ export function gamePages(): Plugin {
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const path = new URL(request.url || '/', 'http://localhost').pathname;
+        const language = languages.find(lang => path === '/' + lang + '.webmanifest');
+        if (language) {
+          response.setHeader('Content-Type', 'application/manifest+json');
+          response.end(manifest(language));
+          return;
+        }
         const html = policies.get(path.slice(1));
         if (!html) return next();
         response.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -85,6 +106,9 @@ export function gamePages(): Plugin {
       });
     },
     generateBundle() {
+      for (const lang of languages) {
+        this.emitFile({ type: 'asset', fileName: lang + '.webmanifest', source: manifest(lang) });
+      }
       for (const [fileName, source] of policies) {
         this.emitFile({ type: 'asset', fileName, source });
       }

@@ -2,6 +2,7 @@
 import { render } from 'solid-js/web';
 import App from './App';
 import './base.css';
+import './ui/InstallGame';
 
 const root = document.getElementById('root');
 

@@ -1,9 +1,10 @@
+import { offlineGame } from './scripts/pwa';
 import { defineConfig } from 'vite';
 import solid from 'vite-plugin-solid';
 import { gamePages } from './scripts/pages';
 
 export default defineConfig({
-  plugins: [gamePages(), solid()],
+  plugins: [gamePages(), solid(), offlineGame()],
   build: {
     rollupOptions: {
       output: {

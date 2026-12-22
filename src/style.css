@@ -3190,3 +3190,4 @@ ol.evolution-trail {
 }
 .evolution-trail small { display: block; color: var(--cyan); font-size: 13px; }
 .evolution-trail strong { display: block; color: #eff6ff; font-size: 16px; margin: 2px 0; }
+.install-help { margin: 0 0 12px; color: var(--cyan); font-size: 14px; line-height: 1.5; }
