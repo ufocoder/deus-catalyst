@@ -1,0 +1,65 @@
+.evolution-trial .cell-portrait {
+  mask-image: radial-gradient(ellipse, black 62%, transparent 76%);
+}
+.evolution-trial .cell-portrait canvas { object-fit: contain; }
+.trial-row, .trial-counts {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.trial-counts {
+  justify-content: space-between;
+  color: #c1d9e5;
+  font-variant-numeric: tabular-nums;
+}
+.trial-counts b { color: var(--action); }
+.trial-row button {
+  flex: 1;
+  min-height: 46px;
+  padding: 8px 4px;
+  font: 500 15px/1.2 system-ui, sans-serif;
+  background: #0c1e30;
+  border: 1px solid #396387;
+  color: #d5e4ef;
+}
+.trial-modes button { background: transparent; color: var(--muted); border-color: transparent; }
+.trial-row button:is([aria-pressed=true], :enabled:hover) {
+  color: var(--cyan);
+  border-color: currentColor;
+  background: #0b2533;
+}
+.trial-row button.correct { color: var(--action); border-color: currentColor; }
+.evolution-trial :disabled { cursor: default; }
+.evolution-trial .primary-action:disabled { opacity: .48; }
+.evolution-trial .cell-summary p { color: #b7c8d6; margin: 12px 0; font-size: 15px; }
+.evolution-trial .cell-summary .danger { color: var(--orange); }
+.evolution-trial .cell-summary .primary-action { margin-top: 12px; }
+.evolution-trial .trial-skip, .trial-gain {
+  justify-content: center;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  min-height: 44px;
+  font-size: 14px;
+}
+.trial-gain { color: var(--action); }
+.evolution-trial .trial-skip:hover { color: var(--cyan); }
+@media (max-width: 480px) {
+  .trial-row { gap: 5px; }
+  .trial-row button, .evolution-trial .cell-summary p { font-size: 14px; }
+}
+@media (max-width: 680px) and (max-height: 700px) {
+  .legacy-screen.first-cell.evolution-trial {
+    gap: 6px;
+    padding-block: 6px;
+    grid-template-rows: auto minmax(132px, 1fr) auto;
+  }
+  .evolution-trial .cell-portrait { max-height: 30svh; }
+  .evolution-trial .cell-intro p { font-size: 14px; }
+  .evolution-trial .cell-summary p { margin: 6px 0; }
+  .evolution-trial .cell-summary .primary-action { margin-top: 6px; padding-block: 10px; }
+  .trial-row, .trial-counts { margin-bottom: 6px; }
+}

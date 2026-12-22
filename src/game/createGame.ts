@@ -19,6 +19,7 @@ import { campaign, domains, type Society } from '../society.ts';
 import { projectForecast } from './projectRecovery.ts';
 import { distributeReserve, nextTradition, reserveOutcomes, traditionEffect, type Tradition } from './tradition.ts';
 import { membraneFailure } from '../survival.ts';
+import { trialAt, trialStat } from './evolutionTrials.ts';
 import { twinTide } from './satellites.ts';
 import { rollMindEvents } from './mindEvents.ts';
 import { biologicalDefeat } from './defeat';
@@ -505,7 +506,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   }
 
   function applyChoice(choice: Choice) {
-    if (screen() !== 'game' || rupture() || scene() || deathCause() || catastrophe() || rare()) return;
+    if (screen() !== 'game' || rupture() || scene() || deathCause() || catastrophe() || trial() || rare()) return;
     clearEffects();
     const indexBefore = stepIndex();
     const cell = episode() === 1 && subject() === 'cell' ? decisions() : undefined;
@@ -1160,6 +1161,25 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     return false;
   }
 
+  const trial = createMemo(() => {
+    if (screen() !== 'game' || goal() || selecting() || scene() || deathCause() || rupture() || pendingDeath() || isNova()) return;
+    return trialAt(episode(), stepIndex(), splitBiology(), decisions(), biology(), history());
+  });
+
+  function finishTrial(points: number) {
+    const kind = trial();
+    if (!kind || (points !== 0 && !(kind === 'senses' ? points === 4 : [3, 4, 5].includes(points)))) return;
+    const key = trialStat[kind];
+    const gain = Math.min(points, 100 - stats()[key]);
+    const copy = msg.trials[kind];
+    const text = points ? formatText(copy.journal, { bonus: gain }) : copy.skipped;
+    batch(() => {
+      if (gain) setStats(s => ({ ...s, [key]: s[key] + gain }));
+      setHistory(items => [...items, { text, trial: kind, age: age(), milestone: 'decision' }]);
+    });
+    return gain;
+  }
+
   // Stop between turns, once any film or impact has finished. The journal lives
   // in the checkpoint, so reloading cannot award a discovery twice.
   const rare = createMemo(() => {
@@ -1344,7 +1364,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     episodeElapsed: () => age() - (checkpoint?.age ?? origin().initialAge),
     mindEvents: () => mindEvents,
     last, setLast, lineage, mind, setMind, city, setCity, saveError,
-    activeSteps, rare, acceptDiscovery, tradition, finishTradition, reserveAtRisk,
+    activeSteps, rare, acceptDiscovery, trial, finishTrial, tradition, finishTradition, reserveAtRisk,
     motion, choiceDeltas, forecasts, novaWarnings,
     biology, biologyChoices, biologyRoute, neighbours, past, rediscovery, reinforced, sighting, successor, catastrophe, followSurvivor,
     decisions,

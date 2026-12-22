@@ -77,3 +77,16 @@ test('translate every early planet route and compound reports without losing sta
   assert.equal(saved.last.note, note(ru));
   for (const entry of saved.history) assert.doesNotMatch(entry.text, /\p{Script=Han}/u);
 });
+
+test('trial bonuses and skipped trials keep their meaning across language changes', () => {
+  const data = fixture(ru);
+  const records = d => ['membrane', 'senses'].flatMap(trial => [
+    { trial, text: formatText(d.trials[trial].journal, { bonus: 4 }) },
+    { trial, text: d.trials[trial].skipped },
+  ]);
+  data.history = records(ru);
+  localizeProgress(data, [ru], en);
+  assert.deepEqual(data.history, records(en));
+  localizeProgress(data, [en], zh);
+  assert.deepEqual(data.history, records(zh));
+});

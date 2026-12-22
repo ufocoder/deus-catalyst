@@ -1,4 +1,45 @@
 {
+  "trials": {
+    "membrane": {
+      "title": "The first membrane",
+      "task": "Seal the membrane with at least three golden food particles inside and all the red spikes outside.",
+      "food": "Food",
+      "spikes": "Spikes",
+      "pause": "Pause",
+      "resume": "Resume",
+      "step": "Step forward",
+      "seal": "Seal membrane",
+      "hint": "More food makes the membrane stronger. You can pause and move one step at a time.",
+      "toxic": "There are still spikes inside. Let them drift out and try again.",
+      "hungry": "Wait for at least three food particles to enter.",
+      "success": "The membrane sealed around a supply of food.",
+      "journal": "The first membrane · The bubble trapped nutrients. Stability +{bonus}.",
+      "skipped": "The first membrane · The bubble sealed on its own."
+    },
+    "senses": {
+      "title": "First glimpse",
+      "task": "Learn to recognize food, a predator and one of your own. Switch senses to look for another clue.",
+      "light": "Sight",
+      "chemical": "Scent",
+      "wave": "Vibration",
+      "food": "Food",
+      "predator": "Predator",
+      "kin": "Kin",
+      "lightHint": "Food glows gold. Predators have spikes. Your kin look like you.",
+      "chemicalHint": "Food leaves a cloud, a predator leaves a long trail, and kin leave two thin trails.",
+      "waveHint": "Food makes tiny ripples, predators make one strong pulse, and kin make two short pulses.",
+      "wrong": "Try again.",
+      "next": "Next signal",
+      "foodReply": "Food! Now you know how to find it.",
+      "predatorReply": "A predator! You hid just in time.",
+      "kinReply": "One of your own! You recognized each other.",
+      "success": "Your species now recognizes all three signals.",
+      "journal": "First glimpse · Your species can tell food, predators and kin apart. Adaptation +{bonus}.",
+      "skipped": "First glimpse · Your species moved on without practicing."
+    },
+    "skip": "Skip",
+    "safe": "No penalty"
+  },
   "install": {
     "action": "Add to Home Screen",
     "ios": "In Safari, tap Share, then Add to Home Screen. If you see Open as Web App, turn it on. Tap Add.",

@@ -128,6 +128,7 @@ const creatureSlots = [
   48, 49, 50, 51, 52,
 ];
 export const creatureTurns = creatureSlots.length;
+export const sensesTurn = cellTurns + creatureSlots.indexOf(12);
 
 export const successionTurn = cellTurns + creatureSlots.indexOf(48);
 

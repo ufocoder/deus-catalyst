@@ -1,0 +1,46 @@
+import { sensesTurn } from '../scenarios/evolution.ts';
+import type { JournalRecord } from './journal.ts';
+
+export type Trial = 'membrane' | 'senses';
+export const trialStat = { membrane: 'stability', senses: 'mutability' } as const;
+
+// Run between decisions, after the player has acquired the relevant trait.
+export function trialAt(episode: 1 | 2, turn: number, split: boolean, chemistry: readonly number[],
+  biology: readonly number[], history: readonly JournalRecord[]): Trial | undefined {
+  let kind: Trial | undefined;
+  if (episode === 1 && turn === 16 && [0, 1].includes(chemistry[15])) kind = 'membrane';
+  if (episode === 2 && turn === (split ? sensesTurn + 1 : 13) && biology[12] >= 0) kind = 'senses';
+  return kind && !history.some(item => item.trial === kind) ? kind : undefined;
+}
+
+export const membraneRadius = 78;
+const offsets = [-1.28, -.85, -.44, -.13, .37, 2.4, 2.77, 3.31];
+
+// The counters, artwork and click all use the same positions.
+export function membraneFrame(seconds: number) {
+  let food = 0, spikes = 0;
+  const particles = offsets.map((offset, i) => {
+    const angle = i * 2.4 + seconds * .22;
+    const radius = membraneRadius + 32 * Math.sin(seconds * .85 + offset + 2);
+    const toxic = i >= 5;
+    const inside = radius < membraneRadius;
+    if (inside) {
+      if (toxic) spikes++;
+      else food++;
+    }
+    return { x: radius * Math.cos(angle), y: radius * Math.sin(angle), toxic, inside };
+  });
+  return { particles, food, spikes, reward: food >= 3 && !spikes ? food : 0 };
+}
+
+export type Target = 'food' | 'predator' | 'kin';
+export const targets: Target[] = ['food', 'predator', 'kin'];
+
+export function senseOrder(random = Math.random) {
+  const order = targets.slice();
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}

@@ -20,6 +20,7 @@ export async function translateSavedGame(saved: Progress) {
 // Only the templates used in stored reports. Story prompts and UI templates
 // can have the same delimiters as journal entries and must not match them.
 const savedTemplates = new Set([
+  'trials.membrane.journal', 'trials.senses.journal',
   'createGame.journalStar', 'createGame.journalPlanet', 'createGame.journalLegacy',
   'createGame.fading', 'createGame.nova', 'createGame.system',
   'journal.preparation', 'journal.finale', 'time.millions', 'time.billions', 'time.thousands',

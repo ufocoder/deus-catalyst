@@ -22,6 +22,7 @@ import './style.css';
 
 const SocialDevelopment = lazy(() => import('./ui/SocialDevelopment'));
 const TraditionScene = lazy(() => import('./ui/TraditionScene'));
+const EvolutionTrial = lazy(() => import('./ui/EvolutionTrial'));
 const Foundation = lazy(() => import('./ui/Foundation'));
 const Civilization = lazy(() => import('./Civilization'));
 
@@ -37,6 +38,7 @@ export function GameScreen(props: {
 }) {
   const sound = createAudioMood();
   const game = createGame(preview, props.saved, props.difficulty);
+  const [solved, setSolved] = createSignal<ReturnType<typeof game.trial>>();
   const [discovery, setDiscovery] = createSignal<ReturnType<typeof game.rare>>();
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
   return (
@@ -77,6 +79,11 @@ export function GameScreen(props: {
                 </div>
               </section>
             }</Match>
+            <Match when={solved() ?? game.trial()} keyed>
+              {kind => <EvolutionTrial game={game} kind={kind}
+                solve={points => { setSolved(kind); return game.finishTrial(points); }}
+                resume={() => setSolved(undefined)} />}
+            </Match>
             <Match when={discovery() ?? game.rare()} keyed>
               {event => <Discovery game={game} event={event}
                 choose={i => { setDiscovery(event); game.acceptDiscovery(i); }}
