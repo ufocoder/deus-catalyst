@@ -4,8 +4,13 @@ import { hash, noise } from './noise';
 
 const { sin, cos, round } = Math;
 // A shared 260 × 180 landscape for the portrait, group and village.
-export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: SettlementPlan) {
+export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: SettlementPlan, detail = 1) {
   const { box, oval, dot } = pixelBrush(c);
+  const unit = 1 / detail;
+  function grain(x: number, y: number, color: string, w = unit, h = unit) {
+    c.fillStyle = color;
+    c.fillRect(round(x * detail) / detail, round(y * detail) / detail, w, h);
+  }
   const rand = (n: number) => hash(n, seed);
   const hues = {
     land: ['#e36028', '#49b796', '#8141c6', '#c8355c'],
@@ -40,10 +45,10 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
   for (let i = 0; i < 145; i++) {
     const x = rand(i + 900) * 260, y = rand(i + 700) * 133;
     if (sea) {
-      if (i % 5 === 0) box(x, y, 2, 1, '#9feaff60');
-      box(x, y, 1, 1, '#baffff68');
+      if (i % 5 === 0) grain(x, y, '#9feaff60', 2 * unit);
+      grain(x, y, '#baffff8a');
     } else if (y < 62) {
-      box(x, y, 1, 1, '#ffe4d17c');
+      grain(x, y, '#ffe4d17c');
     }
   }
 
@@ -51,15 +56,16 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
     const h = round(height);
     const lip = y - h;
     // The mineral plume spreads into eddies as it cools.
-    for (let j = 0; j < 52; j++) {
+    for (let row = 0; row < 52 * detail; row++) {
+      const j = row / detail;
       const width = 3 + j * 0.39;
       const axis = x + sin(j / 7 + x) * j * 0.19 + j * 0.12;
-      for (let dx = -width; dx < width; dx++) {
+      for (let dx = -width; dx < width; dx += unit) {
         const density = noise((axis + dx) / 7, j / 9) + 0.32 * noise(dx / 3, j / 3);
         const a = (density - 0.24) * (1 - (dx / width) ** 2) * (1 - j / 52);
         if (a < 0.04) continue;
         c.globalAlpha = a * 0.8;
-        box(axis + dx, lip - j, 1, 1, j < 9 ? '#ffb172' : '#a2cfdf');
+        grain(axis + dx, lip - j, j < 9 ? '#ffb172' : '#a2cfdf');
       }
     }
     c.globalAlpha = 1;
@@ -68,16 +74,18 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
     glow.addColorStop(1, '#ff683000');
     c.fillStyle = glow;
     c.fillRect(x - 15, lip - 15, 30, 30);
-    for (let j = 0; j <= h; j++) {
+    for (let row = 0; row <= h * detail; row++) {
+      const j = row / detail;
       const r = 3 + 13 * (j / h) ** 2 + noise(x, j / 4) * 3;
       const axis = x + (noise(j / 13, x) - 0.5) * 8 * Math.min(j / 12, 1);
-      const left = round(axis - r - hash(x, j) * 2);
-      const right = round(axis + r + hash(j, x) * 2);
-      for (let u = left; u <= right; u++) {
+      const left = round((axis - r - hash(x, j) * 2) * detail);
+      const right = round((axis + r + hash(j, x) * 2) * detail);
+      for (let col = left; col <= right; col++) {
+        const u = col / detail;
         const facet = noise((u - axis) / 3, j / 11) + 0.23 * hash(u, j) - (u - axis) / (r * 3);
         const rock = facet > 1 ? '#57768d' : facet > 0.73 ? '#334e6b' : facet > 0.46 ? '#1b3353' : '#0b1936';
         const hot = j < 2 + hash(u, x) * 5 && facet > 0.37;
-        box(u, lip + j, 1, 1, hot ? j < 2 ? '#ffcb77' : '#bb654e' : rock);
+        grain(u, lip + j, hot ? j < 2 ? '#ffcb77' : '#bb654e' : rock);
       }
     }
     oval(x, lip, 5, 2, '#eb8d55');
@@ -196,14 +204,16 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
     }
   }
   if (medium !== 'air' && !(medium === 'land' && region === 1)) {
-    for (let x = 0; x < 260; x++) {
+    for (let col = 0; col < 260 * detail; col++) {
+      const x = col / detail;
       const distance = Math.abs(x - 130);
-      const y = 154 - Math.min(1, distance / 56) * 36 + 9 * noise(x / 14, seed) + rand(x) * 3;
-      box(x, y, 1, 180 - y, sea ? '#0b203d' : '#281934');
-      for (let j = 0; j < 22; j++) {
+      const y = 154 - Math.min(1, distance / 56) * 36 + 9 * noise(x / 14, seed) + rand(x) * 3 * unit + (1 - unit) * 3 * noise(x / 2, seed);
+      grain(x, y, sea ? '#0b203d' : '#281934', unit, 180 - y);
+      for (let row = 0; row < 22 * detail; row++) {
+        const j = row / detail;
         const grit = noise(x / 5, j / 3) + hash(x, j) * 0.45 - j / 26;
-        if (grit > 0.57) box(x, y + j, 1, 1, sea ? '#23516b' : '#633449');
-        if (grit > 0.93) box(x, y + j, 1, 1, sea ? '#5289a1' : '#c57562');
+        if (grit > 0.57) grain(x, y + j, sea ? '#23516b' : '#633449');
+        if (grit > 0.93) grain(x, y + j, sea ? '#5289a1' : '#c57562');
       }
     }
   }
@@ -246,16 +256,18 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
 }
 
 const layers = new WeakMap<CanvasRenderingContext2D, { key: string; canvas: HTMLCanvasElement }>();
-export function drawBiome(c: CanvasRenderingContext2D, plan: SettlementPlan) {
-  const key = [plan.medium, plan.region, plan.seed].join('/');
+export function drawBiome(c: CanvasRenderingContext2D, plan: SettlementPlan, detail = 1) {
+  const key = [plan.medium, plan.region, plan.seed, detail].join('/');
   let layer = layers.get(c);
   if (layer?.key !== key) {
     const canvas = document.createElement('canvas');
-    canvas.width = 260;
-    canvas.height = 180;
-    biome(canvas.getContext('2d')!, plan);
+    canvas.width = 260 * detail;
+    canvas.height = 180 * detail;
+    const context = canvas.getContext('2d')!;
+    context.scale(detail, detail);
+    biome(context, plan, detail);
     layer = { key, canvas };
     layers.set(c, layer);
   }
-  c.drawImage(layer.canvas, 0, 0, c.canvas.width, c.canvas.height);
+  c.drawImage(layer.canvas, 0, 0, c.canvas.width / detail, c.canvas.height / detail);
 }

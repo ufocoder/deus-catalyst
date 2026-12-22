@@ -1,5 +1,5 @@
 import { msg } from './locales/index.ts';
-import type { SpecimenState } from './render/specimen';
+import { groupScale, type SpecimenState } from './render/specimen';
 import { groupScene } from './render/groupHazards';
 import { cellEncounter, paint } from './render/paint';
 import { rupture } from './render/rupture';
@@ -12,7 +12,8 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean }
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const state = { ...props };
     const encounter = cellEncounter(state);
-    const size = typeof encounter?.draw === 'function' ? encounterSize : 180;
+    const grouped = state.hazard === 'epidemic' || state.hazard === 'split';
+    const size = grouped ? 180 * groupScale : typeof encounter?.draw === 'function' ? encounterSize : 180;
     if (state.fullscreen && state.kind === 'cell') {
       const resize = () => {
         const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -42,8 +43,7 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean }
       onCleanup(() => cancelAnimationFrame(id));
       return;
     }
-    const group =
-      state.hazard === 'epidemic' || state.hazard === 'split' ? groupScene(ctx, state) : undefined;
+    const group = grouped ? groupScene(ctx, state) : undefined;
     const start = performance.now();
     let frame = 0;
     const render = () => {
@@ -65,7 +65,7 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean }
     if (!reduced) {
       const timer = window.setInterval(
         render,
-        encounter ? 1000 / 24 : state.moment ? 50 : state.hazard ? 80 : 160,
+        encounter || group ? 1000 / 24 : state.moment ? 50 : state.hazard ? 80 : 160,
       );
       onCleanup(() => clearInterval(timer));
     }

@@ -65,6 +65,11 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
     for (const { x, y, w } of points) dot(x, y, w + 1, shade);
     for (const { x, y, w } of points) dot(x, y, w, base);
     for (const { x, y, w } of points) dot(x - 1, y - 1, w * 0.78, skin);
+    // A thin reflected edge along the outer curve keeps the arms distinct in deep water.
+    for (let j = 7; j < 40; j++) {
+      const { x, y, w } = points[j];
+      box(x - .65 * w, y - .5 * w, 1, 2, glint);
+    }
     for (let j = growth > 0.7 ? 21 : 33; j <= 45; j += 6) {
       const { x, y, w } = points[j];
       dot(x + (i < 4 ? 1 : -1) * w * 0.5, y, 1, j === 45 ? spot : glint);
@@ -72,17 +77,31 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
   }
   oval(0, -h * 0.78, r + 1, h + 1, shade);
   oval(0, -h * 0.78, r, h, base);
-  oval(-2, -h * 0.84, r - 3, h * 0.91, skin);
-  oval(-5, -h * 1.06, r * 0.72, h * 0.63, glint);
-  for (let i = 0; i < 32; i++) {
-    const x = sin(i * 11) * r * 0.77,
-      y = -h * (0.88 + 0.67 * cos(i * 27) * Math.sqrt(1 - (x * x) / r / r));
-    dot(x, y, i % 3 ? 1 : 2, i % 4 ? skin : look.pigment);
+  // The mantle catches light from above. Its flecks follow the curved surface
+  // as the animal contracts, rather than flickering at random each frame.
+  oval(-1, -h * .9, r - 2, h * .88, skin);
+  oval(-4, -h * 1.15, r * .78, h * .59, glint);
+  oval(-7, -h * 1.38, r * .49, h * .28, spot + '76');
+  for (let i = 0; i < 36; i++) {
+    const a = i * 2.4, spread = Math.sqrt((i + 1) / 36);
+    const x = sin(a) * r * .83 * spread;
+    const y = -h * (.93 + .76 * cos(a) * spread);
+    dot(x, y, i % 4 ? 1 : 2, i % 3 ? skin + '88' : glint + '99');
   }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 6; i++) {
+      const x = side * r * (.22 + .105 * i);
+      const y = -h * (1.21 - .095 * i + .14 * sin(i * .78));
+      dot(x, y, i < 3 ? 2 : 1, look.pigment);
+      box(x, y - 1, 1, 1, spot);
+    }
+  }
+  oval(-r * .34, -h * 1.56, 4, 1, '#eaffffba');
   oval(0, 3, 24, 12, skin);
   for (const side of [-1, 1]) {
     const x = side * 18;
     if (senses) {
+      oval(x, -4, 11, 10, shade);
       oval(x, -4, 10, 9, base);
       oval(x, -5, 9, 8, glint);
       oval(x, -5, 7, 6, spot);
@@ -95,7 +114,8 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
         const aperture = 2 + Math.round(1.3 * (1 + sin(t * 2)));
         box(x - 6, -5 - Math.floor(aperture / 2), 13, aperture, deep);
       } else oval(x, -5, 4, 5, deep);
-      dot(x - 2, -7, 1, '#ffffff');
+      dot(x - 3, -8, 2, '#f8ffff');
+      box(x + 3, -3, 2, 1, '#ffffff');
     } else for (let i = 0; i < 4; i++) dot(side * (5 + i * 4), -4 + sin(i + t) * 2, 2, spot);
     for (let i = 0; i < 4; i++) dot(side * (2 + i * 4), 7 + cos(i + t), 1, spot);
   }

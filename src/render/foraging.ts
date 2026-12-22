@@ -7,18 +7,31 @@ const { sin, cos, PI } = Math;
 export function habitat(c: CanvasRenderingContext2D, sea: boolean, clouds: boolean, t: number) {
   const { box, oval } = pixelBrush(c);
   if (sea) {
-    for (let i = 0; i < 6; i++) {
-      for (let y = 0; y < 100; y++) {
-        const x = 36 + i * 36 - y * 0.44 + sin(t * 0.4 + i) * 4;
-        box(x, y, 4 + (i % 3) * 6 + y * 0.12, 1, '#69e7ff09');
-        box(x - 3, y, 1, 1, '#69e7ff0b');
-      }
+    // Soft shafts from the surface, with finer debris drifting at different depths.
+    c.save();
+    c.transform(1, 0, -.38 + .02 * sin(t * .45), 1, 0, 0);
+    for (let i = 0; i < 9; i++) {
+      const x = 33 + i * 28 + sin(i * 9 + t * .37) * 5;
+      const w = 5 + hash(i, 5) * 19;
+      const ray = c.createLinearGradient(x, 0, x + w, 0);
+      ray.addColorStop(0, '#69e7ff00');
+      ray.addColorStop(.24, '#8eeaff20');
+      ray.addColorStop(.34, '#69e7ff10');
+      ray.addColorStop(1, '#69e7ff00');
+      c.fillStyle = ray;
+      c.fillRect(x, 0, w, 108);
     }
-    for (let i = 0; i < 23; i++) {
-      const x = 30 + hash(i, 8) * 178 + sin(t + i) * 2,
-        y = 126 - ((i * 29 + t * (3 + (i % 4))) % 110);
-      oval(x, y, 1, 1, '#99ddfa55');
-      box(x, y - 1, 1, 1, '#bdf7ff');
+    c.restore();
+    for (let i = 0; i < 34; i++) {
+      const x = 24 + hash(i, 8) * 192 + sin(t + i) * 1.4;
+      const y = 128 - ((i * 29 + t * (2 + (i % 5))) % 119);
+      const r = .3 + .8 * hash(i, 11);
+      c.fillStyle = '#95ddf52e';
+      c.beginPath();
+      c.arc(x, y, r, 0, 2 * PI);
+      c.fill();
+      c.fillStyle = '#d9ffffb8';
+      c.fillRect(x - r * .65, y - r * .78, r, .4);
     }
   }
   for (let i = 0; i < 42; i++) {
@@ -166,32 +179,55 @@ export function forage(
     }
     return;
   }
-  // Both valves pivot around the right edge. The arm follows the lip.
-  const hinge = 131,
-    base = 101,
-    angle = shellPose(t).angle;
+  // The ribbed valves and the reaching arm share one hinge and opening angle.
+  const { angle } = shellPose(t);
   for (const side of [1, -1]) {
-    const a = side === 1 ? -0.06 : angle;
-    for (let j = 0; j <= 22; j++) {
-      const x = hinge - j * cos(a),
-        y = base - j * sin(a),
-        h = sin((PI * j) / 23) ** 0.68 * 6;
-      for (let k = 0; k <= h; k++) {
-        const rib = Math.floor(j / (1 + k * 0.09)) % 4;
-        box(
-          x,
-          y + side * k,
-          2,
-          side * 2,
-          k === 0 ? '#fff5ce' : k >= h - 1 ? ink : rib === 0 ? '#965181' : rib === 1 ? '#de7b8b' : '#ffb793',
-        );
-      }
+    c.save();
+    c.translate(131, 101);
+    c.rotate(side > 0 ? -.06 : angle);
+    c.scale(-1, side);
+    const shell = c.createLinearGradient(0, 0, 0, 7);
+    shell.addColorStop(0, '#ffdcc0');
+    shell.addColorStop(.28, '#ed9393');
+    shell.addColorStop(.74, '#b14d74');
+    shell.addColorStop(1, '#5e335e');
+    c.fillStyle = shell;
+    c.lineWidth = .9;
+    c.strokeStyle = ink;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.bezierCurveTo(3, 5, 10, 8, 15, 6);
+    c.quadraticCurveTo(20, 5, 22, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.clip();
+    for (let j = 0; j < 8; j++) {
+      const x = 2 + j * 2.7;
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.quadraticCurveTo(x + 1, 3, 8 + (x - 11) * .55, 8);
+      c.lineWidth = 1.15;
+      c.strokeStyle = '#882e6377';
+      c.stroke();
+      c.lineWidth = .45;
+      c.strokeStyle = '#fff0b7';
+      c.stroke();
     }
-    if (side === 1) {
-      oval(119, 101, 8, 2, '#ba5374');
-      dot(119, 99, 3, '#72b3d3');
-      dot(119, 98, 2, '#cdfbfb');
-      box(118, 97, 2, 1, '#fff');
+    c.fillStyle = '#fff6db';
+    c.fillRect(0, 0, 22, .9);
+    c.restore();
+    if (side > 0) {
+      oval(119, 101, 9, 1, '#a54372');
+      const pearl = c.createRadialGradient(118, 98, 0, 119, 99, 3.2);
+      pearl.addColorStop(0, '#ffffff');
+      pearl.addColorStop(.42, '#b0faff');
+      pearl.addColorStop(.78, '#70a0dc');
+      pearl.addColorStop(1, '#a87ebd');
+      c.fillStyle = pearl;
+      c.beginPath();
+      c.arc(119, 99, 3.1, 0, 2 * PI);
+      c.fill();
     }
   }
 }

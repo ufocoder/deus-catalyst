@@ -12,7 +12,7 @@ import { silhouette, foothold } from '../render/habitat';
 import { drawCreature } from '../render/creature';
 import { habitat, forage, shellPose } from '../render/foraging';
 import { paint } from '../render/paint';
-import { pixelBrush } from '../render/specimen';
+import { groupScale, pixelBrush } from '../render/specimen';
 import { hash } from '../render/noise';
 import type { Game } from '../game/createGame';
 import type { Mind } from '../game/mind';
@@ -61,6 +61,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     const moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const strike = moving && stage === tool + 1;
     const c = canvas.getContext('2d')!;
+    c.setTransform(groupScale, 0, 0, groupScale, 0, 0);
     const { box, dot } = pixelBrush(c);
     const sprite = document.createElement('canvas');
     sprite.width = sprite.height = 180;
@@ -80,7 +81,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     sky.addColorStop(0, ice ? '#24517c' : '#080e2a');
     sky.addColorStop(0.58, sea ? '#176585' : clouds ? '#ac6172' : '#515698');
     sky.addColorStop(1, '#091226');
-    c.imageSmoothingEnabled = false;
+    c.imageSmoothingEnabled = true;
     const fade = c.createLinearGradient(0, 0, 0, 168);
     fade.addColorStop(0, 'transparent');
     fade.addColorStop(0.24, 'black');
@@ -96,7 +97,9 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       for (let i = 0; i < 110; i++) {
         const x = hash(i, 3) * 240,
           y = hash(i, 4) * 110;
-        box(x, y + Math.sin(i + t) * 2, 1, 1, i % 4 ? '#6d99bf' : '#ffebcd');
+        const radius = i % 4 ? .4 : .7;
+        c.fillStyle = i % 4 ? '#6d99bf' : '#ffebcd';
+        c.fillRect(x, y + Math.sin(i + t) * 2, radius, radius);
       }
       if (!sea) {
         dot(158, 58, 22, '#ffb080');
@@ -110,7 +113,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
         }
       }
       habitat(c, sea, clouds, t);
-      drawBiome(c, plan);
+      drawBiome(c, plan, groupScale);
       if (path) communityLandscape(c, t, path, level);
       paint(creature, state, t, true);
       const hunger = scarcity ? drawScarcity(c, env, t) : 0;
@@ -127,6 +130,8 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       ].slice(0, stage >= 4 ? 5 : 3);
       if (grounded && (offer || trade)) foothold(c, env, 120, 112, 52);
       const edge = silhouette(creature);
+      // Reach is measured in physical canvas pixels, before the actor transform.
+      const reach = showing && m.path === 'arms' ? c.getTransform().transformPoint(shellPose(t)) : undefined;
       const contacts = positions.map(([x, cy, size], i) => {
         if (!offer && !trade && moving && social && (social.length === 1 && social[0] === 0 ||
           social.length === 9 && social[8] === 0)) {
@@ -146,16 +151,16 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
         const scale = size / 180;
         const floor = cy + Math.round(size * 0.24);
         const y = grounded
-          ? Math.round(floor - (edge.bottom - 90) * scale)
-          : Math.round(cy + Math.sin(t + i) * (clouds ? 4 : 2));
+          ? floor - (edge.bottom - 90) * scale
+          : cy + Math.sin(t + i) * (clouds ? 4 : 2);
         if (grounded) foothold(c, env, x, floor, Math.round(size * 0.34));
         c.save();
         c.translate(x, y);
         if (x > 120) c.scale(-1, 1);
-        if (showing && i === 0 && m.path === 'arms') {
+        if (reach && i < 2) {
           c.scale(scale, scale);
           c.translate(-90, -90);
-          drawCreature(c, { ...state, reach: shellPose(t) }, t);
+          drawCreature(c, i === 0 ? { ...state, reach } : state, t);
         } else c.drawImage(sprite, -size / 2, -size / 2, size, size);
         c.restore();
         return { x: x + (edge.x - 90) * scale * (x > 120 ? -1 : 1), y: y + (edge.y - 90) * scale };
@@ -186,16 +191,16 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     frame(predator && !moving ? 2.5 : scarcity ? 1.4 : 0);
     if (moving) {
       const id = window.setInterval(() => {
-        if (!document.hidden) frame((performance.now() - start) / 1000);
-      }, 90);
+        if (!document.hidden && canvas.getClientRects().length && !canvas.closest('[inert]')) frame((performance.now() - start) / 1000);
+      }, 1000 / 24);
       onCleanup(() => clearInterval(id));
     }
   });
   return (
     <canvas
       class="community"
-      width="240"
-      height="168"
+      width={240 * groupScale}
+      height={168 * groupScale}
       ref={canvas}
       role="img"
       aria-label={p.call ? (p.call.family ? msg.tradition.call : msg.tradition.answer) : p.path ? msg.culture.ways[p.path].name : p.predator ? msg.community.predator.scene : p.scarcity ? msg.groupView.kin : msg.groupView.group}

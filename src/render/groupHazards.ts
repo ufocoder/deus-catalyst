@@ -2,7 +2,7 @@ import { drawCreature } from './creature';
 import { drawBiome } from './biomes';
 import { settlementPlan } from '../game/settlements';
 import { silhouette, foothold, backdrop } from './habitat';
-import { pixelBrush, type SpecimenState } from './specimen';
+import { groupScale, pixelBrush, type SpecimenState } from './specimen';
 import { ease, light } from './hazardLight';
 import { hash } from './noise';
 import type { Habitat } from '../morphology';
@@ -16,6 +16,7 @@ function layer() {
 
 // Render the actual species once per frame. Markings stay inside the sprite silhouette.
 export function groupScene(c: CanvasRenderingContext2D, p: SpecimenState) {
+  c.setTransform(groupScale, 0, 0, groupScale, 0, 0);
   const sprite = layer(),
     marked = layer();
   const solo = { ...p, solitary: true };
@@ -25,8 +26,7 @@ export function groupScene(c: CanvasRenderingContext2D, p: SpecimenState) {
     const env = drawCreature(sprite, solo, t);
     const bottom = env === 'land' ? silhouette(sprite).bottom : 90;
     backdrop(c, env, p.home.kind === 'icy', t);
-    drawBiome(c, settlementPlan(p.home, p.biology, env));
-    c.imageSmoothingEnabled = false;
+    drawBiome(c, settlementPlan(p.home, p.biology, env), groupScale);
     function member(x: number, y: number, k: number, tint: string, amount: number, sick = false) {
       marked.clearRect(0, 0, 180, 180);
       marked.drawImage(sprite.canvas, 0, 0);
@@ -51,9 +51,9 @@ export function groupScene(c: CanvasRenderingContext2D, p: SpecimenState) {
         y = ground - round((bottom - 90) * k);
       } else y += sin(t + x * 0.05) * 2;
       c.save();
-      c.translate(round(x), round(y));
+      c.translate(x, y);
       if (x > 90) c.scale(-1, 1);
-      c.drawImage(marked.canvas, -round(90 * k), -round(90 * k), round(180 * k), round(180 * k));
+      c.drawImage(marked.canvas, -90 * k, -90 * k, 180 * k, 180 * k);
       c.restore();
     }
     const v = (t / 8 + 0.15) % 1;

@@ -22,6 +22,8 @@ export type SpecimenState = {
 export const ice = '#99efff',
   fire = '#ff814b',
   deep = '#041329';
+// Small group members otherwise lose their eyes and limbs when composited.
+export const groupScale = 3;
 export const tau = 2 * Math.PI;
 
 export function pixelBrush(c: CanvasRenderingContext2D) {
