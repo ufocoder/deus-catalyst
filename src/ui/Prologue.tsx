@@ -2,7 +2,8 @@ import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import type { msg } from '../locales/index.ts';
 import type { Difficulty } from '../game/types';
 import DifficultyButtons from './DifficultyButtons';
-import DataSettings, { CoverPrivacy, refreshVisits, visits } from './DataSettings';
+import { clearLegacyVisitPreference } from '../privacy';
+import DataSettings, { CoverPrivacy } from './DataSettings';
 import { drawStars, drawUniverse, galaxyFlight } from '../render/universe';
 import newWorldBanner from './new-world.webp';
 import newWorldBannerLarge from './new-world-1080.webp';
@@ -26,8 +27,6 @@ export default function Prologue(props: {
   const [showData, setShowData] = createSignal(false);
   const [choosing, setChoosing] = createSignal(false);
   const [flying, setFlying] = createSignal(false);
-  // Keep the cover still when the player answers the invitation.
-  const reserveInvite = visits.available && visits.choice() === undefined;
   let galaxy: ReturnType<typeof drawUniverse> | undefined;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let rotation = 0;
@@ -86,12 +85,7 @@ export default function Prologue(props: {
   });
 
   onMount(() => {
-    function sync(event: StorageEvent) {
-      if (event.key === visits.preference || event.key === null) refreshVisits();
-    }
-    window.addEventListener('storage', sync);
-    onCleanup(() => window.removeEventListener('storage', sync));
-    visits.count();
+    clearLegacyVisitPreference();
     let last = 0;
     function spin(now: number) {
       if (props.started || choosing() || flying() || motion.matches || document.hidden) return;
@@ -141,7 +135,7 @@ export default function Prologue(props: {
     });
   });
   return (
-    <div class="prologue" classList={{ transit: props.started, searching: props.searching, 'reserve-invite': reserveInvite }}>
+    <div class="prologue" classList={{ transit: props.started, searching: props.searching }}>
       <canvas ref={sky} aria-hidden="true" />
       <Show when={!props.started}>
         <Show when={choosing() && props.introText} keyed fallback={

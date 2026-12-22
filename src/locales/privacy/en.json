@@ -1,12 +1,13 @@
 {
   "title": "Deus Catalyst privacy notice",
   "intro": "The controller for the project is Sergey Ivanov (Russia). For privacy requests and support, contact",
+  "githubPages": "Data collection on GitHub Pages",
   "github": "GitHub General Privacy Statement",
   "sections": {
     "game": {
       "title": "Game data and cookies",
       "text": [
-        "No account is required. There is no advertising or session recording. The game code sets no cookies.",
+        "No account is required. The game does not collect visit statistics, record sessions, display ads or set cookies.",
         "The game uses this browser’s localStorage to resume play and keep your journal, discoveries and sound preferences. It does not send your saved game to the developer. The page URL or browser language determines the language.",
         "Anyone using the same browser profile on a shared device may see your saved game. Other pages on the same origin may also have access to local storage."
       ]
@@ -17,14 +18,6 @@
         "Your save updates as you play. Local data has no preset expiry and remains until replaced, deleted by you or cleared by the browser.",
         "Close other game tabs, open “Конфиденциальность” on the title screen or in the menu and confirm deletion. The game returns to the title screen. There is no server backup.",
         "This control does not delete old cookies, emails or hosting logs. Clearing site data in your browser can remove data from previous versions and may also affect other pages on the same domain."
-      ]
-    },
-    "analytics": {
-      "title": "Optional visit statistics",
-      "text": [
-        "Statistics are off by default in the Russian game on GitHub Pages. If you are 18 or older, you can allow page view counting by choosing “Разрешить” (Allow) on the title screen or under “Конфиденциальность”. Viewing the details or starting the game does not give consent.",
-        "With consent, each page load sends one request to Yandex Metrica (Yandex LLC, 16 Lva Tolstogo St., Moscow, Russia). The service receives the IP address, request time, site domain and technical browser headers. The request excludes cookies, game saves, page paths and query parameters. There is no session replay, click mapping or action tracking.",
-        "Your choice and its date are stored in localStorage for 180 days. Expired choices are removed on the next check. Choose “Отозвать” under “Конфиденциальность” on the title screen or in the menu to withdraw and stop future requests. Withdrawal does not delete data already sent. Information may be processed outside your country under different safeguards. See Yandex’s policy for its processing and retention practices."
       ]
     },
     "hosting": {
@@ -44,11 +37,10 @@
     "rights": {
       "title": "Your rights",
       "text": [
-        "The author relies on the legitimate interest in providing support to reply and fix bugs where permitted by law. Statistics rely on separate consent. The published game uses HTTPS, limits the data in the request and runs no third-party analytics scripts.",
+        "The author relies on the legitimate interest in providing support to reply and fix bugs where permitted by law. The published site uses HTTPS.",
         "Contact the address above to ask how your data is used, request access, a copy, correction, restriction, portability or erasure, object to processing or withdraw consent where consent is the basis for processing. Withdrawal does not affect the lawfulness of earlier processing. Rights depend on applicable law.",
         "Identify the relevant correspondence. Do not send passwords, identity documents or a full save. You can complain to your data protection authority or seek a judicial remedy."
       ]
     }
-  },
-  "yandex": "Yandex Privacy Policy"
+  }
 }

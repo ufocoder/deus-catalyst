@@ -29,6 +29,7 @@ test('GitHub Pages build serves a static Russian cover and a separate game dicti
   for (const language of ['ru', 'zh', 'en']) {
     const policy = files.get('privacy/' + language + '.html').source;
     assert.match(policy, /Sergey Ivanov/);
+    assert.ok(policy.includes('what-is-github-pages#data-collection'));
     assert.ok(policy.includes(ru.topBar.bugReport.email));
     assert.doesNotMatch(policy, /<script|<img|<iframe|mc\.yandex\.|\{\{/i);
     assert.match(policy, /href="\.\/zh.html"/);
@@ -45,7 +46,11 @@ test('GitHub Pages build serves a static Russian cover and a separate game dicti
     assert.ok(text.meta.description.startsWith(text.startup.slogan));
     assert.equal(JSON.parse(files.get(language + '.webmanifest').source).start_url, './' + language + '/');
   }
-  for (const html of [root, page]) assert.doesNotMatch(html, /mc\.yandex\.|metrika\/tag|webvisor/i);
+  for (const file of output) {
+    if (!/\.(html|js|css)$/.test(file.fileName)) continue;
+    const content = file.type === 'chunk' ? file.code : file.source;
+    assert.doesNotMatch(content, /yandex\.|metrika\/tag|webvisor|visit-invite|VITE_METRIKA_ID/i, file.fileName);
+  }
   const game = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(game['@type'], 'VideoGame');
   assert.equal(game.inLanguage, 'ru');

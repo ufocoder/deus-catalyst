@@ -6,14 +6,20 @@ import game from '../src/locales/ru.json';
 const copies = { ru, en, zh };
 const languages = { ru: 'Русский', en: 'English', zh: '简体中文' };
 const email = game.topBar.bugReport.email;
+const githubPages = 'https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection';
 const github = 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
 
 function escape(text: string) {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
+function policyLink(url: string, label: string) {
+  return `<a href="${url}" rel="noreferrer">${escape(label)}</a>`;
+}
+
 // Plain documents must work without the game, storage, analytics or JavaScript.
 function page(language: keyof typeof copies, copy: typeof ru) {
+  const hostingLinks = [policyLink(githubPages, copy.githubPages), policyLink(github, copy.github)].join(' · ');
   const links = Object.entries(languages).map(([code, name]) =>
     `<a lang="${code}" hreflang="${code}" href="./${code}.html"${code === language ? ' aria-current="page"' : ''}>${name}</a>`
   );
@@ -44,8 +50,7 @@ h2 { font-size: 1.2rem; margin-top: 1.75rem; }
 <p>${escape(copy.intro)} <a href="mailto:${email}">${email}</a></p>
 ${Object.entries(copy.sections).map(([key, section]) =>
   `<h2>${escape(section.title)}</h2>\n${section.text.map(text => `<p>${escape(text)}</p>`).join('\n')}` +
-  (key === 'hosting' ? `<a href="${github}" rel="noreferrer">${escape(copy.github)}</a>` : '') +
-  (key === 'analytics' ? `<a href="https://yandex.ru/legal/confidential/" rel="noreferrer">${escape(copy.yandex)}</a>` : '')
+  (key === 'hosting' ? hostingLinks : '')
 ).join('\n')}
 </main></body></html>`;
 }
