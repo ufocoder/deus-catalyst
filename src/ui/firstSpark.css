@@ -1,0 +1,44 @@
+/* Use the same geometry on both pages, including when the picker stacks its buttons. */
+.first-light {
+  display: grid;
+  height: 100svh;
+  min-height: 300px;
+  grid-template-rows: 1fr auto minmax(120px, 1fr);
+  justify-items: center;
+  align-items: start;
+  gap: clamp(8px, 2svh, 22px);
+  padding-block: 16px max(16px, env(safe-area-inset-bottom));
+  overflow-x: clip;
+  text-align: center;
+}
+main.first-light {
+  background:
+    radial-gradient(ellipse at 50% 48%, #10244580, transparent 70%),
+    radial-gradient(1px 1px at 14px 31px, #82bad6 90%, transparent) 0 0 / 179px 157px,
+    radial-gradient(1px 1px at 76px 13px, #426293 90%, transparent) 0 0 / 117px 133px,
+    radial-gradient(1px 1px at 34px 63px, #243658 90%, transparent) 0 0 / 83px 97px,
+    radial-gradient(1px 1px at 112px 86px, #ffd1ab 90%, transparent) 0 0 / 261px 223px;
+}
+.first-light h1 {
+  margin: 0;
+  align-self: end;
+  font: 700 clamp(32px, 11vw, 64px)/1.15 system-ui, sans-serif;
+  letter-spacing: -.045em;
+}
+.first-light h1 span { color: #ff7651; }
+.spark-art {
+  grid-row: 2;
+  width: min(94vw, 94svh, 780px);
+  aspect-ratio: 9 / 4;
+  image-rendering: pixelated;
+}
+@media (max-width: 520px) {
+  .first-light { grid-template-rows: minmax(42px, .8fr) auto minmax(222px, 1.2fr); gap: 3svh; }
+  .first-light h1 { font-size: min(13.5vw, 6svh, 64px); }
+  .spark-art { width: min(100vw, max(180px, 225svh - 753px)); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .first-light { grid-template-rows: 1fr auto minmax(82px, 1fr); gap: 6px; padding-block: 8px; }
+  .first-light h1 { font-size: clamp(28px, 9svh, 42px); }
+  .spark-art { width: min(88vw, 90svh); }
+}

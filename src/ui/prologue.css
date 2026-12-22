@@ -7,7 +7,7 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
   isolation: isolate;
   text-align: center;
 }
-.prologue canvas {
+.prologue > canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -255,17 +255,37 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
 @media (max-height: 340px) and (orientation: landscape) {
   .intro-banner { display: none; }
 }
+.prologue > .first-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.prologue:has(> .first-light) > canvas {
+  mask-image: radial-gradient(ellipse closest-side, #000 50%, transparent);
+  mask-position: center;
+  mask-repeat: no-repeat;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .prologue:not(.transit):has(.legend) canvas { animation: arrive .85s ease-out both; }
+  .arriving .legend p { animation: arrive .8s .36s ease-in-out backwards; }
+  .prologue:not(.transit, .arriving):has(.legend) > canvas { animation: arrive .85s ease-out both; }
   .legend .start-actions, .game-intro { animation: arrive .45s ease-out; }
   .game-intro.flying { animation: none; }
   .press-key { animation: arrive .45s ease-out, key-pulse 2.8s .45s ease-in-out infinite; }
+  .arriving .press-key {
+    animation: arrive .8s .56s ease-in-out backwards, key-pulse 2.8s 1.36s ease-in-out infinite;
+  }
+  .arriving .start-actions:not(:focus-within),
+  body:has(.prologue.arriving) .cover-privacy:not(:focus-within) {
+    animation: reveal-controls .8s .56s ease-in-out backwards;
+  }
   .press-key:focus-visible { animation: none; }
   .game-shell:has(.cosmos) { animation: arrive .55s ease-out; }
   .game-shell:has(.cosmos) .cosmos .planet { animation: resolve-system .75s ease-out; }
 }
 @keyframes key-pulse { 50% { opacity: .75; } }
 @keyframes arrive { from { opacity: 0; } }
+@keyframes reveal-controls { from { visibility: hidden; opacity: 0; } to { visibility: visible; opacity: 1; } }
 @keyframes resolve-system { from { transform: scale(.74); } }
 
 .prologue.transit {

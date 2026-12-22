@@ -5,6 +5,7 @@ import DifficultyButtons from './DifficultyButtons';
 import { clearLegacyVisitPreference } from '../privacy';
 import DataSettings, { CoverPrivacy } from './DataSettings';
 import { drawStars, drawUniverse, galaxyFlight } from '../render/universe';
+import { fromLanguagePicker, revealGalaxy } from './galaxyArrival';
 import newWorldBanner from './new-world.webp';
 import newWorldBannerLarge from './new-world-1080.webp';
 import './prologue.css';
@@ -29,6 +30,7 @@ export default function Prologue(props: {
   const [flying, setFlying] = createSignal(false);
   let galaxy: ReturnType<typeof drawUniverse> | undefined;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const arriving = !motion.matches && !props.started && fromLanguagePicker();
   let rotation = 0;
   let frame = 0;
   let flight: ReturnType<typeof galaxyFlight> | undefined;
@@ -84,6 +86,16 @@ export default function Prologue(props: {
     if (props.searching) startFlight();
   });
 
+  createEffect(() => {
+    if (!arriving || choosing() || props.started) return;
+    const stop = revealGalaxy(sky, cover);
+    motion.addEventListener('change', stop, { once: true });
+    onCleanup(() => {
+      motion.removeEventListener('change', stop);
+      stop();
+    });
+  });
+
   onMount(() => {
     clearLegacyVisitPreference();
     let last = 0;
@@ -135,7 +147,7 @@ export default function Prologue(props: {
     });
   });
   return (
-    <div class="prologue" classList={{ transit: props.started, searching: props.searching }}>
+    <div class="prologue" classList={{ transit: props.started, searching: props.searching, arriving }}>
       <canvas ref={sky} aria-hidden="true" />
       <Show when={!props.started}>
         <Show when={choosing() && props.introText} keyed fallback={

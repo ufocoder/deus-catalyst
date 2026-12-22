@@ -1,17 +1,5 @@
 import { hash, noise } from './noise';
-
-const arms = [
-  '#080d1e',
-  '#101937',
-  '#1d2c58',
-  '#2d4481',
-  '#3966b0',
-  '#5499d9',
-  '#77cbfa',
-  '#affaff',
-  '#f1fcff',
-];
-const nucleus = ['#372345', '#6c3654', '#b84b48', '#ff7541', '#ffa954', '#ffcf83', '#fff1c1', '#fffdf1'];
+import { blue, warm, galaxyPixelSize } from './galaxyPixels';
 
 type Cluster = { x: number; y: number };
 
@@ -21,14 +9,6 @@ function spiralGalaxy(ctx: CanvasRenderingContext2D, cx: number, cy: number, siz
   const image = ctx.getImageData(0, 0, w, h);
   const pixels = new Uint32Array(image.data.buffer);
   const stars = pixels.slice();
-  function palette(colors: string[]) {
-    const bytes = Uint8Array.from(
-      colors.flatMap((color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)).concat(255)),
-    );
-    return new Uint32Array(bytes.buffer);
-  }
-  const blue = palette(arms),
-    warm = palette(nucleus);
   const density = Float32Array.from({ length: 4097 }, (_, i) => Math.exp((i / 2048 - 2) * 2.5));
   const width = Math.ceil(size * 1.1);
   const height = Math.ceil(size * 0.64);
@@ -100,7 +80,7 @@ function spiralGalaxy(ctx: CanvasRenderingContext2D, cx: number, cy: number, siz
 }
 
 export function drawStars(canvas: HTMLCanvasElement, reading = false) {
-  const scale = Math.max(2, canvas.clientWidth / 560, canvas.clientHeight / 460);
+  const scale = galaxyPixelSize(canvas.clientWidth, canvas.clientHeight);
   const w = (canvas.width = Math.round(canvas.clientWidth / scale));
   const h = (canvas.height = Math.round(canvas.clientHeight / scale));
   const ctx = canvas.getContext('2d')!;

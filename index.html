@@ -44,6 +44,7 @@
       }
       @keyframes show-loader { from { visibility: hidden; } }
       @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto }
         #startup::after { animation: loading 1.2s steps(13) infinite alternate; }
         @keyframes loading { to { transform: translateX(104px); } }
       }

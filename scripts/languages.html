@@ -15,24 +15,13 @@
         color: white;
         font: 500 18px system-ui, sans-serif;
       }
-      main {
-        display: grid;
-        min-height: 100svh;
-        place-content: center;
-        justify-items: center;
-        text-align: center;
-        padding: 28px 12px 10svh;
-        background: radial-gradient(ellipse at 50% 52%, #12264180, transparent 62%);
-      }
-      #sky { position: fixed; inset: 0; overflow: hidden; z-index: -1 }
-      #sky i { position: absolute; width: 2px; height: 2px }
-      h1 { margin: 0; font-size: clamp(32px, 11vw, 64px); letter-spacing: -.045em; line-height: 1.15 }
-      h1 span { color: #ff7651 }
-      #prompt { color: #b7c8d8; margin: 16px 0 clamp(26px, 7svh, 64px); font-weight: 400 }
+      #prompt { color: #b7c8d8; margin: 0 0 clamp(12px, 3svh, 26px); font-weight: 400; font-size: clamp(16px, 2.8svh, 21px) }
       nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(10px, 2vw, 18px) }
       a {
-        display: grid;
-        place-items: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
         color: #c3d0dd;
         background: #08121df5;
         border: 1px solid #35485c;
@@ -40,6 +29,7 @@
         min-width: clamp(144px, 23vw, 184px);
         text-decoration: none;
       }
+      a svg { width: 24px; height: 16px; outline: 1px solid #ffffff24 }
       a.recommended {
         color: #a4efff;
         background: #0c2431;
@@ -51,19 +41,54 @@
         nav { grid-template-columns: min(76vw, 290px) }
         a { min-height: 50px }
       }
+      @media (max-height: 480px) and (orientation: landscape) {
+        nav { grid-template-columns: repeat(3, 1fr); gap: 8px }
+        a { min-width: min(29vw, 160px); min-height: 44px; font-size: clamp(13px, 3vw, 16px); gap: 6px }
+        a svg { width: 18px; height: 12px }
+      }
       @media (prefers-reduced-motion: no-preference) {
-        main { animation: appear .5s ease-out }
-        @keyframes appear { from { opacity: 0 } }
+        @view-transition { navigation: auto }
       }
     </style>
   </head>
   <body>
-    <div id="sky" aria-hidden="true"><i></i><i></i><i></i></div>
-    <main translate="no">
-      <h1>Deus <span>Catalyst</span></h1>
-      <p id="prompt"></p>
-      <nav aria-labelledby="prompt"></nav>
+    <main class="first-light" translate="no">
+      <h1 lang="en">Deus <span>Catalyst</span></h1>
+      <canvas class="spark-art" aria-hidden="true"></canvas>
+      <div>
+        <p id="prompt"></p>
+        <nav aria-labelledby="prompt"></nav>
+      </div>
     </main>
+    <template id="flags">
+      <svg data-lang="ru" viewBox="0 0 24 16" aria-hidden="true">
+        <path fill="#fff" d="M0 0h24v16H0z"/>
+        <path fill="#0039a6" d="M0 5.33h24v5.34H0z"/>
+        <path fill="#d52b1e" d="M0 10.67h24V16H0z"/>
+      </svg>
+      <svg data-lang="en" viewBox="0 0 24 16" aria-hidden="true">
+        <defs>
+          <pattern id="stars" width="1.8" height="1.8" patternUnits="userSpaceOnUse">
+            <circle cx=".45" cy=".45" r=".32" fill="#fff"/>
+            <circle cx="1.35" cy="1.35" r=".32" fill="#fff"/>
+          </pattern>
+        </defs>
+        <path fill="#fff" d="M0 0h24v16H0z"/>
+        <path stroke="#b22234" stroke-width="1.23" d="M0 .62h24M0 3.08h24M0 5.54h24M0 8h24M0 10.46h24M0 12.92h24M0 15.38h24"/>
+        <path fill="#3c3b6e" d="M0 0h9.9v8.62H0z"/>
+        <path fill="url(#stars)" d="M0 0h9.9v8.62H0z"/>
+      </svg>
+      <svg data-lang="zh" viewBox="0 0 24 16" aria-hidden="true">
+        <path fill="#de2910" d="M0 0h24v16H0z"/>
+        <g fill="#ffde00">
+          <path id="star" d="M4 1.6l.54 1.66h1.74L4.87 4.28l.54 1.66L4 4.92 2.59 5.94l.54-1.66-1.41-1.02h1.74z"/>
+          <use href="#star" transform="translate(8 1.6) rotate(239) scale(.333) translate(-4 -4)"/>
+          <use href="#star" transform="translate(9.6 3.2) rotate(262) scale(.333) translate(-4 -4)"/>
+          <use href="#star" transform="translate(9.6 5.6) rotate(286) scale(.333) translate(-4 -4)"/>
+          <use href="#star" transform="translate(8 7.2) rotate(309) scale(.333) translate(-4 -4)"/>
+        </g>
+      </svg>
+    </template>
     <script>
       const available = '{{languages}}'.split(' ');
       const preferred = (navigator.languages?.length ? navigator.languages : [navigator.language])
@@ -73,21 +98,37 @@
       const prompts = { en: 'Choose your language', ru: 'Выбери язык', zh: '选择语言' };
       document.documentElement.lang = preferred;
       document.getElementById('prompt').textContent = prompts[preferred];
-      const order = available.filter(code => code !== preferred);
+      const translations = JSON.parse(document.getElementById('page-translations').textContent);
+      const { title, description, imageAlt, numberLocale } = translations[preferred];
+      document.title = title;
+      function update(selector, value) {
+        for (const tag of document.querySelectorAll(selector)) tag.content = value;
+      }
+      update('[property="og:title"], [name="twitter:title"]', title);
+      update('[name="description"], [property="og:description"], [name="twitter:description"]', description);
+      update('[property="og:image:alt"], [name="twitter:image:alt"]', imageAlt);
+      update('[property="og:locale"]', numberLocale.replace('-', '_'));
+      const otherLocales = available.filter(code => code !== preferred);
+      document.querySelectorAll('[property="og:locale:alternate"]').forEach((tag, i) => {
+        tag.content = translations[otherLocales[i]].numberLocale.replace('-', '_');
+      });
+      const order = otherLocales.slice();
       order.splice(1, 0, preferred);
+      const flags = document.getElementById('flags').content;
       for (const code of order) {
         const link = document.createElement('a');
         link.lang = code;
-        link.textContent = names[code];
+        const flag = flags.querySelector('[data-lang="' + code + '"]');
+        if (flag) link.append(flag);
+        link.append(names[code]);
         link.href = './' + code + '/' + location.search + location.hash;
         if (code === preferred) link.className = 'recommended';
         document.querySelector('nav').append(link);
       }
-      const colors = ['#223956', '#6593ab', '#ffd6ac'];
-      document.querySelectorAll('#sky i').forEach((star, i) => {
-        star.style.boxShadow = Array.from({ length: [150, 45, 16][i] },
-          () => Math.random() * 100 + 'vw ' + Math.random() * 100 + 'vh ' + colors[i]).join(',');
-      });
+    </script>
+    <script type="module">
+      import { animateSpark } from '/src/ui/firstSpark.ts';
+      animateSpark(document.querySelector('.spark-art'));
     </script>
   </body>
 </html>
