@@ -1,4 +1,5 @@
-import { epoch, news, peoples } from './neighbourWorld.ts';
+import { chapterReport, type ChapterTurn } from './chapterReport.ts';
+import { peoples } from './neighbourWorld.ts';
 import { adaptedStep } from './adaptations.ts';
 import { ambitions, ambition, civilizationStory, fateStory, livingWay, startFate, type Fate } from './civilizations.ts';
 import { culturalLessons, inheritedSense, milestones } from './culture.ts';
@@ -9,7 +10,11 @@ import { losses, evolutionDisaster, evolutionMilestone, mindDisaster, type Journ
 import type { Alternate } from './alternateEndings.ts';
 import { planetLife } from './planetLife.ts';
 import { pastEvent, possibleFutures, societyEvent, type Future } from './heritage.ts';
-import { questAt, heritageTurn, nextEncounter, discoveryAt, discoveryEffect, discoveryLegacy, discoveryOptions, inheritedScores, nextDiscovery, rewardedScores, type RewardWindow } from './rareEvents.ts';
+import {
+  discoveryEffect, discoveryLegacy, discoveryOptions, heritageTurn, inheritedScores,
+  nextDiscovery, rewardedScores, type RewardWindow,
+} from './rareEvents.ts';
+import { encounterAt, nextRewardWindow, offersReserves, type EncounterPlan } from './encounterPlan.ts';
 import { campaign, domains, type Society } from '../society.ts';
 import { projectForecast } from './projectRecovery.ts';
 import { distributeReserve, nextTradition, reserveOutcomes, traditionEffect, type Tradition } from './tradition.ts';
@@ -122,15 +127,40 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   });
   const settlements = createMemo(() => {
     const mind = heritage();
-    return mind ? civilizationStory(foundationStory(settlementPlan(origin(), biology()).medium, mind, foundation()?.charter, creatureForm(origin(), biology())), mind, foundation()) : [];
+    if (!mind) return [];
+    const state = foundation();
+    const world = origin();
+    const body = biology();
+    const { medium } = settlementPlan(world, body);
+    const story = foundationStory(medium, mind, state?.charter, creatureForm(world, body));
+    return civilizationStory(story, mind, state);
   });
-  const finalStory = createMemo(() => fate() && heritage() ? fateStory(fate()!, heritage()!) : []);
-  const finalOptions = createMemo(() => fate() && screen() === 'civilization'
-    ? settlementOptions(fate()!, finalStory(), rewardWindow(7, fate()!.choices.length), heritage()).map(o => ({ ...o, duration: cityDuration(foundation()) })) : []);
-  const socialOptions = createMemo(() => screen() === 'community' && community() && heritage()
-    ? communityOptions(community()!, heritage()!, rewardWindow(5, community()!.choices.length)) : []);
-  const townOptions = createMemo(() => screen() === 'foundation' && foundation()
-    ? settlementOptions(foundation()!, settlements(), rewardWindow(6, foundation()!.choices.length), heritage()) : []);
+  const finalStory = createMemo(() => {
+    const state = fate();
+    const mind = heritage();
+    return state && mind ? fateStory(state, mind) : [];
+  });
+  const socialOptions = createMemo(() => {
+    if (screen() !== 'community') return [];
+    const state = community();
+    const mind = heritage();
+    if (!state || !mind) return [];
+    return communityOptions(state, mind, rewardWindow(5, state.choices.length));
+  });
+  const townOptions = createMemo(() => {
+    if (screen() !== 'foundation') return [];
+    const state = foundation();
+    if (!state) return [];
+    return settlementOptions(state, settlements(), rewardWindow(6, state.choices.length), heritage());
+  });
+  const finalOptions = createMemo(() => {
+    if (screen() !== 'civilization') return [];
+    const state = fate();
+    if (!state) return [];
+    const options = settlementOptions(state, finalStory(), rewardWindow(7, state.choices.length), heritage());
+    const duration = cityDuration(foundation());
+    return options.map(option => ({ ...option, duration }));
+  });
   const [nameOverrides, setNameOverrides] = createSignal(customNames(saved?.names));
   const defaultNames = createMemo(() => {
     const names = worldNames(origin(), biology(), foundation()?.charter);
@@ -901,28 +931,37 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     window.scrollTo(0, 0);
   }
 
+  function recordChapterTurn(chapter: ChapterTurn) {
+    const mind = heritage();
+    const { turn, episode } = chapter;
+    if (!mind || !advanceTime(turn.duration, episode, turn.label)) return false;
+    const { entry, record } = chapterReport(mind, chapter);
+    setLast(entry);
+    setHistory(items => [...items, { ...record, age: age() }]);
+    return true;
+  }
+
+  function finishChapterTurn(failure: string | undefined, complete: boolean, film?: Film) {
+    if (failure) {
+      setSurvived(true);
+      setDeathCause(failure);
+      log(failure);
+    } else if (film && !goal() && !reduced()) {
+      // Preview replays run while the episode goal is still open.
+      setScene(film);
+    }
+    if (failure || complete) window.scrollTo(0, 0);
+  }
+
   function applyCommunity(choice: number) {
     const state = community();
     if (!state || scene() || deathCause() || screen() !== 'community') return;
     const step = meetings()[state.choices.length];
-    if (!step) return;
     const turn = socialOptions()[choice];
-    if (!advanceTime(turn.duration, 5, turn.label)) return;
-    const note = turn.note + (turn.failure ? '' : news(heritage()!, epoch(heritage()!, turn.next.choices.length)));
-    const entry = report(turn.label, note, turn.duration, traits, state.scores, turn.next.scores, turn.advice, step.title);
-    setLast({ ...entry, early: turn.early, mode: msg.tabs.society });
-    log(step.title + ' · ' + turn.label + ' — ' + note, step.danger,
-      [0, 4, 7, 9, 11, 12, 15].includes(state.choices.length) ? 'decision' : undefined, losses(state.scores, turn.next.scores));
+    if (!step || !turn || !recordChapterTurn({ episode: 5, state, step, turn })) return;
     setCommunity(turn.next);
-    if (turn.failure) {
-      setSurvived(true);
-      setDeathCause(turn.failure);
-      log(turn.failure);
-    } else if (!goal() && !reduced()) {
-      // Preview replays run while the episode goal is still open.
-      setScene(societyFilm(turn.next.choices));
-    }
-    if (turn.failure || turn.next.choices.length === meetings().length) window.scrollTo(0, 0);
+    const complete = turn.next.choices.length === meetings().length;
+    finishChapterTurn(turn.failure, complete, societyFilm(turn.next.choices));
   }
 
   function beginFoundation() {
@@ -940,53 +979,41 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     const state = foundation();
     if (!state || scene() || deathCause() || screen() !== 'foundation') return;
     const step = settlements()[state.choices.length];
-    if (!step) return;
     const turn = townOptions()[choice];
-    if (!advanceTime(turn.duration, 6, turn.label)) return;
-    const note = turn.note + (turn.failure ? '' : news(heritage()!, epoch(heritage()!, undefined, turn.next.choices.length)));
-    const entry = report(turn.label, note, turn.duration, resources, state.scores, turn.next.scores, turn.advice, step.title);
-    setLast({ ...entry, early: turn.early, mode: msg.tabs.settlements });
-    log(step.title + ' · ' + turn.label + ' — ' + note, turn.warning ? msg.regroup.title : step.danger,
-      [0, 1, 2, 13, 15].includes(state.choices.length) ? 'decision' : undefined, losses(state.scores, turn.next.scores), turn.warning);
+    if (!step || !turn || !recordChapterTurn({ episode: 6, state, step, turn })) return;
     setFoundation(turn.next);
-    if (turn.failure) {
-      setSurvived(true);
-      setDeathCause(turn.failure);
-      log(turn.failure);
-    } else if (turn.film && !goal() && !reduced()) {
-      setScene(turn.film);
-    }
-    if (turn.failure || turn.next.choices.length === settlements().length) window.scrollTo(0, 0);
+    const complete = turn.next.choices.length === settlements().length;
+    finishChapterTurn(turn.failure, complete, turn.film);
   }
 
   function prepareFate() {
-    const path = livingWay(foundation());
-    if (!path) return;
-    const state = startFate(foundation()!, path, heritage()!);
+    const town = foundation();
+    const mind = heritage();
+    const path = livingWay(town);
+    if (!town || !mind || !path) return;
+    const state = startFate(town, path, mind);
     setFate({ ...state, scores: inheritedScores(state.scores, history(), 7) });
   }
+
   function applyFate(choice: number) {
     const state = fate();
     if (!state || screen() !== 'civilization') return;
-    const i = state.choices.length, step = finalStory()[i];
+    const index = state.choices.length;
+    const story = finalStory();
+    const step = story[index];
     const turn = finalOptions()[choice];
-    if (!turn || !step || (i === 0 && choice === 3)) return;
-    if (!advanceTime(turn.duration, 7, turn.label)) return;
-    setCivilTurns(i + 1);
-    const next = { ...turn.next, path: state.path };
-    const note = turn.note + (turn.failure ? '' : news(heritage()!, epoch(heritage()!, undefined, undefined, next.choices.length)));
-    setLast({ ...report(turn.label, note, turn.duration, resources, state.scores, next.scores,
-      turn.advice, step.title), early: turn.early, mode: msg.tabs.settlements });
-    log(step.title + ' · ' + turn.label + ' — ' + note, turn.warning ? msg.regroup.title : step.danger,
-      !i || i === finalStory().length - 1 ? 'decision' : undefined, losses(state.scores, next.scores), turn.warning);
-    setFate(next);
+    if (!turn || !step || (index === 0 && choice === 3)) return;
+    if (!recordChapterTurn({ episode: 7, state, step, turn, length: story.length })) return;
+    setCivilTurns(index + 1);
+    setFate({ ...turn.next, path: state.path });
     if (turn.failure) finishCivilization(false, turn.failure);
-    else if (next.choices.length === finalStory().length && !finalCouncil())
-      resolveFate();
+    else if (turn.next.choices.length === finalStory().length && !finalCouncil()) resolveFate();
   }
+
   const futures = () => possibleFutures(history());
   function finalCouncil() {
-    return screen() === 'civilization' && fate() && fate()!.choices.length === finalStory().length && futures().length > 0;
+    const state = fate();
+    return screen() === 'civilization' && state && state.choices.length === finalStory().length && futures().length > 0;
   }
   function resolveFate(selected?: Future) {
     const state = fate();
@@ -1032,89 +1059,136 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   const planetEra = createMemo<Era>(() =>
     episode() === 1 ? 'origins' : (current().era ?? (current().stage === 8 ? 'ice' : 'biosphere')),
   );
-  function encounterId(number: EpisodeNumber, turn: number, path: number[], journal: JournalRecord[], project = city()?.society.horizon) {
-    const living = number === 7 && !!fate();
-    const memory = turn === heritageTurn(number, living);
-    const story = !memory ? undefined : number === 5 ? societyEvent(origin(), biology(), heritage()!.path)
-      : number === 6 ? past()?.id : living ? 'oldSun' : project === 'contact' ? 'deepSignal' : 'orbitalView';
-    if (story && journal.some(({ encounter: e }) => e?.id === story || (e?.episode === number && e.turn === turn))) return;
-    return story ?? questAt(origin(), number, turn, journal) ?? (!living &&
-      discoveryAt(origin(), number, turn, path, journal, creatureHabitat(origin(), biology()) === 'air'));
-  }
-  function rewardWindow(number: EpisodeNumber, turn: number, journal = history()): number | RewardWindow {
-    const living = number === 7 && !!fate();
-    const at = nextEncounter(origin(), number, turn, living);
-    if (!Number.isFinite(at)) return Infinity;
-    return {
-      at, until: nextEncounter(origin(), number, at, living),
-      // A regular discovery gives five points. Deferring it for the
-      // continuation gives six instead of claiming both rewards.
-      bonus: number === 4 ? (Number.isFinite(nextDiscovery(origin(), number, at)) ? 10 : 6) : undefined,
-      follow(choices, option) {
-        const id = encounterId(number, at, choices, journal);
-        // All reserve distributions follow the same discovery response.
-        const choice = number === 7 && at === heritageTurn(7, living)
-          ? Math.floor(option / reserveOutcomes([0,0,0,0], living).length) : option;
-        const next = id ? [...journal, { text: '', encounter: { episode: number, turn: at, id, choice } }] : journal;
-        return rewardWindow(number, at, next);
-      },
-      alternatives(scores, choices, project) {
-        const id = encounterId(number, at, choices, journal, project);
-        if (!id) return [scores];
-        const rewards = discoveryOptions(id, scores, [], Number.isFinite(nextDiscovery(origin(), number, at)), living)
-          .map(reward => rewardedScores(scores, reward));
-        return number === 7 && at === heritageTurn(7, living)
-          ? rewards.flatMap(values => reserveOutcomes(values, living)) : rewards;
-      },
+  function encounterPlan(number: EpisodeNumber): EncounterPlan {
+    const world = origin();
+    const body = biology();
+    const ancestor = heritage();
+    const plan: EncounterPlan = {
+      world,
+      episode: number,
+      airborne: creatureHabitat(world, body) === 'air',
+      living: number === 7 && !!fate(),
     };
+    if (number === 5 && ancestor) plan.memory = societyEvent(world, body, ancestor.path);
+    if (number === 6) plan.memory = past()?.id;
+    if (number === 7) plan.project = city()?.society.horizon;
+    return plan;
   }
+
+  function rewardWindow(number: EpisodeNumber, turn: number) {
+    return nextRewardWindow(encounterPlan(number), turn, history());
+  }
+
+  // The first three chapters share one screen and two step counters.
+  // Later chapters track progress by the decisions stored in their own state.
+  function encounterState(): {
+    number: EpisodeNumber;
+    turn: number;
+    path: readonly number[];
+    scores: number[];
+    labels: readonly string[];
+  } | undefined {
+    switch (screen()) {
+      case 'game': {
+        const number = current().chapter ?? episode();
+        if (number === 2 && !splitBiology()) return;
+        const meters = number === 1 ? chemistryStats : biologyStats;
+        return {
+          number,
+          turn: stepIndex() - (number === 3 ? cellTurns : 0),
+          path: number === 3 ? biology() : path(),
+          scores: meters.map(meter => stats()[meter.id]),
+          labels: meters.map(meter => meter.short),
+        };
+      }
+      case 'mind': {
+        const state = mind();
+        if (!state?.expanded) return;
+        return { number: 4, turn: state.choices.length, path: state.choices, scores: state.scores, labels: faculties };
+      }
+      case 'community': {
+        const state = community();
+        if (!state) return;
+        return { number: 5, turn: state.choices.length, path: state.choices, scores: state.scores, labels: traits };
+      }
+      case 'foundation': {
+        const state = foundation();
+        if (!state) return;
+        return { number: 6, turn: state.choices.length, path: state.choices, scores: state.scores, labels: resources };
+      }
+      case 'civilization': {
+        const society = city()?.society;
+        const living = fate();
+        const scores = living?.scores ?? society?.levels;
+        if (!scores) return;
+        return {
+          number: 7,
+          turn: civilTurns(),
+          path: society?.path ?? [],
+          scores,
+          labels: living ? resources : domains,
+        };
+      }
+    }
+  }
+
+  function blocksContinuation(plan: EncounterPlan, turn: number, scores: number[], journal: JournalRecord[]) {
+    const number = plan.episode;
+    if (number <= 3) {
+      const meters = number === 1 ? chemistryStats : biologyStats;
+      const next = { ...stats() };
+      meters.forEach((meter, i) => { next[meter.id] = scores[i]; });
+      return forecastTurns(next, journal).every(result => !!result.reason);
+    }
+
+    const window = nextRewardWindow(plan, turn, journal);
+    switch (number) {
+      case 4: {
+        const state = { ...mind()!, scores };
+        const lessons = culturalLessons(mindCurriculum(state), state);
+        return mindOptions(state, lessons, window).every(option => !!option.failure);
+      }
+      case 5:
+        return communityOptions({ ...community()!, scores }, heritage()!, window).every(option => !!option.failure);
+      case 6:
+        return settlementOptions({ ...foundation()!, scores }, settlements(), window).every(option => !!option.failure);
+      case 7: {
+        const allocations = offersReserves(plan, turn) ? reserveOutcomes(scores, plan.living) : [scores];
+        return allocations.every(values => !canContinueFinal(values, window));
+      }
+    }
+    return false;
+  }
+
   // Stop between turns, once any film or impact has finished. The journal lives
   // in the checkpoint, so reloading cannot award a discovery twice.
   const rare = createMemo(() => {
     if (goal() || selecting() || scene() || deathCause() || rupture() || pendingDeath() || isNova()) return;
-    const page = screen();
-    const number: EpisodeNumber | undefined = page === 'game' ? current().chapter ?? episode()
-      : page === 'mind' ? 4 : page === 'community' ? 5 : page === 'foundation' ? 6 : page === 'civilization' ? 7 : undefined;
-    if (!number || (number === 2 && !splitBiology()) || (number === 4 && !mind()?.expanded)) return;
-    const town = city()?.society;
-    const state = number === 4 ? mind() : number === 5 ? community() : number === 6 ? foundation() : undefined;
-    const path = state?.choices ?? (number === 7 ? town?.path ?? [] : number === 1 ? decisions() : number === 2 ? biologyChoices() : biology());
-    const turn = number === 7 ? civilTurns() : state ? path.length : stepIndex() - (number === 3 ? cellTurns : 0);
-    const living = number === 7 && !!fate();
-    const recollection = number === 6 && turn === heritageTurn(number) ? past() : undefined;
-    const id = encounterId(number, turn, path, history());
+    const state = encounterState();
+    if (!state) return;
+    const { number, turn, scores, labels } = state;
+    const plan = encounterPlan(number);
+    const id = encounterAt(plan, turn, state.path, history());
     if (!id) return;
-    const meters = number === 1 ? chemistryStats : biologyStats;
-    const scores = living ? fate()!.scores : state?.scores ?? town?.levels ?? meters.map(({ id }) => stats()[id]);
-    const labels = number === 4 ? faculties : number === 5 ? traits : number === 6 || living ? resources : number === 7 ? domains : meters.map(s => s.short);
-    const canDefer = Number.isFinite(nextDiscovery(origin(), number, turn));
-    const options = discoveryOptions(id, scores, labels, canDefer, living);
+
+    const recollection = number === 6 && turn === heritageTurn(number) ? past() : undefined;
+    const canDefer = Number.isFinite(nextDiscovery(plan.world, number, turn));
+    const options = discoveryOptions(id, scores, labels, canDefer, plan.living);
     const blocked = options.map((reward, choice) => {
-      const journal: JournalRecord[] = [...history(), { text: '', age: age(), encounter: { episode: number, turn, id, choice } }];
-      const after = rewardedScores(scores, reward);
-      if (number <= 3) {
-        const before = { ...stats() };
-        meters.forEach((meter, i) => { before[meter.id] = after[i]; });
-        return forecastTurns(before, journal).every(result => !!result.reason);
-      }
-      const window = rewardWindow(number, turn, journal);
-      if (number === 4 && mind()) {
-        const m = { ...mind()!, scores: after };
-        return mindOptions(m, culturalLessons(mindCurriculum(m), m), window).every(o => !!o.failure);
-      }
-      if (number === 5 && community())
-        return communityOptions({ ...community()!, scores: after }, heritage()!, window).every(o => !!o.failure);
-      if (number === 7) {
-        const choices = turn === heritageTurn(7, living) ? reserveOutcomes(after, living) : [after];
-        return choices.every(scores => !canContinueFinal(scores, window));
-      }
-      if (number === 6)
-        return settlementOptions({ ...foundation()!, scores: after }, settlements(), window).every(o => !!o.failure);
-      return false;
+      const encounter = { episode: number, turn, id, choice };
+      const journal = [...history(), { text: '', age: age(), encounter }];
+      return blocksContinuation(plan, turn, rewardedScores(scores, reward), journal);
     });
-    return { id, number, turn, other: recollection?.other, name: recollection?.name, options,
-      blocked: blocked.every(Boolean) ? [] : blocked } as const;
+    return {
+      id, number, turn,
+      other: recollection?.other,
+      name: recollection?.name,
+      options,
+      // Never disable every response if the player is already in a dead end.
+      blocked: blocked.every(Boolean) ? [] : blocked,
+    } as const;
   });
+
   function acceptDiscovery(choice: number) {
     const event = rare();
     const reward = event?.options[choice];
@@ -1182,8 +1256,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
       setHistory(items => [...items, { text, tradition: action, age: age(), milestone: 'decision' }]);
     });
   }
-  if (previewEpisode) startPreview();
-  if (saved) {
+  function restoreGame(saved: Progress) {
     checkpoint = saved.checkpoint;
     setSelection(null);
     setEpisode(saved.episode);
@@ -1222,21 +1295,49 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
       }
     }
   }
-  if (!previewEpisode) createEffect(() => {
+
+  function persistGame() {
     const page = screen();
     if (page === 'flight' || selecting()) {
       if (page === 'flight' || run() > 1) setSaveError(!saveProgress());
       return;
     }
     if (!checkpoint) return;
-    setSaveError(!saveProgress({
+    const progress: Progress = {
+      ...snapshot(checkpoint.number),
       language: msg.prologue.storage.language,
-      ...snapshot(checkpoint.number), checkpoint, names: nameOverrides(), difficulty: difficulty(), origin: origin(), episode: episode(), splitBiology: splitBiology(), screen: page,
-      goal: goal(), run: run(), mindEvents, mind: mind(), heritage: heritage(), community: community(), foundation: foundation(), fate: fate(), city: city(), civilTurns: civilTurns(),
-      last: last(), death: deathCause() ?? rupture()?.reason ?? pendingDeath(), survived: survived(),
-      art: failureArt(), mindEnding: mindEnding(), lost: lostCity(), lineage: lineage(),
-    }));
-  });
+      checkpoint,
+      names: nameOverrides(),
+      difficulty: difficulty(),
+      origin: origin(),
+      episode: episode(),
+      splitBiology: splitBiology(),
+      screen: page,
+      goal: goal(),
+      run: run(),
+      mindEvents,
+      mind: mind(),
+      heritage: heritage(),
+      community: community(),
+      foundation: foundation(),
+      fate: fate(),
+      city: city(),
+      civilTurns: civilTurns(),
+      last: last(),
+      death: deathCause() ?? rupture()?.reason ?? pendingDeath(),
+      survived: survived(),
+      art: failureArt(),
+      mindEnding: mindEnding(),
+      lost: lostCity(),
+      lineage: lineage(),
+    };
+    setSaveError(!saveProgress(progress));
+  }
+
+  if (previewEpisode) startPreview();
+  if (saved) restoreGame(saved);
+  if (!previewEpisode) createEffect(persistGame);
+
   return {
     names, visibleNames, defaultNames, rename,
     get showForecasts() { return difficulty() !== 'hard'; },

@@ -16,12 +16,18 @@ export function distributeReserve(scores: number[], shares: number[], living: bo
   return next;
 }
 
-// Each group can be sent only once. Never count the same reserve in two deficits.
+// Each of the three groups can be sent only once. Keep the order stable:
+// the forecast maps each allocation back to the response that unlocked it.
+const reserveShares: number[][] = [];
+for (let first = 0; first <= 3; first++) {
+  for (let second = 0; second <= 3 - first; second++) {
+    reserveShares.push([first, second, 3 - first - second]);
+  }
+}
+export const reserveOutcomeCount = 1 + reserveShares.length; // Includes skipping the allocation.
+
 export function reserveOutcomes(scores: number[], living = true) {
-  const outcomes = [scores];
-  for (let a = 0; a <= 3; a++) for (let b = 0; b <= 3 - a; b++)
-    outcomes.push(distributeReserve(scores, [a, b, 3 - a - b], living));
-  return outcomes;
+  return [scores, ...reserveShares.map(shares => distributeReserve(scores, shares, living))];
 }
 
 export function nextTradition(history: readonly JournalRecord[]) {
