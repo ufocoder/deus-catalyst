@@ -153,13 +153,13 @@ export default function Prologue(props: {
     <div class="prologue" classList={{ transit: props.started, searching: props.searching, arriving }}>
       <canvas ref={sky} aria-hidden="true" />
       <Show when={!props.started}>
+        <Show when={itchLabel && !flying()}>
+          <button id="itch-return" type="button" aria-label={itchLabel} title={itchLabel} onClick={returnToItch}>
+            <ResultIcon name="back" />
+          </button>
+        </Show>
         <Show when={choosing() && props.introText} keyed fallback={
           <section class="legend" translate="no">
-            <Show when={itchLabel}>
-              <button id="itch-return" type="button" aria-label={itchLabel} title={itchLabel} onClick={returnToItch}>
-                <ResultIcon name="back" />
-              </button>
-            </Show>
             {cover}
             <Show when={props.failed}>
               <div class="start-actions" role="alert">

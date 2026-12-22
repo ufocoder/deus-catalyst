@@ -157,14 +157,7 @@ export function SceneDetails(props: Details) {
   const Description = () => (
     <>
       <Show when={props.cellInfo}>{info =>
-        <Show when={slot?.()} fallback={
-          <details class="scene-more">
-            <summary>{msg.sceneView.aboutCell}</summary>
-            <p class="scene-description">{info()}</p>
-          </details>
-        }>
-          <p class="scene-description">{info()}</p>
-        </Show>
+        <p class="scene-description">{info()}</p>
       }</Show>
       <Show when={props.cell}>{profile =>
         <dl class="scene-attributes cell-attributes" aria-label={msg.sceneView.attributes}>
