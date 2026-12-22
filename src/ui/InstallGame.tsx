@@ -1,5 +1,6 @@
 import { createSignal, Show } from 'solid-js';
 import type { msg } from '../locales/index.ts';
+import { registerWorker } from './updateService';
 
 type InstallPrompt = Event & { prompt(): Promise<{ outcome: 'accepted' | 'dismissed' }> };
 const [invitation, setInvitation] = createSignal<InstallPrompt>();
@@ -21,14 +22,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   });
   standalone.addEventListener('change', () => setInstalled(standalone.matches));
   void registerWorker();
-}
-
-async function registerWorker() {
-  try {
-    await navigator.serviceWorker.register('../sw.js', { updateViaCache: 'none' });
-  } catch {
-    // The game remains playable online if storage is unavailable.
-  }
 }
 
 export default function InstallGame(props: { text: typeof msg.install }) {

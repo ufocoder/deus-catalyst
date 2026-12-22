@@ -2,6 +2,7 @@ import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import type { msg } from '../locales/index.ts';
 import type { Difficulty } from '../game/types';
 import DifficultyButtons from './DifficultyButtons';
+import { UpdateNotice } from './GameUpdate';
 import { clearLegacyVisitPreference } from '../privacy';
 import DataSettings, { CoverPrivacy } from './DataSettings';
 import { drawStars, drawUniverse, galaxyFlight } from '../render/universe';
@@ -205,6 +206,7 @@ export default function Prologue(props: {
         )}</Show>
         <Show when={!choosing() && props.introText} keyed>{text => (
           <>
+            <UpdateNotice text={text.update} paused={showData() || flying()} />
             <CoverPrivacy text={text.storage} openSettings={() => {
               setShowData(true);
               storageInfo.showModal();

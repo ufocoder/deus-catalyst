@@ -1,0 +1,65 @@
+.update-notice {
+  position: fixed;
+  z-index: 20;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(390px, 100% - 16px);
+  padding: 10px 12px;
+  border: 1px solid #41677d;
+  background: #08131f;
+  box-shadow: 0 6px 24px #0009;
+  color: #c3d0dd;
+  font: 14px/1.45 system-ui, sans-serif;
+  text-align: left;
+}
+.update-notice strong, .update-action strong { color: var(--cyan); font-size: 15px; }
+.update-symbol { font-size: 22px; color: var(--cyan); border-bottom: 2px solid; line-height: 1; }
+.update-notice button, .game-menu .update-action button {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 8px 12px;
+  white-space: nowrap;
+  color: var(--action);
+  background: var(--action-bg);
+  border: 1px solid var(--action-border);
+  justify-content: center;
+}
+.update-notice button:hover, .game-menu .update-action button:hover { background: var(--action-hover); }
+.update-notice .update-close {
+  margin-left: -6px;
+  padding: 0;
+  min-width: 40px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 22px;
+}
+.topbar .update-notice { gap: 8px; padding-right: 2px; }
+.topbar .has-update { position: relative; }
+.topbar .has-update::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  background: var(--action);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.update-action { display: grid; gap: 6px; padding: 12px 0; color: var(--neutral); font-size: 14px; border-top: 1px solid #304658; }
+.update-action [role="alert"] { color: var(--orange); }
+.update-done { width: auto; color: var(--action); pointer-events: none; }
+.update-fade { color: var(--cyan); font: 16px system-ui; background: transparent; border: 0; }
+.update-fade::backdrop { background: #030609; }
+@media (prefers-reduced-motion: no-preference) {
+  .update-fade::backdrop { animation: update-fade-in .3s ease-out; }
+  @keyframes update-fade-in { from { opacity: 0; } }
+}
+@media (max-width: 374px) {
+  .update-symbol { display: none; }
+  .update-notice { font-size: 13px; gap: 6px; }
+}

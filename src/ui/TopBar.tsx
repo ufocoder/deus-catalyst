@@ -1,6 +1,8 @@
 import InstallGame from './InstallGame';
 import { itchReturnLabel, returnToItch } from './itch';
 import ResultIcon from './ResultIcon';
+import { UpdateNotice, UpdateButton } from './GameUpdate';
+import { updateReady } from './updateService';
 import { futures, type Future } from '../game/heritage';
 import { formatText, msg } from '../locales/index.ts';
 import type { Game } from '../game/createGame';
@@ -149,7 +151,7 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
           </button>
         </Show>
         <QuickSound />
-        <button class="tool" aria-label={msg.topBar.menu} aria-haspopup="dialog"
+        <button class="tool" classList={{ 'has-update': !!updateReady() }} aria-label={msg.topBar.menu} aria-haspopup="dialog"
           aria-expanded={!!panel() && panel() !== 'collection' && panel() !== 'collectionIntro'}
           onClick={() => show('settings')}>
           <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -157,6 +159,8 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
           </svg>
         </button>
       </div>
+      <UpdateNotice text={msg.prologue.update} menu={() => show('settings')}
+        paused={!!panel() || !!props.game.scene() || !!props.game.motion.pending()} />
       <dialog ref={dialog} class="game-menu" data-panel={panel()} aria-labelledby="menu-title"
         aria-describedby={panel() === 'collectionIntro' ? 'collection-intro' : undefined}
         onClose={() => setPanel(undefined)}
@@ -167,6 +171,10 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
             <button aria-label={msg.actions.close} onClick={() => dialog.close()}>×</button>
           </header>
           <div hidden={panel() !== 'settings'}>
+            <Show when={panel() === 'settings'}>
+              <UpdateButton text={msg.prologue.update} blocked={props.game.saveError()} preview={testing}
+                resume={!testing && !props.game.selecting() && props.game.screen() !== 'flight'} />
+            </Show>
             <div class="menu-group">
               <button onClick={() => show('restart')}>{msg.actions.restart}</button>
               <Show when={props.game.history().length}><Journal game={props.game} menu /></Show>

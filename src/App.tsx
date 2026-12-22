@@ -2,12 +2,14 @@ import { createSignal, Show } from 'solid-js';
 import type { Difficulty } from './game/types';
 import { readProgress } from './game/progress';
 import Prologue from './ui/Prologue';
+import { updated } from './ui/updateService';
+import { UpdateStatus } from './ui/GameUpdate';
 
 export default function App(props: { resumeOnLoad?: boolean }) {
   const [game, setGame] = createSignal<typeof import('./GameScreen')>();
   const [failed, setFailed] = createSignal(false);
   const saved = readProgress();
-  const [start, setStart] = createSignal<Difficulty | 'resume' | undefined>(props.resumeOnLoad && saved ? 'resume' : undefined);
+  const [start, setStart] = createSignal<Difficulty | 'resume' | undefined>((props.resumeOnLoad || updated === 'resume') && saved ? 'resume' : undefined);
   const mode = () => (game()?.preview.episode ? 'normal' : start());
 
   // Resolve the saved text before createGame starts its autosave effect.
@@ -50,6 +52,7 @@ export default function App(props: { resumeOnLoad?: boolean }) {
         searching={searching()}
         onArrival={arrive}
       />
+      <Show when={game()?.introText.update}>{text => <UpdateStatus text={text()} />}</Show>
       <Show when={game()} keyed>
         {(module) => (
           <Show when={mode()} keyed>

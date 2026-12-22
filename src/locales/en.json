@@ -1734,6 +1734,20 @@
     "migration": "How to adjust to the fact that the warm season has become shorter?"
   },
   "prologue": {
+    "update": {
+      "ready": "Update ready",
+      "countdown": "The game will reload in {n} s",
+      "later": "Later",
+      "play": "Update when you’re ready",
+      "menu": "Menu",
+      "cover": "You’ll return to the title screen.",
+      "preview": "The test episode will restart.",
+      "restore": "The game will reload and resume from your last save.",
+      "apply": "Update game",
+      "error": "Could not verify your saved game. Update postponed.",
+      "applying": "Updating…",
+      "done": "Game updated"
+    },
     "tapToStart": "Tap to start",
     "intro": "Introduction",
     "short": "Guide the evolution of life on a planet. Help the first cells survive. How will their descendants communicate? What kind of world will they build?",
