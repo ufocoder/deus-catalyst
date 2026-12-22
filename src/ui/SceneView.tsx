@@ -104,7 +104,7 @@ export function SceneDetails(props: Details) {
   let dialog!: HTMLDialogElement;
   const title = () => props.cell ? msg.sceneView.aboutCell : props.planet ? msg.sceneView.aboutPlanet : msg.sceneView.aboutSystem;
   const slot = useContext(MobileDetailsSlot);
-  const inlineDescription = () => !props.sceneStory || (props.mode === msg.tabs.communities && !slot?.());
+  const inlineDescription = () => !props.sceneStory || (!!props.infoTitle && !slot?.());
   const DetailsButton = () => (
     <button class="scene-details-button" aria-haspopup="dialog" onClick={() => dialog.showModal()}>
       {title()}
@@ -181,12 +181,7 @@ export function SceneDetails(props: Details) {
         </section>
       </Show>
       <Show when={props.planet}>
-        <Show when={props.sceneStory && !slot?.()} fallback={<PlanetInfo />}>
-          <details class="scene-more">
-            <summary>{msg.sceneView.aboutPlanet}</summary>
-            <PlanetInfo />
-          </details>
-        </Show>
+        <PlanetInfo />
         <dl class="scene-attributes">
           <div><dt>{msg.sceneView.waterLabel}</dt><dd>{[msg.sceneView.waterLow, msg.sceneView.waterMedium, msg.sceneView.waterHigh][props.world.water]}</dd></div>
           <div><dt>{msg.sceneView.gravity}</dt><dd>{props.world.gravity < 6 ? msg.sceneView.gravityLow : props.world.gravity >= 10 ? msg.sceneView.gravityHigh : msg.sceneView.gravityMedium}</dd></div>
