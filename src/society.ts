@@ -30,6 +30,7 @@ export type Society = {
 };
 type Option = [string, Levels, string];
 export type Decision = {
+  why?: string[];
   project?: 'course' | 'technology' | 'direction' | 'horizon';
   legacy?: string;
   event?: Crisis;
@@ -115,6 +116,7 @@ export function campaign(
     },
     {
       title: msg.cities.science.title,
+      why: msg.cities.science.why,
       story:
         formatText(msg.cities.science.story, { place }),
       question: msg.cities.science.question,
@@ -154,6 +156,7 @@ export function campaign(
     },
     {
       title: msg.cities.communications.title,
+      why: msg.cities.communications.why,
       story:
         msg.cities.communications.story,
       question: msg.cities.communications.question,
@@ -231,6 +234,7 @@ export function campaign(
     },
     {
       title: msg.cities.blackout.title,
+      why: msg.cities.blackout.why,
       blackout: msg.cities.blackout.blackout,
       story:
         w.flares === 2

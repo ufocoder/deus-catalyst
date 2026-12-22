@@ -2,7 +2,7 @@ import { diplomats, neighbourName } from './neighbours.ts';
 import type { Mind } from './mind.ts';
 import type { Affinity } from './types.ts';
 import type { World } from '../world.ts';
-import { creatureHabitat } from '../morphology.ts';
+import { creatureHabitat, hasPhotosynthesis } from '../morphology.ts';
 import type { Progress } from './progress.ts';
 
 // Reconstruct from the decisions in this checkpoint, including legacy saves.
@@ -10,7 +10,7 @@ import type { Progress } from './progress.ts';
 export function planetLife(world: World, chemistry: readonly number[], body: readonly number[], food: number,
   history: Progress['history'], community?: Progress['community'], foundation?: Progress['foundation'], city?: Progress['city'], mind?: Mind) {
   const life = chemistry[18] !== undefined || body[0] !== undefined || !!world.inhabited;
-  const photosynthesis = life && ((world.kind !== 'icy' && body[5] === 0) ||
+  const photosynthesis = life && (hasPhotosynthesis(world, body) ||
     history.some(({ encounter: e }) => (e?.id === 'spectrum' || e?.id === 'lightTrap') && e.choice === 0));
   const scarred = body[17] !== undefined && body[47] === undefined;
   const habitat = creatureHabitat(world, body);

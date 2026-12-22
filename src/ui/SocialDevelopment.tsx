@@ -1,5 +1,6 @@
 import { identity } from '../game/culture';
 import Neighbours from './Neighbours';
+import Lineage from './Lineage';
 import { msg } from '../locales/index.ts';
 import { createSignal, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
@@ -90,15 +91,20 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
               mobileStory={people() ? step().story : undefined}>
               {index() === 0 ? msg.communityView.intro : ''}
             </SceneDetails>
-            <Show when={people() && !mind.isolated}>
-              <Neighbours game={g} stage={10} mind={mind} />
+            <Show when={people()}>
+              <Show when={!mind.isolated}>
+                <Neighbours game={g} stage={10} mind={mind} />
+              </Show>
+              <Show when={g.lineage().length}>
+                <Lineage game={g} />
+              </Show>
             </Show>
           </section>
           <StoryPanel legacy={step().legacy} title={step().title} prompts={g.meetings()} question={step().question}>
             <p class="stage-copy">{step().story}</p>
             <Show when={protection()}>{help => <p class="world-risk">{help()}</p>}</Show>
           </StoryPanel>
-          <DecisionControls game={g} options={options()} scores={state().scores} labels={traits}
+          <DecisionControls game={g} episode={5} step={step()} options={options()} scores={state().scores} labels={traits}
             descriptions={descriptions} icons={icons} target={socialGoal} apply={g.applyCommunity} />
         </GamePanels>
       </section>

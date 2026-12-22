@@ -1,3 +1,4 @@
+import { futurePreview, futures, type Future } from './heritage.ts';
 import { ambitions, type Destiny, type LivingWay } from './civilizations.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { alternateRoutes, isAlternate, type Alternate } from './alternateEndings.ts';
@@ -14,10 +15,10 @@ import type { Stats } from './types.ts';
 export const societyStrategy = '1333121223313231';
 export const cultureStrategy = '2213111121311121232132221';
 export const livingStrategies: Record<LivingWay, string> = {
-  eco: '1122311231323133', bio: '1232112233111131', nomad: '1332213233223323',
-  info: '2323131311131131', sym: '3122211223121232',
+  eco: '1123231211223323', bio: '1222121111223323', nomad: '1322221313223331',
+  info: '2312121212121113', sym: '3123231231123333',
 };
-export const fateStrategies = ['11133312233', '21133323232', '33221112332'];
+export const fateStrategies = ['12133112121', '21133312231', '32123212131'];
 export const livingPaths = Object.keys(ambitions) as LivingWay[];
 export const destinies = Object.keys(msg.culture.destinies) as Destiny[];
 export const mindStrategy = '2213111121211131232112211';
@@ -27,7 +28,7 @@ export const episodeNumbers = [1, 2, 3, 4, 5, 6, 7] as const;
 export type EpisodeNumber = typeof episodeNumbers[number];
 export type PreviewResult = 'complete' | Horizon;
 
-export type Preview = { way?: LivingWay; destiny?: Destiny; episode?: EpisodeNumber; result?: PreviewResult; alternate?: Alternate };
+export type Preview = { future?: Future; way?: LivingWay; destiny?: Destiny; episode?: EpisodeNumber; result?: PreviewResult; alternate?: Alternate };
 
 export function debugEnabled(params: URLSearchParams) {
   return params.get('debug') === '1';
@@ -38,6 +39,8 @@ export function readPreview(params: URLSearchParams): Preview {
   let episode = episodeNumbers.find(n => String(n) === params.get('episode'));
   const value = params.get('result');
   if (episode === 7) {
+    const future = futures.find(id => value === id);
+    if (future) return { episode, future, result: futurePreview[future] };
     const destiny = destinies.find(id => value === 'nature-' + id);
     const way = livingPaths.find(id => destiny ? ambitions[id].includes(destiny) : !value && id === params.get('way'));
     if (way) return { episode, way, ...(destiny && { destiny }) };
@@ -68,7 +71,7 @@ export function cityStrategy(step: Decision, turn: number, horizon: Horizon) {
 }
 
 // Follow the same decisions as a player so the journal, elapsed time and turn count agree.
-export function previewVictory(world: System, stats: Stats, biology: readonly number[], mind: Mind, horizon: Horizon, foundation?: Foundation, alternate?: Alternate) {
+export function previewVictory(world: System, stats: Stats, biology: readonly number[], mind: Mind, horizon: Horizon, foundation?: Foundation, alternate?: Alternate, future?: Future) {
   const story = projectStory(campaign(world, mind, 'union', cityPlan(world, biology).site, foundation), horizon);
   let society = founding(stats.intellect, stats.ecosystem, biology[17] === 0, mind, foundation);
   const entries: JournalRecord[] = [];
@@ -91,7 +94,7 @@ export function previewVictory(world: System, stats: Stats, biology: readonly nu
     society = repair(society, missing);
   }
   if (readiness(society.levels, project.goals).length) throw new Error('Unfinished preview: ' + horizon);
-  const ending = alternate ? msg.alternate[alternate] : legacyEnding(foundation, horizon);
+  const ending = future ? msg.futures[future] : alternate ? msg.alternate[alternate] : legacyEnding(foundation, horizon);
   entries.push({ text: formatText(msg.journal.finale, { action: (ending?.action ?? project.action), title: (ending?.title ?? project.title) }), milestone: 'decision' });
   return { society, entries };
 }

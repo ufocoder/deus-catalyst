@@ -4,7 +4,9 @@ import { novaGoal } from '../game/supernova';
 import ChoiceEffects from './ChoiceEffects';
 import { biologyTargets, chemistryTargets } from '../survival';
 import type { Stat } from '../game/types';
-import { turnWarning } from '../game/warnings';
+import { strategicRisk, turnWarning } from '../game/warnings';
+import { turnContext } from '../game/choiceContext';
+import { choiceEffect } from '../game/turn';
 import StatMeter from './StatMeter';
 import type { Game } from '../game/createGame';
 import { createMemo, Show, For } from 'solid-js';
@@ -25,9 +27,25 @@ export default function Decisions(props: { game: Game }) {
   const labels = () => activeStats().map(stat => stat.short);
   const highlighted = () => activeStats().findIndex(stat => stat.id === props.game.hint());
   const inherited = (i: number) => !props.game.isNova() && props.game.forecasts()[i]?.legacy;
+  function explanation(i: number) {
+    const choice = current().choices[i];
+    if (!choice) return;
+    if (props.game.showForecasts) return choice.why;
+    const effect = choiceEffect(current(), i, props.game.planet(), choice);
+    return turnContext(episode(), choice.why, activeStats().map(s => effect[s.id] ?? 0), props.game.choiceDeltas(i));
+  }
   const urgentWait = () => props.game.showForecasts &&
     ((episode() === 2 && current().era) || path().slice(-2).filter(i => i === -1).length === 2);
+  const risk = createMemo(() => !props.game.showForecasts && !props.game.isNova() ?
+    strategicRisk(labels(), current().choices.map((_, i) => {
+      const next = props.game.forecasts()[i];
+      const timeout = !next || next.elapsed >= props.game.planet().remaining;
+      return { lost: timeout || !!next.reason, early: !timeout && next.early,
+        risks: activeStats().flatMap((stat, j) => next?.critical.includes(stat.id) ? [j] : []),
+        deltas: props.game.choiceDeltas(i) };
+    })) : undefined);
   function warning(i: number) {
+    if (risk()?.covers(i)) return;
     const nova = props.game.novaWarnings()[i];
     const next = props.game.forecasts()[i];
     const risks = nova ?? next?.critical ?? [];
@@ -46,9 +64,12 @@ export default function Decisions(props: { game: Game }) {
                 <span class="choice-text">
                   {choice.label}
                   <Show when={warning(i())} fallback={
-                    <Show when={inherited(i())} fallback={choice.why && <small class="choice-why">{choice.why}</small>}>
-                      {note => <small class="choice-why inherited">{msg.past.heading} · {note()}</small>}
-                    </Show>
+                    <small class="choice-why">
+                      {explanation(i())}
+                      <Show when={inherited(i())}>
+                        {note => <span class="inherited">{msg.past.heading} · {note()}</span>}
+                      </Show>
+                    </small>
                   }>{risk => <small class="choice-risk">{risk()}</small>}</Show>
                 </span>
                 <Show when={props.game.showForecasts}><ChoiceEffects icons={icons()} labels={labels()} highlighted={highlighted()} deltas={props.game.choiceDeltas(i())} hazardous={!!warning(i())} /></Show>
@@ -65,12 +86,12 @@ export default function Decisions(props: { game: Game }) {
           </button>
         </div>
       </section>
-      <WorldStats game={props.game} />
+      <WorldStats game={props.game} warning={risk()?.message} />
     </aside>
   );
 }
 
-function WorldStats(props: { game: Game }) {
+function WorldStats(props: { game: Game; warning?: string }) {
   const { hint, setHint, stats, activeStats } = props.game;
   const targets = createMemo<Partial<Record<Stat, number>>>(() => {
     if (props.game.isNova()) return novaGoal;
@@ -109,8 +130,8 @@ function WorldStats(props: { game: Game }) {
           />
         )}
       </For>
-      <Show when={activeStats().some(({ id }) => critical(id))}>
-        <p class="stat-warning" role="status">{msg.statMeter.warning}</p>
+      <Show when={props.warning || activeStats().some(({ id }) => critical(id))}>
+        <p class="stat-warning" role="status">{props.warning ?? msg.statMeter.warning}</p>
       </Show>
     </div>
   );

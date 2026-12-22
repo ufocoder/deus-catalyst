@@ -129,6 +129,17 @@ const creatureSlots = [
 ];
 export const creatureTurns = creatureSlots.length;
 
+export const successionTurn = cellTurns + creatureSlots.indexOf(48);
+
+// Rebuild the known anatomy only. Keep the original decisions for the journal and retries.
+export function survivorChoices(choices: number[], survivor?: readonly number[]) {
+  if (!survivor || choices.length < successionTurn) return choices;
+  const result = choices.slice();
+  bodySlots.forEach((turn, slot) => result[turn] = survivor[slot]);
+  for (let turn = cellTurns; turn < successionTurn; turn++) result[turn] = survivor[creatureSlots[turn - cellTurns]];
+  return result;
+}
+
 export function anatomyPath(choices: readonly number[]) {
   const traits: number[] = [];
   bodySlots.forEach((turn, slot) => {

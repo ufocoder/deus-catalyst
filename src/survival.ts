@@ -36,6 +36,7 @@ export function chemistryTargets(index: number): Chemistry {
 
 export function chemistryCheckpoint(index: number): Effect {
   if (index === 9) return { concentration: saturationGoal };
+  if (index === 10) return { energy: 16, stability: 15 };
   if (index === 14) return { complexity: fragmentGoal };
   if (index === 24) return { ...metabolismGoal, ...inheritanceGoal };
   return {};
@@ -282,7 +283,7 @@ export function branchEnd(d: number[], s: Population, stage?: number, phase?: nu
   if (
     stage === 10 &&
     phase === 4 &&
-    (s.intellect < learningTarget || d[49] < 0 || d[49] === 2 || d[51] < 0 || d[51] === 2 || choice < 0 || choice === 2)
+    (s.intellect < learningTarget || (choice !== 0 && choice !== 1))
   )
     return msg.survival.learning;
 }

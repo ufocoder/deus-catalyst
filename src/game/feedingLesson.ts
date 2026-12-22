@@ -1,0 +1,35 @@
+import { msg } from '../locales/index.ts';
+import { creatureForm, creatureHabitat, gait } from '../morphology.ts';
+import type { World } from '../world.ts';
+
+export type FeedingLesson = keyof typeof msg.biology.observation.methods;
+
+// Select from the visible adult anatomy, including specializations that replace the original body.
+export function feedingLesson(home: World, biology: readonly number[]): FeedingLesson {
+  const shape = creatureForm(home, biology);
+  const env = creatureHabitat(home, biology);
+  const mode = gait(home, biology);
+  const f = msg.forms;
+  if (
+    mode === 'winged' ||
+    shape === f.fourWinged ||
+    shape === f.flapper ||
+    shape === f.glider ||
+    (env === 'air' && shape === f.wing)
+  )
+    return 'gust';
+  if (shape === f.cloudWhale) return 'filter';
+  if (env === 'water' && (shape === f.octopus || shape === f.webbedOctopus)) return 'shell';
+  if (shape === f.upright || mode === 'upright' || shape === f.climber) return 'stone';
+  if (shape === f.fanWing) return 'peck';
+  if (env === 'land' && (shape === f.sixLegged || shape === f.armoured)) return 'bite';
+  if (shape === f.jellyfish || shape === f.thunder || shape === f.balloon) return 'tendrils';
+  if (shape === f.network || shape === f.polyp || shape === f.skyReef || shape === f.fan) return 'net';
+  if (shape === f.star || shape === f.rayDisc || shape === f.crown || shape === f.rosette) return 'rays';
+  if (shape === f.bubbles || shape === f.amoeba) return 'absorb';
+  return env === 'land' ? 'nudge' : 'current';
+}
+
+export function feedingExample(home: World, biology: readonly number[]) {
+  return msg.biology.observation.methods[feedingLesson(home, biology)];
+}

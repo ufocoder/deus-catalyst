@@ -7,6 +7,11 @@ import type { Mind, MindPath } from '../game/mind';
 import type { SettlementPlan } from '../game/settlements';
 
 const anatomy: Record<ReturnType<typeof creatureForm>, string> = {
+  [msg.forms.cloudWhale]: msg.sceneText.forms.cloudWhale,
+  [msg.forms.thunder]: msg.sceneText.forms.thunder,
+  [msg.forms.skyReef]: msg.sceneText.forms.skyReef,
+  [msg.forms.vortex]: msg.sceneText.forms.vortex,
+  [msg.forms.lightSail]: msg.sceneText.forms.lightSail,
   [msg.forms.combTail]: msg.sceneText.forms.combTail,
   [msg.forms.fanWing]: msg.sceneText.forms.fanWing,
   [msg.forms.spider]: msg.sceneText.forms.spider,
@@ -36,6 +41,7 @@ const anatomy: Record<ReturnType<typeof creatureForm>, string> = {
   [msg.forms.lightTrap]: msg.sceneText.forms.lightTrap,
   [msg.forms.balloon]: msg.sceneText.forms.balloon,
   [msg.forms.upright]: msg.sceneText.forms.upright,
+  [msg.forms.climber]: msg.sceneText.forms.climber,
   [msg.forms.sixLegged]: msg.sceneText.forms.sixLegged,
   [msg.forms.armoured]: msg.sceneText.forms.armoured,
   [msg.forms.fourWinged]: msg.sceneText.forms.fourWinged,

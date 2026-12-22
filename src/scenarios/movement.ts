@@ -1,9 +1,18 @@
 import { msg, formatText } from '../locales/index.ts';
+import { feedingExample } from '../game/feedingLesson.ts';
 import { foodWeb } from '../game/neighbours.ts';
 import { movementChoice } from '../game/locomotion.ts';
-import { gaitOptions, canSpecialize, movementOptions, type Specialization } from '../morphology.ts';
+import { gaitOptions, canSpecialize, cloudOption, movementOptions, type CloudForm, type Specialization } from '../morphology.ts';
 import type { World } from '../world.ts';
 import type { Choice, Step } from '../game/types.ts';
+
+const cloudEffects: Record<CloudForm, Choice['effect']> = {
+  cloudWhale: { vitality: 9, ecosystem: -6 },
+  thunder: { ecosystem: 8, vitality: -5 },
+  skyReef: { vitality: 7, mutability: -4 },
+  vortex: { mutability: 8, vitality: -5 },
+  lightSail: { ecosystem: 7, mutability: -4 },
+};
 
 const adaptations: Record<Specialization, Choice> = {
   [msg.forms.sail]: {
@@ -49,6 +58,9 @@ const adaptations: Record<Specialization, Choice> = {
 };
 
 export function movementStep(step: Step, home: World, path: readonly number[]): Step {
+  if (step.stage === 10 && step.phase === 2) {
+    return { ...step, text: `${feedingExample(home, path)} ${msg.biology.observation.question}` };
+  }
   if (step.chapter === 3 && step.stage === 9 && step.phase === 4 && step.neighbourPlan !== 'single') return foodWeb(step, home, path);
   if (step.stage === 1 && step.phase === 3) {
     const extra = path[2] === 0
@@ -58,6 +70,12 @@ export function movementStep(step: Step, home: World, path: readonly number[]): 
   }
   if (step.stage !== 6) return step;
   if (step.phase === 0) return withNewNiche(step, home, path);
+  const cloud = cloudOption(home, path);
+  if (step.phase === 1 && cloud) {
+    const { story, ...choice } = msg.movement[cloud];
+    return { ...step, text: formatText(msg.movement.cloudFeeding, { story }),
+      choices: [...step.choices, { ...choice, effect: cloudEffects[cloud] }] };
+  }
   const modes = gaitOptions(home, path);
   if (step.phase === 1 && modes.length) {
     const terrain = home.kind === 'icy' ? msg.movement.terrain.ice

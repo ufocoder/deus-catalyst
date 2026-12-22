@@ -1,3 +1,5 @@
+import { neighbours, neighbourStage, neighbourFate } from './neighbours.ts';
+import { anatomyPath, successionTurn } from '../scenarios/evolution.ts';
 import { ambition } from './civilizations.ts';
 import { msg } from '../locales/index.ts';
 import { bodyForm, creatureForm, creatureHabitat, forms } from '../morphology.ts';
@@ -10,14 +12,23 @@ import type { Game } from './createGame.ts';
 
 const storage = 'deus.discoveries.v1';
 const unreadKey = 'deus.discoveries.unread';
+const observations = {
+  succession: msg.succession.title, twinTide: msg.succession.tidalTitle,
+  current: msg.mindEvents.current.title, flood: msg.mindEvents.flood.title, visitors: msg.mindEvents.visitors.title,
+};
+type EventId = Discovery | keyof typeof observations;
 export const catalogue = {
   forms: Object.entries(msg.forms).filter(([id]) => id !== 'embryo'),
   neighbours: [...Object.entries(msg.species), ...Object.entries(msg.guides).map(([id, g]) => [id, g.name])],
   governments: Object.entries(msg.community.governments),
-  events: discoveryIds.map((id): [Discovery, string] => [id, msg.rare[id].title]),
+  events: [
+    ...discoveryIds.map((id): [EventId, string] => [id, msg.rare[id].title]),
+    ...Object.entries(observations) as [EventId, string][],
+  ],
   endings: [...Object.entries(msg.culture.destinies).filter(([id]) => !['garden','planetMind','seeds'].includes(id)).map(([id,e]) => [id, e.title]),
     ...routes.flat().map(id => [id, projects[id].title]),
     ...Object.entries(msg.endings).map(([id, e]) => ['legacy-' + id, e.title]),
+    ...Object.entries(msg.futures).map(([id,e]) => [id, e.title]),
     ...alternates.map(id => [id, msg.alternate[id].title])],
 };
 export type Group = keyof typeof catalogue;
@@ -27,7 +38,31 @@ export function hasVictory(items: ReadonlySet<string>) {
   return catalogue.endings.some(([id]) => items.has('endings.' + id));
 }
 
-const eventChapter: Record<Discovery, EpisodeNumber> = {
+export function replayTip(current: readonly string[], collected: ReadonlySet<string>) {
+  const alternatives = Object.entries(msg.voyageResult.tips).filter(([id]) => !current.includes(id));
+  const unseen = alternatives.filter(([id]) => !collected.has(id));
+  const pool = unseen.length ? unseen : alternatives;
+  return pool[Math.floor(Math.random() * pool.length)][1];
+}
+
+const eventChapter: Record<EventId, EpisodeNumber> = {
+  stoneArt: 5,
+  manyHands: 5,
+  ownTrail: 5,
+  windHomes: 5,
+  privateMind: 5,
+  fossil: 6,
+  refound: 6,
+  birthplace: 6,
+  remains: 6,
+  allyReturns: 6,
+  orbitalView: 7,
+  oldSun: 7,
+  deepSignal: 7,
+  succession: 3, twinTide: 3, current: 4, flood: 4, visitors: 4,
+  tracks: 5, crossing: 5, kinMarks: 5,
+  store: 6, vault: 6, parcel: 6,
+  pulse: 7, stormWatch: 7, silentZone: 7,
   stardust: 1, shadow: 1, spectrum: 1, lightTrap: 1,
   parasite: 2, reserve: 2, bridge: 2, partnership: 2,
   rival: 3, migration: 3, nursery: 3, trail: 3,
@@ -45,7 +80,7 @@ export function visibleCatalogue(items: ReadonlySet<string>) {
   const found = (group: Group) => catalogue[group].some(([id]) => items.has(group + '.' + id));
   const advanced = catalogue.forms.some(([id, name]) => !bodyShapes.has(name) && items.has('forms.' + id));
   const stage = Math.max(
-    ...discoveryIds.filter(id => items.has('events.' + id)).map(id => eventChapter[id]),
+    ...catalogue.events.filter(([id]) => items.has('events.' + id)).map(([id]) => eventChapter[id]),
     found('governments') ? 5 : 0,
     found('neighbours') || advanced ? 3 : 0,
     found('forms') ? 2 : 0,
@@ -106,24 +141,56 @@ export function discoveries(g: Game) {
   const keys: string[] = [];
   if (g.selecting()) return keys;
   const path = g.biology();
-  if (path[3] !== undefined) {
-    for (const shape of [bodyForm(g.origin(), path), creatureForm(g.origin(), path)]) {
+  const home = g.origin();
+  function addBody(body: readonly number[]) {
+    if (body[3] === undefined) return;
+    for (const shape of [bodyForm(home, body), creatureForm(home, body)]) {
       const match = catalogue.forms.find(([, label]) => label === shape);
       if (match) keys.push('forms.' + match[0]);
     }
   }
+  addBody(path);
   const others = g.neighbours();
-  for (const id of others.known) {
-    const key = id === 'guides' ? others.guide : id;
-    if (key) keys.push('neighbours.' + key);
+  const known = new Set(others.known);
+  let guide = others.guide;
+  const successor = g.successor?.();
+  const disaster = g.catastrophe?.();
+  const active = !g.goal?.() && !g.deathCause?.() && !g.scene?.();
+  const rare = g.rare?.();
+  if (active && !rare && !successor && !disaster && g.screen() === 'game' && g.current?.().chapter === 3) {
+    // The observation directly preceding contact already names the neighbour.
+    for (const step of [g.current(), g.sighting()]) {
+      if (!step?.discovers) continue;
+      known.add(step.discovers);
+      const plan = step.neighbourPlan;
+      if (step.discovers === 'guides' && plan && plan !== 'single' && plan !== 'pair') guide = plan;
+    }
+  }
+  const original = successor ? anatomyPath(g.biologyChoices().slice(0, successionTurn)) : path;
+  if (successor) addBody(original);
+  const lost = original[44] !== undefined && known.has('weavers') ? neighbourFate(home, original).lost : undefined;
+  const refound = rare?.id === 'refound' || g.history().some(e => e.encounter?.id === 'refound');
+  if (known.size) for (const other of neighbours(home, original, guide)) {
+    if (!known.has(other.id)) continue;
+    if (other.id !== lost || refound) addBody(neighbourStage(home, other.path, original).biology);
+    keys.push('neighbours.' + (other.id === 'guides' ? guide : other.id));
+  }
+  if (successor || disaster) keys.push('events.succession');
+  if (successor?.tidal || disaster?.successor.tidal) keys.push('events.twinTide');
+  if (active && !rare && g.screen() === 'mind') {
+    const mind = g.mind() ?? g.initialMind();
+    const step = g.mindCurriculum(mind)[mind.choices.length];
+    if (step?.event === 'current' || step?.event === 'visitors' || step?.event === 'flood')
+      keys.push('events.' + (step.title === msg.succession.tidalTitle ? 'twinTide' : step.event));
   }
   const pact = g.foundation()?.charter;
   if (pact) keys.push('governments.' + pact.kind);
   for (const entry of g.history()) if (entry.encounter) keys.push('events.' + entry.encounter.id);
+  if (rare) keys.push('events.' + rare.id);
   if (g.screen() === 'flight') {
     const route = g.horizon();
     const fate = g.fate?.();
-    keys.push('endings.' + (fate ? ambition(fate) : g.alternate() ?? (legacyEnding(g.foundation(), route) ? 'legacy-' : '') + route));
+    keys.push('endings.' + (g.future?.() ?? (fate ? ambition(fate) : g.alternate() ?? (legacyEnding(g.foundation(), route) ? 'legacy-' : '') + route)));
   }
-  return keys;
+  return [...new Set(keys)];
 }

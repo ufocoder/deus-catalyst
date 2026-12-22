@@ -6,7 +6,10 @@ import { biologyStatsAt } from '../src/game/indicators.ts';
 import { lifeStage } from '../src/game/observation.ts';
 import { resolveTurn, turnTimeRanges } from '../src/game/turn.ts';
 import { movementStep } from '../src/scenarios/movement.ts';
-import { bodyForm, creatureHabitat, specialization } from '../src/morphology.ts';
+import { bodyForm, cloudForm, creatureForm, creatureHabitat, specialization } from '../src/morphology.ts';
+import { discoveries } from '../src/game/collection.ts';
+import { mindPath } from '../src/game/mind.ts';
+import { planetLife } from '../src/game/planetLife.ts';
 import { generateWorld, systemAt } from '../src/world.ts';
 import { biologyTargets, biologyFailure, populationCheckpoint, tissueGoal, organismGoal, learningTarget } from '../src/survival.ts';
 
@@ -16,6 +19,67 @@ const initial = {
     vitality: 38, ecosystem: 45, mutability: 30, intellect: 20 },
   chemistry: Array.from('1121111111111112131111111', c => Number(c) - 1), biology: [],
 };
+
+test('На разных высотах гиганта прежние ответы сохраняют форму, четвёртый зависит от предка', () => {
+  const giant = { ...home, kind: 'giant' };
+  const feeding = evolutionRoutes.giant[cellTurns + 13];
+  const ancestors = new Set();
+  for (let i = 0; i < 108; i++) {
+    const path = [i % 3, Math.floor(i / 3) % 3, Math.floor(i / 9) % 3, Math.floor(i / 27)];
+    path[27] = 0;
+    const original = bodyForm(giant, path);
+    ancestors.add(original);
+    const step = movementStep(feeding, giant, path);
+    assert.deepEqual(step.choices.slice(0, 3), feeding.choices);
+    assert.equal(step.choices.length, 4);
+    assert.ok(step.choices[3].why && step.choices[3].note);
+    for (const option of [-1, 0, 1, 2]) assert.equal(creatureForm(giant, [...path, option]), original);
+    const evolved = [...path, 3];
+    assert.ok(cloudForm(giant, evolved));
+    for (const kind of ['rocky', 'icy']) {
+      const world = { ...home, kind };
+      assert.equal(movementStep(evolutionRoutes[kind][cellTurns + 13], world, path).choices.length, 3);
+      assert.equal(cloudForm(world, evolved), undefined);
+    }
+    for (const niche of [-1, 1, 2, 3]) {
+      evolved[27] = niche;
+      assert.equal(cloudForm(giant, evolved), undefined);
+    }
+  }
+  assert.equal(ancestors.size, 19);
+});
+
+test('Все пять облачных форм можно довести до конца третьего эпизода и открыть в коллекции', () => {
+  const world = { ...home, kind: 'giant' };
+  const routes = {
+    cloudWhale: [1, 2, 2, 0], thunder: [1, 2, 2, 3], skyReef: [1, 2, 2, 2],
+    vortex: [1, 1, 0, 3], lightSail: [1, 0, 2, 2],
+  };
+  for (const [id, traits] of Object.entries(routes)) {
+    const answers = Array.from(cellStrategy + creatureStrategy, c => Number(c) - 1);
+    [answers[10], answers[15], answers[19], answers[24]] = traits;
+    answers[cellTurns + 12] = 0;
+    answers[cellTurns + 13] = 3;
+    let state = initial;
+    for (const [i, base] of evolutionRoutes.giant.entries()) {
+      const step = movementStep(base, world, anatomyPath(state.biology));
+      const choice = step.choices[answers[i]];
+      assert.ok(choice, step.title);
+      state = resolveTurn({ ...state, world: systemAt(world, 25 + i), episode: 2, step }, choice);
+      assert.equal(state.reason, undefined, id + ' · ' + step.title);
+    }
+    const path = anatomyPath(state.biology);
+    assert.equal(cloudForm(world, path), id);
+    assert.equal(mindPath(world, path), id === 'skyReef' ? 'network' : 'sky');
+    const rewards = discoveries({
+      selecting: () => false, origin: () => world, biology: () => path, neighbours: () => ({ known: [] }),
+      foundation: () => undefined, history: () => [], screen: () => 'game',
+    });
+    assert.ok(rewards.includes('forms.' + id));
+    path[5] = 1;
+    assert.equal(planetLife(world, [], path, 50, []).photosynthesis, id === 'lightSail');
+  }
+});
 
 test('Длительность катаклизмов учитывается отдельно от обычных ходов эпизода', () => {
   const world = systemAt(home, 0);

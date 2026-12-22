@@ -11,9 +11,8 @@ import { ObservationTabs } from './Feedback';
 import GamePanels from './GamePanels';
 import { report } from '../game/progress';
 import { createMemo, createSignal, Show } from 'solid-js';
-import { nextDiscovery } from '../game/rareEvents';
 import { mindOptions } from '../game/scoreRecovery';
-import { curriculum, faculties, lessons, paths, relations, target } from '../game/mind';
+import { faculties, lessons, paths, relations, target } from '../game/mind';
 import type { Game } from '../game/createGame';
 import Planet from '../Planet';
 import Specimen from '../Specimen';
@@ -27,7 +26,7 @@ export default function Awakening({ game: g }: { game: Game }) {
   const icons = ['M7 0h2v3H7zM3 5h10v6H3zM6 12h4v3H6z','M1 2h14v9H8l-4 4v-4H1z','M3 2h3v4H3zM10 2h3v4h-3zM1 8h14v5H1z','M1 2h6v12H1zM9 2h6v12H9z'];
   const path = mind().path;
   const expanded = !!mind().expanded;
-  const original = curriculum(path, g.origin().kind, mind().isolated, expanded, g.mindEvents());
+  const original = g.mindCurriculum(mind());
   const steps = createMemo(() => culturalLessons(original, mind()));
   const contactStart = expanded ? firstContact : 3;
   const index = () => mind().choices.length;
@@ -36,7 +35,7 @@ export default function Awakening({ game: g }: { game: Game }) {
   const freezeStart = createMemo(() => step().event === 'freeze' ? performance.now() / 1000 : undefined);
   const source = () => step().event ? msg.tabs.planet : step().scarcity ? msg.tabs.group : undefined;
   const [view, setView] = createSignal<string>(source() ?? mindMode(index(), step().scarcity));
-  const options = createMemo(() => mindOptions(mind(), steps(), mind().expanded ? nextDiscovery(g.origin(), 4, mind().choices.length) : Infinity));
+  const options = createMemo(() => mindOptions(mind(), steps(), mind().expanded ? g.rewardWindow(4, mind().choices.length) : Infinity));
   const views = [msg.tabs.system, msg.tabs.planet, msg.tabs.creature, msg.tabs.group];
   function applyChoice(i: number) {
     const result = options()[i];
@@ -46,7 +45,7 @@ export default function Awakening({ game: g }: { game: Game }) {
     const contact = result.next.singers !== mind().singers || result.next.weavers !== mind().weavers;
     g.log(
       step().title + ' · ' + result.label + ' — ' + note + (result.outcome ? '. ' + result.outcome : '') + (result.support ? '. ' + result.support : '') + (contact ? '. ' + relations(result.next) : ''),
-      mindDisaster(step()),
+      result.next.regrouped && !mind().regrouped ? msg.regroup.title : mindDisaster(step()),
       step().event === 'visitors' || milestones.includes(index()) || index() === steps().length - 1 ? 'decision' : undefined, losses(mind().scores, result.next.scores),
       step().legacy?.response === i ? step().legacy?.note : undefined,
     );
@@ -83,7 +82,7 @@ export default function Awakening({ game: g }: { game: Game }) {
       <section class="play-screen awakening">
         <GamePanels turn={g.last()}>
           <section class="world-panel">
-            <ObservationTabs tabs={views}
+            <ObservationTabs tabs={views} sound={step().event === 'flood' || step().event === 'current' ? 'flood' : step().event === 'visitors' ? 'contact' : undefined}
               subject={mindMode(index(), step().scarcity)} selected={view()} select={setView} source={source()} turn={g.last()}
             />
             <SceneView
@@ -137,15 +136,18 @@ export default function Awakening({ game: g }: { game: Game }) {
                 ? creatureText(g.origin(), g.biology()) + ' ' + cognition[path]
                 : groupText(mind())}
             </SceneDetails>
-            <Show when={!mind().isolated && view() === msg.tabs.group}>
-              <Neighbours game={g} stage={10} mind={mind()}
-                contact={index() === contactStart || index() === contactStart + 1 ? index() - contactStart : undefined} />
+            <Show when={!mind().isolated && view() === msg.tabs.creature}>
+              <Neighbours game={g} stage={10} mind={mind()} />
+            </Show>
+            <Show when={!mind().isolated && view() === msg.tabs.group &&
+              (index() === contactStart || index() === contactStart + 1)}>
+              <Neighbours game={g} stage={10} mind={mind()} contact={index() - contactStart} />
             </Show>
           </section>
           <StoryPanel title={step().title} legacy={step().legacy?.note} prompts={steps()} question={step().question}>
             <p class="stage-copy">{step().story}</p>
           </StoryPanel>
-          <DecisionControls game={g} why={step().why} options={mind().habitat && milestones.includes(index()) ? options().slice(0, 3) : options()} scores={mind().scores} labels={faculties}
+          <DecisionControls game={g} episode={4} step={step()} options={options()} scores={mind().scores} labels={faculties}
             descriptions={lessons} icons={icons} target={target} apply={applyChoice} />
         </GamePanels>
       </section>

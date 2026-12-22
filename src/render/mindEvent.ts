@@ -1,16 +1,15 @@
 import type { MindEvent } from '../game/mindEvents';
 import { drawComet } from './comet';
-import { hash } from './noise';
-import { pixelBrush, tau } from './specimen';
+import { pixelBrush } from './specimen';
 
 // The globe and its moons are already drawn. Keep this layer in planet coordinates.
-export function drawMindEvent(c: CanvasRenderingContext2D, event: Exclude<MindEvent, 'freeze'>, radius: number, t: number) {
+export function drawMindEvent(c: CanvasRenderingContext2D, event: Extract<MindEvent, 'meteor' | 'visitors'>, radius: number, t: number) {
   if (event === 'meteor') {
     drawComet(c, radius, (t % 4) / 4, 'fragments');
     return;
   }
-  const { sin, cos, round, floor, PI } = Math;
-  const { box, dot } = pixelBrush(c);
+  const { sin, cos, round, floor } = Math;
+  const { box } = pixelBrush(c);
   const scale = Math.min(c.canvas.width, c.canvas.height) / 160;
   const r = radius / scale;
   c.save();
@@ -65,33 +64,6 @@ export function drawMindEvent(c: CanvasRenderingContext2D, event: Exclude<MindEv
       if (i >= -2 && i < 2) box(u, v - 2, 1, 1, i < 0 ? '#e1fbff' : '#667e9f');
     }
     box(-1, 1, 3, 1, flash ? '#ffffff' : '#4fe7ff');
-  } else {
-    c.beginPath();
-    c.arc(0, 0, r, 0, tau);
-    c.clip();
-    if (event === 'vortex') {
-      for (let j = 0; j < 4; j++) {
-        for (let i = 0; i < r; i += .25) {
-          const a = i*.12 + j*tau/4 - t;
-          dot(cos(a)*i, sin(a)*i*.62, round(1+i*.06), '#fbe5ff80');
-        }
-      }
-      dot(0, 0, 5, '#533474');
-    } else {
-      // Separate rain bands drift around the globe above the rising seas.
-      for (let band = 0; band < 4; band++) {
-        const x = r * .8 * sin(t * .22 + 1.7 * band);
-        const y = r * (band - 1.5) * .36;
-        for (let i = 0; i < 22; i++) {
-          const phase = (hash(i, band) + t * (1.1 + .6 * hash(i, 9))) % 1;
-          const dx = (hash(i + 8, band) - .5) * r * .65;
-          const dy = (phase - .5) * r * .35;
-          c.globalAlpha = .72 * sin(PI * phase);
-          box(x + dx - dy * .4, y + dy, 1, 2, '#d6faff');
-          box(x + dx - dy * .4 - 1, y + dy + 2, 1, 1, '#75ceff');
-        }
-      }
-    }
   }
   c.restore();
 }

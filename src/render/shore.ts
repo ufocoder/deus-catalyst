@@ -1,7 +1,7 @@
 import type { Appearance } from './appearance';
 import { pixelBrush } from './specimen';
 
-export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird', t: number, look: Appearance, heavy: boolean) {
+export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird', t: number, look: Appearance, heavy: boolean, peck = 0) {
   const { oval, dot, box } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, tip], pigment } = look;
   const { sin, cos, round } = Math;
@@ -56,18 +56,23 @@ export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird'
       stroke(-13, 1, -69+i*6, y, 9, 1, i === 1 ? pigment : shade);
       dot(-65+i*6, y, 3, tip);
     }
-    stroke(11, -6, 27, -39, 15, 9);
+    stroke(11, -6, 27 + 8 * peck, -39 + 20 * peck, 15, 9);
     shell(0, -3, 32, 23);
     for (let i = 0; i < 5; i++) {
       const y = -10+i*6+2*sin(t*2);
       stroke(7, -9, -42+i*5, y, 10-i, 2, i%2 ? skin : shade);
       dot(-36+i*5, y, 2, pigment);
     }
+    c.save();
+    c.translate(28 + peck * 8, -41 + peck * 20);
+    c.rotate(peck * .62);
+    c.translate(-28, 41);
     for (let i = 0; i < 3; i++) stroke(27, -48, -4+i*8, -56-i*6, 5, 1, i===1 ? pigment : light);
     stroke(36, -39, 66, -33, 9, 1, light);
     stroke(39, -37, 61, -33, 2, 0, shade);
     shell(28, -41, 18, 15);
     eye(32, -43);
+    c.restore();
   } else {
     for (let i = 0; i <= 55; i++) {
       const y = 4+10*sin(i*.08)+i*.16*sin(t*3+i*.06);

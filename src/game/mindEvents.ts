@@ -2,7 +2,7 @@ import { msg } from '../locales/index.ts';
 import type { World } from '../world.ts';
 import type { Lesson } from './mind.ts';
 
-export type MindEvent = 'meteor' | 'flood' | 'freeze' | 'vortex' | 'visitors';
+export type MindEvent = 'meteor' | 'current' | 'flood' | 'freeze' | 'vortex' | 'visitors';
 export type Contact = 'exchange' | 'observe' | 'silence' | 'missed';
 
 // Roll once per game, independently of the planet selected in the system.
@@ -22,6 +22,17 @@ const crises: Record<Exclude<MindEvent, 'visitors' | 'freeze'>, Lesson> = {
       [msg.mindEvents.meteor.choice3.label, [2, -2, -8, 6]],
     ],
     outcomes: [msg.mindEvents.meteor.choice1.outcome, msg.mindEvents.meteor.choice2.outcome, msg.mindEvents.meteor.choice3.outcome],
+  },
+  current: {
+    event: 'current', title: msg.mindEvents.current.title,
+    story: msg.mindEvents.current.story,
+    question: msg.mindEvents.current.question,
+    options: [
+      [msg.mindEvents.current.choice1.label, [5, -2, 2, -3]],
+      [msg.mindEvents.current.choice2.label, [-2, 5, -3, 5]],
+      [msg.mindEvents.current.choice3.label, [-3, 1, 7, -4]],
+    ],
+    outcomes: [msg.mindEvents.current.choice1.outcome, msg.mindEvents.current.choice2.outcome, msg.mindEvents.current.choice3.outcome],
   },
   flood: {
     event: 'flood', title: msg.mindEvents.flood.title,
@@ -63,7 +74,7 @@ const visit: Lesson = {
   ],
 };
 
-export function applyMindEvents(steps: Lesson[], kind: World['kind'], events: MindEvents) {
+export function applyMindEvents(steps: Lesson[], kind: World['kind'], events: MindEvents, marine: boolean) {
   const freeze: Lesson = {
     event: 'freeze', title: msg.createGame.cold[kind],
     story: msg.mindEvents.freeze.story[kind],
@@ -75,7 +86,7 @@ export function applyMindEvents(steps: Lesson[], kind: World['kind'], events: Mi
     ],
     outcomes: [msg.mindEvents.freeze.choice1.outcome, msg.mindEvents.freeze.choice2.outcome, msg.mindEvents.freeze.choice3.outcome],
   };
-  const local = kind === 'giant' ? crises.vortex : kind === 'icy' ? freeze : crises.flood;
+  const local = kind === 'giant' ? crises.vortex : kind === 'icy' ? freeze : marine ? crises.current : crises.flood;
   steps[7] = [crises.meteor, local, freeze][events.disaster];
   if (events.visitors) steps[17] = visit;
 }

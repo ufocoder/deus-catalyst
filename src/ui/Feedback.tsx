@@ -1,4 +1,5 @@
-import { playEffect } from '../soundEffects.ts';
+import { useReading } from './audioMood';
+import { playEffect, type SoundEffect } from '../soundEffects.ts';
 import { msg } from '../locales/index.ts';
 import type { Report } from '../game/progress';
 import { turnFocus } from '../game/observation';
@@ -10,10 +11,12 @@ export function ObservationTabs<T extends string>(props: {
   select: (tab: T) => void;
   labels?: Record<T, string>;
   source?: T;
+  sound?: SoundEffect;
   obscured?: boolean;
   subject: T;
   turn?: Report;
 }) {
+  useReading(() => props.source && !props.obscured ? 'danger' : 'neutral');
   const name = (tab: T) => props.labels?.[tab] ?? tab;
   // Sample once per question. Switching tabs manually never triggers a reset.
   let previousTabs: readonly T[] | undefined;
@@ -26,6 +29,7 @@ export function ObservationTabs<T extends string>(props: {
   createEffect(on([() => props.turn, () => props.obscured], () => {
     const source = props.source;
     if (!source || props.obscured) return;
+    if (props.sound) return playEffect(props.sound);
     playEffect(source === 'star' || source === msg.tabs.system ? 'system' :
       source === 'planet' || source === msg.tabs.planet ? 'planet' : 'local');
   }));

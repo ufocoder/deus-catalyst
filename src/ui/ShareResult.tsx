@@ -8,31 +8,45 @@ export default function ShareResult(
 ) {
   let dialog!: HTMLDialogElement;
   const [notice, setNotice] = createSignal('');
+  const [shareData, setShareData] = createSignal<ShareData>();
+  const [imageData, setImageData] = createSignal<ShareData>();
   const [card, setCard] = createSignal('');
   const link = projectLink(import.meta.env.VITE_PROJECT_URL || location.href);
   const message = () => victoryMessage(props, link);
   const text = () => encodeURIComponent(message());
-  const filename = () => 'deus-' + (props.destiny ?? props.alternate ?? props.horizon) + '.png';
+  const filename = () => 'deus-' + (props.future ?? props.destiny ?? props.alternate ?? props.horizon) + '.png';
 
+  function prepareSharing() {
+    setShareData(undefined);
+    setImageData(undefined);
+    if (typeof navigator.share !== 'function') return;
+    const data = { text: message() };
+    if (typeof navigator.canShare !== 'function') {
+      setShareData(data);
+      return;
+    }
+    try {
+      if (navigator.canShare(data)) setShareData(data);
+      const png = Uint8Array.from(atob(card().split(',')[1]), byte => byte.charCodeAt(0));
+      const files = [new File([png], filename(), { type: 'image/png' })];
+      const full = { ...data, files };
+      if (navigator.canShare(full)) {
+        setImageData(full);
+        setShareData(full);
+      } else if (navigator.canShare({ files })) setImageData({ files });
+    } catch {
+      // A failed file capability check must not block text or web links.
+    }
+  }
   function open() {
     setNotice('');
     setCard(victoryCard(props, props.artwork(), props.creature));
+    prepareSharing();
     dialog.showModal();
   }
-  async function share(instagram = false) {
-    if (typeof navigator.share !== 'function')
-      return setNotice(msg.shareResult.unsupported);
+  async function share(data: ShareData) {
     setNotice('');
     try {
-      const data: ShareData = { text: message() };
-      if (navigator.canShare) {
-        const png = Uint8Array.from(atob(card().split(',')[1]), (byte) => byte.charCodeAt(0));
-        const files = [new File([png], filename(), { type: 'image/png' })];
-        if (navigator.canShare({ ...data, files })) data.files = files;
-        else if (instagram && navigator.canShare({ files })) return await navigator.share({ files });
-      }
-      if (instagram && !data.files)
-        return setNotice(msg.shareResult.instagramUnsupported);
       await navigator.share(data);
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError'))
@@ -52,7 +66,7 @@ export default function ShareResult(
         onClick={(e) => {
           if (e.target === dialog) dialog.close();
         }}
-        onClose={() => setCard('')}
+        onClose={() => { setCard(''); setShareData(undefined); setImageData(undefined); }}
       >
         <header>
           <h2 id="share-title">{msg.shareResult.title}</h2>
@@ -70,17 +84,21 @@ export default function ShareResult(
           <div class="share-options">
             <a href={'https://x.com/intent/tweet?text=' + text()} target="_blank" rel="noopener noreferrer">{msg.shareResult.twitter}</a>
             <a
-              href={'https://www.threads.com/intent/post?text=' + text()}
+              href={'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(victoryMessage(props, '').trimEnd())}
               target="_blank"
               rel="noopener noreferrer"
-            >{msg.shareResult.threads}</a>
-            <button onClick={() => share(true)} title={msg.shareResult.instagramHint}>{msg.shareResult.instagram}</button>
+            >{msg.shareResult.telegram}</a>
+            <Show when={imageData()}>{data =>
+              <button onClick={() => share(data())} title={msg.shareResult.instagramHint}>{msg.shareResult.instagram}</button>
+            }</Show>
             <a
               href={'https://vk.com/share.php?url=' + encodeURIComponent(link) + '&comment=' + text()}
               target="_blank"
               rel="noopener noreferrer"
             >{msg.shareResult.vk}</a>
-            <button class="share-more" onClick={() => share()}>{msg.shareResult.more}</button>
+            <Show when={shareData()}>{data =>
+              <button class="share-more" onClick={() => share(data())}>{msg.shareResult.more}</button>
+            }</Show>
           </div>
           <div role="status">{notice()}</div>
         </div>

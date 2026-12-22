@@ -16,6 +16,7 @@ export type Community = { scores: number[]; choices: number[]; crisis: number };
 type Delta = [number, number, number, number];
 type Option = [string, Delta, string];
 export type Question = {
+  why?: string[];
   title: string; story: string; question: string; options: [Option, Option, Option];
   legacy?: string;
   danger?: string;
@@ -80,7 +81,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
     ? msg.community.loss.elders : msg.community.loss.assembly;
   const story: Question[] = [
     {
-      title: msg.community.kinMeeting.title,
+      title: msg.community.kinMeeting.title, why: msg.community.kinMeeting.why,
       story: msg.community.kinMeeting.story,
       question: msg.community.kinMeeting.question,
       options: [
@@ -90,7 +91,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.firstLessons.title, legacy: network ? msg.past.memory : undefined,
+      title: msg.community.firstLessons.title, why: msg.community.firstLessons.why, legacy: network ? msg.past.memory : undefined,
       story: solo ? msg.community.firstLessons.storySolitary
         : msg.community.firstLessons.storyGroup,
       question: msg.community.firstLessons.question,
@@ -101,7 +102,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.huntingRights.title,
+      title: msg.community.huntingRights.title, why: msg.community.huntingRights.why,
       story: msg.community.huntingRights.story,
       question: msg.community.huntingRights.question,
       options: [
@@ -111,7 +112,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     state.crisis % 2 ? {
-      title: msg.community.famine.title, danger: msg.hazards.hunger,
+      title: msg.community.famine.title, why: msg.community.famine.why, danger: msg.hazards.hunger,
       story: msg.community.famine.story,
       question: msg.community.famine.question,
       protection: { turn: 2, choice: 0, resource: 3, gain: 6, note: msg.community.famine.protection },
@@ -121,7 +122,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
         [msg.community.famine.choice3.label, [4,2,-7,7], msg.community.famine.choice3.outcome],
       ],
     } : {
-      title: msg.community.predator.title, danger: msg.community.predator.danger,
+      title: msg.community.predator.title, why: msg.community.predator.why, danger: msg.community.predator.danger,
       story: msg.community.predator.story,
       question: msg.community.predator.question,
       protection: { turn: 1, choice: 0, resource: 0, gain: 6, note: msg.community.predator.protection },
@@ -132,7 +133,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.leadership.title,
+      title: msg.community.leadership.title, why: msg.community.leadership.why,
       story: solo ? msg.community.leadership.storySolitary
         : msg.community.leadership.storyGroup,
       question: solo ? msg.community.leadership.questionSolitary : msg.community.leadership.questionGroup,
@@ -143,7 +144,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.cooperation.title, story: msg.community.cooperation.story,
+      title: msg.community.cooperation.title, why: msg.community.cooperation.why, story: msg.community.cooperation.story,
       question: msg.community.cooperation.question,
       options: [
         [msg.community.cooperation.choice1.label, [-4,-5,6,9], msg.community.cooperation.choice1.outcome],
@@ -152,7 +153,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.theft.title, story: msg.community.theft.story,
+      title: msg.community.theft.title, why: msg.community.theft.why, story: msg.community.theft.story,
       question: msg.community.theft.question,
       options: [
         [msg.community.theft.choice1.label, [-8,-3,12,4], msg.community.theft.choice1.outcome],
@@ -161,7 +162,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.succession.title, story: formatText(msg.community.succession.story, { loss }),
+      title: msg.community.succession.title, why: msg.community.succession.why, story: formatText(msg.community.succession.story, { loss }),
       question: msg.community.succession.question,
       options: [
         [msg.community.succession.choice1.label, [-4,-8,11,6], msg.community.succession.choice1.outcome],
@@ -170,7 +171,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.strangers.title, legacy: mind.displacedRivals ? msg.past.eviction : undefined,
+      title: msg.community.strangers.title, why: msg.community.strangers.why, legacy: mind.displacedRivals ? msg.past.eviction : undefined,
       story: solo ? msg.community.strangers.storyIsolated
         : msg.community.strangers.storyDefault,
       question: msg.community.strangers.question,
@@ -181,7 +182,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.customs.title,
+      title: msg.community.customs.title, why: msg.community.customs.why,
       story: allies ? formatText(msg.community.customs.storyAllies, { neighbours })
         : msg.community.customs.storyDefault,
       question: msg.community.customs.question,
@@ -194,7 +195,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.debt.title, story: msg.community.debt.story,
+      title: msg.community.debt.title, why: msg.community.debt.why, story: msg.community.debt.story,
       question: msg.community.debt.question,
       options: [
         [msg.community.debt.choice1.label, [9,2,-9,4], msg.community.debt.choice1.outcome],
@@ -203,7 +204,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.meetingPlace.title, story: msg.community.meetingPlace.story,
+      title: msg.community.meetingPlace.title, why: msg.community.meetingPlace.why, story: msg.community.meetingPlace.story,
       question: msg.community.meetingPlace.question,
       options: [
         [msg.community.meetingPlace.choice1.label, [8,-8,4,3], msg.community.meetingPlace.choice1.outcome],
@@ -212,7 +213,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.government.title,
+      title: msg.community.government.title, why: msg.community.government.why,
       story: formatText(msg.community.government.story, { conflict: (c[7] === 0 ? msg.community.government.storyDynasty : c[7] === 1
         ? msg.community.government.storyElections : msg.community.government.storyRotation) }),
       question: msg.community.government.question,
@@ -225,7 +226,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.laws.title, story: msg.community.laws.story,
+      title: msg.community.laws.title, why: msg.community.laws.why, story: msg.community.laws.story,
       question: msg.community.laws.question,
       options: [
         [msg.community.laws.choice1.label, [1,-7,10,2], msg.community.laws.choice1.outcome],
@@ -234,7 +235,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     state.crisis >= 2 ? {
-      title: msg.community.lostContact.title, danger: msg.community.lostContact.danger,
+      title: msg.community.lostContact.title, why: msg.community.lostContact.why, danger: msg.community.lostContact.danger,
       story: msg.community.lostContact.story,
       question: msg.community.lostContact.question,
       protection: { turn: 12, choice: 2, resource: 2, gain: 7, note: msg.community.lostContact.protection },
@@ -244,7 +245,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
         [msg.community.lostContact.choice3.label, [-6,8,-3,7], msg.community.lostContact.choice3.outcome],
       ],
     } : {
-      title: revolt.title, danger: revolt.danger,
+      title: revolt.title, why: revolt.why, danger: revolt.danger,
       story: blockade ? revolt.storyConquest : revolt.storyDefault,
       question: blockade ? revolt.questionConquest : revolt.question,
       protection: { turn: 7, choice: 1, resource: 0, gain: 6, note: revolt.protection },
@@ -255,7 +256,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
       ],
     },
     {
-      title: msg.community.sharedValues.title, story: msg.community.sharedValues.story,
+      title: msg.community.sharedValues.title, why: msg.community.sharedValues.why, story: msg.community.sharedValues.story,
       question: msg.community.sharedValues.question,
       options: [
         [msg.community.sharedValues.choice1.label, [8,-2,5,3], msg.community.sharedValues.choice1.outcome],

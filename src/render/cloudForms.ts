@@ -1,0 +1,209 @@
+import type { CloudForm } from '../morphology';
+import type { Appearance } from './appearance';
+import { light } from './hazardLight';
+import { pixelBrush, tau } from './specimen';
+
+const { sin, cos, PI, sqrt, abs, round } = Math;
+
+export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: CloudForm, look: Appearance, grip = 0) {
+  const { box, dot, oval } = pixelBrush(c);
+  const { colors: [ink, shade, skin, sun, pearl], pigment } = look;
+  const glow = '#96fff4';
+
+  if (form === 'cloudWhale') {
+    // The tail follows the wave passing down the spine, with two independently flexing flukes.
+    const beat = t * 1.65;
+    const tailY = 13 * sin(beat - 3) - 6;
+    for (const side of [-1, 1]) {
+      for (let i = 0; i <= 30; i++) {
+        const f = i / 30;
+        const x = -44 - 24 * f + 6 * sin(PI * f);
+        const y = tailY + side * i * (.8 + .17 * cos(beat - 3)) + 6 * sin(beat - 4) * f;
+        const r = 2 + 6 * sin(PI * f);
+        box(x - r, y, 2 * r + 2, 2, ink);
+        box(x - r + 1, y, 2 * r, 1, shade);
+        box(x - r * .3, y, r, 1, skin);
+        box(x + r, y, 2, 1, sun);
+      }
+    }
+    for (let x = -48; x <= 62; x++) {
+      const f = (x + 48) / 110;
+      const y = (13 * sin(beat - 3 + f * 4) - 6) * (1 - f) ** 2;
+      const r = 3 + 40 * f * sqrt(1 - f * f) + 2 * sin(beat) * f;
+      const top = y - r, bottom = y + .84 * r;
+      box(x, top - 1, 1, bottom - top + 3, ink);
+      box(x, top, 1, bottom - top, shade);
+      box(x, top, 1, r * (.82 + .11 * sin(f * 14)), skin);
+      box(x, top, 1, r * .24, sun);
+      box(x, top, 1, 1, pearl);
+      if (x > 18) {
+        const mouth = y + .1 * r + 2 * sin(f * 12);
+        box(x, mouth, 1, (bottom - mouth) * .68, ink);
+        if (x % 3 === 0) box(x, mouth + 1, 1, (bottom - mouth) * .52, glow);
+        box(x, bottom - .22 * r, 1, .2 * r, sun);
+      }
+      if (x % 7 === 0 && x < 42) dot(x, y - .57 * r, 1, pigment);
+    }
+    for (let i = 0; i < 48; i++) {
+      const f = i / 48, x = 14 - i, y = 4 + 30 * f + (6 + 8 * sin(beat - f)) * f;
+      const r = 2 + 9 * sin(PI * f ** .7);
+      box(x, y - r, 1, r * 2 + 2, ink);
+      box(x, y - r, 1, r * 1.55, shade);
+      box(x, y - r, 1, r * .55, skin);
+      box(x, y - r, 1, 1, sun);
+    }
+    dot(31, -5, 5, ink);
+    dot(32, -6, 3, glow);
+    dot(33, -6, 2, ink);
+    dot(31, -8, 1, '#ffffff');
+    return;
+  }
+
+  if (form === 'thunder') {
+    // Pulses travel from the tips of the filaments to the central bell.
+    for (let j = 0; j < 8; j++) {
+      const offset = j - 3.5;
+      const length = 75 - round(4 * abs(offset)) + round(5 * sin(j * 3));
+      const pulse = (t * .32 + j * .37) % 1;
+      for (let i = length; i >= 0; i--) {
+        const f = i / length;
+        const curl = grip * f * f;
+        const x = (offset * (7 + f * 2) + (6 + f * 6) * sin(t * 1.6 + j * .6 - i * .11)) * (1 - .86 * curl);
+        const y = i - 16 - 16 * curl;
+        const lit = abs(1 - f - pulse) < .07;
+        box(x - 1, y, 4, 1, '#201735');
+        box(x, y, 2, 1, lit ? glow : '#8478ec');
+        if (i % 13 === 4 || i === length) {
+          dot(x, y, 2, lit ? glow : pigment);
+          if (lit) light(c, x, y, 8, '#5edfff', .65);
+        }
+      }
+    }
+    for (let x = -51; x <= 51; x++) {
+      const f = x / 51, dome = sqrt(1 - f * f);
+      const top = -6 - (44 + 2 * cos(t * 2)) * dome;
+      const r = dome * (31 + 2 * cos(f * 20));
+      box(x, top - 1, 1, r + 4, ink);
+      box(x, top, 1, r, '#483274');
+      box(x, top, 1, r * (.58 + .14 * cos(f * 21)), '#7962be');
+      box(x, top, 1, r * .24, skin);
+      box(x, top, 1, 2, sun);
+      box(x, top + r - 2, 1, 2, glow);
+    }
+    for (let j = -3; j <= 3; j++) {
+      for (let i = 0; i < 23; i++) {
+        const x = j * (6 + i * .31) + 1.3 * sin(i * .6 + j);
+        const y = -44 + i + j * j * 1.6;
+        box(x, y, 2, 1, '#95baff');
+      }
+    }
+    oval(0, -23, 8, 11, ink);
+    oval(0, -23, 4, 8, glow);
+    light(c, 0, -23, 22, '#47dcff', .62 + .18 * sin(2 * t));
+    return;
+  }
+
+  if (form === 'skyReef') {
+    const coral = '#ff9272';
+    for (let j = -4; j <= 4; j++) {
+      const x = j * 10, y = 11 - j * j * .63;
+      for (let i = 0; i < 49 - abs(j) * 5; i++) {
+        const dx = i * .21 * sin(i * .16 - t * 1.3 + j);
+        box(x + dx, y + i, 2, 1, i % 9 === 0 ? pigment : '#6ec6bd');
+      }
+      const h = 47 - j * j * 1.65 + 6 * sin(j * 4);
+      for (let i = 0; i < h; i++) {
+        const dx = x + j * i * .1 + sin(i * .18 + t * .9 + j) * i * .1;
+        const r = 1 + 4 * (1 - i / h);
+        box(dx - r - 1, y - i, 2 * r + 3, 2, ink);
+        box(dx - r, y - i, 2 * r, 1, skin);
+        if (i % 10 === 4 && i > 10) {
+          const side = i % 20 < 10 ? -1 : 1;
+          for (let k = 0; k < 8; k++) dot(dx + k * side, y - i - k, 1, coral);
+          dot(dx + side * 8, y - i - 8, 2, pearl);
+        }
+        if (i + 1 >= h) {
+          for (let k = -2; k <= 2; k++) {
+            oval(dx + k * 3, y - i - 4 + k * k, 2, 4, coral);
+            dot(dx + k * 3, y - i - 8 + k * k, 1, pearl);
+          }
+        }
+      }
+    }
+    for (const j of [-3, 3, -2, 2, -1, 1, 0]) {
+      const x = j * 16, y = 8 - j * j + 2 * sin(t * 1.4 + j);
+      const r = 18 - 2 * abs(j);
+      oval(x, y, r + 1, r, ink);
+      oval(x, y - 1, r, r - 2, '#216375');
+      oval(x, y - 4, r - 2, r - 5, '#34a59f');
+      oval(x - 3, y - 7, r - 6, 4, '#73dfbb');
+      oval(x - 4, y - 9, 3, 2, pearl);
+      for (let i = -2; i < 3; i++) dot(x + i * 4, y + r * .5 - i * i, 1, pigment);
+    }
+    return;
+  }
+
+  if (form === 'vortex') {
+    // Paint each curved vane from its dark outline inwards, then draw the collecting groove.
+    const layers = [[1.12, 0, ink], [.95, 0, shade], [.65, .24, skin], [.19, .65, sun]] as const;
+    for (let arm = 0; arm < 6; arm++) {
+      const curve = Array.from({ length: 49 }, (_, i) => {
+        const f = i / 48, r = 10 + 54 * f;
+        const a = arm * tau / 6 + t * .48 - 1.65 * f + .1 * sin(3 * f + t);
+        const width = 1 + 10 * sin(PI * f ** .79);
+        return { x: r * cos(a), y: r * sin(a) * .89, width, dx: width * cos(a + .7), dy: width * sin(a + .7) };
+      });
+      for (const [radius, offset, color] of layers) {
+        for (const { x, y, width, dx, dy } of curve)
+          dot(x + offset * dx, y + offset * dy, round(width * radius), color);
+      }
+      for (let i = 9; i < curve.length; i += 5) {
+        const { x, y, dx, dy } = curve[i];
+        dot(x - dx * .46, y - dy * .46, 1, pigment);
+      }
+      const drop = curve[round(48 * (1 - (t * .42 + arm * .36) % 1))];
+      dot(drop.x, drop.y, 2, glow);
+      dot(drop.x, drop.y - 1, 1, pearl);
+    }
+    oval(0, 0, 17, 15, ink);
+    for (let i = 0; i < 100; i++) {
+      const a = t * .48 - i * .106;
+      dot(i * .14 * cos(a), i * .12 * sin(a), 2, i < 45 ? pearl : pigment);
+    }
+    light(c, 0, 0, 20, sun, .4);
+    return;
+  }
+
+  // Each sail folds about the body. The ribs stay attached as its span changes.
+  for (const side of [-1, 1]) {
+    for (const lobe of [1, -1]) {
+      const span = round((lobe > 0 ? 49 : 68) * (.93 + .07 * sin(t * 1.25 + .2 * side)));
+      for (let i = 0; i <= span; i++) {
+        const f = i / span;
+        const x = i * side;
+        const y = lobe * ((lobe > 0 ? 44 : 52) * f ** 1.4 + 6 * f * sin(1.25 * t - f));
+        const r = (lobe > 0 ? 14 : 22) * sin(PI * f) ** .77;
+        box(x, y - r - 2, 1, r * 2 + 5, ink);
+        box(x, y - r, 1, r * 2 + 1, '#166660');
+        box(x, y - r, 1, r * 1.6, '#27ad79');
+        box(x, y - r, 1, r * .38, '#8cdb77');
+        box(x, y - r - 1, 1, 2, pearl);
+        box(x, y + r, 1, 1, sun);
+        for (const sign of [-1, 1]) {
+          const u = (f * 6) % 1;
+          box(x, y + sign * r * u, 1, 2, '#b8ee88');
+        }
+        box(x, y, 1, 2, sun);
+        if (i % 9 === 0) dot(x, y, 1, pearl);
+      }
+    }
+    for (let i = 0; i < 25; i++) box(side * (4 + .7 * i), -13 - i + i * i * .02, 2, 1, pigment);
+  }
+  for (let j = 4; j >= -2; j--) {
+    const r = 8 - abs(j);
+    oval(0, j * 7, r + 2, 7, ink);
+    oval(0, j * 7 - 1, r, 5, skin);
+    oval(-1, j * 7 - 2, r - 2, 2, sun);
+  }
+  dot(0, -15, 3, pearl);
+}

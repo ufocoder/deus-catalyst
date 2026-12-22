@@ -61,7 +61,25 @@ test('паучья походка меняет форму и сохраняет�
   assert.equal(speciesName(form), 'Паукообразный вид');
 });
 
-test('Новая ниша даёт 17 способов передвижения без смены походки на поздних этапах', () => {
+test('Скалолаз доступен на открытых скалах, а в расщелинах по-прежнему развивается прямоход', () => {
+  const home = { ...world, kind: 'rocky', water: 1 };
+  const body = Array(27).fill(0);
+  const path = [...body, 3];
+  const step = movementStep(biologyRoutes.rocky[28], home, path);
+  const index = step.choices.findIndex(c => c.label.includes('цепляться руками'));
+  assert.equal(index, 4);
+  assert.deepEqual(step.choices[index].effect, { intellect: 7, ecosystem: -4 });
+  assert.equal(creatureForm(home, [...path, index]), 'Скалолаз');
+  assert.equal(creatureForm(home, [...body, 2, 3]), 'Прямоход');
+  for (const kind of ['icy', 'giant']) assert.ok(!gaitOptions({ ...home, kind }, path).includes('climber'));
+  for (const symmetry of [1, 2, 3]) {
+    const other = path.slice();
+    other[3] = symmetry;
+    assert.ok(!gaitOptions(home, other).includes('climber'));
+  }
+});
+
+test('Новая ниша даёт 18 способов передвижения без смены походки на поздних этапах', () => {
   const seen = new Set();
   for (const kind of ['rocky', 'icy', 'giant']) {
     const route = biologyRoutes[kind];
@@ -93,7 +111,7 @@ test('Новая ниша даёт 17 способов передвижения 
       }
     }
   }
-  assert.equal(seen.size, 17);
+  assert.equal(seen.size, 18);
 });
 
 test('Прежние ниши и пропуск хода не добавляют новые конечности', () => {

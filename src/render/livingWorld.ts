@@ -35,6 +35,49 @@ function pulse(c: Canvas, a: Point, b: Point, t: number, color: string, arc: num
   }
 }
 
+// Two offerings move towards a meeting point, without presupposing a deal.
+export function offerings(c: Canvas, t: number, grounded: boolean, traded: boolean) {
+  const { box, oval, dot } = pixelBrush(c);
+  const approach = .5 - .5 * Math.cos(t * 1.45);
+  const reach = traded ? 38 * Math.cos(t * 1.1) : 38 - 21 * approach;
+  for (const side of [-1, 1]) {
+    const x = 120 + side * reach;
+    const y = grounded ? 102 : 90 + side * (traded ? 12 * Math.sin(t * 1.1) : 3 * approach);
+    c.save();
+    c.translate(Math.round(x), Math.round(y));
+    if (side < 0) c.rotate(.16);
+    bloom(c, 0, 0, 14, side < 0 ? '#3d998b' : '#c16a31');
+    if (side < 0) {
+      // Stone axe with a haft, binding and chipped cutting edge.
+      for (let i = -7; i <= 8; i++) {
+        box(i * .75 - 1, -i, 4, 3, '#3f2235');
+        box(i * .75, -i, 2, 2, '#f4ae59');
+      }
+      for (let j = 0; j < 12; j++) {
+        const y = -9 + j * .55, h = j < 4 ? 2 : 1 + .4 * j;
+        box(j, y - h, 1, 2 * h, '#10213d');
+        box(j, y - h + 1, 1, h, '#96c8dd');
+        box(j, y + .5, 1, h - 1, '#4d7999');
+        box(j, y - h, 1, 1, '#e9ffff');
+        if (j >= 10) box(j, y - h + 1, 1, 2 * h - 1, j === 11 ? '#eefaff' : '#bbd7ec');
+      }
+      for (let i = 0; i < 3; i++) box(2 - i, -5 + i * 2, 5, 1, '#fdd18c');
+    } else {
+      // A cluster of ripe fruit with a branching green stalk.
+      oval(-2, -7, 5, 2, '#3da56e');
+      oval(3, -9, 3, 2, '#9ce888');
+      box(0, -8, 1, 7, '#c2da6d');
+      for (const [a, b] of [[-5,-2],[3,-3],[6,3],[-3,5],[0,1]]) {
+        dot(a, b, 5, '#512036');
+        dot(a, b, 4, '#d34439');
+        dot(a, b - 1, 3, '#ff9535');
+        dot(a - 1, b - 2, 1, '#fff3aa');
+      }
+    }
+    c.restore();
+  }
+}
+
 export function convey(c: Canvas, contacts: Point[], signal: Signal, t: number) {
   const { box, dot, oval } = pixelBrush(c);
   const ink = colors[signal];
@@ -58,10 +101,15 @@ export function convey(c: Canvas, contacts: Point[], signal: Signal, t: number) 
     } else if (signal === 'color') {
       for (let k = 0; k < 3; k++) oval(a.x, a.y + k * 3 - 3, 3 + Math.sin(t * 4 + k) * 2, 0, (k + Math.floor(phase * 3)) % 3 ? ink : '#ffe76c');
     } else if (signal === 'electric') {
-      for (let j = 0; j < 22; j++) {
-        const f = phase + (j - 11) * .007;
-        box(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f + Math.sin(j * .76 + t * 9) * 3, 2, 2, ink);
+      // A pair of short pulses, with a matching response at the receiver.
+      for (const offset of [0, .14]) {
+        const f = (phase - offset) / .86;
+        if (f < 0 || f > 1) continue;
+        const px = a.x + (b.x - a.x) * f, py = a.y + (b.y - a.y) * f - 9 * Math.sin(f * Math.PI);
+        bloom(c, px, py, 7, ink);
+        dot(px, py, 1, '#e8ffff');
       }
+      if (phase > .83) bloom(c, b.x, b.y, 13, ink);
     } else if (signal === 'link') pulse(c, a, b, phase, ink, -6, true);
     if (phase < .27 || signal === 'light' && phase > .86) {
       bloom(c, a.x, a.y, 13, ink);

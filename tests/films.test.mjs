@@ -4,6 +4,9 @@ import { creatureFilm, filmSeconds, isFilm, societyFilm } from '../src/game/film
 import { anatomyPath, cellTurns, evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { foundationStory, settle } from '../src/game/foundation.ts';
 import { socialStory } from '../src/game/community.ts';
+import { feedingLesson } from '../src/game/feedingLesson.ts';
+import { movementStep } from '../src/scenarios/movement.ts';
+import { generateWorld } from '../src/world.ts';
 import { msg } from '../src/locales/index.ts';
 
 test('Сцены эволюции совпадают с первым кормлением, выбором нервных связей и обучением', () => {
@@ -20,6 +23,39 @@ test('Сцены эволюции совпадают с первым кормл�
     ]);
   }
   assert.equal(creatureFilm(7, -1), undefined);
+});
+
+test('Приём добычи пищи и текст наблюдения соответствуют одному виду и не меняют варианты ответа', () => {
+  const cases = [
+    ['giant', 0, 0, 1, 2, 'gust'],
+    ['rocky', 0, 1, 0, 0, 'shell'],
+    ['rocky', 0, 0, 2, 3, 'stone'],
+    ['rocky', 0, 0, 2, 0, 'bite'],
+    ['rocky', 0, 0, 3, 3, 'peck'],
+    ['giant', 0, 0, 0, 3, 'filter'],
+    ['rocky', 1, 1, 0, 1, 'tendrils'],
+    ['rocky', 1, 0, 0, 0, 'rays'],
+    ['rocky', 2, 1, 0, 0, 'absorb'],
+    ['rocky', 2, 0, 0, 0, 'net'],
+    ['rocky', 0, 0, 3, 0, 'nudge'],
+    ['icy', 0, 0, 0, 0, 'current'],
+  ];
+  const methods = msg.biology.observation.methods;
+  assert.deepEqual(new Set(cases.map(row => row.at(-1))), new Set(Object.keys(methods)));
+  for (const [kind, symmetry, roles, niche, movement, method] of cases) {
+    const home = { ...generateWorld(() => .54), kind, gravity: 8, water: 1 };
+    const step = evolutionRoutes[kind][cellTurns + 25];
+    const path = anatomyPath(Array(cellTurns + 25).fill(0));
+    path[1] = roles;
+    path[3] = symmetry;
+    path[27] = niche;
+    path[28] = movement;
+    if (method === 'shell' || method === 'net') path[0] = path[2] = 1;
+    const prompt = movementStep(step, home, path);
+    assert.equal(feedingLesson(home, path), method);
+    assert.equal(prompt.text, methods[method] + ' ' + msg.biology.observation.question);
+    assert.equal(prompt.choices, step.choices);
+  }
 });
 
 test('Общество показывает последствия трёх решений и пропускает их при ожидании', () => {

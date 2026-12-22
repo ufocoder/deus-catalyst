@@ -1,6 +1,6 @@
 import { signalOf } from '../game/culture';
 import type { LivingWay } from '../game/civilizations';
-import { communityLandscape, convey } from '../render/livingWorld';
+import { communityLandscape, convey, offerings } from '../render/livingWorld';
 import { msg } from '../locales/index.ts';
 import { drawPredator, drawScarcity } from '../render/groupHazards';
 import { toolsStep } from '../game/mindPeriods';
@@ -37,6 +37,7 @@ function socialGroup(choices: number[]) {
 }
 
 export default function Community(p: { game: Game; mind: Mind; scarcity?: boolean; predator?: boolean; social?: number[];
+  call?: { rhythm: string; answered: boolean; family: boolean };
   development?: number; path?: LivingWay; final?: boolean; }) {
   let canvas!: HTMLCanvasElement;
   createEffect(() => {
@@ -55,7 +56,8 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     const social = p.social;
     const signal = signalOf(m);
     const path = p.path, level = (p.development ?? 0) + (p.final ? 16 : 0);
-    const showing = (!signal || stage === tool + 1) && !social && !scarcity && stage > tool && m.choices[tool] <= 1;
+    const call = p.call;
+    const showing = !call && (!signal || stage === tool + 1) && !social && !scarcity && stage > tool && m.choices[tool] <= 1;
     const moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const strike = moving && stage === tool + 1;
     const c = canvas.getContext('2d')!;
@@ -84,7 +86,10 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     fade.addColorStop(0.24, 'black');
     fade.addColorStop(0.86, 'black');
     fade.addColorStop(1, 'transparent');
-    const formation = social && socialGroup(social);
+    const offer = social?.length === 8 && social[0] !== 2;
+    const trade = social?.length === 9 && social[8] === 1 && social[0] !== 2;
+    const formation = offer || trade ? [[63, 83, 91], [177, 83, 91], [42, 110, 47], [198, 110, 47]]
+      : social && socialGroup(social);
     function frame(t: number) {
       c.fillStyle = sky;
       c.fillRect(0, 0, 240, 168);
@@ -110,16 +115,20 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       paint(creature, state, t, true);
       const hunger = scarcity ? drawScarcity(c, env, t) : 0;
       const alert = predator ? drawPredator(c, env, t) : 0;
-      const positions = path ? [[78,105,80],[153,109,74],[117,131,43]] : formation ?? [
+      const progress = call?.answered ? (moving ? Math.min(1, t / 1.8) : 1) : 0;
+      const reunion = progress * progress * (3 - 2 * progress);
+      const positions = call ? [[66,91,99], [187 - 65 * reunion,call.family ? 102 : 97,call.family ? 52 : 76]]
+        : path ? [[78,105,80],[153,109,74],[117,131,43]] : formation ?? [
         [73, 87, 92],
         [167, 87, 92],
         [117, 132, 57],
         [47, 128, 45],
         [192, 128, 45],
       ].slice(0, stage >= 4 ? 5 : 3);
+      if (grounded && (offer || trade)) foothold(c, env, 120, 112, 52);
       const edge = silhouette(creature);
       const contacts = positions.map(([x, cy, size], i) => {
-        if (moving && social && (social.length === 1 && social[0] === 0 ||
+        if (!offer && !trade && moving && social && (social.length === 1 && social[0] === 0 ||
           social.length === 9 && social[8] === 0)) {
           x += Math.sign(x - 120) * 26 * Math.max(0, 1 - t / 1.8) ** 2;
         }
@@ -151,7 +160,18 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
         c.restore();
         return { x: x + (edge.x - 90) * scale * (x > 120 ? -1 : 1), y: y + (edge.y - 90) * scale };
       });
-      if (signal && !showing && !scarcity && !predator) convey(c, contacts, signal, t);
+      if (call) {
+        // The distant creature answers with the same three beats.
+        const beat = Math.floor(t * 2) % 6;
+        const replying = call.answered && (beat >= 3 || !moving);
+        const x = positions[replying ? 1 : 0][0];
+        for (let i = 0; i < 3; i++) {
+          const w = call.rhythm[i] === '1' ? 10 : 3;
+          const active = !moving || beat === i + (replying ? 3 : 0);
+          box(x + (i - 1) * 14 - w / 2, 45, w, 3, !active ? '#467488' : replying ? '#9affc7' : '#9feeff');
+        }
+      } else if (offer || trade) offerings(c, t, grounded, trade);
+      else if (signal && !showing && !scarcity && !predator) convey(c, contacts, signal, t);
       if (showing) {
         const elapsed = m.path === 'land' ? (strike ? t : 2) : t;
         forage(c, m.path, elapsed, contacts[0], contacts[1], clouds);
@@ -178,7 +198,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       height="168"
       ref={canvas}
       role="img"
-      aria-label={p.path ? msg.culture.ways[p.path].name : p.predator ? msg.community.predator.scene : p.scarcity ? msg.groupView.kin : msg.groupView.group}
+      aria-label={p.call ? (p.call.family ? msg.tradition.call : msg.tradition.answer) : p.path ? msg.culture.ways[p.path].name : p.predator ? msg.community.predator.scene : p.scarcity ? msg.groupView.kin : msg.groupView.group}
     />
   );
 }

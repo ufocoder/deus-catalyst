@@ -119,7 +119,7 @@ test('катастрофа не запускает полноэкранную а
 });
 
 test('выбор места обитания и накопление жировых запасов показывают существо', () => {
-  for (const label of ['В перемешиваемой течениями воде', 'Накопление жировых запасов']) {
+  for (const label of ['В перемешиваемой течениями воде', 'Накапливать жир в сытые дни']) {
     const step = biologyRoutes.rocky.find(step => step.choices.some(choice => choice.label === label));
     assert.equal(step.view, 'creature', label);
   }

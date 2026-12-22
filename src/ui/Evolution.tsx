@@ -8,7 +8,7 @@ import Decisions from './Decisions';
 
 export default function Evolution(props: { game: Game }) {
   const { prompt } = props.game;
-  const prompts = createMemo(() => props.game.activeSteps().map(step => splitPrompt(step.text)));
+  const prompts = createMemo(() => props.game.activeSteps().map(step => ({ title: step.title, ...splitPrompt(step.text) })));
 
   return (
     <section class="play-screen">

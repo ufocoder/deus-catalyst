@@ -38,6 +38,45 @@ function choices(state, i) {
     .map(turnRecovery(home, route, 2, i, home.initialAge, 1));
 }
 
+test('Передача опыта зависит от обучения и текущего решения, в том числе после встречи с соседями', () => {
+  for (const planning of [-1, 0, 1, 2]) for (const alarm of [-1, 0, 1, 2]) {
+    const biology = Array(52).fill(0);
+    biology[49] = planning;
+    biology[51] = alarm;
+    const stats = { ...initial.stats, vitality: 96, mutability: 73, ecosystem: 70, intellect: 71 };
+    const turns = choices({ ...initial, stats, biology }, 52);
+    for (const next of turns.slice(0, 2)) {
+      assert.equal(next.reason, undefined);
+      assert.equal(turnWarning(next, [], Infinity, true), undefined);
+    }
+    for (const next of turns.slice(2)) assert.match(turnWarning(next, [], Infinity, true), /обучения/);
+    const low = choices({ ...initial, stats: { ...stats, intellect: 10 }, biology }, 52);
+    assert.ok(low.every(turn => turn.reason));
+  }
+});
+
+test('При запасе пищи 26 и обучении 85 оба способа передачи опыта доступны на всех планетах', () => {
+  const stats = { ...initial.stats, vitality: 67, mutability: 80, ecosystem: 26, intellect: 85 };
+  for (const kind of ['giant', 'rocky', 'icy']) {
+    const planet = { ...generateWorld(() => .54), kind };
+    const steps = evolutionRoutes[kind], index = steps.length - 1;
+    const system = systemAt(planet, 25 + index, 1800);
+    for (const planning of [-1, 0, 1, 2]) for (const alarm of [-1, 0, 1, 2]) {
+      const biology = Array(index).fill(0);
+      biology[49] = planning;
+      biology[51] = alarm;
+      const step = movementStep(steps[index], planet, anatomyPath(biology));
+      const state = { ...initial, world: system, stats, biology, step, episode: 2 };
+      const results = [...step.choices, waitingChoice(1, index, stats, 2)]
+        .map(choice => resolveTurn(state, choice))
+        .map(turnRecovery(planet, steps, 2, index, 1800, 1));
+      assert.deepEqual(results.map(r => !!r.reason), [false, false, true, true]);
+      assert.deepEqual(results.map(r => !!turnWarning(r, r.critical, system.remaining, true)),
+        [false, false, true, true]);
+    }
+  }
+});
+
 test('Адаптация 15 на общем ритме — решающий выбор, после него ещё два вопроса', () => {
   let state = initial;
   for (const [i, key] of [...'1232133133111313212334'].entries()) {

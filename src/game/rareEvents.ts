@@ -2,10 +2,25 @@ import { msg } from '../locales/index.ts';
 import { hash } from '../render/noise.ts';
 import type { World } from '../world.ts';
 import type { EpisodeNumber } from './preview.ts';
+import type { Horizon } from './horizons.ts';
 import type { JournalRecord } from './journal.ts';
+import { traditionBonus } from './tradition.ts';
 
 // Indices follow the visible meters of each chapter.
 const rewards = {
+  stoneArt: [0, 2],
+  manyHands: [3, 0],
+  ownTrail: [1, 3],
+  windHomes: [0, 2],
+  privateMind: [1, 0],
+  fossil: [1, 3],
+  refound: [3, 2],
+  birthplace: [3, 0],
+  remains: [1, 3],
+  allyReturns: [3, 2],
+  orbitalView: [1, 0],
+  oldSun: [1, 3],
+  deepSignal: [3, 0],
   stardust: [1, 2],
   shadow: [3, 1],
   spectrum: [0, 3],
@@ -34,6 +49,15 @@ const rewards = {
   refuge: [3, 2],
   blueprint: [1, 3],
   thirdVoice: [3, 0],
+  tracks: [0, 1],
+  crossing: [2, 3],
+  kinMarks: [1, 0],
+  store: [0, 2],
+  vault: [1, 3],
+  parcel: [0, 1],
+  pulse: [0, 1],
+  stormWatch: [3, 0],
+  silentZone: [1, 3],
 } as const;
 export type Discovery = keyof typeof rewards;
 export const discoveryIds = Object.keys(rewards) as Discovery[];
@@ -46,7 +70,46 @@ const continuations = {
   5: 'refuge', 6: 'blueprint', 7: 'thirdVoice',
 } as const satisfies Record<EpisodeNumber, Discovery>;
 
+// One two-part story per world, in a gap between ordinary encounters.
+const quests = {
+  5: [5, 'tracks', 'crossing', 'kinMarks'],
+  6: [3, 'store', 'vault', 'parcel'],
+  7: [3, 'pulse', 'stormWatch', 'silentZone'],
+} as const;
+const questIds = new Set<Discovery>();
 const sequels = new Set<Discovery>(Object.values(continuations));
+for (const [, opening, a, b] of Object.values(quests)) {
+  questIds.add(opening).add(a).add(b);
+  sequels.add(a);
+  sequels.add(b);
+}
+
+export function nextQuest(world: World, episode: EpisodeNumber, completed: number) {
+  if (episode < 5 || 5 + Math.floor(hash(world.terrainSeed, world.slot + 611) * 3) !== episode) return Infinity;
+  const [start] = quests[episode as keyof typeof quests];
+  return completed < start ? start : completed < 9 ? 9 : Infinity;
+}
+
+export function heritageTurn(episode: EpisodeNumber, living = false) {
+  // Ten city decisions, four project choices and up to six crises precede the selected horizon.
+  return episode < 5 ? Infinity : episode === 7 && !living ? 20 : 7;
+}
+
+export function nextEncounter(world: World, episode: EpisodeNumber, turn: number, living = false) {
+  const memory = heritageTurn(episode, living);
+  return Math.min(living ? Infinity : nextDiscovery(world, episode, turn), nextQuest(world, episode, turn),
+    turn < memory ? memory : Infinity);
+}
+
+export function questAt(world: World, episode: EpisodeNumber, turn: number, history: readonly JournalRecord[]) {
+  if (nextQuest(world, episode, turn - 1) !== turn) return;
+  const [start, opening, a, b] = quests[episode as keyof typeof quests];
+  const previous = history.filter(h => h.encounter?.episode === episode);
+  if (previous.some(h => h.encounter?.turn === turn)) return;
+  if (turn === start) return opening;
+  const choice = previous.find(h => h.encounter?.id === opening)?.encounter?.choice;
+  if (choice === 0 || choice === 1) return choice === 0 ? a : b;
+}
 export const isContinuation = (id: Discovery) => sequels.has(id);
 
 // Only completed continuations pass a benefit to the next chapter. Derive it
@@ -73,14 +136,13 @@ export function discoveryEffect(option: ReturnType<typeof discoveryOptions>[numb
 }
 
 export function inheritedScores<T extends number[]>(scores: T, history: readonly JournalRecord[], episode: EpisodeNumber): T {
-  const bonus = discoveryLegacy(history, episode);
-  if (!bonus) return scores;
+  const bonuses = [discoveryLegacy(history, episode), traditionBonus(history, episode, scores.length === 4)];
+  if (!bonuses.some(Boolean)) return scores;
   const result = scores.slice() as T;
-  result[bonus.index] = Math.min(100, result[bonus.index] + bonus.gain);
+  for (const bonus of bonuses) if (bonus) result[bonus.index] = Math.min(100, result[bonus.index] + bonus.gain);
   return result;
 }
-// A forecast must stop before an unresolved encounter. Its reward may
-// rescue a route that would otherwise be impossible.
+// The turn is counted before the next ordinary decision.
 export function nextDiscovery(world: World, chapter: EpisodeNumber, completed: number) {
   const [first, second] = windows[chapter];
   if (completed < first) return first;
@@ -118,14 +180,36 @@ export function discoveryAt(world: World, chapter: EpisodeNumber, turn: number, 
   return pool[Math.floor(roll(17 * window) * pool.length)];
 }
 
-export function discoveryOptions(id: Discovery, scores: readonly number[], labels: readonly string[], canDefer = false) {
+const livingRewards = { pulse: [1, 3], stormWatch: [2, 1], silentZone: [3, 2] } as const;
+
+export function discoveryOptions(id: Discovery, scores: readonly number[], labels: readonly string[], canDefer = false, living = false) {
   const copy = msg.rare[id];
-  const amount = id === 'thirdVoice' ? 10 : isContinuation(id) ? 6 : 5;
+  const amount = 'caption' in copy || questIds.has(id) ? 3 : id === 'thirdVoice' ? 10 : isContinuation(id) ? 6 : 5;
   const options = [copy.first, copy.second].map((choice, i) => {
-    const index = rewards[id][i];
+    const index = living && (id === 'pulse' || id === 'stormWatch' || id === 'silentZone')
+      ? livingRewards[id][i] : rewards[id][i];
     const gain = Math.min(amount, 100 - scores[index]);
     return { ...choice, index, gain, stat: labels[index], deferred: false as const };
   });
   if (!canDefer || !('defer' in copy)) return options;
   return [...options, { ...copy.defer, deferred: true as const }];
 }
+
+export type Reward = ReturnType<typeof discoveryOptions>[number];
+
+export function rewardedScores<T extends number[]>(scores: T, reward: Reward): T {
+  if (reward.deferred) return scores;
+  const next = scores.slice() as T;
+  next[reward.index] += reward.gain;
+  return next;
+}
+
+// Chain predictable encounters with the journal produced by each response.
+export type RewardWindow = {
+  at: number;
+  until: number;
+  // Upper bound on the total reward across all remaining encounters.
+  bonus?: number;
+  follow?: (choices: number[], option: number) => RewardWindow | number;
+  alternatives: (scores: number[], choices: number[], horizon?: Horizon) => number[][];
+};

@@ -1,3 +1,4 @@
+import EvolutionTrail from './EvolutionTrail';
 import { identity } from '../game/culture';
 import { For, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
@@ -31,6 +32,7 @@ export default function Chronicle(props: { game: Game }) {
   }
   return <section class="chronicle">
     <h3>{copy.origins}</h3>
+    <Show when={g.lineage().length}><EvolutionTrail game={g} compact /></Show>
     <p>{roots().join(' → ')}</p>
     <Show when={highlights.length}>
       <h3>{copy.choices}</h3>

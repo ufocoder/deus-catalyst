@@ -1,4 +1,5 @@
-import type { Way } from './civilizations.ts';
+import { practiceTurn, type Practice } from './practices.ts';
+import type { LivingWay, Way } from './civilizations.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { charter, type Charter, type Community } from './community.ts';
 import type { FoundationFilm } from './films.ts';
@@ -9,9 +10,11 @@ import type { SettlementPlan } from './settlements.ts';
 export const resources = [msg.foundation.resources.food, msg.foundation.resources.craft, msg.foundation.resources.trade, msg.foundation.resources.trust];
 export const foundationGoal = 50;
 export const foundationTime = { decision: 0.01, wait: 0.013 };
-export type Foundation = { way?: Way; scores: number[]; choices: number[]; charter?: Charter };
+export type Foundation = { way?: Way; practice?: Practice; retreated?: boolean; scores: number[]; choices: number[]; charter?: Charter };
 type Option = [label: string, change: [number, number, number, number], outcome: string];
 export type Dilemma = {
+  practice?: LivingWay;
+  why?: string[];
   ways?: Way[];
   title: string;
   story: string;
@@ -242,8 +245,23 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
   const [label, delta, outcome] = choice === 3 ? wait : step.options[choice];
   const p = step.protection;
   const help = p && state.choices[p.turn] === p.choice ? p : undefined;
-  const scores = state.scores.map((n, i) =>
-    Math.min(100, Math.max(0, n + delta[i] + (help?.resource === i ? help.gain : 0))));
+  const scores = state.scores.map((n, i) => n + delta[i] + (help?.resource === i ? help.gain : 0));
+  const { practice, notes } = practiceTurn(state.practice, step, choice, state.scores, scores);
+  scores.forEach((value, i) => scores[i] = Math.min(100, value));
+  // A community can retreat once per episode. It spends a real surplus,
+  // never buys a treaty on the last turn or rescues two collapses at once.
+  const weak = scores.flatMap((v, i) => v < 12 ? [i] : []);
+  const donor = scores.indexOf(Math.max(...scores));
+  const retreat = !last && !state.retreated && weak.length === 1 && scores[donor] >= foundationGoal &&
+    (('path' in state) || !!state.way) && scores[weak[0]] < state.scores[weak[0]];
+  let warning: string | undefined;
+  if (retreat) {
+    scores[donor] -= 14;
+    scores[weak[0]] += 12;
+    warning = formatText(msg.regroup.cost, { from: resources[donor], to: resources[weak[0]] });
+    notes.push(msg.regroup.loss[donor], msg.regroup.saved[weak[0]]);
+  }
+  scores.forEach((value, i) => scores[i] = Math.max(0, value));
   const risks = scores.flatMap((score, i) => score === 0 || (last && score < foundationGoal) ? [i] : []);
   const final = 'path' in state;
   const organic = final || (state.way && state.way !== 'engineer') || !!step.ways;
@@ -251,10 +269,15 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
   const failure = last && choice === 3 ? (final ? msg.culture.unfinished : msg.foundation.noTreaty)
     : risks.length ? (scores[risks[0]] === 0 ? losses[risks[0]] :
       formatText(msg.foundation.failure, { resources: risks.map(i => resources[i]).join('», «') })) : undefined;
+  const next = { ...state, ...(step.ways && { way: step.ways[choice] }), scores, choices: [...state.choices, choice] };
+  if (practice) next.practice = practice;
+  else delete next.practice;
+  if (retreat) next.retreated = true;
   return {
-    next: { ...state, ...(step.ways && { way: step.ways[choice] }), scores, choices: [...state.choices, choice] },
+    warning: failure ? undefined : warning,
+    next,
     film: choice === 3 || failure ? undefined : step.film,
-    label, note: (help ? help.note + ' ' : '') + outcome, failure, risks,
+    label, note: [help?.note, outcome, ...notes].filter(Boolean).join(' '), failure, risks,
     advice: final ? msg.culture.advice : last && choice === 3 ? msg.foundation.advice : (organic ? msg.culture.tips : foundationAdvice)[risks[0]],
     duration: choice === 3 ? foundationTime.wait : foundationTime.decision,
   };

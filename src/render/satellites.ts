@@ -54,7 +54,8 @@ export function drawMoons(ctx: CanvasRenderingContext2D, world: System, radius: 
       // Paired tidal bulges follow the moon on the near and far sides.
       for (const side of [a, a + Math.PI]) {
         for (let wave = 0; wave < 3; wave++) {
-          const phase = (seconds * .55 + wave / 3) % 1;
+          const cycle = seconds * .55 + wave / 3;
+          const phase = cycle - Math.floor(cycle);
           ctx.fillStyle = `rgba(133,239,255,${.85 * Math.sin(phase * Math.PI)})`;
           for (let i = -32; i <= 32; i++) {
             const angle = side + i / 80;

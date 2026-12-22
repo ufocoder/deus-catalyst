@@ -1,9 +1,10 @@
 import { msg } from '../locales/index.ts';
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
 import { decisive } from '../game/recovery';
 import ChoiceEffects from './ChoiceEffects';
-import { defeatWarning } from '../game/warnings';
+import { defeatWarning, strategicRisk } from '../game/warnings';
+import { turnContext } from '../game/choiceContext';
 import StatMeter from './StatMeter';
 
 type Forecast = {
@@ -12,13 +13,15 @@ type Forecast = {
   duration: number;
   risks: number[];
   failure?: string;
+  early?: boolean;
   warning?: string;
 };
 
 export default function DecisionControls(props: {
   game: Game;
+  episode: 4 | 5 | 6;
   options: Forecast[];
-  why?: string[];
+  step: { why?: string[]; options: [string, number[], ...unknown[]][] };
   scores: number[];
   labels: string[];
   descriptions: string[];
@@ -33,6 +36,18 @@ export default function DecisionControls(props: {
     decisive(props.options, o => !!o.failure || o.duration >= g.planet().remaining, o => o.risks.includes(j));
   function deltas(i: number) {
     return props.scores.map((v, j) => timedOut(i) ? 0 : props.options[i].next.scores[j] - v);
+  }
+  const risk = createMemo(() => g.showForecasts ? undefined : strategicRisk(props.labels,
+    props.options.slice(0, 3).map((o, i) => ({
+      lost: !!o.failure || timedOut(i), early: o.early, risks: o.risks, deltas: deltas(i),
+    }))));
+  const warned = (i: number) => timedOut(i) || (!!props.options[i].failure && !risk()?.covers(i));
+  function explanation(i: number) {
+    if (props.options[i].warning) return props.options[i].warning;
+    const option = props.step.options[i];
+    if (!option) return; // Waiting has no forecast.
+    const why = props.step.why?.[i];
+    return turnContext(props.episode, why, option[1], deltas(i)) ?? msg.choiceContext.unchanged;
   }
   function choose(i: number) {
     if (g.panel() || g.deathCause() || !props.options[i]) return;
@@ -54,12 +69,14 @@ export default function DecisionControls(props: {
         <For each={props.options}>{(o, i) =>
           <button class="choice" onClick={() => choose(i())} aria-keyshortcuts={String(i() + 1)}
             classList={{ selected: g.motion.pending()?.index === i(), 'choice--wait': i() === 3,
-              hazardous: !!o.failure || timedOut(i()) }}>
+              hazardous: warned(i()) }}>
             <span class="choice-index">{i() + 1}</span>
             <span>
               {o.label}
-              <Show when={o.failure || timedOut(i())} fallback={
-                <Show when={props.why?.[i()]}>{text => <small class="choice-why">{text()}</small>}</Show>
+              <Show when={warned(i())} fallback={
+                <Show when={explanation(i())}>
+                  {text => <small class="choice-why">{text()}</small>}
+                </Show>
               }>
                 <small class="choice-risk">
                   {defeatWarning(g.showForecasts, o.risks.map(j => props.labels[j]), timedOut(i()) ? msg.decisions.timeout : o.warning)}
@@ -79,8 +96,8 @@ export default function DecisionControls(props: {
             description={props.descriptions[i()]} change={g.last()?.deltas?.[i()]}
             onToggle={() => setHint(hint() === i() ? undefined : i())} onClose={() => setHint(undefined)} />
         }</For>
-        <Show when={props.labels.some((_, j) => critical(j))}>
-          <p class="stat-warning" role="status">{msg.statMeter.warning}</p>
+        <Show when={risk() || props.labels.some((_, j) => critical(j))}>
+          <p class="stat-warning" role="status">{risk()?.message ?? msg.statMeter.warning}</p>
         </Show>
       </div>
     </aside>

@@ -14,11 +14,14 @@ export default function Neighbours(p: { game: Game; stage: number; mind?: Mind; 
     ? undefined : neighbourFate(p.game.origin(), p.game.biology()));
   const species = createMemo(() => {
     const home = p.game.origin(), player = p.game.biology();
-    return neighbours(home, player, p.mind?.guide ?? p.game.neighbours().guide).filter(other => other.id !== fate()?.lost).map(other => ({
+    return neighbours(home, player, p.mind?.guide ?? p.game.neighbours().guide).filter(other =>
+      p.game.rediscovery() ? other.id === p.game.past()?.other : other.id !== fate()?.lost).map(other => ({
       id: other.id, name: other.name, ...neighbourStage(home, other.path, player),
     }));
   });
   function note(id: keyof Affinity) {
+    const found = p.game.rediscovery();
+    if (found && id === p.game.past()?.other) return (found.choice === 0 ? msg.rare.refound.first : msg.rare.refound.second).note;
     if (p.mind) return neighbourProgress(p.mind, id, p.game.community()?.choices,
       p.game.foundation(), p.game.screen() === 'civilization' ? p.game.city()?.society ?? { path: [] } : undefined);
     const trust = (p.game.mind() ?? p.game.neighbours())[id] ?? 0;

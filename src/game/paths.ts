@@ -14,6 +14,7 @@ export function chooseCourse(): Decision {
   return {
     project: 'course',
     title: msg.paths.government.title,
+    why: msg.paths.government.why,
     story: msg.paths.government.story,
     question: msg.paths.government.question,
     options: [
@@ -28,6 +29,7 @@ const researchCost = 2;
 export const technology: Decision = {
   project: 'technology',
   title: msg.paths.researchChoice.title,
+  why: msg.paths.researchChoice.why,
   story: msg.paths.researchChoice.story,
   question: formatText(msg.paths.researchChoice.question, { cost: researchCost }),
   options: [

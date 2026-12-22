@@ -12,6 +12,7 @@ import ReplayEpisode from './ReplayEpisode';
 import ResultIcon from './ResultIcon';
 
 type SummaryProps = {
+  pulse?: boolean;
   label: string;
   title: string;
   description: JSX.Element;
@@ -20,7 +21,7 @@ type SummaryProps = {
 };
 
 export function SummaryLayout(props: SummaryProps) {
-  onMount(() => playEffect('complete'));
+  onMount(() => playEffect(props.pulse ? 'life' : 'complete'));
   const split = () => props.title.lastIndexOf(' ') + 1;
   return (
     <section class="legacy-screen first-cell episode-summary">
@@ -66,7 +67,7 @@ export default function EpisodeSummary({ game }: { game: Game }) {
   if (screen() === 'legacy') {
     const effects = traitEffects(unlocked(), origin().kind);
     return (
-      <ChapterSummary game={game} label={msg.episodeSummary.origins.complete} title={msg.episodeSummary.origins.title}
+      <ChapterSummary pulse game={game} label={msg.episodeSummary.origins.complete} title={msg.episodeSummary.origins.title}
         description={msg.episodeSummary.origins.description}
         artwork={<Specimen home={origin()} kind="cell" title={msg.episodeSummary.origins.art} chemistry={decisions()}
           biology={biology()} stage={0} phase={0} intellect={0} />}

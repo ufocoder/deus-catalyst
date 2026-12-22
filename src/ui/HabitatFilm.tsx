@@ -1,4 +1,5 @@
 import { msg } from '../locales/index.ts';
+import { feedingExample } from '../game/feedingLesson';
 import { onCleanup, onMount } from 'solid-js';
 import { filmSeconds, type Film } from '../game/films';
 import type { SpecimenState } from '../render/specimen';
@@ -62,7 +63,9 @@ export default function HabitatFilm(props: {
       width={W}
       height={H}
       role="img"
-      aria-label={msg.habitatFilm[scene]}
+      aria-label={scene === 'imitation'
+        ? `${feedingExample(props.specimen.home, props.specimen.biology)} ${msg.habitatFilm.imitation}`
+        : msg.habitatFilm[scene]}
     />
   );
 }

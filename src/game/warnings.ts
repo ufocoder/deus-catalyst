@@ -12,7 +12,20 @@ const hazards: Partial<Record<AftermathScene, string>> = {
   uniform: msg.decisions.uniform, impact: msg.decisions.impact, radiation: msg.decisions.radiation,
 };
 
-// Even without hints, flag choices that end this run. Keep the cause hidden.
+// In hard mode, name the scarce resources instead of solving a long-term
+// trade-off. Direct losses, waiting, timeouts and story traps stay explicit.
+export function strategicRisk(labels: string[], options: {
+  lost: boolean; early?: boolean; risks: number[]; deltas: number[];
+}[]) {
+  if (!options.some(o => !o.lost)) return;
+  const grouped = options.map(o => o.lost && o.early ? o.risks.filter(j => o.deltas[j] < 0) : []);
+  const names = labels.filter((_, j) => grouped.some(indices => indices.includes(j)));
+  if (names.length) return {
+    message: formatText(msg.statMeter.strategic, { stats: names.join(', ') }),
+    covers: (i: number) => !!grouped[i]?.length,
+  };
+}
+
 export function defeatWarning(detailed: boolean, labels: string[], cause?: string) {
   if (!detailed) return msg.status.defeat;
   return cause ?? (labels.length ? formatText(msg.status.defeatRisks, { risks: labels.join(', ') }) : msg.status.defeat);
@@ -24,7 +37,9 @@ export function turnWarning(next: ReturnType<typeof resolveTurn> | undefined, ri
   if (next.elapsed >= remaining) return defeatWarning(detailed, [], msg.decisions.timeout);
   if (!next.reason) return;
   if (risks.length) return defeatWarning(detailed, risks);
-  if (next.survived) return defeatWarning(detailed, [], msg.decisions.branch);
+  if (next.reason === msg.survival.dissolved) return defeatWarning(detailed, [], msg.decisions.noRNA);
+  if (next.survived) return defeatWarning(detailed, [],
+    next.reason === msg.survival.learning ? msg.decisions.noTeaching : msg.decisions.branch);
   if (next.art === 'dilute' && next.chemistry.slice(-3).every(value => value === -1))
     return defeatWarning(detailed, [], msg.decisions.waitTooLong);
   const hazard = next.art && hazards[next.art];

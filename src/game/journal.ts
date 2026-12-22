@@ -16,6 +16,8 @@ export type JournalRecord = {
   milestone?: Milestone;
   legacy?: string;
   encounter?: Encounter;
+  tradition?: import('./tradition.ts').Tradition;
+  skippedTradition?: boolean;
   chapter?: keyof typeof msg.createGame.chapter;
 };
 // Only count drops, so a gain in another resource cannot hide the cost of a crisis.

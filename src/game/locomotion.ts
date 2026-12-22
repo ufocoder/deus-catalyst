@@ -11,6 +11,7 @@ export function movementChoice(id: Gait, home: World): Choice {
   const { label, outcome: note, why } = traits[id];
   const heavy = home.gravity >= 10;
   const effect = id === 'upright' ? { intellect: 8, mutability: -5 }
+    : id === 'climber' ? { intellect: 7, ecosystem: -4 }
     : id === 'arms' || id === 'spider' ? { intellect: 6, vitality: -3 }
     : id === 'crab' || id === 'hoof' ? { vitality: 9, ecosystem: -5 }
     : id === 'sole' || id === 'sail' ? { ecosystem: 6, mutability: -3 }

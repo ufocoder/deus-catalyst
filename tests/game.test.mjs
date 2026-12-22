@@ -139,7 +139,7 @@ test('Коалиция может договориться, а продолже�
   }
 });
 
-import { specialization, specializations } from '../src/morphology.ts';
+import { specialization, movementForms } from '../src/morphology.ts';
 import { movementStep } from '../src/scenarios/movement.ts';
 
 test('Новые формы зависят от среды, симметрии и способа движения', () => {
@@ -186,7 +186,7 @@ test('Новые формы зависят от среды, симметрии �
       assert.equal(specialization(home, [...other, 2, 1]), undefined);
     }
   }
-  assert.deepEqual(seen, new Set(specializations));
+  assert.deepEqual(seen, new Set(movementForms));
 });
 
 test('От трёх до восьми планет доступны для выбора и остаются в границах системы', () => {

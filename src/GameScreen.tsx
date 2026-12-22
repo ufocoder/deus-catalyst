@@ -5,19 +5,23 @@ import Awakening from './ui/Awakening';
 import NovaResult from './ui/NovaResult';
 import EpisodeGoal from './ui/EpisodeGoal';
 import Discovery from './ui/Discovery';
+import Specimen from './Specimen';
 import { createSignal, lazy, Show, Switch, Match } from 'solid-js';
 import { createGame } from './game/createGame';
 import { debugEnabled, readPreview } from './game/preview';
+import { AudioMood, createAudioMood } from './ui/audioMood';
 import TopBar from './ui/TopBar';
 import Transitions from './ui/Transitions';
 import PlanetSelection from './ui/PlanetSelection';
 import Evolution from './ui/Evolution';
+import FinalCouncil from './ui/FinalCouncil';
 import EpisodeSummary from './ui/EpisodeSummary';
 import EvolutionFailure from './ui/EvolutionFailure';
 import VoyageResult from './ui/VoyageResult';
 import './style.css';
 
 const SocialDevelopment = lazy(() => import('./ui/SocialDevelopment'));
+const TraditionScene = lazy(() => import('./ui/TraditionScene'));
 const Foundation = lazy(() => import('./ui/Foundation'));
 const Civilization = lazy(() => import('./Civilization'));
 
@@ -31,10 +35,12 @@ export function GameScreen(props: {
   searching: boolean;
   search: (next: () => void) => void;
 }) {
+  const sound = createAudioMood();
   const game = createGame(preview, props.saved, props.difficulty);
   const [discovery, setDiscovery] = createSignal<ReturnType<typeof game.rare>>();
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
   return (
+    <AudioMood.Provider value={sound}>
     <main class="game-shell" inert={props.searching || !!game.motion.pending()} classList={{ departing: props.searching }}>
       <Transitions game={game} />
       <Show when={!game.rupture()}>
@@ -54,10 +60,30 @@ export function GameScreen(props: {
             <Match when={game.deathCause()}>
               <EvolutionFailure game={game} />
             </Match>
+            <Match when={game.catastrophe()} keyed>{event =>
+              <section class="legacy-screen first-cell discovery">
+                <header class="cell-intro">
+                  <div class="eyebrow">{msg.hazards.catastrophe}</div>
+                  <h1>{msg.succession.title}</h1>
+                  <p>{event.story}</p>
+                </header>
+                <figure class="cell-portrait">
+                  <Specimen {...game.appearanceFrame().specimen} biology={event.biology} solitary title={event.title} />
+                </figure>
+                <div class="cell-summary episode-actions">
+                  <h2>{event.name} · {event.title}</h2>
+                  <p>{msg.succession.carry}</p>
+                  <button class="primary-action" onClick={game.followSurvivor}>{msg.succession.action}</button>
+                </div>
+              </section>
+            }</Match>
             <Match when={discovery() ?? game.rare()} keyed>
               {event => <Discovery game={game} event={event}
                 choose={i => { setDiscovery(event); game.acceptDiscovery(i); }}
                 resume={() => setDiscovery(undefined)} />}
+            </Match>
+            <Match when={game.tradition()} keyed>
+              {kind => <TraditionScene game={game} kind={kind} />}
             </Match>
             <Match when={game.screen() === 'game'}>
               <Evolution game={game} />
@@ -73,6 +99,9 @@ export function GameScreen(props: {
             </Match>
             <Match when={game.screen() === 'foundation'}>
               <Foundation game={game} />
+            </Match>
+            <Match when={game.finalCouncil()}>
+              <FinalCouncil game={game} />
             </Match>
             <Match when={game.screen() === 'civilization' && game.fate()}>
               <Foundation game={game} final />
@@ -96,5 +125,6 @@ export function GameScreen(props: {
         </div>
       </Show>
     </main>
+    </AudioMood.Provider>
   );
 }

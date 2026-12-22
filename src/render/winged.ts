@@ -8,6 +8,7 @@ export function drawSpecialist(
   t: number,
   form: Specialization,
   look: Appearance,
+  grip?: number,
 ) {
   const { sin, PI } = Math;
   const { box, oval, dot } = pixelBrush(c);
@@ -31,8 +32,10 @@ export function drawSpecialist(
       const length = 62 - Math.abs(j) * 5;
       for (let i = 0; i < length; i++) {
         const x = j * 7 + sin(t * 2 + i * 0.13 + j) * i * 0.17;
-        dot(x, i, 1, i % 9 ? base : light);
-        if (i === length - 1) dot(x, i, 2, accent);
+        const curl = (grip ?? 0) * (i / length) ** 2;
+        const u = x * (1 - .86 * curl), v = i - 16 * curl;
+        dot(u, v, 1, i % 9 ? base : light);
+        if (i === length - 1) dot(u, v, 2, accent);
       }
     }
     for (const side of [-1, 1, 0]) {
@@ -166,6 +169,13 @@ export function drawSpecialist(
     dot(s * 9, -26, dragon ? 7 : 5, light);
     dot(s * 9, -26, dragon ? 5 : 4, ink);
     dot(s * 9 - 1, -28, 2, tip);
+  }
+  if (insect && !dragon && grip !== undefined) {
+    for (const side of [-1, 1]) {
+      const jaw = side * (11 - grip * 6);
+      line(side * 7, -19, jaw, -12, 3, shade);
+      line(jaw, -12, jaw * .5, -8, 2, tip);
+    }
   }
   dot(0, -10, 4, shade);
   dot(0, -10, 2, accent);

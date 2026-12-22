@@ -6,12 +6,13 @@ import { drawDebris, drawEscape } from './render/orbitalHazards';
 import { drawPlume } from './render/hazards';
 import type { Impact } from './game/observation';
 import type { MindEvent } from './game/mindEvents';
+import { twinTide } from './game/satellites';
 import { drawMindEvent } from './render/mindEvent';
 import { drawApproach, drawComet } from './render/comet';
 import { drawMoons } from './render/satellites';
 import { systemNotes, type System } from './world';
 import type { Era, Chemistry } from './game/types';
-import { draw, systemDiameter, planetRadius } from './render/planet';
+import { draw, systemDiameter, planetRadius, planetSpin } from './render/planet';
 import { planetNames } from './game/indicators';
 import { Show, For, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
 type PlanetProps = {
@@ -128,7 +129,8 @@ export default function Planet(props: PlanetProps) {
     const event = eruption && world.kind === 'giant' ? 'vortex' : props.mindEvent === 'freeze' ? undefined : props.mindEvent;
     const started = performance.now() / 1000;
     const giant = props.star && props.effect === 'debris' ? world.bodies.find(body => body.kind === 'giant') : undefined;
-    const tides = props.effect === 'tides';
+    const aligned = event === 'flood' && twinTide(world);
+    const tides = props.effect === 'tides' || aligned;
     const escape = !props.star && props.effect === 'escape';
     const freezeStart = props.star ? undefined : props.freezeStart;
     const life = props.life;
@@ -147,10 +149,14 @@ export default function Planet(props: PlanetProps) {
       if (encounter && transition() < 1) drawComet(ctx, radius, transition(), encounter);
       if (escape) drawEscape(ctx, radius, time);
       if (eruption && world.kind !== 'giant') drawPlume(ctx, radius, time, world.kind === 'icy');
-      if (life?.settlements.length) drawSettlements(ctx, radius, live ? time * .042 : 0, time, life.settlements);
-      if (world.moons.length) drawMoons(ctx, world, radius, time, tides);
+      if (life?.settlements.length) drawSettlements(ctx, radius, live ? time * planetSpin : 0, time, life.settlements);
+      if (world.moons.length) {
+        // At time zero the moons are opposite. Align them at peak water.
+        const orbitTime = aligned ? (moving ? time - started - 4.5 : 0) : time;
+        drawMoons(ctx, world, radius, orbitTime, tides);
+      }
       if (life?.orbit) drawStation(ctx, radius, time);
-      if (event) drawMindEvent(ctx, event, radius, moving ? time - started : 1.65);
+      if (event === 'meteor' || event === 'visitors') drawMindEvent(ctx, event, radius, moving ? time - started : 1.65);
     };
     const transition = () => Math.min(1, (performance.now() - changedAt) / (props.impact ? 3000 : props.forming ? 2450 : 1500));
     const render = (time: number, update = false) =>
@@ -164,7 +170,7 @@ export default function Planet(props: PlanetProps) {
         world,
         props.star,
         positions,
-        live ? time * 0.042 : 0,
+        live ? time * planetSpin : 0,
         live ? transition() : 1,
         update,
         !!props.live,
@@ -172,6 +178,8 @@ export default function Planet(props: PlanetProps) {
         freezeStart === undefined ? undefined : moving ? time - freezeStart : Infinity,
         life,
         event === 'flood' ? (moving ? time - started : 5) : undefined,
+        event === 'current' ? (moving ? time - started : 5) : undefined,
+        event === 'vortex' ? (moving ? time - started : 5) : undefined,
       );
     const now = performance.now() / 1000;
     if (frozenAt !== undefined && layer) {
@@ -237,6 +245,7 @@ export default function Planet(props: PlanetProps) {
             ? msg.planet.system
             : props.star
               ? formatText(msg.planet.systemNeighbours, { count: props.world.bodies.length })
+              : props.mindEvent === 'vortex' ? msg.planet.storm
               : props.mindEvent === 'visitors' ? msg.planet.visitors
               : props.era
                 ? msg.planet.surfaceLabel

@@ -1,7 +1,7 @@
 import { msg, formatText } from '../locales/index.ts';
 import { applyMindEvents, type Contact, type MindEvent, type MindEvents } from './mindEvents.ts';
 import { expandLessons, firstContact } from './mindPeriods.ts';
-import { bodyForm, specialization, creatureHabitat, type Habitat } from '../morphology.ts';
+import { bodyForm, cloudForm, specialization, creatureHabitat, type Habitat } from '../morphology.ts';
 import type { World } from '../world.ts';
 import { neighbourName } from './neighbours.ts';
 import type { Affinity, Population, Guide } from './types.ts';
@@ -66,6 +66,8 @@ export const paths = {
 } as const;
 export type MindPath = keyof typeof paths;
 export function mindPath(w: World, b: readonly number[]): MindPath {
+  const cloud = cloudForm(w, b);
+  if (cloud) return cloud === 'skyReef' ? 'network' : 'sky';
   const shape = bodyForm(w, b);
   const movement = specialization(w, b);
   if (shape === msg.forms.octopus || shape === msg.forms.webbedOctopus) return 'arms';
@@ -93,7 +95,7 @@ export type Lesson = {
   options: Option[];
 };
 // Existing saves without this flag finish their original ten lessons.
-export type Mind = { sense?: 'light' | 'chemical' | 'wave'; habitat?: Habitat; displacedRivals?: boolean; photosynthesis?: boolean; shelters?: boolean; contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; guide?: Guide; guides?: number; path: MindPath; choices: number[] };
+export type Mind = { regrouped?: boolean; sense?: 'light' | 'chemical' | 'wave'; habitat?: Habitat; displacedRivals?: boolean; photosynthesis?: boolean; shelters?: boolean; contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; guide?: Guide; guides?: number; path: MindPath; choices: number[] };
 export function awaken(stats: Population, path: MindPath, affinity: Affinity & { guide?: Guide } = {}): Mind {
   const scores = [
     22 + Math.round(stats.intellect / 8),
@@ -106,7 +108,7 @@ export function awaken(stats: Population, path: MindPath, affinity: Affinity & {
     ...(affinity.guide && { guide: affinity.guide, guides: affinity.guides ?? 0 }), choices: [], path };
 }
 
-export function curriculum(path: MindPath, kind: World['kind'], isolated = false, expanded = true, events?: MindEvents): Lesson[] {
+export function curriculum(path: MindPath, kind: World['kind'], isolated = false, expanded = true, events?: MindEvents, marine = path === 'water' || path === 'arms'): Lesson[] {
   const species = msg.mind.paths[path];
   const { story: discovery, explore, tool, answer: signal, explored, usedTool, answered, memory: medium } = species;
   const passage = {
@@ -312,7 +314,7 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
   }) : steps;
   if (!expanded) return core;
   const route = expandLessons(core, refuge, isolated);
-  if (events) applyMindEvents(route, kind, events);
+  if (events) applyMindEvents(route, kind, events, marine);
   return route;
 }
 

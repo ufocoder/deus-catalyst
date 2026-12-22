@@ -15,7 +15,9 @@ export function expandLessons(core: Lesson[], refuge: string, isolated: boolean)
     return { ...source, options: source.options.map(([label, , s, w], i) => [label, gains[i], s, w]) };
   }
   const curiosity = lesson(0, [[7, 0, -3, 2], [1, 2, 3, 0], [14, 0, -14, 0]]);
+  curiosity.why = msg.mind.curiosity.why;
   const memory = lesson(1, [[7, -3, 0, -5], [3, 3, 1, -2], [-3, 5, 2, 2]]);
+  memory.why = msg.mind.memory.why;
   const tools = lesson(2, [[6, -2, -2, 4], [-2, 3, 1, 5], [0, -5, -16, -7]]);
   const singers = lesson(3, [[3, 5, 0, -3], [-3, 6, 2, 1], [4, -10, 3, 0]]);
   const weavers = lesson(4, [[-3, 2, 6, 0], [5, -3, 0, 4], [0, -6, -12, 0]]);
@@ -28,6 +30,7 @@ export function expandLessons(core: Lesson[], refuge: string, isolated: boolean)
     curiosity, memory,
     {
       title: msg.lessons.imitation.title,
+      why: msg.lessons.imitation.why,
       story: msg.lessons.imitation.story,
       question: msg.lessons.imitation.question,
       outcomes: [
@@ -157,6 +160,7 @@ export function expandLessons(core: Lesson[], refuge: string, isolated: boolean)
   const community: Lesson[] = [
     {
       title: msg.lessons.care.title,
+      why: msg.lessons.care.why,
       story: msg.lessons.care.story,
       question: msg.lessons.care.question,
       outcomes: [
@@ -220,6 +224,7 @@ export function expandLessons(core: Lesson[], refuge: string, isolated: boolean)
     },
     {
       title: msg.lessons.reserves.title,
+      why: msg.lessons.reserves.why,
       scarcity: true,
       story: msg.lessons.reserves.story,
       question: msg.lessons.reserves.question,

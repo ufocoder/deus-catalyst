@@ -69,6 +69,7 @@ export function culturalLessons(base: Lesson[], m: Mind) {
   }
   rewrite(signalTurn, c.signalTitle, c.signalStory, c.signalQuestion,
     available.map(k => c.signals[k].label), available.map(k => c.signals[k].outcome), available.map(k => faculties[k]));
+  steps[signalTurn].why = available.map(k => c.signalTradeoffs[k]);
   if (m.sense) {
     const response = available.indexOf(m.sense);
     const lesson = steps[signalTurn];
@@ -112,11 +113,11 @@ export function culturalMeetings(steps: Question[], m: Mind, solo: boolean) {
   steps[1].options[2] = [c.inspect, steps[1].options[2][1], c.observed];
   steps[1].legacy = signal.archive;
   steps[1].options[benefit][1][2] += 4;
-  steps[6] = { title: c.signalsFail, story: signal.problem, question: c.signalQ,
+  steps[6] = { title: c.signalsFail, why: c.repairHints, story: signal.problem, question: c.signalQ,
     options: [[signal.repair, [1,-6,10,2], c.responseNotes[0]],
       [c.responses[1], [6,3,2,-7], c.responseNotes[1]], [c.responses[2], [-3,9,-7,4], c.responseNotes[2]]] };
   steps[9].story = signal.custom + ' ' + steps[9].story;
-  steps[10] = { title: c.cultureLoss, story: mind.loss, question: c.cultureQ, legacy: signal.custom,
+  steps[10] = { title: c.cultureLoss, why: c.recoverHints, story: mind.loss, question: c.cultureQ, legacy: signal.custom,
     options: [[c.restore, [1,-6,10,2], mind.restore], [c.copy, [8,2,2,-7], c.copied],
       [c.experiment, [-5,9,-3,5], c.tested]] };
   if (response < 3) {

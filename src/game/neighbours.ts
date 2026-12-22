@@ -1,12 +1,22 @@
 import { formatText, msg } from '../locales/index.ts';
-import { bodyForm, creatureForm, forms, gait, gaitOptions, speciesName } from '../morphology.ts';
+import { creatureHabitat, bodyForm, creatureForm, forms, gait, gaitOptions, speciesName } from '../morphology.ts';
 import { newNiche, type Gait } from './locomotion.ts';
+import { twinTide } from './satellites.ts';
 import { hash } from '../render/noise.ts';
 import type { Foundation } from './foundation.ts';
 import type { Mind } from './mind.ts';
 import type { Decision, Society } from '../society.ts';
 import type { World } from '../world.ts';
 import type { Affinity, Step, Guide } from './types.ts';
+
+// A sighting precedes contact. Food may still change the next turn's territory.
+export function neighbourSighting(next?: Step) {
+  if (next?.discovers === 'singers') return msg.neighboursView.firstFlocks;
+  if (next?.discovers === 'weavers') return msg.neighboursView.firstNets;
+  const guide = next?.neighbourPlan;
+  if (next?.discovers === 'guides' && guide && guide !== 'single' && guide !== 'pair')
+    return msg.guides[guide].name + '. ' + msg.guides[guide].young;
+}
 
 // Discoveries belong to completed turns, even when the player chose to wait.
 // Only recorded decisions carry trust, so older saves start neutral.
@@ -177,6 +187,12 @@ export function neighbours(home: World, player: readonly number[], guide?: Guide
     // Keep distinct silhouettes even when the habitat limits both to the same gaits.
     path[28] = home.kind === 'giant' ? options.indexOf(i ? 'sail' : 'jet')
       : Math.floor(hash(home.terrainSeed + i * 97, home.slot + 28) * options.length);
+    if (id === 'singers' && home.kind === 'rocky' && home.water > 0 && player[27] !== undefined &&
+        (player[27] === 1 || hash(home.terrainSeed, home.slot + 351) < .5)) {
+      // On some wet worlds the whistlers keep their aquatic niche.
+      path[27] = 0;
+      path[28] = 0;
+    }
     if (id === 'guides') {
       const gait = guide === 'sail' ? 'winged' : guide === 'lights' ? 'jet' : guide === 'shell' ? 'piston' : 'snake';
       const index = options.indexOf(gait);
@@ -184,6 +200,24 @@ export function neighbours(home: World, player: readonly number[], guide?: Guide
     }
     return { id, path, shape: bodyForm(home, path), name: neighbourName(id, guide) };
   });
+}
+
+// Roll once per world, after the last shared feeding-ground decision.
+export type Successor = { id: 'singers' | 'weavers'; path: number[]; tidal: boolean; previousName?: string };
+export function survivingLineage(home: World, player: readonly number[], known: ReadonlySet<Species>) {
+  if (home.kind !== 'rocky' || hash(home.terrainSeed, home.slot + 347) >= .15) return;
+  const lost = known.has('weavers') ? neighbourFate(home, player).lost : undefined;
+  const from = creatureHabitat(home, player);
+  for (const { id, path, name } of neighbours(home, player)) {
+    if (id === 'guides' || !known.has(id) || id === lost) continue;
+    const { biology, title } = neighbourStage(home, path, player);
+    const to = creatureHabitat(home, biology);
+    if (from === to) continue;
+    const copy = msg.succession;
+    const tidal = from === 'land' && twinTide(home);
+    const story = (tidal ? copy.tidalLoss : copy.loss[from]) + ' ' + formatText(copy.survival[to], { name: name.toLowerCase() });
+    return { successor: { id, path, tidal } satisfies Successor, biology, title, story, name };
+  }
 }
 
 const adaptations: Record<Gait, string> = msg.neighbours.adaptations;

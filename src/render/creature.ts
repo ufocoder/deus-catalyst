@@ -2,11 +2,16 @@ import { msg } from '../locales/index.ts';
 import { drawShoreForm } from './shore';
 import { drawLocomotion } from './locomotion';
 import { drawHumanoid } from './humanoid';
+import { drawClimber } from './climber';
 import { drawSpecialist } from './winged';
+import { drawCloudForm } from './cloudForms';
 import { drawOctopod } from './octopod';
 import { type SpecimenState, pixelBrush, deep, tau } from './specimen';
-import { bodyForm, forms, gait, specialization } from '../morphology';
+import { bodyForm, cloudForm, forms, gait, specialization } from '../morphology';
 import { appearance } from './appearance';
+import { silhouette } from './habitat';
+
+const familySprites = new WeakMap<CanvasRenderingContext2D, CanvasRenderingContext2D>();
 
 export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: number) {
   const { sin, cos, round, PI } = Math;
@@ -23,6 +28,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
   const form = bodyForm(w, b);
   const mode = gait(w, b);
   const specialist = specialization(w, b);
+  const cloud = cloudForm(w, b);
   const radial = forms[1].some((name) => name === form),
     bilateral = forms[0].some((name) => name === form);
   const tissue = p.stage === 1,
@@ -41,20 +47,26 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     const size = scale * (group ? 0.85 : 0.96);
     c.scale(mirror ? -size : size, size);
     if (specialist) {
-      if (specialist === msg.forms.upright) drawHumanoid(c, t, look, heavy);
-      else drawSpecialist(c, t, specialist, look);
+      if (cloud) drawCloudForm(c, t, cloud, look, p.grip);
+      else if (specialist === msg.forms.upright) drawHumanoid(c, t, look, heavy, false, p.reach);
+      else drawSpecialist(c, t, specialist, look, p.grip);
+      c.restore();
+      return;
+    }
+    if (mode === 'climber') {
+      drawClimber(c, t, look, heavy, p.reach);
       c.restore();
       return;
     }
     if (mode === 'bird' || mode === 'paws') {
-      drawShoreForm(c, mode, t, look, heavy);
+      drawShoreForm(c, mode, t, look, heavy, p.grip);
       c.restore();
       return;
     }
     const octopod = form === msg.forms.octopus || form === msg.forms.webbedOctopus;
     if (mode && !(octopod && mode === 'arms')) drawLocomotion(c, mode, t, look, heavy, rays);
     if (mode === 'spider' || mode === 'upright') {
-      if (mode === 'upright') drawHumanoid(c, t, look, heavy, true);
+      if (mode === 'upright') drawHumanoid(c, t, look, heavy, true, p.reach);
       c.restore();
       return;
     }
@@ -199,8 +211,9 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       for (let j = -4; j <= 4; j++) {
         const length = 53 - 6 * Math.abs(j) + 6 * sin(j * 4 + t);
         for (let i = 0; i < length; i++) {
-          const x = j * 8 + sin(i * 0.15 + j + t * 2) * i * 0.12;
-          dot(x, i - 6, j % 2 === 0 ? 2 : 1, i % 12 === 0 ? accent : skin);
+          const curl = (p.grip ?? 0) * (i / length) ** 2;
+          const x = j * 8 * (1 - .86 * curl) + sin(i * 0.15 + j + t * 2) * i * 0.12;
+          dot(x, i - 6 - 13 * curl, j % 2 === 0 ? 2 : 1, i % 12 === 0 ? accent : skin);
         }
       }
     }
@@ -403,6 +416,28 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       }
     }
     c.restore();
+  }
+  if (land && group) {
+    // All three share a body plan. Anchor its actual lowest pixel at every scale.
+    let sprite = familySprites.get(c);
+    if (!sprite) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 180;
+      sprite = canvas.getContext('2d', { willReadFrequently: true })!;
+      familySprites.set(c, sprite);
+    }
+    sprite.clearRect(0, 0, 180, 180);
+    drawCreature(sprite, { ...p, solitary: true }, t);
+    const { bottom } = silhouette(sprite);
+    for (const [x, scale] of [[90, .75], [26, .29], [154, .27]]) {
+      c.save();
+      c.imageSmoothingEnabled = false;
+      c.translate(x, 130);
+      c.scale(x > 90 ? -scale : scale, scale);
+      c.drawImage(sprite.canvas, -90, -bottom - 1);
+      c.restore();
+    }
+    return env;
   }
   const drift = land ? 0 : sin(t * 1.5) * (env === 'air' ? 6 : 2);
   animal(90, (group ? 74 : 90) + drift, b[24] === 0 ? 0.85 : 1);

@@ -1,0 +1,41 @@
+.tradition .cell-portrait:has(.meeting-map) { mask-image:none; }
+.tradition .cell-portrait > .meeting-map {
+  position:relative; height:auto; aspect-ratio:240/130; max-width:min(100%,75svh);
+}
+.meeting-map canvas { width:100%; display:block; mask-image:radial-gradient(ellipse,#000 51%,transparent 73%); }
+.meeting-map button {
+  position:absolute; transform:translate(-50%,-50%); width:44px; height:44px;
+  background:#09131e; color:var(--cyan); border:1px solid; font:600 16px system-ui;
+}
+.meeting-map button[aria-pressed=true] {
+  color:#04201e; background:var(--action); box-shadow:0 0 0 4px #81ffe43b,0 0 25px #46f8ff80;
+}
+.signal-parts { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.signal-parts button,.dispatch button {
+  border:1px solid #396387; background:#0c1e30; color:#d5e4ef; font:500 15px system-ui;
+  min-height:46px; padding:10px 6px;
+}
+.signal-parts button span { margin:8px auto 16px; display:block; width:12px; height:10px; background:var(--cyan); }
+.signal-parts button[aria-pressed=true] span { width:62%; }
+@media(prefers-reduced-motion:no-preference) {
+  .signal-parts button span { animation:family-call 3s ease-in-out infinite; transition:width .18s; }
+  @keyframes family-call { 0%,35%,100% { opacity:.62; } 15% { opacity:1; box-shadow:0 0 16px #68eefc; } }
+}
+.tradition .recall { background:transparent; color:#b8c9da; border:0; justify-content:center; font-size:14px; min-height:44px; padding:8px; }
+.tradition .primary-action { margin-top:12px; }
+.tradition p:empty { display:none; }
+.dispatch { display:grid; gap:6px; }
+.dispatch button { display:flex; justify-content:space-between; padding-inline:12px; }
+.dispatch span,.tradition small,.tradition .recall:hover { color:var(--cyan); }
+.tradition .primary-action:disabled { opacity:.45; cursor:default; }
+.tradition [role="status"] { margin:8px 0; }
+.dispatch button:disabled { cursor:default; }
+@media (max-width:680px) {
+  .legacy-screen.first-cell.tradition { padding-block:8px; gap:8px; }
+  .first-cell.tradition .cell-portrait { min-height:0; }
+  .first-cell.tradition .cell-portrait:has(.finale) { max-height:26svh; }
+  .first-cell.tradition .cell-portrait:has(.meeting-map) { min-height:140px; }
+  .first-cell.tradition .meeting-map { max-width:min(100%,52svh); }
+}
+.discovery .discovery-option:disabled { background:#10141c; color:#b7c3d3; border-color:#4b505d; cursor:default; }
+.discovery .discovery-option:disabled small { color:var(--orange); }

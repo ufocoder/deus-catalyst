@@ -1,3 +1,4 @@
+import { futures, type Future } from '../game/heritage';
 import { formatText, msg } from '../locales/index.ts';
 import type { Game } from '../game/createGame';
 import { saveProgress } from '../game/progress';
@@ -6,11 +7,14 @@ import { projects, routes } from '../game/horizons';
 import { destinies, livingPaths, type Preview, episodeNumbers, type EpisodeNumber, type PreviewResult } from '../game/preview';
 import Journal from './Journal';
 import WorldNames from './WorldNames';
+import { AudioMood } from './audioMood';
+import { musicProfile } from '../musicProfile';
+import { playEffect } from '../soundEffects';
 import { createAudioControls } from '../Music';
 import DataSettings from './DataSettings';
 import { missions } from './EpisodeGoal';
 import { discoveries, groups, markDiscovery, previewCollection, readCollection, recordCollection, unreadDiscovery, visibleCatalogue } from '../game/collection';
-import { createEffect, createMemo, createSignal, For, lazy, Show, untrack } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, lazy, Show, untrack, useContext } from 'solid-js';
 
 const Collection = lazy(() => import('./Collection'));
 const previewGroups = [msg.topBar.start, msg.topBar.completion, msg.topBar.victories] as const;
@@ -19,13 +23,16 @@ const bugReport = msg.topBar.bugReport;
 export default function TopBar(props: { game: Game; debug: boolean; previewEpisode?: EpisodeNumber }) {
   const { previewEpisode } = props;
   const testing = previewEpisode !== undefined;
-  const { panel, setPanel, musicTheme } = props.game;
+  const { panel, setPanel } = props.game;
+  const sound = useContext(AudioMood)!;
+  const musicTheme = createMemo(() => musicProfile(props.game, sound.mood()));
   const { QuickSound, Settings: AudioSettings } = createAudioControls(musicTheme);
   const [revealPreviews, setRevealPreviews] = createSignal(false);
   const [resetFailed, setResetFailed] = createSignal(false);
   let dialog!: HTMLDialogElement;
   let title!: HTMLHeadingElement;
   const [collection, setCollection] = createSignal(testing ? previewCollection(props.game, previewEpisode) : readCollection());
+  const [glow, setGlow] = createSignal<'first' | 'new'>();
   const [unread, setUnread] = createSignal(testing ? [...collection()].at(-1) : unreadDiscovery(collection()));
   const available = createMemo(() => visibleCatalogue(collection()));
   const [failed, setFailed] = createSignal(false);
@@ -35,6 +42,13 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
     const latest = found.filter(id => !previous.has(id)).at(-1);
     if (!latest) return;
     const updated = new Set([...previous, ...found]);
+    if (!props.game.rare() && !props.game.catastrophe() && props.game.screen() !== 'flight' && !props.game.goal()) {
+      if (latest === 'neighbours.singers') playEffect('singers');
+      else if (latest === 'neighbours.weavers') playEffect('weavers');
+      else if (latest.startsWith('neighbours.')) playEffect('guides');
+      else playEffect('collection');
+    }
+    setGlow(previous.size ? 'new' : 'first');
     setCollection(updated);
     setUnread(latest);
     if (!testing) {
@@ -45,6 +59,7 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
   function acknowledgeDiscovery() {
     const id = unread();
     if (id && !testing) markDiscovery(id, true);
+    setGlow(undefined);
     setUnread(undefined);
   }
   const titles = {
@@ -53,7 +68,7 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
     restart: msg.topBar.restart, bugReport: bugReport.title, about: msg.topBar.about, testing: msg.topBar.testing,
   };
   const [group, setGroup] = createSignal<typeof previewGroups[number]>(msg.topBar.start);
-  function navigate(episode?: EpisodeNumber, result?: PreviewResult | Alternate | `nature-${typeof destinies[number]}`, way?: Preview['way']) {
+  function navigate(episode?: EpisodeNumber, result?: PreviewResult | Future | Alternate | `nature-${typeof destinies[number]}`, way?: Preview['way']) {
     const url = new URL(location.href);
     if (way) url.searchParams.set('way', way);
     else url.searchParams.delete('way');
@@ -86,7 +101,8 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
         <Show when={groups.some(group => available()[group].length)}>
           <button class="collection-trigger" aria-haspopup="dialog" aria-expanded={panel() === 'collection'}
             aria-label={msg.collection.title} aria-description={unread() ? msg.collection.unread : undefined}
-            classList={{ 'has-unread': !!unread() }}
+            classList={{ 'has-unread': !!unread(), 'first-find': glow() === 'first', 'new-find': glow() === 'new' }}
+            onAnimationEnd={() => setGlow(undefined)}
             onClick={() => show('collection')}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9zM11 11v2h2v-2z" fill-rule="evenodd" />
@@ -157,6 +173,9 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
                   }</For>
                   <For each={alternates}>{id =>
                     <button onClick={() => navigate(7, id)}>{msg.alternate[id].title}</button>
+                  }</For>
+                  <For each={futures}>{id =>
+                    <button onClick={() => navigate(7, id)}>{msg.futures[id].title}</button>
                   }</For>
                   <For each={destinies}>{id =>
                     <button onClick={() => navigate(7, `nature-${id}`)}>{msg.culture.destinies[id].title} · {msg.tabs.settlements}</button>

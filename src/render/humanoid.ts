@@ -1,7 +1,7 @@
 import type { Appearance } from './appearance';
 import { pixelBrush } from './specimen';
 
-export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appearance, heavy: boolean, torsoOnly = false) {
+export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appearance, heavy: boolean, torsoOnly = false, reach?: DOMPointInit) {
   const { oval, dot, box } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, gleam], pigment } = look;
   const breath = Math.round(Math.sin(t * 2));
@@ -38,6 +38,15 @@ export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appea
       oval(knee, 29, 3, 1, light);
       oval(side * 17, 58, 7, 3, ink);
       oval(side * 17, 57, 6, 2, skin);
+    }
+    if (reach && side > 0) {
+      const { x, y } = c.getTransform().inverse().transformPoint(reach);
+      const elbow = (15 + x) / 2 - 4, bend = (y - 20) / 2 + 9;
+      limb(15, -20 + breath, elbow, bend, 5, 3);
+      limb(elbow, bend, x, y, 4, 3);
+      oval(x, y, 5, 5, skin);
+      for (let i = -1; i <= 1; i++) dot(x + 3, y + i * 3, 2, light);
+      continue;
     }
     const wrist = side * (26 + Math.round(2 * Math.sin(t * 1.7 + side)));
     limb(side * 15, -20 + breath, side * 22, 0, 5, 3);

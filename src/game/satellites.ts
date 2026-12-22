@@ -44,6 +44,11 @@ export function satellites(host: Host, distance: number, flux: number) {
 const moderateTideThreshold = 0.35;
 const strongTideThreshold = 1.1;
 
+// Peak forcing when the two major moons align along the same axis.
+export function twinTide(world: Pick<System, 'kind' | 'moons' | 'tide' | 'water'>) {
+  return world.kind === 'rocky' && world.water > 0 && world.moons.length === 2 && world.tide > strongTideThreshold;
+}
+
 export function tideLabel(tide: number) {
   if (tide === 0) return msg.satellites.none;
   if (tide > strongTideThreshold) return msg.satellites.strong;

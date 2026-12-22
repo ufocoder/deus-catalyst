@@ -2,7 +2,7 @@ import { drawFleet } from './neighbourCities.ts';
 import type { PlanetLife } from '../game/planetLife';
 import { drawFlare } from './hazards.ts';
 import { drawRings, ringLight, ringRadius } from './satellites.ts';
-import { orbitalDistances, atmosphere as getAir, type System } from '../world.ts';
+import { seaLevel, orbitalDistances, atmosphere as getAir, type System } from '../world.ts';
 import type { Era, Chemistry } from '../game/types';
 import { coolingProgress, floodLevel, iceFront } from './orbitalHazards.ts';
 import { hash, noise } from './noise.ts';
@@ -25,6 +25,34 @@ const colors = {
   mist: ['#ebffff', '#b3f4ff', '#74bfdd', '#487fa0', '#324367'],
   lava: ['#ffdd72', '#ff9835', '#ff531c', '#db3120', '#8c1831'],
 };
+
+export const planetSpin = .042;
+
+// Project visible surface normals onto the storm's local east and south axes.
+// Start on the near hemisphere, then follow the belts at their rotation rate.
+function giantStorm(seconds: number) {
+  const lon = .46 - seconds * planetSpin;
+  const east = Math.sin(lon), front = Math.cos(lon);
+  const latitude = -.24, level = Math.sqrt(1 - latitude * latitude);
+  return (x: number, y: number, z: number) => {
+    const meridian = x * east + z * front;
+    if (level * meridian + latitude * y < .80) return;
+    const dx = (x * front - z * east) / .4;
+    const dy = (y * level - meridian * latitude) / .26;
+    const r = Math.sqrt(dx * dx + dy * dy);
+    if (r >= 1.48) return;
+
+    // Shear the existing belts around the eye. The inner clouds turn faster.
+    const twist = (1 - r / 1.48) ** 2 * 4.7;
+    const a = Math.atan2(dy, dx) + twist;
+    const warp = .26 * (r * Math.sin(a) - dy);
+    const phase = a - seconds * .59 + .32 * Math.sin(2 * a - seconds * .53);
+    const wisps = noise(3 * r, 3 * Math.sin(phase) + 2 * r) - .5;
+    const spiral = 2 * phase - 5 * r + .9 * wisps;
+    const crest = Math.sin(spiral) + .36 * Math.sin(2 * spiral + r * 9) + .38 * wisps;
+    return { warp, r, crest };
+  };
+}
 
 function displayRadius(world: System) {
   return world.kind === 'giant' ? 34 : Math.round(23 + (world.radius - 4000) / 350);
@@ -55,6 +83,8 @@ export function draw(
   coolingTime?: number,
   life?: PlanetLife,
   floodTime?: number,
+  currentTime?: number,
+  vortexTime?: number,
 ) {
   const { floor, abs, sqrt, sin } = Math;
   const early = era === 'origins';
@@ -70,12 +100,7 @@ export function draw(
     ? 0.035 * (world.volcanism - 1) + ([0.12, 0.025, 0.32][d[0]] ?? 0.23) + (s.energy - 48) / 500
     : 0.18;
   const heat = early && d.length === 1 ? 0.23 + (heatTarget - 0.23) * progress : heatTarget;
-  const waterTarget =
-    (habitat === 'ocean' ? .055 : 0) + (world.water - 1) * 0.085 +
-    ([0.48, 0.65, 0.38][d[2]] ?? 0.51) +
-    ([0.01, 0.05, -0.03][d[5]] ?? 0) +
-    ([-0.06, -0.12, 0.1][d[6]] ?? 0) +
-    ([-0.08, 0, -0.34][d[7]] ?? 0);
+  const waterTarget = seaLevel(world, d);
   const water = floodTime !== undefined ? floodLevel(waterTarget, floodTime)
     : early && d.length === 3 ? waterTarget * progress : waterTarget;
   const scale = Math.min(w, h) >= 160 ? 2 : 1;
@@ -157,6 +182,7 @@ export function draw(
     (early && d.length === 2 ? 0.6 * (1 - progress) : 0) +
     (air.pressure >= 8 ? 0.79 : air.pressure >= 1 ? 0.92 : 1.04) -
     (air.gas === 1 ? 0.06 : 0);
+  const storm = world.kind === 'giant' && vortexTime !== undefined ? giantStorm(vortexTime) : undefined;
   const cosine = Math.cos(angle),
     sine = sin(angle);
   for (let j = -radius; j <= radius; j++)
@@ -168,8 +194,9 @@ export function draw(
       // Rotate the sampling coordinates on the sphere, keeping the light source fixed.
       const longitude = x * cosine + z * sine,
         depth = z * cosine - x * sine;
+      const eddy = storm?.(x, y, z);
       const u = longitude / (0.86 + 0.14 * depth) + 0.32 * (1 - depth),
-        v = y / (0.86 + 0.14 * depth) + 0.16 * (1 - depth);
+        v = y / (0.86 + 0.14 * depth) + 0.16 * (1 - depth) + (eddy?.warp ?? 0);
       const terrain = height(u, v);
       const slope = terrain - height(u - 0.016, v - 0.016);
       const light = (world.sunlight - 1) * .1 + (world.rings
@@ -225,7 +252,8 @@ export function draw(
           }
         }
       } else {
-        const elevation = terrain - water;
+        // Preserve the original ocean colours under a coastal surge.
+        const elevation = terrain - (floodTime === undefined ? water : waterTarget);
         if (elevation < 0) {
           palette = elevation < -0.17 ? colors.abyss : elevation < -0.035 ? colors.sea : colors.shelf;
           shade = tone(0);
@@ -256,18 +284,28 @@ export function draw(
           palette = colors.basalt;
         if (habitat === 'ancient' && terrain > .67) palette = colors.peaks;
       }
-      // Foam travels up the submerged slopes. Keep deep water and
-      // mountain ridges intact, including on the night side.
-      if (floodTime !== undefined && terrain < water && palette !== colors.ice) {
-        const depth = water - terrain;
-        const wave = sin(85 * depth + floodTime * 4 + 3 * sin(7 * u + 5 * v));
-        if (depth < .012 || (depth < .08 && wave > .86)) {
-          palette = colors.mist;
-          shade = tone(.65);
-        } else if (terrain >= waterTarget) {
-          palette = depth < .05 ? colors.shelf : colors.sea;
-          shade = tone(.3 * wave);
+      // A current bends away from its old course. Flecks travel with the flow.
+      if (currentTime !== undefined && terrain < water && palette !== colors.ice) {
+        const shift = Math.min(1, currentTime / 4);
+        const bend = .27 * sin(3.9 * u - shift * 2.4) + .09 * sin(8 * u + currentTime * .35);
+        const cross = (v - bend) * 40;
+        const strand = floor(cross / 3);
+        if (abs(cross) < 9 && cross - strand * 3 < 1.15) {
+          const pulse = sin(u * 18 + strand * 4 - currentTime * 4);
+          if (pulse > -.3) {
+            palette = pulse > .91 ? colors.mist : colors.shelf;
+            shade = tone(.35 * pulse);
+          }
         }
+      }
+      // The leading edge follows the contour of newly inundated land only.
+      const flooded = floodTime !== undefined && terrain >= waterTarget && terrain < water && palette !== colors.ice;
+      if (flooded) {
+        const depth = water - terrain;
+        const ripple = sin(115 * depth + floodTime * 3 + 2 * sin(7 * u + 5 * v));
+        const crest = depth < .009 || (depth < .052 && ripple > .94);
+        palette = crest ? colors.mist : depth < .06 ? colors.shelf : colors.sea;
+        shade = tone(crest ? .65 : slope * 6 + .2 * ripple);
       }
       if (world.kind === 'icy' && cooling > 0) {
         // The narrowest cracks seal first. Their seams stay visible in the ice.
@@ -293,9 +331,22 @@ export function draw(
         0.22 * noise(wind * 8, v * 15) +
         0.09 * noise(wind * 17, v * 30);
 
-      if (atmosphere && clouds > cover && (world.kind !== 'giant' || clouds > 1.17)) {
+      if (!flooded && atmosphere && clouds > cover && (world.kind !== 'giant' || clouds > 1.17)) {
         palette = life?.smog ? colors.haze : life?.scarred || (air.gas === 2 && early) ? colors.stone : colors.mist;
         shade = tone((clouds - cover) * 5);
+      }
+      if (eddy) {
+        const { r, crest } = eddy;
+        if (r < .16) {
+          palette = colors.basalt;
+          shade = tone(-2.8 + r * 9);
+        } else if (r < .25 || (crest > .26 && r < .83 + crest * .24)) {
+          palette = r < .25 || crest > .85 ? colors.crystal : colors.peaks;
+          shade = tone(.46 + crest * .58 + (terrain - .5) * 1.3);
+        } else if (r < .77 + crest * .12) {
+          palette = crest < -.72 ? colors.basalt : colors.haze;
+          shade = tone(crest * .46 - .77 + (terrain - .5) * 1.7);
+        }
       }
       let color = palette[shade];
       if (d[4] === 0 && early && clouds > 0.98 && abs(sin(j * 0.45) * 3 - i - 9 * scale) < 0.9)

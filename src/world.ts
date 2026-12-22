@@ -11,6 +11,15 @@ const luminosities = [0.68, 1, 1.56];
 
 export type World = ReturnType<typeof generateWorld>;
 
+// Height in the same units as the globe's terrain field.
+export function seaLevel(world: Pick<World, 'biosphere' | 'water'>, d: readonly number[]) {
+  return (world.biosphere === 'ocean' ? .055 : 0) + (world.water - 1) * 0.085 +
+    ([0.48, 0.65, 0.38][d[2]] ?? 0.51) +
+    ([0.01, 0.05, -0.03][d[5]] ?? 0) +
+    ([-0.06, -0.12, 0.1][d[6]] ?? 0) +
+    ([-0.08, 0, -0.34][d[7]] ?? 0);
+}
+
 export function generateWorld(random: () => number = Math.random) {
   const level = () => Math.floor(random() * 3);
   const orbit = (kind: NeighborKind, slot: number, birth = 0, end = Infinity): Orbit => ({

@@ -143,7 +143,7 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
   drawBiome(layer, settlementPlan(p.home, p.biology, env));
   if (env === 'land') {
     const { bottom } = silhouette(c);
-    foothold(layer, env, 90, bottom + 1, 60);
+    foothold(layer, env, 90, bottom + 1, 76);
   }
   c.save();
   c.globalCompositeOperation = 'destination-over';

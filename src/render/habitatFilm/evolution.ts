@@ -3,16 +3,18 @@ import { drawCreature } from '../creature';
 import { silhouette } from '../habitat';
 import type { SpecimenState } from '../specimen';
 import { filmArt, layer } from './landscape';
+import { imitationFilm } from './imitation';
 import { filmStage } from './stage';
 
-const { sin, cos, abs, PI, round } = Math;
+const { sin, abs, PI, round } = Math;
 
 export function evolutionFilm(c: CanvasRenderingContext2D, p: SpecimenState, scene: CreatureFilm) {
-  const { start, finish, land, look, smooth, glow, oval, line, mix, alpha, rand, flare } = filmStage(c, p);
+  if (scene === 'imitation') return imitationFilm(c, p);
+  const { start, finish, look, smooth, glow, oval, line, mix, alpha, rand, flare } = filmStage(c, p);
   const sprite = layer(180, 180);
   const ink = filmArt(sprite);
   const actor = { ...p, solitary: true };
-  const [shadow, , skin, light, tip] = look.colors;
+  const [, , , light] = look.colors;
   function paint(t: number) {
     sprite.clearRect(0, 0, 180, 180);
     drawCreature(sprite, actor, t);
@@ -109,66 +111,5 @@ export function evolutionFilm(c: CanvasRenderingContext2D, p: SpecimenState, sce
     finish(t);
   }
 
-  function imitation(t: number) {
-    start(t, 0.055 * smooth(0, 6, t));
-    // Both animals face the shells. The second shell only rocks, leaving the choice open.
-    for (const young of [false, true]) {
-      const local = t - (young ? 3.15 : 0);
-      const lean = smooth(0.3, 1.6, local) - smooth(2.1, 3, local);
-      const size = young ? 0.6 : 1;
-      const sign = young ? -1 : 1;
-      const shellX = young ? 248 : 169,
-        shellY = land ? 178 : young ? 153 : 140;
-      paint(t + (young ? 1 : 0));
-      const edge = silhouette(sprite);
-      const scale = size * 0.78;
-      const dx = (edge.x - 90) * scale;
-      const x = young ? 321 - 23 * lean : 84 + 24 * lean;
-      const y = land ? 183 - (edge.bottom - 90) * scale : shellY - 18 - 15 * (1 - lean) + 4 * sin(t * 2);
-      if (land) oval(x, 183, 38 * size, 4, '#030516a0');
-      c.save();
-      c.translate(round(x), round(y));
-      c.scale(scale * sign, scale);
-      c.drawImage(sprite.canvas, -90, -90);
-      c.restore();
-
-      const angle = young ? 0.14 * lean * sin(11 * t) : 1.15 * smooth(1.37, 2.15, local);
-      const sx = shellX + sign * 18,
-        sy = shellY + (young ? 4 * sin(t * 11) * lean : 0);
-      const lipX = sx - sign * 36 * cos(angle),
-        lipY = sy - 36 * sin(angle);
-      const armX = x + sign * dx,
-        armY = y + (edge.y - 90) * scale;
-      if (lean > 0)
-        for (let i = 0; i <= 18; i++) {
-          const f = (i / 18) * lean;
-          const a = mix(armX - sign * 4, lipX, f),
-            b = mix(armY, lipY, f) - 7 * sin(f * PI);
-          oval(a, b, 4, 4, shadow);
-          oval(a, b, 3, 3, skin);
-          oval(a, b - 1, 1, 1, tip);
-        }
-      oval(shellX, sy + 2, 20, 6, '#351735');
-      oval(shellX, sy, 19, 4, '#d66352');
-      glow(shellX, sy - 5, 24, '#ff9b32b0');
-      oval(shellX, sy - 5, 6, 6, '#ffaf45');
-      oval(shellX - 1, sy - 7, 3, 2, '#fff9bb');
-      for (let i = 0; i <= 36; i++) {
-        const r = sin((PI * i) / 36) ** 0.55;
-        const a = sx - sign * i * cos(angle),
-          b = sy - i * sin(angle);
-        line(
-          a,
-          b,
-          a + sign * sin(angle) * r * 14,
-          b - cos(angle) * r * 14,
-          i % 6 < 2 ? '#f89776' : '#88384b',
-          2,
-        );
-        oval(a, b, 1, 1, '#ffd18a');
-      }
-    }
-    finish(t);
-  }
-  return scene === 'imitation' ? imitation : closeup;
+  return closeup;
 }

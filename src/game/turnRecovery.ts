@@ -1,21 +1,32 @@
 import { possibleGain } from './adaptations.ts';
 import { novaGoal, novaSteps, novaTurn } from './supernova.ts';
 import { chemistryCheckpoint, populationCheckpoint, learningTarget } from '../survival.ts';
+import { msg } from '../locales/index.ts';
 import { systemAt, type World } from '../world.ts';
-import { anatomyPath } from '../scenarios/evolution.ts';
+import { anatomyPath, cellTurns, successionTurn } from '../scenarios/evolution.ts';
+import { discoveryAt, discoveryOptions, nextDiscovery } from './rareEvents.ts';
+import type { JournalRecord } from './journal.ts';
 import { movementStep } from '../scenarios/movement.ts';
 import { steps } from '../scenarios/chemistry.ts';
 import { biologyStats, biologyStatsAt, chemistryStats } from './indicators.ts';
-import { allBlocked, unreachable } from './recovery.ts';
+import { allBlocked, proveLoss, unreachable } from './recovery.ts';
 import { decisionGain, applyInheritedTraits, influenceFor, maxWaitGain, resolveTurn, waitingChoice } from './turn.ts';
 import type { Effect, Stat, Step } from './types.ts';
 
 type Result = ReturnType<typeof resolveTurn>;
 
-export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2, index: number, age: number, run: number, beforeDiscovery = Infinity) {
+export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2, index: number, age: number, run: number,
+  beforeDiscovery = Infinity, history?: readonly JournalRecord[]) {
   const offset = episode === 1 ? 0 : steps.length;
+  const chapter = route[index].chapter ?? episode;
+  const start = chapter === 3 ? cellTurns : 0;
+  // Cross one known encounter, trying each reward independently. Never assume
+  // the player can take both, or carry one species' traits into its successor.
+  const boundary = history && Number.isFinite(beforeDiscovery)
+    ? start + nextDiscovery(home, chapter, beforeDiscovery - start) : beforeDiscovery;
+  const limit = chapter === 3 && index < successionTurn ? Math.min(boundary, successionTurn) : boundary;
   const checks: { at: number; goal: Effect }[] = [];
-  for (let i = index + 1; i < beforeDiscovery && i < route.length && route[i].chapter === route[index].chapter; i++) {
+  for (let i = index + 1; i < limit && i < route.length && route[i].chapter === route[index].chapter; i++) {
     const goal = episode === 1 ? chemistryCheckpoint(i) : populationCheckpoint(route[i]);
     if (Object.keys(goal).length) checks.push({ at: i, goal });
   }
@@ -30,7 +41,7 @@ export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2
   // best possible wait. Do not guess future anatomy-dependent choices.
   function ceiling(result: Result) {
     const best = { ...result.stats };
-    for (let i = index + 1; i <= (checks.at(-1)?.at ?? index); i++) {
+    for (let i = index + 1; i < beforeDiscovery && i <= (checks.at(-1)?.at ?? index); i++) {
       const base = route[i];
       if (base.stage === 6 && base.phase === 1 && i > index + 1) break;
       const step = future(i, result);
@@ -60,8 +71,22 @@ export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2
 
   // At close range use the real turn rules, including random wait values,
   // locked meters, ancestry, stellar stress and mutually exclusive choices.
-  function check(result: Result, i: number, years: number, end: number): Stat[] | undefined {
-    if (i > end) return;
+  function check(result: Result, i: number, years: number, end: number, visit: () => boolean, rewarded = false): Stat[] | undefined {
+    if (i > end || !visit()) return;
+    if (!rewarded && history && i === beforeDiscovery) {
+      const path = chapter === 1 ? result.chemistry : chapter === 2 ? result.biology : anatomyPath(result.biology);
+      const id = discoveryAt(home, chapter, i - start, path, history, false);
+      if (id) {
+        const meters = episode === 1 ? chemistryStats : biologyStats;
+        const rewards = discoveryOptions(id, meters.map(m => result.stats[m.id]), meters.map(m => m.short), Number.isFinite(boundary));
+        return allBlocked(rewards.length, k => {
+          const reward = rewards[k];
+          const stats = { ...result.stats };
+          if (!reward.deferred) stats[meters[reward.index].id] += reward.gain;
+          return check({ ...result, stats }, i, years, end, visit, true);
+        });
+      }
+    }
     const step = future(i, result);
     const world = systemAt(home, offset + i, years);
     return allBlocked(step.choices.length + 1, k => {
@@ -73,7 +98,7 @@ export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2
         // Overheating has its own warning and is not a shortage of energy.
         return next.critical.filter(id => id !== 'energy' || next.art !== 'heat');
       }
-      return check(next, i + 1, Math.round((years + next.elapsed) * 1e6) / 1e6, end);
+      return check(next, i + 1, Math.round((years + next.elapsed) * 1e6) / 1e6, end, visit);
     });
   }
 
@@ -81,12 +106,18 @@ export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2
     if (result.survived && route[index].stage === 10 && result.stats.intellect < learningTarget)
       return { ...result, critical: ['intellect'] as Stat[], early: false };
     if (result.reason || !checks.length) return { ...result, early: false };
-    const end = Math.min(index + 4, checks.at(-1)!.at);
-    const critical = ceiling(result) ?? check(result, index + 1,
-      Math.round((age + result.elapsed) * 1e6) / 1e6, end);
-    if (!critical?.length) return { ...result, early: false };
+    // The concentration test and the stellar stress immediately after it
+    // must be passed by the same population, with the same discovery reward.
+    const horizon = index + (episode === 1 ? 7 : 5);
+    const end = Math.min(episode === 1 && horizon === 9 ? 10 : horizon, checks.at(-1)!.at);
+    const critical = ceiling(result) ?? proveLoss<Stat>(visit => check(result, index + 1,
+      Math.round((age + result.elapsed) * 1e6) / 1e6, end, visit), episode === 1 ? 4096 : 512);
+    if (!critical || (!critical.length && episode !== 1)) return { ...result, early: false };
     const meters = episode === 1 ? chemistryStats : biologyStats;
-    const reason = unreachable(meters.filter(stat => critical.includes(stat.id)).map(stat => stat.short));
+    // A missing RNA template, for instance, cannot be remedied by filling a meter.
+    const reason = critical.length ? unreachable(meters.filter(stat => critical.includes(stat.id)).map(stat => stat.short))
+      : index === 14 && result.chemistry[13] === 1 && result.chemistry[14] !== 0 ? msg.survival.dissolved
+      : msg.survival.noContinuation;
     return { ...result, reason, critical, entry: result.entry + ' ' + reason, early: true };
   };
 }

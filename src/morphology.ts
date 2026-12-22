@@ -34,7 +34,7 @@ export function bodyForm(home: World, choices: readonly number[], symmetry = cho
 }
 
 // These are later specializations of the bilateral body plan.
-export const specializations = [
+export const movementForms = [
   msg.forms.glider,
   msg.forms.flapper,
   msg.forms.sixLegged,
@@ -45,6 +45,14 @@ export const specializations = [
   msg.forms.sail,
   msg.forms.lightTrap,
   msg.forms.balloon,
+] as const;
+export const specializations = [
+  ...movementForms,
+  msg.forms.cloudWhale,
+  msg.forms.thunder,
+  msg.forms.skyReef,
+  msg.forms.vortex,
+  msg.forms.lightSail,
 ] as const;
 export type Specialization = (typeof specializations)[number];
 const nicheIndex = 27;
@@ -69,7 +77,44 @@ export function movementOptions(home: World, path: readonly number[]): readonly 
   }
 }
 
+// The original three feeding strategies keep their indices in saved histories.
+export function cloudOption(home: World, path: readonly number[]) {
+  if (home.kind !== 'giant' || path[nicheIndex] !== 0) return;
+  switch (bodyForm(home, path)) {
+    case msg.forms.segmented:
+    case msg.forms.spindle:
+    case msg.forms.ribbon: return 'cloudWhale';
+    case msg.forms.jellyfish:
+    case msg.forms.braid:
+    case msg.forms.octopus:
+    case msg.forms.webbedOctopus: return 'thunder';
+    case msg.forms.network:
+    case msg.forms.polyp:
+    case msg.forms.amoeba:
+    case msg.forms.bubbles: return 'skyReef';
+    case msg.forms.star:
+    case msg.forms.rayDisc:
+    case msg.forms.spiral:
+    case msg.forms.crown: return 'vortex';
+    case msg.forms.leaf:
+    case msg.forms.fan:
+    case msg.forms.rosette:
+    case msg.forms.wing: return 'lightSail';
+  }
+}
+export type CloudForm = NonNullable<ReturnType<typeof cloudOption>>;
+
+export function cloudForm(home: World, path: readonly number[]) {
+  return path[nicheIndex + 1] === 3 ? cloudOption(home, path) : undefined;
+}
+
+export function hasPhotosynthesis(home: World, path: readonly number[]) {
+  return (home.kind !== 'icy' && path[5] === 0) || cloudForm(home, path) === 'lightSail';
+}
+
 export function specialization(home: World, path: readonly number[]): Specialization | undefined {
+  const cloud = cloudForm(home, path);
+  if (cloud) return msg.forms[cloud];
   return movementOptions(home, path)[path[nicheIndex + 1]];
 }
 
@@ -126,8 +171,8 @@ export function gaitOptions(home: World, path: readonly number[]): Gait[] {
   if (form === msg.forms.octopus || form === msg.forms.webbedOctopus) return ['arms', 'jet', 'sole'];
   if (forms[1].some(f => f === form)) return ['rays', 'crab', 'piston', 'spider'];
   if (forms[2].some(f => f === form)) return ['sole', 'snake', 'roll', 'arms'];
-  if (form === msg.forms.segmented || form === msg.forms.ribbon) return ['many', 'snake', 'spider', 'winged'];
-  return ['paws', 'hoof', home.gravity >= 10 ? 'upright' : 'jump', home.gravity >= 10 ? 'piston' : 'bird'];
+  if (form === msg.forms.segmented || form === msg.forms.ribbon) return ['many', 'snake', 'spider', 'winged', 'climber'];
+  return ['paws', 'hoof', home.gravity >= 10 ? 'upright' : 'jump', home.gravity >= 10 ? 'piston' : 'bird', 'climber'];
 }
 
 export function gait(home: World, path: readonly number[]): Gait | undefined {
@@ -139,6 +184,7 @@ export function creatureForm(home: World, path: readonly number[]) {
     case 'spider': return msg.forms.spider;
     case 'paws': return msg.forms.combTail;
     case 'bird': return msg.forms.fanWing;
+    case 'climber': return msg.forms.climber;
   }
   return specialization(home, path) ?? bodyForm(home, path);
 }

@@ -1,4 +1,6 @@
 export type SoundEffect = 'tap' | 'choice' | 'system' | 'planet' | 'local'
+  | 'life' | 'mutation' | 'singers' | 'weavers' | 'guides' | 'contact' | 'collection'
+  | 'collision' | 'eruption' | 'flood' | 'flare' | 'extinction' | 'critical'
   | 'division' | 'species' | 'discovery' | 'complete' | 'launch';
 
 export function playEffect(kind: SoundEffect) {
@@ -23,7 +25,77 @@ export function synthesize(ctx: BaseAudioContext, output: AudioNode, kind: Sound
     osc.stop(t + duration + .02);
   }
 
+  function wash(duration: number, attack: number, level: number, low: number, peak: number) {
+    const noise = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate);
+    const samples = noise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    source.buffer = noise;
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(low, now);
+    filter.frequency.exponentialRampToValueAtTime(peak, now + attack);
+    filter.frequency.exponentialRampToValueAtTime(low, now + duration);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(level, now + attack);
+    gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+    source.connect(filter).connect(gain).connect(output);
+    source.start(now);
+  }
+
   switch (kind) {
+    case 'life':
+    case 'critical':
+    case 'extinction': {
+      const born = kind === 'life', fading = kind === 'extinction';
+      const beats = born ? [0, .74, 1.24] : fading ? [0, .52, 1.45] : [0, .78];
+      beats.forEach((at, i) => {
+        const level = born ? .06 + .036 * i : fading ? .14 - .042 * i : .065;
+        tone(148, at, .36, level, 61, 'sine', .025);
+        tone(110, at + .13, .25, level * .61, 58, 'triangle', .016);
+      });
+      if (born) [330, 494, 659].forEach((hz, i) => tone(hz, .74 + i * .25, 1.7, .07, hz, 'sine', .13));
+      break;
+    }
+    case 'mutation':
+      [440, 554, 659, 831].forEach((hz, i) => tone(hz, i * .08, .68, .055, hz * 1.045));
+      break;
+    case 'collection':
+      tone(1047, 0, .68, .04);
+      tone(1568, .105, .84, .032);
+      break;
+    case 'singers':
+      tone(660, 0, .45, .075, 990, 'sine', .08);
+      tone(990, .28, .52, .065, 740, 'sine', .08);
+      break;
+    case 'weavers':
+      [330, 494, 330, 659].forEach((hz, i) => tone(hz, [0,.08,.28,.36][i], .33, .075, hz, 'triangle'));
+      break;
+    case 'guides':
+      tone(392, 0, .75, .075, 587, 'triangle', .16);
+      tone(784, .34, .84, .05, 880, 'sine', .16);
+      break;
+    case 'contact':
+      [392, 587, 659, 330, 494, 587].forEach((hz, i) =>
+        tone(hz, (i % 3) * .17 + (i >= 3 ? .95 : 0), .54, .073, hz, i < 3 ? 'sine' : 'triangle'));
+      break;
+    case 'collision':
+      wash(2.6, .07, .42, 110, 1250);
+      tone(165, 0, 2.45, .19, 37, 'triangle', .04);
+      tone(87, .14, 1.95, .12, 48, 'sine', .1);
+      break;
+    case 'eruption':
+      wash(3.1, .52, .47, 90, 490);
+      tone(53, 0, 2.9, .13, 80, 'triangle', .58);
+      tone(89, .28, 2.25, .075, 46, 'sine', .4);
+      break;
+    case 'flood':
+      wash(3.2, 1.1, .21, 230, 1650);
+      [240, 320, 190, 450].forEach((hz, i) => tone(hz, .63 + i * .15, .29, .032, hz * 1.7));
+      break;
+    case 'flare':
+      wash(1.38, .11, .13, 380, 3600);
+      [0, .06, .17, .36].forEach((at, i) => tone(990 - i * 95, at, .085, .036, 240, 'triangle', .004));
+      break;
     case 'tap':
     case 'choice':
       tone(kind === 'tap' ? 523 : 392, 0, .15, .05);

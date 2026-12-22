@@ -1,13 +1,13 @@
 import { culturalLessons, inheritedSense } from './culture.ts';
 import { civilizationStory } from './civilizations.ts';
-import { creatureHabitat, bodyForm, rockShelters } from '../morphology.ts';
+import { creatureHabitat, creatureForm, hasPhotosynthesis, rockShelters } from '../morphology.ts';
 import { projects, projectStory } from './horizons.ts';
 import { advance, campaign, founding, nextCityDecision, readiness, repair } from '../society.ts';
-import { anatomyPath, evolutionFor, feedingGrounds } from '../scenarios/evolution.ts';
+import { anatomyPath, evolutionFor, feedingGrounds, successionTurn, survivorChoices } from '../scenarios/evolution.ts';
 import { movementStep } from '../scenarios/movement.ts';
 import { systemAt, type World } from '../world.ts';
 import { awaken, curriculum, learn, mindPath } from './mind.ts';
-import { isolated, neighbourHistory } from './neighbours.ts';
+import { isolated, neighbourHistory, survivingLineage } from './neighbours.ts';
 import { firstSettlement, foundationStory, settle } from './foundation.ts';
 import { cityPlan, settlementPlan } from './settlements.ts';
 import { cityDuration } from './civilizationLegacy.ts';
@@ -32,9 +32,18 @@ export function canLaunch(home: World, cell: FirstCell) {
     let stats = { ...cell.stats, ...initialPopulation(cell.stats, home.biosphere) };
     let biology: number[] = [];
     const lineage: Choice[] = [];
+    let changed = false;
     let route = evolutionFor(home, stats.ecosystem);
     for (let i = 0; i < route.length; i++) {
       if (i === feedingGrounds) route = evolutionFor(home, stats.ecosystem);
+      if (i === successionTurn) {
+        const event = survivingLineage(home, anatomyPath(biology), neighbourHistory(route, lineage).known);
+        if (event) {
+          changed = true;
+          biology = survivorChoices(biology, event.successor.path);
+          route = evolutionFor(home, stats.ecosystem, { neighbourPlan: 'pair' });
+        }
+      }
       const base = route[i];
       const world = systemAt(home, cell.chemistry.length + i, age);
       const step = movementStep(base, home, anatomyPath(biology));
@@ -49,14 +58,14 @@ export function canLaunch(home: World, cell: FirstCell) {
     }
 
     const body = anatomyPath(biology);
-    const alone = isolated(home) || route[feedingGrounds].neighbourPlan === 'single';
+    const alone = changed || isolated(home) || route[feedingGrounds].neighbourPlan === 'single';
     const affinity = alone ? undefined : neighbourHistory(route, lineage);
     let mind = awaken(stats, mindPath(home, body), affinity);
     mind.habitat = creatureHabitat(home, body);
     mind.sense = inheritedSense(body);
     mind.isolated = alone;
     mind.displacedRivals = body[17] === 2;
-    mind.photosynthesis = home.kind !== 'icy' && body[5] === 0;
+    mind.photosynthesis = hasPhotosynthesis(home, body);
     mind.shelters = rockShelters(home, body);
     const lessons = curriculum(mind.path, home.kind, alone);
     for (const i of lessons.keys()) {
@@ -74,7 +83,7 @@ export function canLaunch(home: World, cell: FirstCell) {
       community = turn.next;
     }
     let foundation = firstSettlement(mind, community);
-    const settlements = foundationStory(settlementPlan(home, body).medium, mind, foundation.charter, bodyForm(home, body));
+    const settlements = foundationStory(settlementPlan(home, body).medium, mind, foundation.charter, creatureForm(home, body));
     for (const key of foundationStrategy) {
       const turn = settle(foundation, civilizationStory(settlements, mind, foundation), Number(key) - 1);
       age = Math.round((age + turn.duration) * 1e6) / 1e6;

@@ -1,3 +1,4 @@
+import { practiceHints, practiceStatus } from '../game/practices';
 import Community from './Community';
 import { identity } from '../game/culture';
 import { livingWay, ambition } from '../game/civilizations';
@@ -40,16 +41,13 @@ export default function Foundation({ game: g, final }: { game: Game; final?: boo
   const landscape = () => <Community game={g} mind={g.heritage()!} social={g.community()?.choices}
     development={index()} path={path()} final={final} />;
   const index = () => state().choices.length;
-  const step = () => steps()[Math.min(index(), steps().length - 1)];
+  const step = () => practiceHints(steps()[Math.min(index(), steps().length - 1)], state().practice);
   const protection = () => {
     const help = step().protection;
     return help && state().choices[help.turn] === help.choice ? help.note : undefined;
   };
   const phase = () => Math.min(3, Math.floor(index() / 4));
-  const options = () => {
-    const turns = final ? g.finalOptions() : g.settlementOptions();
-    return g.heritage()?.habitat && index() < (final ? 1 : 2) ? turns.slice(0, 3) : turns;
-  };
+  const options = () => final ? g.finalOptions() : g.settlementOptions();
   const [view, setView] = createSignal(msg.tabs.settlements);
   const plan = settlementPlan(g.origin(), g.biology());
   const settlement = () => view() === msg.tabs.settlements;
@@ -92,14 +90,15 @@ export default function Foundation({ game: g, final }: { game: Game; final?: boo
                 : index() === 0 && state().charter ? formatText(msg.settlementView.government, { government: state().charter!.name.toLowerCase() })
                 : index() === 0 ? msg.settlementView.arrival : ''}
             </SceneDetails>
-            <Show when={settlement() && g.heritage() && !g.heritage()?.isolated}>
+            <Show when={people() && g.heritage() && (!g.heritage()?.isolated || g.rediscovery())}>
               <Neighbours game={g} stage={10} mind={g.heritage()} />
             </Show>
           </section>
           <StoryPanel legacy={protection()} title={step().title} prompts={steps()} question={step().question}>
             <p class="stage-copy">{step().story}</p>
+            <Show when={practiceStatus(state().practice)}>{text => <p class="practice-status">{text()}</p>}</Show>
           </StoryPanel>
-          <DecisionControls game={g} options={options()} scores={state().scores} labels={resources}
+          <DecisionControls game={g} episode={6} step={step()} options={options()} scores={state().scores} labels={resources}
             descriptions={descriptions} icons={icons} target={foundationGoal} apply={final ? g.applyFate : g.applySettlement} />
         </GamePanels>
       </section>

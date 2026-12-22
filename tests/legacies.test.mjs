@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { msg } from '../src/locales/index.ts';
 import { silhouette } from '../src/ui/collectionIcons.ts';
-import { catalogue, discoveries, hasVictory, markDiscovery, previewCollection, readCollection, recordCollection, unreadDiscovery, visibleCatalogue } from '../src/game/collection.ts';
+import { catalogue, discoveries, hasVictory, markDiscovery, previewCollection, readCollection, recordCollection, replayTip, unreadDiscovery, visibleCatalogue } from '../src/game/collection.ts';
 import { episodeNumbers } from '../src/game/preview.ts';
 import hints from '../src/locales/hints/ru.json' with { type: 'json' };
 import { losses, chronicle } from '../src/game/journal.ts';
@@ -17,6 +17,20 @@ import { projects } from '../src/game/horizons.ts';
 const world = { ...systemAt(generateWorld(() => .5), 77), kind: 'rocky', water: 0, volcanism: 0 };
 const mind = { singers: 12, weavers: 1, guide: 'shell', guides: 3, path: 'network', scores: [62, 68, 64, 77] };
 const foundation = { scores: [60, 55, 60, 65], choices: [0], charter: { way: 0, kind: 'league', domain: 3 } };
+
+test('После победы совет ведёт к другому виду или финалу и отдаёт приоритет неизвестному', () => {
+  const tips = msg.voyageResult.tips;
+  const keys = Object.keys(tips);
+  assert.equal(keys.length, 14);
+  assert.equal(new Set(Object.values(tips)).size, 14);
+  for (const key of keys) {
+    const [group, id] = key.split('.');
+    assert.ok(['forms', 'endings'].includes(group) && catalogue[group].some(([name]) => name === id));
+    const others = keys.filter(k => k !== key);
+    assert.equal(replayTip([], new Set(others)), tips[key]);
+    assert.equal(replayTip(others, new Set(keys)), tips[key]);
+  }
+});
 
 test('У каждого открытия своя подсказка без названия ответа', () => {
   const seen = new Set();
@@ -50,13 +64,13 @@ test('Открытия показывают только знакомые эта
   entries.add('neighbours.singers');
   assert.deepEqual(tabs(), ['forms', 'neighbours', 'events']);
   entries.add('events.echo');
-  assert.equal(visible().events.length, 16);
+  assert.equal(visible().events.length, 21);
   entries.add('events.surplus');
   assert.equal(visible().governments.length, 0);
   entries.add('governments.league');
   assert.deepEqual(visible().governments, catalogue.governments);
   entries.add('events.seal');
-  assert.equal(visible().events.length, 24);
+  assert.equal(visible().events.length, 45);
   entries.add('events.relay');
   assert.equal(visible().endings.length, 0);
   assert.deepEqual(visible().events, catalogue.events);
@@ -72,7 +86,7 @@ test('У тестовых эпизодов есть независимые пр�
     const visible = visibleCatalogue(items);
     assert.equal(items.size, episode);
     assert.ok([...previous].every(key => items.has(key)));
-    assert.equal(visible.events.length, episode * 4);
+    assert.equal(visible.events.length, [0, 4, 8, 14, 21, 33, 45, 55][episode]);
     assert.equal(visible.events.filter(([id]) => items.has('events.' + id)).length, episode);
     assert.equal(visible.endings.length, 0);
     previous = items;

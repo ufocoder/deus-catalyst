@@ -1,3 +1,4 @@
+import EvolutionTrail from './EvolutionTrail';
 import { msg } from '../locales/index.ts';
 import { journalAge, journalChapters, journalEntry, type JournalFilter, type JournalRecord } from '../game/journal';
 import PlanetProfile from './PlanetProfile';
@@ -69,6 +70,9 @@ export default function Journal(props: { game: Game; menu?: boolean }) {
                     <summary>{copy.planet} · {props.game.names().planet}</summary>
                     <PlanetProfile game={props.game} initial />
                   </details>
+                </Show>
+                <Show when={filter() === 'evolution' && props.game.lineage().length}>
+                  <EvolutionTrail game={props.game} compact />
                 </Show>
                 <For each={groups} fallback={<p role="status">{copy.empty}</p>}>{(group, i) =>
                   <details class="journal-planet journal-chapter" open={filter() !== 'all' || i() === groups.length - 1}>

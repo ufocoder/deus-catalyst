@@ -10,6 +10,9 @@ import StellarClock from './StellarClock';
 import type { Game } from '../game/createGame';
 import type { EpisodeNumber } from '../game/preview';
 import { discoveryLegacy } from '../game/rareEvents';
+import { traditionBonus } from '../game/tradition';
+import { resources } from '../game/foundation';
+import { domains } from '../society';
 import Planet from '../Planet';
 import Specimen from '../Specimen';
 import { Show } from 'solid-js';
@@ -121,6 +124,9 @@ export default function EpisodeGoal({ game: g, number: n }: { game: Game; number
         <p>{copy}</p>
         <Show when={discoveryLegacy(g.history(), n)}>{bonus =>
           <p class="discovery-legacy"><strong>{msg.rare.inherited} · {bonus().title}</strong> {n === 7 && g.fate() ? msg.culture.legacyNotes[bonus().index === 0 ? 0 : 1] : bonus().note}</p>
+        }</Show>
+        <Show when={traditionBonus(g.history(), n, !!g.fate())}>{bonus =>
+          <p class="discovery-legacy"><strong>{(n === 7 && !g.fate() ? domains : resources)[bonus().index]} +{bonus().gain}</strong> {bonus().note}</p>
         }</Show>
         <section class="win-conditions">
           <h2>{msg.missions.winConditions}</h2>

@@ -1,3 +1,5 @@
+import type { Future } from '../game/heritage';
+import { futurePainter, futureShots } from '../render/heritage';
 import { natureFinale } from '../render/natureFinale';
 import type { Destiny } from '../game/civilizations';
 import { msg } from '../locales/index.ts';
@@ -13,6 +15,7 @@ export default function Finale({
   scene,
   legacy,
   destiny,
+  future,
   stage,
   onReady,
 }: {
@@ -20,12 +23,13 @@ export default function Finale({
   scene: Ending;
   legacy?: boolean;
   destiny?: Destiny;
+  future?: Future;
   stage?: number;
   onReady?: (canvas: HTMLCanvasElement) => void;
 }) {
   let canvas!: HTMLCanvasElement;
   const compact = scene === 'teaching' || scene === 'village';
-  const shots = destiny ? natureShots(destiny) : shotsFor(scene, game.planet(), legacy, game.biology());
+  const shots = future ? futureShots(future) : destiny ? natureShots(destiny) : shotsFor(scene, game.planet(), legacy, game.biology());
   const gallery = shots.length > 1 && game.screen() === 'flight';
   const family = scene === 'digital' && digitalScene(game.planet(), game.biology()) === 'dialogue';
   const sails = scene === 'wanderers' && wandererScene(game.planet(), game.biology()) === 'octopus';
@@ -48,7 +52,7 @@ export default function Finale({
   createEffect(
     on([shotIndex, reduced], ([index, still]) => {
       const context = canvas.getContext('2d')!;
-      const draw = destiny && !shots[index].paint
+      const draw = future ? futurePainter(context, game, future, index) : destiny && !shots[index].paint
         ? natureFinale(context, game, destiny)
         : finale(context, scene, game.planet(), game.decisions(), game.biology(), game.stats(),
             !game.survived(), stage, shots[index]);

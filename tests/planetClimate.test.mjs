@@ -59,6 +59,26 @@ test('При похолодании гигант сохраняет облачн
   assert.equal(rocky.some(c => lava.includes(c)), false);
 });
 
+test('Вихрь сужается у края гиганта, скрывается за ним и не закрашивает кольца', () => {
+  const world = { ...coldWorld('giant'), rings: true };
+  function frame(seconds) {
+    const pixels = [];
+    const ctx = {
+      save() {}, restore() {}, scale() {},
+      fillRect(x, y) { pixels[y * 160 + x] = this.fillStyle; },
+    };
+    draw(ctx, 160, 160, [0, 0], startingConditions(world), 'eruption', world,
+      false, [], .41, 1, true, true, undefined, undefined, undefined, undefined, undefined, seconds);
+    return pixels;
+  }
+  const calm = frame(undefined), front = frame(0);
+  const area = pixels => pixels.filter((color, i) => color !== calm[i]).length;
+  assert.ok(area(front) > 200 && area(front) < Math.PI * 42 ** 2 / 4);
+  assert.ok(area(frame(42)) < area(front) / 2);
+  assert.deepEqual(frame(75), calm);
+  drawRings({ fillRect(x, y) { assert.equal(front[y * 160 + x], this.fillStyle); } }, 80, 80, 42, true);
+});
+
 test('Тень сохраняет полосы кольца и переходит на другую сторону при смене направления света', () => {
   function ring(light) {
     const pixels = new Map();

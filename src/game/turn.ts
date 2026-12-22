@@ -177,6 +177,15 @@ function durationBounds(world: System, durations: number[]) {
   };
 }
 
+export function choiceEffect(step: Step, option: number, world: System, choice: Choice): Effect {
+  if (step.chapter !== 3 || step.stage !== 10 || option < 0 || option > 1) return choice.effect;
+  // Both methods require effort. Feeding teachers costs extra supplies.
+  const scarce = world.kind === 'icy' || world.sunlight === 0;
+  return option === 0
+    ? { vitality: -5, intellect: 6 }
+    : { vitality: -4, ecosystem: scarce ? -9 : -7, intellect: 8 };
+}
+
 // Input paths contain only completed decisions. Waiting is recorded as -1.
 // Evaluate the environment after applying the choice, before time advances.
 export function resolveTurn({ episode, world, step, stats, chemistry, biology }: Turn, choice: Choice) {
@@ -187,15 +196,7 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
   const activeStats = episode === 1 ? chemistryStats : biologyStatsAt((step.chapter ? evolutionRoutes : biologyRoutes)[world.kind], index);
 
   const next = { ...stats };
-  const creature = step.chapter === 3 && option >= 0;
-  let effect = choice.effect;
-  if (creature && step.stage === 10 && option < 2) {
-    // Both methods require effort. Feeding teachers costs extra supplies.
-    const scarce = world.kind === 'icy' || world.sunlight === 0;
-    effect = option === 0
-      ? { vitality: -5, intellect: 6 }
-      : { vitality: -4, ecosystem: scarce ? -9 : -7, intellect: 8 };
-  }
+  const effect = choiceEffect(step, option, world, choice);
   for (const [key, delta] of Object.entries(effect) as [Stat, number][]) {
     const gain = option >= 0 ? decisionGain(episode, step, key, stats[key], delta) : delta;
     next[key] = clamp(next[key] + gain);

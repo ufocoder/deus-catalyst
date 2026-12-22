@@ -1,7 +1,8 @@
 import { msg } from './locales/index.ts';
-import { score, type Theme } from './soundtrack';
+import { score } from './soundtrack';
+import type { MusicProfile } from './musicProfile';
 import type { SoundEffect } from './soundEffects';
-import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
 
 function read(key: string) {
   try {
@@ -34,7 +35,7 @@ function channel(key: string, volumeKey: string, initial: boolean, defaultVolume
   };
 }
 
-export function createAudioControls(theme: () => Theme) {
+export function createAudioControls(theme: () => MusicProfile) {
   // Before the channels were split the music switch also muted all effects.
   const desktop = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const initial = read('music') ?? String(desktop);
@@ -80,6 +81,12 @@ export function createAudioControls(theme: () => Theme) {
   function sound(e: Event) {
     if (effects.enabled() && !document.hidden) player?.effect((e as CustomEvent<SoundEffect>).detail);
   }
+  createEffect(on(theme, (state, previous) => {
+    if (!previous || !effects.enabled() || document.hidden) return;
+    if (state.extinction && !previous.extinction) player?.effect('extinction');
+    else if (state.theme === 'contact' && previous.theme !== 'contact') player?.effect('contact');
+    else if (state.mood === 'critical' && previous.mood !== 'critical') player?.effect('critical');
+  }));
   function unlock() {
     if (!player || player.suspended()) update();
   }

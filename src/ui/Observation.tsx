@@ -1,5 +1,6 @@
 import { msg } from '../locales/index.ts';
 import Neighbours from './Neighbours';
+import { neighbourSighting } from '../game/neighbours';
 import { ObservationTabs } from './Feedback';
 import { observationEra } from '../game/observation';
 import { creatureText } from './sceneText';
@@ -55,6 +56,7 @@ export default function Observation(props: { game: Game }) {
       default: return msg.observationView.assembly;
     }
   };
+  const sighting = () => neighbourSighting(props.game.sighting());
   const story = () => !event() && !props.game.isNova() && view() === subject() && !animation()
     ? props.game.prompt().story : undefined;
   const stage = () => episode() === 1 ? 0 : (current().stage ?? 0);
@@ -83,6 +85,7 @@ export default function Observation(props: { game: Game }) {
         tabs={episode() === 2 || subject() === 'cell' ? ['star', 'planet', lifeView()] : ['star', 'planet']}
         selected={view()} select={setObservation}
         labels={{star: msg.tabs.system, planet: msg.tabs.planet, cell: msg.tabs.cell, creature: msg.tabs.creature}}
+        sound={event()?.flare || current().era === 'radiation' ? 'flare' : current().era === 'eruption' && origin().kind === 'rocky' ? 'eruption' : undefined}
         obscured={!!props.game.scene()} source={event()?.danger ? event()?.tab : undefined} subject={props.game.isNova() ? 'star' : event()?.tab ?? subject()} turn={props.game.last()}
       />
       <SceneView game={props.game} planet={view() === 'planet'} stage={stage()} creature={view() === 'creature'} system={view() === 'star'}
@@ -128,7 +131,8 @@ export default function Observation(props: { game: Game }) {
           {episode() === 2 && !current().chapter && msg.observationView.division}
         </Show>
       </SceneDetails>
-      <Show when={episode() === 2 && view() === 'creature' &&
+      <Show when={sighting()}>{text => <p class="scene-description">{text()}</p>}</Show>
+      <Show when={episode() === 2 && !props.game.successor() && view() === 'creature' &&
         (current().chapter ? props.game.neighbours().known.size > 0 : biology().length >= 4)}>
         <Neighbours game={props.game} stage={stage()} />
       </Show>

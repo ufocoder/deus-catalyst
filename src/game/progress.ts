@@ -52,7 +52,7 @@ export type Progress = Omit<Checkpoint, 'number'> & {
   art?: AftermathScene;
   mindEnding?: MindEnding;
   lost?: LostCity;
-  lineage: { age: number; intellect: number; choice: string; affinity?: Affinity; neighbourPlan?: NeighbourPlan }[];
+  lineage: { age: number; intellect: number; choice: string; affinity?: Affinity; neighbourPlan?: NeighbourPlan; successor?: import('./neighbours').Successor }[];
 };
 
 const key = 'deus.story.v1';

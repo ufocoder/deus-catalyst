@@ -1,5 +1,7 @@
 import { ambition } from '../game/civilizations';
+import { discoveries, readCollection, replayTip } from '../game/collection';
 import { identity } from '../game/culture';
+import { closingMemory } from '../game/tradition';
 import Community from './Community';
 import { formatText, msg } from '../locales/index.ts';
 import { legacyEnding } from '../game/civilizationLegacy';
@@ -17,8 +19,8 @@ import Skyline from '../Skyline';
 import type { Game } from '../game/createGame';
 import Chronicle from './Chronicle';
 import Finale from './Finale';
-import { Show } from 'solid-js';
-import { EpisodeTime, SummaryLayout } from './EpisodeSummary';
+import { createSignal, Show } from 'solid-js';
+import { SummaryLayout } from './EpisodeSummary';
 
 export default function VoyageResult(props: { game: Game }) {
   const { planet, screen, history } = props.game;
@@ -29,6 +31,7 @@ export default function VoyageResult(props: { game: Game }) {
   let artwork!: HTMLCanvasElement;
   const turns =
     g.decisions().length + g.biologyChoices().length + (g.heritage()?.choices.length ?? 0) + (g.community()?.choices.length ?? 0) + (g.foundation()?.choices.length ?? 0) + g.civilTurns();
+  const [opened, setOpened] = createSignal(false);
   let statistics!: HTMLDialogElement;
   const species = () => speciesName(creatureForm(g.origin(), g.biology()));
   const elapsed = () => formatAge(g.age() - g.origin().initialAge);
@@ -100,11 +103,14 @@ export default function VoyageResult(props: { game: Game }) {
     );
   }
 
+  const future = g.future();
   const alternate = g.alternate();
-  const variant = destiny ? msg.culture.destinies[destiny] : alternate ? msg.alternate[alternate] : legacyEnding(g.foundation(), g.horizon());
+  const tip = replayTip(discoveries(g), readCollection());
+  const variant = future ? msg.futures[future] : destiny ? msg.culture.destinies[destiny] : alternate ? msg.alternate[alternate] : legacyEnding(g.foundation(), g.horizon());
   const route = g.horizon();
   // The journal also contains the species' origins. Lead with the actual ending here.
   function description() {
+    if (future) return msg.futures[future].text;
     if (alternate) return msg.alternate[alternate].text;
     if (route === 'digital') {
       const scene = digitalScene(g.planet(), g.biology());
@@ -117,11 +123,12 @@ export default function VoyageResult(props: { game: Game }) {
   }
   return (
     <SummaryLayout label={msg.voyageResult.congratulations} title={variant?.title ?? projects[g.horizon()].title}
-      description={formatText(destiny ? msg.culture.endingIntro : msg.naming[route], g.names()) + ' ' + description()}
-      artwork={<Finale game={g} destiny={destiny} scene={alternate ?? route} legacy={!alternate && !!variant} onReady={(canvas) => (artwork = canvas)} />}>
-      <EpisodeTime game={g} />
+      description={[future ? '' : formatText(destiny ? msg.culture.endingIntro : msg.naming[route], g.names()),
+        closingMemory(history(), !!fate), description()].filter(Boolean).join(' ')}
+      artwork={<Finale game={g} future={future} destiny={destiny} scene={alternate ?? route} legacy={!alternate && !!variant} onReady={(canvas) => (artwork = canvas)} />}>
+      <div class="voyage-time replay-tip"><span>{msg.voyageResult.tip}</span> · {tip}</div>
       <div class="voyage-time">{msg.voyageResult.duration} <span>{elapsed()}</span></div>
-      <button class="voyage-summary" aria-haspopup="dialog" onClick={() => statistics.showModal()}>
+      <button class="voyage-summary" aria-haspopup="dialog" onClick={() => { setOpened(true); statistics.showModal(); }}>
         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
           <path d="M1 8h3v7H1zM6 1h3v14H6zM11 5h3v10h-3z" />
         </svg>{msg.voyageResult.show}</button>
@@ -136,13 +143,13 @@ export default function VoyageResult(props: { game: Game }) {
           <button aria-label={msg.voyageResult.close} onClick={() => statistics.close()}>×</button>
         </header>
         <div class="journal-content">
-          <Chronicle game={g} />
+          <Show when={opened()}><Chronicle game={g} /></Show>
           <Statistics />
         </div>
       </dialog>
       <ResultActions game={g} hideNote>
         <ShareResult
-          ending={variant?.title} destiny={destiny} alternate={alternate}
+          ending={variant?.title} future={future} destiny={destiny} alternate={alternate}
           horizon={g.horizon()}
           elapsed={elapsed()}
           species={species()}

@@ -1,6 +1,7 @@
 import { msg, formatText } from '../locales/index.ts';
 import { createEffect, onCleanup, Show } from 'solid-js';
 import type { ChoiceMotion } from '../game/choiceMotion';
+import { useReading } from './audioMood';
 import { statStatus } from '../game/indicators';
 
 type Reading = {
@@ -33,6 +34,8 @@ const statusLabels = {
 };
 
 export default function StatMeter(props: Props) {
+  // React to the committed result, not intermediate values during a choice animation.
+  useReading(() => statStatus(props.value, props.target, props.hot, props.critical));
   const delta = () => props.motion.pending()?.deltas[props.index] ?? 0;
   const value = () => props.value + Math.round(delta() * props.motion.progress());
   const status = () => statStatus(value(), props.target, props.hot, props.critical);

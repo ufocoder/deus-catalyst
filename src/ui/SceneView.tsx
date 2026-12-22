@@ -56,10 +56,9 @@ export function SceneView(props: {
         </Match>
         <Match when={caption()?.length}>
           <div class="scene-facts scene-caption">
-            <For each={caption()}>{(fact, index) => <>
-              <Show when={(props.creature || props.cell) && index() > 0}><span aria-hidden="true">·</span></Show>
-              <span>{fact}</span>
-            </>}</For>
+            <For each={caption()?.filter(Boolean)}>{(fact, index) =>
+              <span><Show when={index() > 0}><span class="caption-separator" aria-hidden="true">·</span></Show>{fact}</span>
+            }</For>
           </div>
         </Match>
       </Switch>
