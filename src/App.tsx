@@ -3,11 +3,11 @@ import type { Difficulty } from './game/types';
 import { readProgress } from './game/progress';
 import Prologue from './ui/Prologue';
 
-export default function App() {
+export default function App(props: { resumeOnLoad?: boolean }) {
   const [game, setGame] = createSignal<typeof import('./GameScreen')>();
   const [failed, setFailed] = createSignal(false);
-  const [start, setStart] = createSignal<Difficulty | 'resume'>();
   const saved = readProgress();
+  const [start, setStart] = createSignal<Difficulty | 'resume' | undefined>(props.resumeOnLoad && saved ? 'resume' : undefined);
   const mode = () => (game()?.preview.episode ? 'normal' : start());
 
   // Start loading the game immediately, while the much smaller prologue renders.

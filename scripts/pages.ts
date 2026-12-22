@@ -136,7 +136,7 @@ export function gamePages(): Plugin {
         const code = languages.find(language => language === segment);
         const lang = code || fallback;
         const text: typeof ru = JSON.parse(readFileSync(resolve(locales, lang + '.json'), 'utf8'));
-        const page = code ? html : readFileSync(resolve('scripts/redirect.html'), 'utf8');
+        const page = code ? html : readFileSync(resolve('scripts/languages.html'), 'utf8');
         const values: Record<string, string> = {
           lang,
           languages: languages.join(' '),

@@ -23,4 +23,10 @@ document.addEventListener('keydown', (event) => {
 
 // Prologue reuses the pre-rendered header when it mounts the animated galaxy.
 root.replaceChildren();
-render(() => <App />, root);
+const url = new URL(location.href);
+const resume = url.searchParams.get('resume') === '1';
+if (resume) {
+  url.searchParams.delete('resume');
+  history.replaceState(history.state, '', url);
+}
+render(() => <App resumeOnLoad={resume} />, root);

@@ -56,11 +56,24 @@ export type Progress = Omit<Checkpoint, 'number'> & {
 };
 
 const key = 'deus.story.v1';
+let lastWritten: string | undefined;
+
+// Another tab can replace the shared save while this one is still playing.
+export function currentSave() {
+  try { return !!lastWritten && localStorage.getItem(key) === lastWritten; }
+  catch { return false; }
+}
+
 export function saveProgress(data?: Progress) {
   try {
+    lastWritten = undefined;
     if (!data) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(data, (_, v) =>
-      v === Infinity ? { infinite: true } : v instanceof Map ? { entriesMap: [...v] } : v));
+    else {
+      const value = JSON.stringify(data, (_, v) =>
+        v === Infinity ? { infinite: true } : v instanceof Map ? { entriesMap: [...v] } : v);
+      localStorage.setItem(key, value);
+      lastWritten = value;
+    }
     return true;
   } catch { return false; }
 }

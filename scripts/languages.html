@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="{{lang}}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#030609" />
+    <meta name="description" content="{{meta.description}}" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
+    <title>{{meta.title}}</title>
+    <style>
+      * { box-sizing: border-box }
+      body {
+        margin: 0;
+        background: #030609;
+        color: white;
+        font: 500 18px system-ui, sans-serif;
+      }
+      main {
+        display: grid;
+        min-height: 100svh;
+        place-content: center;
+        justify-items: center;
+        text-align: center;
+        padding: 28px 12px 10svh;
+        background: radial-gradient(ellipse at 50% 52%, #12264180, transparent 62%);
+      }
+      #sky { position: fixed; inset: 0; overflow: hidden; z-index: -1 }
+      #sky i { position: absolute; width: 2px; height: 2px }
+      h1 { margin: 0; font-size: clamp(32px, 11vw, 64px); letter-spacing: -.045em; line-height: 1.15 }
+      h1 span { color: #ff7651 }
+      #prompt { color: #b7c8d8; margin: 16px 0 clamp(26px, 7svh, 64px); font-weight: 400 }
+      nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(10px, 2vw, 18px) }
+      a {
+        display: grid;
+        place-items: center;
+        color: #c3d0dd;
+        background: #08121df5;
+        border: 1px solid #35485c;
+        min-height: 56px;
+        min-width: clamp(144px, 23vw, 184px);
+        text-decoration: none;
+      }
+      a.recommended {
+        color: #a4efff;
+        background: #0c2431;
+        border-color: #69c5df;
+        box-shadow: 0 0 28px #5ad8ff24, inset 0 0 18px #5ad8ff0d;
+      }
+      a:hover, a:focus-visible { color: #80e6ac; background: #0a2018; border-color: currentColor }
+      @media (max-width: 520px) {
+        nav { grid-template-columns: min(76vw, 290px) }
+        a { min-height: 50px }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        main { animation: appear .5s ease-out }
+        @keyframes appear { from { opacity: 0 } }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+    <main translate="no">
+      <h1>Deus <span>Catalyst</span></h1>
+      <p id="prompt"></p>
+      <nav aria-labelledby="prompt"></nav>
+    </main>
+    <script>
+      const available = '{{languages}}'.split(' ');
+      const preferred = (navigator.languages?.length ? navigator.languages : [navigator.language])
+        .map(tag => tag.toLowerCase().split('-')[0])
+        .find(code => available.includes(code)) || 'en';
+      const names = { en: 'English', ru: 'Русский', zh: '简体中文' };
+      const prompts = { en: 'Choose your language', ru: 'Выбери язык', zh: '选择语言' };
+      document.documentElement.lang = preferred;
+      document.getElementById('prompt').textContent = prompts[preferred];
+      const order = available.filter(code => code !== preferred);
+      order.splice(1, 0, preferred);
+      for (const code of order) {
+        const link = document.createElement('a');
+        link.lang = code;
+        link.textContent = names[code];
+        link.href = './' + code + '/' + location.search + location.hash;
+        if (code === preferred) link.className = 'recommended';
+        document.querySelector('nav').append(link);
+      }
+      const colors = ['#223956', '#6593ab', '#ffd6ac'];
+      document.querySelectorAll('#sky i').forEach((star, i) => {
+        star.style.boxShadow = Array.from({ length: [150, 45, 16][i] },
+          () => Math.random() * 100 + 'vw ' + Math.random() * 100 + 'vh ' + colors[i]).join(',');
+      });
+    </script>
+  </body>
+</html>

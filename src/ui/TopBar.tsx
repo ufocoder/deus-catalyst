@@ -2,7 +2,7 @@ import InstallGame from './InstallGame';
 import { futures, type Future } from '../game/heritage';
 import { formatText, msg } from '../locales/index.ts';
 import type { Game } from '../game/createGame';
-import { saveProgress } from '../game/progress';
+import { currentSave, saveProgress } from '../game/progress';
 import { alternates, type Alternate } from '../game/alternateEndings';
 import { projects, routes } from '../game/horizons';
 import { destinies, livingPaths, type Preview, episodeNumbers, type EpisodeNumber, type PreviewResult } from '../game/preview';
@@ -35,6 +35,23 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
   const musicTheme = createMemo(() => musicProfile(props.game, sound.mood()));
   const { QuickSound, Settings: AudioSettings } = createAudioControls(musicTheme);
   const [revealPreviews, setRevealPreviews] = createSignal(false);
+  const [languageError, setLanguageError] = createSignal(false);
+  function switchLanguage(select: HTMLSelectElement) {
+    const language = select.value;
+    select.value = document.documentElement.lang;
+    if (language === select.value) return;
+    const url = new URL('../' + language + '/', location.href);
+    url.search = location.search;
+    url.hash = location.hash;
+    if (!testing && !props.game.selecting() && props.game.screen() !== 'flight') {
+      if (props.game.saveError() || !currentSave()) {
+        setLanguageError(true);
+        return;
+      }
+      url.searchParams.set('resume', '1');
+    }
+    location.replace(url);
+  }
   const [resetFailed, setResetFailed] = createSignal(false);
   let dialog!: HTMLDialogElement;
   let title!: HTMLHeadingElement;
@@ -155,6 +172,15 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
             </div>
             <div class="menu-group">
               <AudioSettings />
+              <label class="language-choice">
+                {msg.topBar.language}
+                <select value={document.documentElement.lang} onChange={event => switchLanguage(event.currentTarget)}>
+                  <option lang="ru" value="ru">🇷🇺  Русский</option>
+                  <option lang="en" value="en">🇺🇸  English</option>
+                  <option lang="zh" value="zh">🇨🇳  简体中文</option>
+                </select>
+              </label>
+              <Show when={languageError()}><p role="alert">{msg.prologue.storage.error}</p></Show>
             </div>
             <div class="menu-group">
               <InstallGame text={msg.install} />

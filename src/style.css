@@ -1090,6 +1090,29 @@
   gap:14px; text-align:right; font-variant-numeric:tabular-nums;
 }
 .game-menu label { display:block; font-size:14px; color:var(--muted); padding-bottom:6px; }
+.game-menu .language-choice {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-height:50px;
+  padding:0;
+  color:inherit;
+  font:inherit;
+}
+.language-choice select {
+  appearance:none;
+  min-height:44px;
+  min-width:0;
+  padding:6px 32px 6px 12px;
+  border:1px solid var(--dim);
+  border-radius:0;
+  background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2386dff6'/%3E%3C/svg%3E") right 10px center / 12px 8px no-repeat;
+  color:var(--cyan);
+  font:inherit;
+  cursor:pointer;
+}
+.language-choice select:is(:hover, :focus-visible) { border-color:var(--cyan); }
 .game-menu input { display:block; width:100%; margin:0; height:36px; accent-color:var(--cyan); }
 .game-menu .sound-toggle { justify-content:space-between; }
 .game-menu .world-names input {

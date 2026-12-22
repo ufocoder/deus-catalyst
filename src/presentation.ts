@@ -18,9 +18,9 @@ export function formatAge(millions: number) {
 }
 
 export function splitPrompt(text: string) {
-  const parts = text.match(/^(.*[.!?])\s+([^.!?]+\?)$/);
+  const parts = text.match(/^(.*(?:[.!?](?=\s)|[。！？]))\s*([^.!?。！？]+[?？])$/);
   if (parts) return { story: parts[1], question: parts[2] };
-  return text.endsWith('?') ? { story: '', question: text } : { story: text, question: msg.presentation.question };
+  return /[?？]$/.test(text) ? { story: '', question: text } : { story: text, question: msg.presentation.question };
 }
 
 // Pixel silhouettes on a 16 × 16 grid.

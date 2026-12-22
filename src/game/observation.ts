@@ -156,6 +156,6 @@ export function driftText(before: Stats, after: Stats, visible: readonly { id: S
 
 export function decisionText(turn: Pick<Report, 'note'>) {
   // Older saves can include numerical bonuses after the narrative.
-  const sentences = turn.note.match(/[^.!?]+[.!?]*/g) ?? [];
+  const sentences = turn.note.match(/[^.!?。！？]+[.!?。！？]*/g) ?? [];
   return sentences.filter(sentence => !/\d/.test(sentence)).join('').trim();
 }

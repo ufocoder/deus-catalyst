@@ -33,7 +33,18 @@ test('GitHub Pages build serves a static Russian cover and a separate game dicti
     assert.doesNotMatch(policy, /<script|<img|<iframe|mc\.yandex\.|\{\{/i);
     assert.match(policy, /href="\.\/zh.html"/);
   }
-  assert.ok(!files.has('zh/index.html') && !files.has('en/index.html'));
+  for (const language of ['ru', 'en', 'zh']) {
+    const localized = files.get(language + '/index.html').source;
+    const text = JSON.parse(readFileSync('src/locales/' + language + '.json', 'utf8'));
+    assert.ok(localized.includes('<html lang="' + language + '">'));
+    assert.ok(localized.includes(text.startup.slogan));
+    const startup = output.find(asset => asset.type === 'chunk' && asset.name === 'startup');
+    assert.match(startup.fileName, /^assets\/startup-.*\.js$/);
+    assert.ok(localized.includes('src="../' + startup.fileName + '"'));
+    assert.ok(localized.includes('../privacy/' + language + '.html'));
+    assert.ok(text.meta.description.startsWith(text.startup.slogan));
+    assert.equal(JSON.parse(files.get(language + '.webmanifest').source).start_url, './' + language + '/');
+  }
   for (const html of [root, page]) assert.doesNotMatch(html, /mc\.yandex\.|metrika\/tag|webvisor/i);
   const game = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(game['@type'], 'VideoGame');
@@ -55,15 +66,23 @@ test('GitHub Pages build serves a static Russian cover and a separate game dicti
     assert.ok(html.includes(`property="og:image" content="${game.image}"`));
   }
 
-  const redirect = root.match(/<script>([\s\S]*?)<\/script>/)[1];
-  for (const getItem of [() => 'ru', () => 'unsupported', () => { throw new Error('Storage disabled'); }]) {
-    let target;
-    runInNewContext(redirect, {
-      document: { documentElement: { lang: 'ru' } },
-      localStorage: { getItem },
-      navigator: { languages: ['en-US'] },
-      location: { search: '?episode=3', hash: '#journal', replace(url) { target = url; } },
+  const picker = root.match(/<script>([\s\S]*?)<\/script>/)[1];
+  for (const [languages, expected] of [
+    [['en-US'], 'en'], [['zh-Hans-CN'], 'zh'], [['fr', 'ru-RU'], 'ru'], [['de-DE'], 'en'],
+  ]) {
+    const links = [];
+    runInNewContext(picker, {
+      document: {
+        documentElement: {}, getElementById: () => ({}), createElement: () => ({}),
+        querySelector: () => ({ append: link => links.push(link) }), querySelectorAll: () => [],
+      },
+      navigator: { languages },
+      location: { search: '?episode=3', hash: '#journal' },
     });
-    assert.equal(target, './ru/?episode=3#journal');
+    assert.equal(links.length, 3);
+    assert.deepEqual(links.map(link => link.lang).sort(), ['en', 'ru', 'zh']);
+    assert.equal(links[1].lang, expected);
+    assert.equal(links[1].className, 'recommended');
+    for (const link of links) assert.equal(link.href, './' + link.lang + '/?episode=3#journal');
   }
 });
