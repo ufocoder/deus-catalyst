@@ -8,11 +8,15 @@ import { playEffect } from '../soundEffects';
 import Community from './Community';
 import ResultIcon from './ResultIcon';
 import Settlement from './Settlement';
+import StableText from './StableText';
 import './tradition.css';
 
 const t = msg.tradition;
 const reserveSize = 3;
 const sites = [[25, 55], [51, 30], [73, 62]];
+const siteTitles = t.sites.map((place, i) => `${i + 1} · ${place.name}`);
+const siteNotes = t.sites.map(place => place.note);
+const siteBonuses = t.sites.map(place => `${t.next} · ${place.bonus} +4`);
 function MeetingMap(props: { game: Game; site: number; select: (i: number) => void }) {
   let canvas!: HTMLCanvasElement;
   onMount(() => {
@@ -110,9 +114,9 @@ export default function TraditionScene({ game: g, kind }: { game: Game; kind: Tr
       <Switch>
         <Match when={kind === 'meeting'}>
           <div aria-live="polite">
-            <h2>{site()+1} · {t.sites[site()].name}</h2>
-            <p>{t.sites[site()].note}</p>
-            <small>{t.next} · {t.sites[site()].bonus} +4</small>
+            <h2><StableText variants={siteTitles}>{siteTitles[site()]}</StableText></h2>
+            <p><StableText variants={siteNotes}>{siteNotes[site()]}</StableText></p>
+            <small><StableText variants={siteBonuses}>{siteBonuses[site()]}</StableText></small>
           </div>
         </Match>
         <Match when={kind === 'call' || kind === 'answer'}>
