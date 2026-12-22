@@ -80,7 +80,7 @@ test('translate every early planet route and compound reports without losing sta
 
 test('trial bonuses and skipped trials keep their meaning across language changes', () => {
   const data = fixture(ru);
-  const records = d => ['membrane', 'senses'].flatMap(trial => [
+  const records = d => ['membrane', 'senses', 'rescue', 'lesson'].flatMap(trial => [
     { trial, text: formatText(d.trials[trial].journal, { bonus: 4 }) },
     { trial, text: d.trials[trial].skipped },
   ]);

@@ -23,6 +23,7 @@ import './style.css';
 const SocialDevelopment = lazy(() => import('./ui/SocialDevelopment'));
 const TraditionScene = lazy(() => import('./ui/TraditionScene'));
 const EvolutionTrial = lazy(() => import('./ui/EvolutionTrial'));
+const JourneyTrial = lazy(() => import('./ui/JourneyTrial'));
 const Foundation = lazy(() => import('./ui/Foundation'));
 const Civilization = lazy(() => import('./Civilization'));
 
@@ -80,9 +81,12 @@ export function GameScreen(props: {
               </section>
             }</Match>
             <Match when={solved() ?? game.trial()} keyed>
-              {kind => <EvolutionTrial game={game} kind={kind}
-                solve={points => { setSolved(kind); return game.finishTrial(points); }}
-                resume={() => setSolved(undefined)} />}
+              {kind => {
+                const Trial = kind === 'rescue' || kind === 'lesson' ? JourneyTrial : EvolutionTrial;
+                return <Trial game={game} kind={kind}
+                  solve={points => { setSolved(kind); return game.finishTrial(points); }}
+                  resume={() => setSolved(undefined)} />;
+              }}
             </Match>
             <Match when={discovery() ?? game.rare()} keyed>
               {event => <Discovery game={game} event={event}

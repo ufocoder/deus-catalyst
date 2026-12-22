@@ -14,12 +14,14 @@ const modes = ['light', 'chemical', 'wave'] as const;
 const hints = { light: senses.lightHint, chemical: senses.chemicalHint, wave: senses.waveHint };
 const replies = { food: senses.foodReply, predator: senses.predatorReply, kin: senses.kinReply };
 
-export default function EvolutionTrial(props: {
+export type TrialProps = {
   game: Game;
   kind: Trial;
   solve: (points: number) => number | undefined;
   resume: () => void;
-}) {
+};
+
+export default function EvolutionTrial(props: TrialProps) {
   const { game, kind } = props;
   const copy = msg.trials[kind];
   const stat = trialStat[kind];

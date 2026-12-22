@@ -52,6 +52,35 @@
       "journal": "First glimpse · Your species can tell food, predators and kin apart. Adaptation +{bonus}.",
       "skipped": "First glimpse · Your species moved on without practicing."
     },
+    "rescue": {
+      "title": "Rescue the group",
+      "task": "After the disaster the path changes with every step. Guide the group through five gaps to shelter.",
+      "up": "Up",
+      "straight": "Straight",
+      "down": "Down",
+      "undo": "Undo step",
+      "hint": "Aim for a bright ring in the nearest column. You can shift one level per step.",
+      "blocked": "A dead end. Go back one step and take the other path.",
+      "danger": "Danger ahead. Your group has stopped. Try another direction.",
+      "success": "All three made it to shelter.",
+      "journal": "Rescue the group · The group found shelter. Resilience +{bonus}.",
+      "skipped": "Rescue the group · The group looked for shelter on its own."
+    },
+    "lesson": {
+      "title": "Teach the young",
+      "task": "Watch how the adult reaches food. Then guide the youngster past the same five landmarks.",
+      "show": "Show the way",
+      "again": "Watch again",
+      "step": "Next step",
+      "start": "Guide the young",
+      "watch": "Follow the glowing trail the adult leaves behind.",
+      "follow": "Tap the landmarks in order. You can watch the route again.",
+      "mistake": "The adult went another way. Try a different landmark.",
+      "success": "The youngster found food and learned the route.",
+      "journal": "Teach the young · The youngster followed the adult’s route. Learning +{bonus}.",
+      "skipped": "Teach the young · The youngster kept searching for food alone.",
+      "point": "Landmark {number}"
+    },
     "skip": "Skip",
     "safe": "No penalty"
   },

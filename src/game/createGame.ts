@@ -1168,7 +1168,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
 
   function finishTrial(points: number) {
     const kind = trial();
-    if (!kind || (points !== 0 && !(kind === 'senses' ? points === 4 : [3, 4, 5].includes(points)))) return;
+    if (!kind || (points !== 0 && !(kind === 'membrane' ? [3, 4, 5].includes(points) : points === 4))) return;
     const key = trialStat[kind];
     const gain = Math.min(points, 100 - stats()[key]);
     const copy = msg.trials[kind];

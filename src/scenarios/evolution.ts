@@ -129,6 +129,8 @@ const creatureSlots = [
 ];
 export const creatureTurns = creatureSlots.length;
 export const sensesTurn = cellTurns + creatureSlots.indexOf(12);
+export const disasterTurn = cellTurns + creatureSlots.indexOf(37);
+export const observationTurn = cellTurns + creatureSlots.indexOf(50);
 
 export const successionTurn = cellTurns + creatureSlots.indexOf(48);
 

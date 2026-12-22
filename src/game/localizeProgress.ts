@@ -21,6 +21,7 @@ export async function translateSavedGame(saved: Progress) {
 // can have the same delimiters as journal entries and must not match them.
 const savedTemplates = new Set([
   'trials.membrane.journal', 'trials.senses.journal',
+  'trials.rescue.journal', 'trials.lesson.journal',
   'createGame.journalStar', 'createGame.journalPlanet', 'createGame.journalLegacy',
   'createGame.fading', 'createGame.nova', 'createGame.system',
   'journal.preparation', 'journal.finale', 'time.millions', 'time.billions', 'time.thousands',

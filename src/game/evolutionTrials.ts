@@ -1,8 +1,8 @@
-import { sensesTurn } from '../scenarios/evolution.ts';
+import { disasterTurn, observationTurn, sensesTurn } from '../scenarios/evolution.ts';
 import type { JournalRecord } from './journal.ts';
 
-export type Trial = 'membrane' | 'senses';
-export const trialStat = { membrane: 'stability', senses: 'mutability' } as const;
+export const trialStat = { membrane: 'stability', senses: 'mutability', rescue: 'vitality', lesson: 'intellect' } as const;
+export type Trial = keyof typeof trialStat;
 
 // Run between decisions, after the player has acquired the relevant trait.
 export function trialAt(episode: 1 | 2, turn: number, split: boolean, chemistry: readonly number[],
@@ -10,6 +10,8 @@ export function trialAt(episode: 1 | 2, turn: number, split: boolean, chemistry:
   let kind: Trial | undefined;
   if (episode === 1 && turn === 16 && [0, 1].includes(chemistry[15])) kind = 'membrane';
   if (episode === 2 && turn === (split ? sensesTurn + 1 : 13) && biology[12] >= 0) kind = 'senses';
+  if (episode === 2 && turn === (split ? disasterTurn + 1 : 38)) kind = 'rescue';
+  if (episode === 2 && turn === (split ? observationTurn + 1 : 51)) kind = 'lesson';
   return kind && !history.some(item => item.trial === kind) ? kind : undefined;
 }
 
