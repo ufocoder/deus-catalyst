@@ -1,0 +1,85 @@
+body:has(.ending-film[open]) { overflow: hidden; }
+dialog.ending-film {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: #030609;
+  color: #edf5ff;
+  overflow: hidden;
+  font: 16px/1.4 system-ui, sans-serif;
+}
+.ending-film::backdrop { background: #030609; }
+.film-frame { position: absolute; inset: 0; }
+.film-frame canvas {
+  position: absolute;
+  top: 41%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: auto;
+  height: 74%;
+  max-width: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  mask-image: radial-gradient(ellipse, black 50%, transparent 73%);
+}
+.film-frame.film-sky canvas { width: 100%; height: 100%; top: 50%; mask-image: none; }
+.film-caption {
+  position: absolute;
+  inset: auto 0 max(64px, 8svh) 0;
+  padding: 4svh 5vw 1svh;
+  text-align: center;
+  background: linear-gradient(transparent, #030609dc 50%, #030609f2);
+  overflow-wrap: anywhere;
+}
+.film-caption div {
+  color: var(--cyan);
+  font-size: clamp(11px, 1.7svh, 15px);
+  text-transform: uppercase;
+  letter-spacing: .14em;
+}
+.film-caption p {
+  margin: 8px auto 0;
+  font-size: clamp(17px, 3svh, 28px);
+  font-weight: 500;
+  max-width: 47ch;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.film-controls {
+  position: absolute;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: clamp(4px, 2vw, 22px);
+}
+.film-controls button {
+  min-height: 44px;
+  padding: 6px clamp(6px, 1vw, 16px);
+  color: #afc0d0;
+  font: 500 14px/1.3 system-ui, sans-serif;
+  background: transparent;
+  border: 0;
+}
+.film-controls button:last-child { color: var(--action); }
+.film-controls button:is(:hover, :focus-visible) { color: white; background: #102135; }
+@media (max-width: 620px) and (orientation: portrait) {
+  .film-frame canvas { width: 100%; max-height: 54%; height: auto; top: 40%; }
+  .film-frame.film-sky canvas { max-height: none; }
+  .film-caption { inset: 67% 0 auto; padding: 0 6vw; background: none; }
+  .film-caption p { font-size: clamp(16px, 2.45svh, 21px); }
+  .film-controls button { font-size: 13px; }
+}
+@media (max-height: 500px) {
+  .film-frame canvas { top: 35%; height: 66%; }
+  .film-caption { bottom: 46px; }
+  .film-caption p { font-size: 15px; margin-top: 3px; }
+  .film-controls { bottom: 0; }
+}

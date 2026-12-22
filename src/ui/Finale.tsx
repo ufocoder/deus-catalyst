@@ -12,15 +12,7 @@ import { futureShots, natureShots, shotsFor, type Shot } from '../render/finaleS
 import { wandererScene } from '../render/wanderers';
 import { digitalScene } from '../render/digital';
 
-export default function Finale({
-  game,
-  scene,
-  legacy,
-  destiny,
-  future,
-  stage,
-  onReady,
-}: {
+type FinaleProps = {
   game: Game;
   scene: Ending;
   legacy?: boolean;
@@ -28,29 +20,10 @@ export default function Finale({
   future?: Future;
   stage?: number;
   onReady?: (canvas: HTMLCanvasElement) => void;
-}) {
-  let canvas!: HTMLCanvasElement;
-  const compact = scene === 'teaching' || scene === 'village';
+};
+
+export function finaleReel({ game, scene, legacy, destiny, future, stage }: FinaleProps) {
   const shots = future ? futureShots(future) : destiny ? natureShots(destiny) : shotsFor(scene, game.planet(), legacy, game.biology());
-  const gallery = shots.length > 1 && game.screen() === 'flight';
-  const family = scene === 'digital' && digitalScene(game.planet(), game.biology()) === 'dialogue';
-  const sails = scene === 'wanderers' && wandererScene(game.planet(), game.biology()) === 'octopus';
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const [reduced, setReduced] = createSignal(motion.matches);
-  const updateMotion = () => setReduced(motion.matches);
-  motion.addEventListener('change', updateMotion);
-  onCleanup(() => motion.removeEventListener('change', updateMotion));
-  // Only the victory gallery includes the prologue about the ancestors’ ship.
-  const [shotIndex, setShotIndex] = createSignal(!gallery && scene === 'wanderers' ? 1 : 0);
-  let fill: HTMLDivElement | undefined;
-  const [hidden, setHidden] = createSignal(document.hidden);
-  if (gallery) {
-    const visibility = () => setHidden(document.hidden);
-    document.addEventListener('visibilitychange', visibility);
-    onCleanup(() => document.removeEventListener('visibilitychange', visibility));
-  }
-  const changeShot = (by: number) => setShotIndex((i) => (i + by + shots.length) % shots.length);
-  const caption = () => shots[shotIndex()]?.caption ?? captions[scene];
   function painter(context: CanvasRenderingContext2D, shot?: Shot) {
     if (shot?.perform) {
       const rhythm = future === 'dawn' ? familyMemory(game.history()).rhythm : undefined;
@@ -61,16 +34,34 @@ export default function Finale({
     return finale(context, scene, game.planet(), game.decisions(), game.biology(), game.stats(),
       !game.survived(), stage, shot);
   }
+  return { shots, painter };
+}
+
+export default function Finale(props: FinaleProps) {
+  const { game, scene, onReady } = props;
+  const { shots, painter } = finaleReel(props);
+  let canvas!: HTMLCanvasElement;
+  const compact = scene === 'teaching' || scene === 'village';
+  const gallery = shots.length > 1 && game.screen() === 'flight';
+  const family = scene === 'digital' && digitalScene(game.planet(), game.biology()) === 'dialogue';
+  const sails = scene === 'wanderers' && wandererScene(game.planet(), game.biology()) === 'octopus';
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const [reduced, setReduced] = createSignal(motion.matches);
+  const updateMotion = () => setReduced(motion.matches);
+  motion.addEventListener('change', updateMotion);
+  onCleanup(() => motion.removeEventListener('change', updateMotion));
+  // After the film, leave the last frame in the gallery until the player selects another.
+  const [shotIndex, setShotIndex] = createSignal(gallery ? shots.length - 1 : scene === 'wanderers' ? 1 : 0);
+  const changeShot = (by: number) => setShotIndex((i) => (i + by + shots.length) % shots.length);
+  const caption = () => shots[shotIndex()]?.caption ?? captions[scene];
   createEffect(
     on([shotIndex, reduced], ([index, still]) => {
       const context = canvas.getContext('2d')!;
       const draw = painter(context, shots[index]);
       const stillTime = shots[index]?.stillTime ?? (family || scene === 'garden' || scene === 'wanderers' ? 6 : scene === 'single' ? 9.5 : 0);
-      draw(still ? stillTime : 0);
+      draw(still || gallery ? stillTime : 0);
       onReady?.(canvas);
-      if (still) return;
-      // Use the CSS timeline for both the canvas and the switch to the next shot.
-      const timer = fill?.getAnimations()[0];
+      if (still || gallery) return;
       let elapsed = 0;
       let last = performance.now();
       const smooth = family || sails || scene === 'engineers' || scene === 'garden' || shots[index]?.smooth;
@@ -79,9 +70,8 @@ export default function Finale({
         // Never skip the rest of a scene after a background tab resumes.
         const delta = Math.min(now - last, 250);
         last = now;
-        if (document.hidden || (gallery && document.querySelector('dialog[open]'))) return;
-        elapsed = typeof timer?.currentTime === 'number' ? timer.currentTime : elapsed + delta;
-        if (gallery && elapsed >= shots[index].duration * 1000) return changeShot(1);
+        if (document.hidden) return;
+        elapsed += delta;
         draw(elapsed / 1000);
       }, scene === 'single' ? 1000 / 24 : smooth ? 50 : 100);
       onCleanup(() => clearInterval(id));
@@ -112,13 +102,6 @@ export default function Finale({
               <path d="M5 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" />
             </svg>
           </button>
-          <Show when={!reduced() && shots[shotIndex()]} keyed>
-            {(shot) => (
-              <div class="finale-timer" aria-hidden="true" classList={{ paused: hidden() }}>
-                <div ref={fill} style={{ 'animation-duration': `${shot.duration}s` }} />
-              </div>
-            )}
-          </Show>
         </div>
       </Show>
     </>

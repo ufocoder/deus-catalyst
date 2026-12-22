@@ -1,4 +1,19 @@
 {
+  "cinema": {
+    "title": "The story of your world",
+    "cell": "The first cell",
+    "body": "The first organism",
+    "mind": "The dawn of intelligence",
+    "village": "The first settlement",
+    "cities": "A civilization flourishes",
+    "star": "Home star of {planet}",
+    "beginning": "Where it all began",
+    "skip": "View results",
+    "replay": "Watch the ending again",
+    "pause": "Pause",
+    "resume": "Resume",
+    "next": "Next"
+  },
   "trials": {
     "membrane": {
       "title": "The first membrane",

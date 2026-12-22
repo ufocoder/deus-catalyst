@@ -1,4 +1,19 @@
 {
+  "cinema": {
+    "title": "你的世界的故事",
+    "cell": "第一个细胞",
+    "body": "第一个多细胞生物",
+    "mind": "智慧的萌芽",
+    "village": "第一个聚落",
+    "cities": "文明的鼎盛时期",
+    "star": "{planet}的母恒星",
+    "beginning": "一切从这里开始",
+    "skip": "查看结果",
+    "replay": "重看结局",
+    "pause": "暂停",
+    "resume": "继续",
+    "next": "下一幕"
+  },
   "trials": {
     "membrane": {
       "title": "第一层膜",

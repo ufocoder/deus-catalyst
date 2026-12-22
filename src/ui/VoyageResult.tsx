@@ -18,7 +18,9 @@ import Aftermath from './Aftermath';
 import Skyline from '../Skyline';
 import type { Game } from '../game/createGame';
 import Chronicle from './Chronicle';
-import Finale from './Finale';
+import Finale, { finaleReel } from './Finale';
+import EndingFilm from './EndingFilm';
+import ResultIcon from './ResultIcon';
 import { createSignal, Show } from 'solid-js';
 import { SummaryLayout } from './EpisodeSummary';
 
@@ -120,50 +122,61 @@ export default function VoyageResult(props: { game: Game }) {
     }
     return variant?.text ?? (route === 'flight' ? endings[g.course() ?? 'union'] : projects[route].ending);
   }
+  const [watching, setWatching] = createSignal(true);
+  const title = variant?.title ?? projects[route].title;
+  const ending = { game: g, future, destiny, scene: alternate ?? route, legacy: !alternate && !!variant };
+  const reel = finaleReel(ending);
   return (
-    <SummaryLayout label={msg.voyageResult.congratulations} title={variant?.title ?? projects[g.horizon()].title}
-      elapsed={elapsed()}
-      description={future ? <>
-        <strong>{msg.voyageResult.playerSpecies} · {g.names().species} · {species()}</strong><br />
-        {futureEpilogue(future, history(), !!fate)}
-      </> : [formatText(destiny ? msg.culture.endingIntro : msg.naming[route], g.names()),
-        closingMemory(history(), !!fate), description()].filter(Boolean).join(' ')}
-      artwork={<Finale game={g} future={future} destiny={destiny} scene={alternate ?? route} legacy={!alternate && !!variant} onReady={(canvas) => (artwork = canvas)} />}>
-      <div class="voyage-time replay-tip"><span>{msg.voyageResult.tip}</span> · {tip}</div>
-      <button class="voyage-summary" aria-haspopup="dialog" onClick={() => { setOpened(true); statistics.showModal(); }}>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          <path d="M1 8h3v7H1zM6 1h3v14H6zM11 5h3v10h-3z" />
-        </svg>{msg.voyageResult.show}</button>
-      <dialog
-        ref={statistics}
-        class="final-log voyage-dialog"
-        aria-labelledby="statistics-title"
-        onClick={e => { if (e.target === statistics) statistics.close(); }}
-      >
-        <header>
-          <h2 id="statistics-title">{msg.voyageResult.show}</h2>
-          <button aria-label={msg.voyageResult.close} onClick={() => statistics.close()}>×</button>
-        </header>
-        <div class="journal-content">
-          <Show when={opened()}><Chronicle game={g} /></Show>
-          <Statistics />
-        </div>
-      </dialog>
-      <ResultActions game={g} hideNote>
-        <ShareResult
-          ending={variant?.title} future={future} destiny={destiny} alternate={alternate}
-          horizon={g.horizon()}
-          elapsed={elapsed()}
-          species={species()}
-          artwork={() => artwork}
-          creature={{
-            home: g.planet(),
-            chemistry: g.decisions(),
-            biology: g.biology(),
-            intellect: g.stats().intellect,
-          }}
-        />
-      </ResultActions>
-    </SummaryLayout>
+    <Show when={!watching()} fallback={
+      <EndingFilm game={g} reel={reel} title={title} finish={() => { setWatching(false); window.scrollTo(0, 0); }} />
+    }>
+      <SummaryLayout label={msg.voyageResult.congratulations} title={title}
+        elapsed={elapsed()}
+        description={future ? <>
+          <strong>{msg.voyageResult.playerSpecies} · {g.names().species} · {species()}</strong><br />
+          {futureEpilogue(future, history(), !!fate)}
+        </> : [formatText(destiny ? msg.culture.endingIntro : msg.naming[route], g.names()),
+          closingMemory(history(), !!fate), description()].filter(Boolean).join(' ')}
+        artwork={<Finale {...ending} onReady={(canvas) => (artwork = canvas)} />}>
+        <div class="voyage-time replay-tip"><span>{msg.voyageResult.tip}</span> · {tip}</div>
+        <button class="voyage-summary" onClick={() => setWatching(true)}>
+          <ResultIcon name="replay" />{msg.cinema.replay}
+        </button>
+        <button class="voyage-summary" aria-haspopup="dialog" onClick={() => { setOpened(true); statistics.showModal(); }}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M1 8h3v7H1zM6 1h3v14H6zM11 5h3v10h-3z" />
+          </svg>{msg.voyageResult.show}</button>
+        <dialog
+          ref={statistics}
+          class="final-log voyage-dialog"
+          aria-labelledby="statistics-title"
+          onClick={e => { if (e.target === statistics) statistics.close(); }}
+        >
+          <header>
+            <h2 id="statistics-title">{msg.voyageResult.show}</h2>
+            <button aria-label={msg.voyageResult.close} onClick={() => statistics.close()}>×</button>
+          </header>
+          <div class="journal-content">
+            <Show when={opened()}><Chronicle game={g} /></Show>
+            <Statistics />
+          </div>
+        </dialog>
+        <ResultActions game={g} hideNote>
+          <ShareResult
+            ending={variant?.title} future={future} destiny={destiny} alternate={alternate}
+            horizon={g.horizon()}
+            elapsed={elapsed()}
+            species={species()}
+            artwork={() => artwork}
+            creature={{
+              home: g.planet(),
+              chemistry: g.decisions(),
+              biology: g.biology(),
+              intellect: g.stats().intellect,
+            }}
+          />
+        </ResultActions>
+      </SummaryLayout>
+    </Show>
   );
 }

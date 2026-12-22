@@ -370,7 +370,7 @@ export function draw(
 }
 
 // A pixel corona, granulation, cool spots and loops above the limb.
-function drawStar(
+export function drawStar(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
