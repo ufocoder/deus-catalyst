@@ -161,7 +161,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   }
   let mindEvents = saved?.mindEvents ?? rollMindEvents();
   const [run, setRun] = createSignal(1);
-  const [panel, setPanel] = createSignal<'settings' | 'privacy' | 'bugReport' | 'about' | 'restart' | 'testing' | 'collection' | 'names'>();
+  const [panel, setPanel] = createSignal<'settings' | 'privacy' | 'bugReport' | 'about' | 'restart' | 'testing' | 'collection' | 'collectionIntro' | 'names'>();
   const [scene, setScene] = createSignal<
     View | Film | 'ocean' | 'organic' | 'shell' | 'division' | 'colony' | 'cell-encounter' | 'extinction'
   >();

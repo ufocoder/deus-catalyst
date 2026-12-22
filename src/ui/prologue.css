@@ -101,10 +101,12 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
 .difficulty-options svg { width: 24px; height: 24px; flex: none; fill: currentColor; }
 .difficulty-options small { font-size: 15px; font-weight: 500; white-space: nowrap; }
 .cover-privacy {
-  position: absolute;
+  position: fixed;
+  inset-inline: 0;
+  margin-inline: auto;
   z-index: 1;
   bottom: max(8px, env(safe-area-inset-bottom));
-  width: min(440px, 100% - 24px);
+  width: min(440px, 100% - 16px);
 }
 .storage-notice {
   margin: 0 auto;
@@ -261,11 +263,6 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
 }
 /* Keep the cover, its canvas and footer in the same position before and after consent. */
 .visit-invite {
-  position: fixed;
-  inset-inline: 0;
-  bottom: calc(44px + max(8px, env(safe-area-inset-bottom)));
-  width: min(440px, 100% - 16px);
-  margin-inline: auto;
   max-height: calc(100svh - 68px - env(safe-area-inset-bottom));
   overflow: auto;
   padding: 12px;
@@ -283,14 +280,17 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
 .visit-invite .data-options { margin-top: 8px; }
 .visit-invite .data-options button { color: #b7d9e7; border-color: #39576b; background: #091622; }
 .visit-invite .data-options button:is(:hover, :focus-visible) { background: #16415a; }
-@media (max-width: 370px) {
-  .visit-invite { padding-inline: 6px; font-size: 13px; }
+@media (max-width: 374px) {
+  .visit-invite { font-size: 13px; }
+}
+@media (max-width: 413px) {
+  .visit-invite { padding-inline: 6px; }
   .visit-invite p + p { font-size: 12px; }
 }
 @media (min-width: 600px) {
+  .cover-privacy { width: min(660px, 100% - 24px); }
   .visit-invite {
-    grid-template-columns: 1fr minmax(240px, 42%);
-    width: min(660px, 100% - 24px);
+    grid-template-columns: 1fr 240px;
     padding: 8px 12px;
     column-gap: 14px;
     text-align: left;
@@ -298,25 +298,32 @@ html:has(.prologue:not(.transit)) { overscroll-behavior: none; }
   .visit-invite .data-options { grid-area: 1 / 2 / 3; margin: 0; }
 }
 @media (max-width: 599px) {
-  .visit-invite { padding-block: 6px; gap: 2px; bottom: calc(44px + env(safe-area-inset-bottom)); }
+  .visit-invite { padding-block: 6px; gap: 2px; }
   .visit-invite .data-options { margin-top: 4px; }
 }
-/* With little space below the play controls, float above them instead. */
-@media (max-height: 715px), (max-width: 599px) and (max-height: 835px) {
-  .visit-invite { bottom: 50%; transform: translateY(50%); }
+/* Keep room for the bottom notice through dismissal, including the two resume controls. */
+@media (min-width: 601px) {
+  .reserve-invite .legend { gap: min(55vw, 50svh, max(0px, 100svh - 432px)); }
+  .reserve-invite .start-actions { grid-template-columns: 1fr 1fr; width: min(100%, 520px); }
+  .reserve-invite .start-actions .primary-action { padding-inline: 8px; }
 }
-@media (max-width: 599px) and (orientation: portrait) and (max-height: 835px) {
-  .visit-invite {
-    transform: none;
-    bottom: calc(126px + env(safe-area-inset-bottom) + var(--play-offset));
+@media (max-width: 600px), (max-height: 530px) {
+  .reserve-invite .legend {
+    align-content: space-between;
+    grid-template-rows: auto auto;
+    padding-bottom: calc(168px + env(safe-area-inset-bottom));
+    gap: 0;
   }
+  .reserve-invite .press-key { margin-bottom: 0; }
 }
-.prologue:has(.start-actions) .visit-invite { bottom: calc(25svh + 8px); transform: none; }
-@media (max-width: 600px) and (orientation: portrait) {
-  .prologue:has(.start-actions) .visit-invite { bottom: calc(198px + env(safe-area-inset-bottom)); }
+@media (min-width: 600px) and (max-height: 530px) {
+  .reserve-invite .legend { padding-bottom: calc(144px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 374px) {
+  .reserve-invite .legend { padding-bottom: calc(184px + env(safe-area-inset-bottom)); }
 }
 @media (max-height: 530px) and (orientation: landscape) {
-  .prologue:has(.start-actions) .visit-invite { bottom: 50%; transform: translateY(50%); }
+  .reserve-invite:has(.legend) canvas { height: calc(100% - 104px); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .prologue:not(.transit):has(.legend) canvas { animation: arrive .85s ease-out both; }

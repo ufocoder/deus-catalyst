@@ -3099,6 +3099,21 @@ button.replay-episode:is(:hover, :focus-visible) {
   .discovery .discovery-option { margin-top:5px; padding:7px 10px; gap:3px 8px; font-size:15px; }
 }
 
+.game-menu[data-panel="collectionIntro"] { width:min(420px, calc(100vw - 32px)); }
+.game-menu .collection-intro p { display:grid; gap:12px; padding-block:16px 20px; }
+.collection-intro strong { display:flex; align-items:center; gap:8px; color:var(--cyan); font-size:18px; }
+.collection-intro svg { flex:none; width:20px; height:20px; }
+.collection-intro span { color:var(--muted); font-size:14px; }
+.collection-intro { padding-bottom:10px; }
+.game-menu .collection-intro button {
+  justify-content:center; min-height:46px; font-weight:600;
+  border:1px solid var(--action-border); background:var(--action-bg); color:var(--action);
+}
+.game-menu .collection-intro button:is(:hover, :focus-visible) { background:var(--action-hover); color:white; }
+.game-menu .collection-intro button:first-of-type {
+  border-color:#407589; background:#0b202e; color:var(--cyan); margin-bottom:10px;
+}
+.game-menu .collection-intro button:first-of-type:is(:hover, :focus-visible) { background:#173346; color:white; }
 .game-menu[data-panel="collection"] { width:min(580px, calc(100vw - 24px)); }
 .game-menu[data-panel="collection"] header { position:sticky; top:0; z-index:1; background:#090f19; }
 .collection p { font-size:14px; line-height:1.45; }

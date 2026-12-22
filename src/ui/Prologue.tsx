@@ -26,6 +26,8 @@ export default function Prologue(props: {
   const [showData, setShowData] = createSignal(false);
   const [choosing, setChoosing] = createSignal(false);
   const [flying, setFlying] = createSignal(false);
+  // Keep the cover still when the player answers the invitation.
+  const reserveInvite = visits.available && visits.choice() === undefined;
   let galaxy: ReturnType<typeof drawUniverse> | undefined;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let rotation = 0;
@@ -139,7 +141,7 @@ export default function Prologue(props: {
     });
   });
   return (
-    <div class="prologue" classList={{ transit: props.started, searching: props.searching }}>
+    <div class="prologue" classList={{ transit: props.started, searching: props.searching, 'reserve-invite': reserveInvite }}>
       <canvas ref={sky} aria-hidden="true" />
       <Show when={!props.started}>
         <Show when={choosing() && props.introText} keyed fallback={

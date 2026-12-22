@@ -21,6 +21,12 @@ const Collection = lazy(() => import('./Collection'));
 const previewGroups = [msg.topBar.start, msg.topBar.completion, msg.topBar.victories] as const;
 const bugReport = msg.topBar.bugReport;
 
+function CollectionIcon() {
+  return <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9zM11 11v2h2v-2z" fill-rule="evenodd" />
+  </svg>;
+}
+
 export default function TopBar(props: { game: Game; debug: boolean; previewEpisode?: EpisodeNumber }) {
   const { previewEpisode } = props;
   const testing = previewEpisode !== undefined;
@@ -36,6 +42,13 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
   const [glow, setGlow] = createSignal<'first' | 'new'>();
   const [unread, setUnread] = createSignal(testing ? [...collection()].at(-1) : unreadDiscovery(collection()));
   const available = createMemo(() => visibleCatalogue(collection()));
+  const hasDiscoveries = createMemo(() => groups.some(group => available()[group].length));
+  let introduceCollection = !testing && !hasDiscoveries();
+  const intro = msg.collection.intro;
+  const discoveryName = () => {
+    const group = groups.find(key => unread()?.startsWith(key + '.'));
+    return group && available()[group].find(([id]) => group + '.' + id === unread())?.[1];
+  };
   const [failed, setFailed] = createSignal(false);
   createEffect(() => {
     const found = discoveries(props.game);
@@ -65,7 +78,7 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
   }
   const titles = {
     names: msg.naming.title, privacy: msg.prologue.storage.title,
-    collection: msg.collection.title, settings: msg.topBar.menu,
+    collection: msg.collection.title, collectionIntro: intro.title, settings: msg.topBar.menu,
     restart: msg.topBar.restart, bugReport: bugReport.title, about: msg.topBar.about, testing: msg.topBar.testing,
   };
   const [group, setGroup] = createSignal<typeof previewGroups[number]>(msg.topBar.start);
@@ -87,6 +100,11 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
     if (!dialog.open) dialog.showModal();
     title.focus({ preventScroll: true });
   }
+  createEffect(() => {
+    if (!introduceCollection || !hasDiscoveries() || props.game.scene() || props.game.motion.pending() || panel()) return;
+    introduceCollection = false;
+    show('collectionIntro');
+  });
   function restart() {
     if (testing) return navigate();
     if (!saveProgress()) {
@@ -99,21 +117,19 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
     <header class="topbar">
       <div class="wordmark">{msg.brand.title}</div>
       <div class="topbar-actions">
-        <Show when={groups.some(group => available()[group].length)}>
+        <Show when={hasDiscoveries()}>
           <button class="collection-trigger" aria-haspopup="dialog" aria-expanded={panel() === 'collection'}
             aria-label={msg.collection.title} aria-description={unread() ? msg.collection.unread : undefined}
             classList={{ 'has-unread': !!unread(), 'first-find': glow() === 'first', 'new-find': glow() === 'new' }}
             onAnimationEnd={() => setGlow(undefined)}
             onClick={() => show('collection')}>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              <path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9zM11 11v2h2v-2z" fill-rule="evenodd" />
-            </svg>
+            <CollectionIcon />
             <span>{msg.collection.title}</span>
           </button>
         </Show>
         <QuickSound />
         <button class="tool" aria-label={msg.topBar.menu} aria-haspopup="dialog"
-          aria-expanded={!!panel() && panel() !== 'collection'}
+          aria-expanded={!!panel() && panel() !== 'collection' && panel() !== 'collectionIntro'}
           onClick={() => show('settings')}>
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M1 4h18M1 10h18M1 16h18" stroke="currentColor" stroke-width="2" />
@@ -121,6 +137,7 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
         </button>
       </div>
       <dialog ref={dialog} class="game-menu" data-panel={panel()} aria-labelledby="menu-title"
+        aria-describedby={panel() === 'collectionIntro' ? 'collection-intro' : undefined}
         onClose={() => setPanel(undefined)}
         onClick={e => { if (e.target === dialog) dialog.close(); }}>
         <div>
@@ -154,6 +171,17 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
               </div>
             </Show>
           </div>
+          <Show when={panel() === 'collectionIntro'}>
+            <div class="collection-intro">
+              <p id="collection-intro">
+                <strong><CollectionIcon />{discoveryName()}</strong>
+                {failed() ? msg.collection.error : intro.description}
+                <span>{intro.hint}</span>
+              </p>
+              <button onClick={() => show('collection')}>{intro.open}</button>
+              <button onClick={() => dialog.close()}>{intro.resume}</button>
+            </div>
+          </Show>
           <Show when={panel() === 'collection'}>
             <Collection catalogue={available()} items={collection()} testing={testing} failed={failed()}
               unread={unread()} onViewed={acknowledgeDiscovery} />
