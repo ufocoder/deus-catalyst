@@ -1,5 +1,6 @@
 import type { System } from '../world';
 import { hash } from './noise.ts';
+import { drawOrbiter } from './station.ts';
 
 // Orthographic projection of a circular ring. Positive depth faces the viewer.
 export const ringRadius = (radius: number) => radius * 1.68;
@@ -85,25 +86,16 @@ export function drawMoons(ctx: CanvasRenderingContext2D, world: System, radius: 
   }
 }
 
-// Polar orbit outside the atmosphere. Draw the solar wings at native pixel size.
+// Keep the wings tangent to the orbit, with the dish facing outwards.
 export function drawStation(ctx: CanvasRenderingContext2D, radius: number, time: number) {
   const { width, height } = ctx.canvas;
-  const orbit = Math.min(radius + 12, Math.min(width, height) / 2 - 7);
+  const unit = Math.min(width, height) / 160;
+  const orbit = Math.min(radius + 13 * unit, 72 * unit);
   const a = time * .24 - .8;
-  const x = Math.round(width / 2 + Math.cos(a) * orbit);
-  const y = Math.round(height / 2 + Math.sin(a) * orbit);
-  ctx.fillStyle = '#0b152d';
-  ctx.fillRect(x - 7, y - 2, 15, 5);
-  ctx.fillStyle = '#97b2d8';
-  ctx.fillRect(x - 6, y, 13, 1);
-  for (const side of [-6, -4, 3, 5]) {
-    ctx.fillStyle = '#4082df';
-    ctx.fillRect(x + side, y - 1, 2, 3);
-    ctx.fillStyle = '#80e9ff';
-    ctx.fillRect(x + side, y - 1, 2, 1);
-  }
-  ctx.fillStyle = '#fff7ce';
-  ctx.fillRect(x - 1, y - 3, 3, 6);
-  ctx.fillStyle = Math.sin(time * 4) > .3 ? '#ff614d' : '#ffad67';
-  ctx.fillRect(x, y - 4, 1, 1);
+  ctx.save();
+  ctx.translate(width / 2 + Math.cos(a) * orbit, height / 2 + Math.sin(a) * orbit);
+  ctx.rotate(a + Math.PI / 2);
+  ctx.scale(.14 * unit, .14 * unit);
+  drawOrbiter(ctx, time);
+  ctx.restore();
 }

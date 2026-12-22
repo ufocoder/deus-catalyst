@@ -1,6 +1,7 @@
 import { msg } from './locales/index.ts';
 import { groupScale, type SpecimenState } from './render/specimen';
 import { groupScene } from './render/groupHazards';
+import { showsFamily } from './render/creature';
 import { cellEncounter, paint } from './render/paint';
 import { rupture } from './render/rupture';
 import { encounterSize } from './render/cellBody';
@@ -13,7 +14,8 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean }
     const state = { ...props };
     const encounter = cellEncounter(state);
     const grouped = state.hazard === 'epidemic' || state.hazard === 'split';
-    const size = grouped ? 180 * groupScale : typeof encounter?.draw === 'function' ? encounterSize : 180;
+    const family = !grouped && showsFamily(state);
+    const size = grouped || family ? 180 * groupScale : typeof encounter?.draw === 'function' ? encounterSize : 180;
     if (state.fullscreen && state.kind === 'cell') {
       const resize = () => {
         const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -52,10 +54,10 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean }
         ? reduced
           ? encounter.still
           : (performance.now() - start) / 1000
-        : state.hazard
+        : state.hazard || family
           ? reduced
             ? 2.8
-            : performance.now() / 1000
+            : family ? (performance.now() - start) / 1000 : performance.now() / 1000
           : frame * (state.moment === 'change' ? 0.05 : state.moment ? 0.028 : 1 / 6);
       if (group) group(t);
       else paint(ctx, state, t);
@@ -65,7 +67,7 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean }
     if (!reduced) {
       const timer = window.setInterval(
         render,
-        encounter || group ? 1000 / 24 : state.moment ? 50 : state.hazard ? 80 : 160,
+        encounter || group || family ? 1000 / 24 : state.moment ? 50 : state.hazard ? 80 : 160,
       );
       onCleanup(() => clearInterval(timer));
     }

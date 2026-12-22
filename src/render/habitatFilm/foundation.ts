@@ -186,12 +186,44 @@ export function foundationFilm(
           const x = 100 + j, f = j / 200, y = road(f);
           if (air) {
             if (j % 40) continue;
-            const v = y + 2 * sin(t * 3 + j);
-            line(x, v, x, v - 38, ink, 2);
-            for (let k = 0; k < 30; k++)
-              box(x + 2, v - 38 + k, 1 + k * 0.56, 1, k % 7 ? '#ffb378' : cream);
-            oval(x, v, 14, 4, ink);
-            oval(x, v - 2, 12, 2, gold);
+            const n = j / 40;
+            const sway = sin(t * 2.4 - n);
+            const v = y + 2 * sway;
+            if (n) {
+              const last = road(f - .2) + 2 * sin(t * 2.4 - n + 1);
+              for (let k = 0; k < 40; k++) {
+                const u = k / 40;
+                box(x - 40 + k, mix(last, v, u) + 5 * sin(u * PI), 1, 1, copper);
+              }
+            }
+            c.save();
+            c.translate(x, v);
+            c.rotate(.06 * sway);
+            const h = 35 + (n * 7) % 12;
+            const gust = 4 + 2 * sin(t * 3 - n);
+            line(-5, -h, -14, -2, '#eab9a5');
+            line(-5, -h, -5, -1, ink, 2);
+            for (let k = 0; k < 12; k++)
+              box(-5 + k, -h + sin(t * 5 - k * .5), 1, k < 7 ? 3 : 2, '#ff7154');
+            // Wind bows each panel of canvas away from the spar.
+            for (let k = 0; k < h - 10; k++) {
+              const u = k / (h - 10);
+              const bow = Math.sin(u * PI);
+              const start = -4 + gust * bow;
+              const span = 2 + (n % 2 ? 13 : 17) * u + 6 * bow;
+              const top = k - h + 4;
+              box(start, top, span, 1, '#be5c51');
+              box(start + 1, top, span * .78, 1, n % 2 ? '#ffb861' : '#ff9666');
+              box(start + 1, top, span * (.38 + bow * .2), 1, '#ffda91');
+              if (k % 8 === 0 || k === h - 11) line(start, top, start + span, top - 2, cream);
+            }
+            oval(0, 0, 16, 5, ink);
+            oval(0, -2, 15, 3, copper);
+            box(-13, -4, 27, 2, gold);
+            for (let k = -9; k <= 9; k += 6) box(k, 0, 3, 1, cream);
+            glow(0, 4, 10, '#62edff66');
+            box(-5, 4, 11, 1, mint);
+            c.restore();
           } else if (land) {
             box(x, y, 1, 6, ink);
             box(x, y, 1, 3, j % 6 ? '#dc8454' : ink);

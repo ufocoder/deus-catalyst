@@ -84,59 +84,144 @@ export function groupScene(c: CanvasRenderingContext2D, p: SpecimenState) {
   };
 }
 
+// The same low-light hunter has a different way of approaching each habitat.
+const hunter = {
+  body: new Path2D('M-25 2 Q-19 -9 -7 -12 C9 -17 22 -11 35 -5 L37 1 Q18 6 8 10 Q-6 14 -21 7 L-14 4 Z'),
+  back: new Path2D('M-25 2 Q-19 -9 -7 -12 C9 -17 22 -11 35 -5 Q16 -9 -2 -6 L-8 -8 L-15 -6 Z'),
+  fin: new Path2D('M0 0 Q7 9 20 17 L14 8 L17 9 L10 -1 Z'),
+  wing: new Path2D('M0 0 Q4 -23 30 -33 L20 -23 L28 -24 Q19 -18 15 -9 L9 1 Z'),
+  prowler: new Path2D('M-25 1 L-19 -3 Q-17 -10 -10 -10 L-3 -17 L-2 -10 Q6 -17 13 -12 Q19 -8 26 -10 Q34 -9 34 -2 L28 6 Q16 3 6 9 Q-5 13 -16 5 L-23 6 Z'),
+  ruff: new Path2D('M-20 -2 Q-15 -11 -9 -9 L-4 -15 L-6 -7 Q3 -16 11 -12 L17 -8 L9 -9 L12 -5 L3 -7 L6 -2 L-3 -5 L-1 0 L-11 -7 Z'),
+  paw: new Path2D('M-4 -4 Q-2 -8 6 -4 L3 9 L5 17 L3 20 L-6 20 Q-6 17 1 16 L-3 9Z'),
+  haunch: new Path2D('M-6 -3 Q-1 -11 6 -6 L2 5 L8 11 L5 20 L-3 20 Q-3 17 3 16 L4 12 L-5 7 Z'),
+  tail: new Path2D('M-2 -3 Q7 -11 13 -14 L10 -3 L15 7 L12 6 L13 10 Q3 7 -2 2 Z'),
+  jaw: new Path2D('M-23 4 L-7 2 L-13 8 L-21 7 Z'),
+  dorsal: new Path2D('M0 0 Q5 -11 18 -15 L13 -5 L21 3Z'),
+  landTail: new Path2D('M-3 -5 C13 -4 13 -19 25 -15 Q19 -15 17 -8 Q11 3 -3 1 Z'),
+  gill: new Path2D('M0 -5 q-3 5 0 10 q-1 -5 1 -10Z'),
+};
+
 export function drawPredator(c: CanvasRenderingContext2D, env: Habitat, t: number) {
-  const { dot, oval, box } = pixelBrush(c);
   const phase = t % 7;
   const approach = ease(phase / 2.5) - ease((phase - 3.8) / 2.6);
-  const x = round(229 - 42 * approach);
-  const y = round((env === 'land' ? 78 : 61) + 3 * sin(t * 2));
-  const dark = '#11122b';
-  for (let i = 48; i >= 0; i--) {
-    const h = 15 - i * .29;
-    const top = y - 4 + sin(i * .12 - t * 2) * i * .2;
-    box(x + i, top - h - 1, 1, h * 2, '#a35b73');
-    box(x + i, top - h, 1, h * 2, dark);
+  const land = env === 'land', air = env === 'air';
+  const x = 245 - 59 * approach;
+  const y = land ? 76 : 61 + 3 * sin(t * 2);
+  const ink = '#100e26', rim = '#bf6571';
+  const { dot, oval, box } = pixelBrush(c);
+  c.save();
+  if (land) foothold(c, env, x + 12, y + 24, 30);
+  c.translate(x, y);
+  function blade(path: Path2D, color: string) {
+    c.fillStyle = color;
+    c.fill(path);
+    c.strokeStyle = '#d67a8266';
+    c.lineWidth = .45;
+    c.stroke(path);
   }
-  for (const offset of [7, 23]) {
-    const reach = 8 * sin(t * 4 + offset * .2) * (1 - approach);
-    for (let j = 0; j < 19; j++) {
-      const u = x + offset + j * (env === 'land' ? .2 : .8) + reach * j / 19;
-      dot(u, y + 6 + j, 4 - .15 * j, dark);
-      if (env !== 'land') dot(u, y - 13 - j, 4 - .15 * j, dark);
+  // Sweep from the narrow tail root, leaving the head steady as the animal brakes.
+  c.save();
+  c.translate(32, -2);
+  c.rotate(.31 * sin(t * 3.4));
+  blade(land ? hunter.landTail : hunter.tail, '#211632');
+  c.restore();
+  if (land) {
+    for (const dx of [6, 27, -3, 19]) {
+      c.save();
+      c.translate(dx, 4);
+      c.rotate(.3 * (1 - approach) * sin(t * 7 + dx * .25));
+      blade(dx > 10 ? hunter.haunch : hunter.paw, dx === -3 || dx === 19 ? '#281931' : ink);
+      c.restore();
     }
+  } else {
+    c.save();
+    c.translate(3, -9);
+    c.rotate(air ? .45 * sin(4 * t) : .15);
+    blade(air ? hunter.wing : hunter.dorsal, '#261a3a');
+    c.restore();
   }
-  oval(x - 6, y - 1, 15, 11, dark);
-  oval(x - 15, y + 2, 9, 4, dark);
-  box(x - 22, y + 5, 15, 1, '#c46269');
-  for (const dx of [-20, -14]) box(x + dx, y + 5, 2, 3, '#ffdeb0');
-  light(c, x - 11, y - 4, 12, '#ff4921', .85);
-  box(x - 14, y - 5, 6, 2, '#ffb444');
-  box(x - 13, y - 4, 2, 2, '#fff3b1');
+  const shade = c.createLinearGradient(0, -14, 0, 12);
+  for (const [j, color] of [rim, '#4d2849', '#271931', ink, '#283354'].entries())
+    shade.addColorStop(j / 4, color);
+  c.fillStyle = shade;
+  c.fill(land ? hunter.prowler : hunter.body);
+  blade(land ? hunter.ruff : hunter.back, '#99516b');
+  for (let i = 0; i < 10; i++) box(2 + 3 * i, -9 + .04 * i * i, 1, 1, '#ffc096');
+  if (env === 'water') {
+    c.save();
+    c.translate(-4, 0);
+    for (let i = 0; i < 3; i++) {
+      c.fillStyle = i === 0 ? rim : '#6e3853';
+      c.fill(hunter.gill);
+      c.translate(3, 0);
+    }
+    c.restore();
+  }
+  blade(hunter.jaw, '#080820');
+  for (const dx of [-20, -17, -12]) box(dx, 4, 1, 2, '#ffc8a3');
+  if (!land) {
+    c.save();
+    c.translate(6, 2);
+    c.rotate(air ? .35 * sin(4 * t) : .24 * sin(3 * t));
+    if (air) c.scale(1, -.82);
+    blade(air ? hunter.wing : hunter.fin, '#342043');
+    c.restore();
+  }
+  light(c, -12, -3, 10, '#ff4b25', .84);
+  oval(-12, -3, 3, 1, '#ffb248');
+  dot(-12, -3, 1, ink);
+  box(-14, -4, 2, 1, '#fffad0');
+  c.restore();
   return ease((phase - .45) / 1.35) - ease((phase - 4.7) / 2.2);
 }
 
+const fry = new Path2D('M-4 0 Q1 -5 6 0 Q3 4 -4 0');
+const caudal = new Path2D('M0 0 L-4 -3 L-3 0 L-4 3Z');
+const wing = new Path2D('M0 0 Q2 -4 6 -4 Q6 0 0 0');
+
 export function drawScarcity(c: CanvasRenderingContext2D, env: Habitat, t: number) {
   const v = (t / 7 + 0.12) % 1;
-  const { box, oval } = pixelBrush(c);
-  for (let j = 0; j < 20; j++) {
-    const p = hash(j, 1),
-      q = hash(j, 2);
-    const side = p < 0.5 ? -1 : 1;
-    const flight = ease((v - 0.04 - q * 0.3) * 3.3) - ease((v - 0.74) / 0.26);
-    const x = 49 + p * 141 + 6 * sin(1.7 * t + j) + side * 150 * flight;
-    const y = 28 + q * 28 + sin(t * 3 + j) * 3 - flight * 16;
+  // Distant shoals leave first. The next group swims in facing the other way.
+  for (let i = 0; i < 18; i++) {
+    const side = i % 2 ? 1 : -1;
+    const depth = i / 17;
+    const offset = hash(i, 2);
+    const flight = ease((v - .13 - depth * .21) * 3) - ease((v - .74) / .26);
+    const x = 120 + side * (11 + hash(i, 1) * 65 + 130 * flight + 5 * sin(t * 1.7 + i));
+    if (x < -10 || x > 250) continue;
+    const y = 30 + depth * 25 + 9 * (offset - .5) + sin(t * 3 + i) * 2 - flight * 13;
+    const size = .53 + depth * .68;
+    c.save();
+    c.translate(x, y);
+    const turn = 2 * ease((v - .03 - depth * .1) * 10) - 1 - 2 * ease((v - .64) * 10);
+    c.scale(side * size * turn, size);
+    c.rotate(.16 * cos(t * 3 + i) - flight * .22);
+    c.globalAlpha = .52 + depth * .48;
     if (env === 'water') {
-      const size = j % 3 ? 3 : 5;
-      oval(x, y, size, 2, '#e6aa5f');
-      box(x - 2, y - 1, 4, 1, '#fff6bb');
-      box(x + side * 2, y, 1, 1, '#3b1a3b');
-      box(x - side * (size + 1), y - 1, 1, 3, '#ffb057');
-      box(x - side * (size + 2), y - 2, 1, 5, '#ffa345');
+      c.save();
+      c.translate(-3, 0);
+      c.scale(.8 + .26 * sin(10 * t + i), 1);
+      c.fillStyle = '#ffac50';
+      c.fill(caudal);
+      c.restore();
+      c.fillStyle = '#fb9757';
+      c.fill(fry);
+      c.fillStyle = '#ffe590';
+      c.fillRect(-2, -1.5, 6, 1.7);
+      c.fillStyle = '#381838';
+      c.fillRect(3, -1, 1.3, 1.3);
+      c.fillStyle = '#ffcb65';
+      c.fillRect(-.5, -2.9, 2, 1);
     } else {
-      const flap = sin(t * 9 + j) * 3;
-      oval(x, y, 2, 1, '#ffd987');
-      for (const dir of [-1, 1]) oval(x + dir * 3, y - flap, 2, 1, '#fff2bb');
+      c.fillStyle = '#ffbb60';
+      c.fillRect(-2, -1, 5, 2);
+      c.fillStyle = '#fff6cf';
+      c.scale(1, sin(t * 9 + i));
+      c.fill(wing);
+      c.scale(-1, 1);
+      c.fill(wing);
     }
+    c.restore();
   }
   return ease((v - 0.16) * 2) * (1 - ease((v - 0.77) * 5));
 }

@@ -23,7 +23,7 @@ import { encounterSize } from './cellBody';
 import { drawCompetition } from './cellCompetition';
 import { ease, light } from './hazardLight';
 import { hash } from './noise';
-import { drawCreature } from './creature';
+import { drawCreature, familyGround, showsFamily } from './creature';
 
 type Encounter = {
   draw: typeof drawAttack | 'impulse' | 'rhythm' | 'normal';
@@ -130,8 +130,14 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
   }
 
   if (p.kind === 'cell') return drawCell(c, p, t, 'isolated');
+  if (isolated) {
+    drawCreature(c, p, t);
+    return;
+  }
+  // Keep the landscape on its original grid, but rasterize small bodies at display resolution.
+  c.save();
+  c.scale(size / 180, size / 180);
   const env = drawCreature(c, p, t);
-  if (isolated) return;
   let layer = backgrounds.get(c);
   if (!layer) {
     const canvas = document.createElement('canvas');
@@ -142,15 +148,15 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
   backdrop(layer, env, p.home.kind === 'icy', t);
   drawBiome(layer, settlementPlan(p.home, p.biology, env));
   if (env === 'land') {
-    const { bottom } = silhouette(c);
-    foothold(layer, env, 90, bottom + 1, 76);
+    const ground = showsFamily(p) ? familyGround : silhouette(c).bottom + 1;
+    foothold(layer, env, 90, ground, 76);
   }
-  c.save();
   c.globalCompositeOperation = 'destination-over';
   if (p.portrait) {
     c.fillStyle = '#040b20a8';
-    c.fillRect(0, 0, size, size);
+    c.fillRect(0, 0, 180, 180);
   }
+  c.imageSmoothingEnabled = false;
   c.drawImage(layer.canvas, 0, 0);
   c.restore();
 }

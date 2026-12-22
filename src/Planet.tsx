@@ -110,9 +110,18 @@ export default function Planet(props: PlanetProps) {
   createEffect(() => {
     const resolution = props.star ? systemDiameter(props.world) / Math.min(...size()) : 1;
     const [w, h] = size().map((n) => Math.round(n * resolution));
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d')!;
+    // Keep the planet's pixel grid and give the small orbiting craft a finer one.
+    const station = !props.star && props.life?.orbit && !approaching();
+    const scale = station ? 3 : 1;
+    canvas.width = w * scale;
+    canvas.height = h * scale;
+    const display = canvas.getContext('2d')!;
+    const ctx = station ? document.createElement('canvas').getContext('2d')! : display;
+    if (station) {
+      ctx.canvas.width = w;
+      ctx.canvas.height = h;
+      display.imageSmoothingEnabled = false;
+    }
     const d = props.decisions;
     const stats = props.stats;
     const world = props.world,
@@ -155,8 +164,11 @@ export default function Planet(props: PlanetProps) {
         const orbitTime = aligned ? (moving ? time - started - 4.5 : 0) : time;
         drawMoons(ctx, world, radius, orbitTime, tides);
       }
-      if (life?.orbit) drawStation(ctx, radius, time);
       if (event === 'meteor' || event === 'visitors') drawMindEvent(ctx, event, radius, moving ? time - started : 1.65);
+      if (station) {
+        display.drawImage(ctx.canvas, 0, 0, canvas.width, canvas.height);
+        drawStation(display, radius * scale, time);
+      }
     };
     const transition = () => Math.min(1, (performance.now() - changedAt) / (props.impact ? 3000 : props.forming ? 2450 : 1500));
     const render = (time: number, update = false) =>
@@ -212,15 +224,19 @@ export default function Planet(props: PlanetProps) {
     }
     placeTargets();
     if (moving && (animate || live || layer)) {
+      let lastSurface = now;
       const timer = window.setInterval(() => {
         if (document.hidden || canvas.closest('.cosmos[inert]')) return;
         const t = performance.now() / 1000;
         if (animate) {
           animate(t);
           placeTargets();
-        } else if (live) render(t, true);
+        } else if (live && (!station || t - lastSurface >= .09)) {
+          render(t, true);
+          lastSurface = t;
+        }
         composite(t);
-      }, 100);
+      }, station ? 50 : 100);
       onCleanup(() => window.clearInterval(timer));
     }
   });

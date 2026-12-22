@@ -12,6 +12,13 @@ import { appearance } from './appearance';
 import { silhouette } from './habitat';
 
 const familySprites = new WeakMap<CanvasRenderingContext2D, CanvasRenderingContext2D>();
+export const familyGround = 130;
+
+export function showsFamily(p: SpecimenState) {
+  const grouping = p.biology[17];
+  return p.kind === 'creature' && !p.solitary && p.stage >= 4 &&
+    ((p.stage === 4 && grouping !== 2) || p.stage === 9 || grouping === 0);
+}
 
 export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: number) {
   const { sin, cos, round, PI } = Math;
@@ -39,11 +46,11 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     mineral = p.chemistry[15] === 1;
   const rim = mineral ? '#ffbf6a' : accent;
   const rays = 5 + (Math.floor(w.terrainSeed) % 3);
-  const group = !p.solitary && adult && ((p.stage === 4 && b[17] !== 2) || p.stage === 9 || b[17] === 0);
+  const group = showsFamily(p);
   const maturity = tissue ? 0 : p.stage === 2 ? 0.35 : p.stage === 3 ? 0.65 : 1;
   function animal(cx: number, cy: number, scale: number, mirror = false) {
     c.save();
-    c.translate(round(cx), round(cy));
+    c.translate(group ? cx : round(cx), group ? cy : round(cy));
     const size = scale * (group ? 0.85 : 0.96);
     c.scale(mirror ? -size : size, size);
     if (specialist) {
@@ -432,7 +439,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     for (const [x, scale] of [[90, .75], [26, .29], [154, .27]]) {
       c.save();
       c.imageSmoothingEnabled = false;
-      c.translate(x, 130);
+      c.translate(x, familyGround);
       c.scale(x > 90 ? -scale : scale, scale);
       c.drawImage(sprite.canvas, -90, -bottom - 1);
       c.restore();
@@ -442,8 +449,9 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
   const drift = land ? 0 : sin(t * 1.5) * (env === 'air' ? 6 : 2);
   animal(90, (group ? 74 : 90) + drift, b[24] === 0 ? 0.85 : 1);
   if (group) {
-    animal(48, 143, 0.36, mode !== 'paws' && mode !== 'bird');
-    animal(130, 145, 0.31);
+    const lift = env === 'air' ? 5 : 2;
+    animal(48 + 2 * cos(t), 141 + lift * sin(1.9 * t + 1), 0.39, mode !== 'paws' && mode !== 'bird');
+    animal(130 + 3 * sin(.8 * t), 143 + lift * sin(1.7 * t - 1), 0.35);
   }
   return env;
 }

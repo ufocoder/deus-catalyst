@@ -101,6 +101,96 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
     return layer;
   }
 
+  if (art === 'climate') {
+    // Sample one strip at different offsets to bend the thermal front around eddies.
+    const strip = document.createElement('canvas');
+    strip.width = 800;
+    strip.height = 1;
+    const water = strip.getContext('2d')!;
+    const ramp = water.createLinearGradient(180, 0, 620, 0);
+    ['#33132f', '#823048', '#bb5347', '#874160', '#405185', '#207c98', '#144365', '#102747', '#080f28']
+      .forEach((color, i) => ramp.addColorStop(i / 8, color));
+    water.fillStyle = ramp;
+    water.fillRect(0, 0, 800, 1);
+    const cells = [[75, 79, 14], [130, 113, 19], [152, 49, 12], [207, 84, 23],
+      [249, 128, 13], [275, 49, 16], [333, 87, 12]];
+    return (t: number) => {
+      const front = (y: number) => 310 - 211 * Math.min(1, t / 6) +
+        33 * sin(y * .049 + .7 * t) + 6 * cos(y * .11 - t);
+      for (let y = 0; y < 180; y++) {
+        const x = round(front(y));
+        c.drawImage(strip, 400 - x, 0, 400, 1, 0, y, 400, 1);
+        for (let j = 0; j < 9; j++) {
+          const wave = x + 17 + j * 7 + 11 * sin(y * .06 + t - j * .29);
+          box(wave, y, j % 3 ? 1 : 3, 1, j % 3 ? '#70f8ff29' : '#9befff1c');
+        }
+      }
+      // Streaks of light trace the shear between the two currents.
+      for (let j = 0; j < 16; j++) {
+        const base = (rand(j) * 260 + t * 10) % 260 - 80;
+        const offset = (rand(j + 40) - .32) * 134;
+        c.beginPath();
+        for (let k = 0; k < 72; k++) {
+          const y = base + k;
+          c.lineTo(front(y) + offset + 11 * sin(k * .09 + j), y);
+        }
+        const shimmer = c.createLinearGradient(0, base, 0, base + 72);
+        shimmer.addColorStop(0, '#acebff00');
+        shimmer.addColorStop(.64, offset < 0 ? '#ffd4ad77' : '#adffff9a');
+        shimmer.addColorStop(1, '#acebff00');
+        c.strokeStyle = shimmer;
+        c.lineWidth = j % 3 ? 1 : 2;
+        c.stroke();
+      }
+      for (let j = 0; j < 160; j++) {
+        const x = 420 - (rand(j) * 420 + t * (8 + 22 * rand(j + 90))) % 420;
+        const y = 180 * rand(j + 160) + 6 * sin(t + j);
+        box(x, y, j % 5 ? 1 : 4, 1, x > front(y) ? '#a1faffaf' : '#ffcc9899');
+      }
+      cells.forEach(([u, v, size], i) => {
+        const phase = i * 2 + t;
+        const y = v + 5 * sin(phase);
+        const x = u + 6 * cos(phase * .73) - 13 * Math.min(1, t / 6);
+        const cold = Math.min(1, max(0, .5 + (x - front(y)) / 54));
+        const r = size * (1 - .27 * cold + .03 * sin(phase * 2));
+        const color = [gold, '#ffc7aa', '#d2c4fa', '#ade5ff', ice][round(cold * 4)];
+        glow(x, y, r * 2, color + '63');
+        c.save();
+        c.translate(x, y);
+        c.rotate(.28 * sin(phase));
+        c.beginPath();
+        for (let j = 0; j < 64; j++) {
+          const a = j * tau / 64;
+          const d = r * (1 + .06 * sin(3 * a + phase) + .035 * cos(5 * a - phase));
+          c.lineTo(d * cos(a), d * sin(a) * .9);
+        }
+        c.closePath();
+        const plasma = c.createRadialGradient(-r * .33, -r * .32, 0, 0, 0, r);
+        plasma.addColorStop(0, color + '88');
+        plasma.addColorStop(.48, '#413361b8');
+        plasma.addColorStop(.78, '#16193ce0');
+        plasma.addColorStop(1, color + 'c4');
+        c.fillStyle = plasma;
+        c.fill();
+        c.strokeStyle = color;
+        c.lineWidth = 1.6;
+        c.stroke();
+        c.scale(.84, .84);
+        c.strokeStyle = color + '88';
+        c.lineWidth = 1;
+        c.stroke();
+        atom(-r * .19, r * .09 * cos(phase), round(r * .36), color);
+        oval(r * .48, .16 * r * sin(phase), r * .14, r * .24, color + 'be');
+        for (let j = 0; j < 9; j++) {
+          const a = phase * .3 + j * 2.4;
+          dot(.67 * r * cos(a), .61 * r * sin(a), j % 3 ? 0 : 1, color);
+        }
+        oval(-.45 * r, -.83 * r, r * .19, 1, white);
+        c.restore();
+      });
+    };
+  }
+
   if (art === 'impact') {
     sky('ember', 400, 180, true);
     const horizon = snapshot();
@@ -255,17 +345,7 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
         chain(x - 9,y,3,0.5,3,coral);
       }
       break;
-    case 'climate':
-      for (let y = 0; y < 180; y++) {
-        const x = 202 + 37 * sin(y * 0.045) + 3 * sin(y * 0.4);
-        box(0,y,x,1,'#6c2a43');
-        for (let i = -22; i <= 22; i++) {
-          box(x + i * 8 + sin(i) * 5,y,2,1,i < 0 ? '#ff8b6044' : '#50d8ff55');
-        }
-      }
-      dust('#d5fff9a0');
-      for (let i = 0; i < 7; i++) membrane(96 + i * 34,90 + sin(i) * 34,9,i < 3 ? gold : ice,0.5);
-      break;
+
     case 'cloudFamine':
     case 'storm': {
       const storm = art === 'storm';
@@ -533,7 +613,7 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
 
   // Keep the expensive terrain and sky rasterized while the foreground evolves.
   const background = snapshot();
-  const snow = ['ice', 'frost', 'climate'].includes(art);
+  const snow = art === 'ice' || art === 'frost';
   const fire = ['eruption', 'greenhouse', 'heat', 'drought', 'expansion'].includes(art);
   const wind = art === 'escape' || art === 'storm' || art === 'dilute';
 
