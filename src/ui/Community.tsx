@@ -1,6 +1,8 @@
 import { signalOf } from '../game/culture';
+import type { Question } from '../game/community';
+import { neighbours, neighbourStage } from '../game/neighbours';
 import type { LivingWay } from '../game/civilizations';
-import { communityLandscape, convey, offerings } from '../render/livingWorld';
+import { barterPose, communityLandscape, convey, neighbourOffer, offerings } from '../render/livingWorld';
 import { msg } from '../locales/index.ts';
 import { drawPredator, drawScarcity } from '../render/groupHazards';
 import { toolsStep } from '../game/mindPeriods';
@@ -36,7 +38,14 @@ function socialGroup(choices: number[]) {
   return [[60,88,77],[176,83,76],[112,128,56]];
 }
 
+function creatureBuffer() {
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 180;
+  return sprite.getContext('2d', { willReadFrequently: true })!;
+}
+
 export default function Community(p: { game: Game; mind: Mind; scarcity?: boolean; predator?: boolean; social?: number[];
+  meetingScene?: Question['meetingScene'];
   call?: { rhythm: string; answered: boolean; family: boolean };
   development?: number; path?: LivingWay; final?: boolean; }) {
   let canvas!: HTMLCanvasElement;
@@ -63,9 +72,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     const c = canvas.getContext('2d')!;
     c.setTransform(groupScale, 0, 0, groupScale, 0, 0);
     const { box, dot } = pixelBrush(c);
-    const sprite = document.createElement('canvas');
-    sprite.width = sprite.height = 180;
-    const creature = sprite.getContext('2d', { willReadFrequently: true })!;
+    const creature = creatureBuffer();
     const state = {
       home: world,
       kind: 'creature' as const,
@@ -87,9 +94,14 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     fade.addColorStop(0.24, 'black');
     fade.addColorStop(0.86, 'black');
     fade.addColorStop(1, 'transparent');
-    const offer = social?.length === 8 && social[0] !== 2;
-    const trade = social?.length === 9 && social[8] === 1 && social[0] !== 2;
-    const formation = offer || trade ? [[63, 83, 91], [177, 83, 91], [42, 110, 47], [198, 110, 47]]
+    const meeting = p.meetingScene;
+    const visitor = meeting && meeting !== 'barter'
+      ? neighbours(world, state.biology, m.guide).find(other => other.id === meeting) : undefined;
+    const guest = visitor && {
+      context: creatureBuffer(),
+      state: { ...state, ...neighbourStage(world, visitor.path, state.biology), intellect: 0 },
+    };
+    const formation = meeting ? [[63, 83, 91], [177, 83, 91], [42, 110, 47], [198, 110, 47]]
       : social && socialGroup(social);
     function frame(t: number) {
       c.fillStyle = sky;
@@ -128,12 +140,17 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
         [47, 128, 45],
         [192, 128, 45],
       ].slice(0, stage >= 4 ? 5 : 3);
-      if (grounded && (offer || trade)) foothold(c, env, 120, 112, 52);
-      const edge = silhouette(creature);
+      const barter = meeting === 'barter' ? barterPose(moving ? t : 1.5) : undefined;
+      if (grounded && barter) foothold(c, env, 120, 112, 52);
+      const local = { sprite: creature.canvas, edge: silhouette(creature) };
+      if (guest) paint(guest.context, guest.state, t, true);
+      const visitorSprite = guest && { sprite: guest.context.canvas, edge: silhouette(guest.context) };
       // Reach is measured in physical canvas pixels, before the actor transform.
       const reach = showing && m.path === 'arms' ? c.getTransform().transformPoint(shellPose(t)) : undefined;
       const contacts = positions.map(([x, cy, size], i) => {
-        if (!offer && !trade && moving && social && (social.length === 1 && social[0] === 0 ||
+        const { sprite, edge } = visitorSprite && x > 120 ? visitorSprite : local;
+        if (barter && i < 2) x += (i ? -1 : 1) * (15 * barter.approach - 5);
+        if (moving && social && (social.length === 1 && social[0] === 0 ||
           social.length === 9 && social[8] === 0)) {
           x += Math.sign(x - 120) * 26 * Math.max(0, 1 - t / 1.8) ** 2;
         }
@@ -163,6 +180,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
           drawCreature(c, i === 0 ? { ...state, reach } : state, t);
         } else c.drawImage(sprite, -size / 2, -size / 2, size, size);
         c.restore();
+        if (barter) return { x: x + (i ? -31 : 31), y: grounded ? floor - 4 : y + 9 };
         return { x: x + (edge.x - 90) * scale * (x > 120 ? -1 : 1), y: y + (edge.y - 90) * scale };
       });
       if (call) {
@@ -175,7 +193,8 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
           const active = !moving || beat === i + (replying ? 3 : 0);
           box(x + (i - 1) * 14 - w / 2, 45, w, 3, !active ? '#467488' : replying ? '#9affc7' : '#9feeff');
         }
-      } else if (offer || trade) offerings(c, t, grounded, trade);
+      } else if (barter) offerings(c, env, barter, contacts[0], contacts[1]);
+      else if (meeting && meeting !== 'barter') neighbourOffer(c, meeting, contacts, moving ? t : .8);
       else if (signal && !showing && !scarcity && !predator) convey(c, contacts, signal, t);
       if (showing) {
         const elapsed = m.path === 'land' ? (strike ? t : 2) : t;

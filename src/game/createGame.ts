@@ -124,7 +124,8 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   const [screen, setScreen] = createSignal<Progress['screen'] | 'flight'>('game');
   const meetings = createMemo(() => {
     const state = community(), mind = heritage();
-    return state && mind ? socialStory(state, mind) : [];
+    // Older saves can lack mind.habitat. Use the same habitat as the scene.
+    return state && mind ? socialStory(state, mind, creatureHabitat(origin(), biology())) : [];
   });
   const settlements = createMemo(() => {
     const mind = heritage();

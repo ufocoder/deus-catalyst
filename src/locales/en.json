@@ -5986,14 +5986,18 @@
     "strangers": {
       "title": "Alien signs",
       "storyIsolated": "Outside of familiar areas, new labels have appeared. Another network of singles is using the same paths.",
-      "storyDefault": "There's another group of people in the seasonal parking lot, they have ripe fruits, and your group has stone axes.",
+      "barter": {
+        "water": "By an underwater ledge, your group trades sturdy shells for edible seaweed for the first time. The current will soon carry the two groups apart.",
+        "land": "At camp, your group trades stone axes for ripe fruit for the first time. Both groups will soon move on.",
+        "air": "Two flocks meet in an updraft. Yours trades nesting fibres for winged seeds for the first time. Soon the flocks will part."
+      },
       "question": "What can I offer my neighbors?",
       "choice1": {
         "label": "Unite as equals",
         "outcome": "There are families of both groups at the common parking lot."
       },
       "choice2": {
-        "label": "Arrange for exchange meetings",
+        "label": "Agree to trade regularly",
         "outcome": "Now at the end of the season, both sides are bringing in goods."
       },
       "choice3": {

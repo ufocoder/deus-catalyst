@@ -1,6 +1,8 @@
 import type { LivingWay } from '../game/civilizations';
 import type { Signal } from '../game/culture';
-import { pixelBrush } from './specimen';
+import type { People } from '../game/neighbourWorld';
+import type { Habitat } from '../morphology';
+import { groupScale, pixelBrush } from './specimen';
 import { hash } from './noise';
 
 type Canvas = CanvasRenderingContext2D;
@@ -35,82 +37,194 @@ function pulse(c: Canvas, a: Point, b: Point, t: number, color: string, arc: num
   }
 }
 
-// Two offerings move towards a meeting point, without presupposing a deal.
-export function offerings(c: Canvas, t: number, grounded: boolean, traded: boolean) {
+function ease(t: number) {
+  const u = Math.max(0, Math.min(1, t));
+  return u * u * (3 - 2 * u);
+}
+
+// The groups swap once, then return with fresh goods for the next meeting.
+export function barterPose(time: number) {
+  const t = (time + .4) % 6;
+  return {
+    time,
+    approach: ease((t - .4) / 1.5) - ease((t - 3.6) / 1.5),
+    swap: ease((t - 1.95) / 1.5),
+    opacity: ease(t / .4) * ease((6 - t) / .55),
+  };
+}
+
+function flintAxe(c: Canvas) {
+  const { box } = pixelBrush(c);
+  // Bent haft, chipped flint and two turns of fibre.
+  for (let i = 0; i < 20; i++) {
+    const x = -10 + i * .78 + Math.sin(i * .24);
+    box(x - 1, 10 - i, 4, 1, '#241e37');
+    box(x, 10 - i, 2, 1, i % 4 ? '#975c54' : '#71435a');
+    box(x, 10 - i, 1, 1, '#c78a68');
+  }
+  for (let i = 0; i < 15; i++) {
+    const x = i - 4, y = i - 7;
+    const top = -6 - Math.round(Math.sqrt(49 - y * y) * .68);
+    const depth = 5 + Math.floor(i * .4);
+    box(x, top, 1, depth, '#19233f');
+    box(x, top + 1, 1, depth - 2, i < 9 ? '#52658a' : '#394970');
+    box(x, top + 1, 1, i % 3 ? 2 : 1, i < 8 ? '#859ebb' : '#6382a8');
+    if (i > 8) box(x, top + depth - 2, 1, 1, '#89b6c4');
+  }
+  for (const x of [0, 2]) {
+    box(x, -11, 2, 8, '#674353');
+    box(x, -10, 1, 6, '#c49974');
+  }
+}
+
+function fruitSprig(c: Canvas) {
+  const { oval, box } = pixelBrush(c);
+  for (let i = 0; i < 10; i++) {
+    const y = -4 - i * .55;
+    const width = Math.sin(i * .32) * 2.4;
+    oval(-i, y, 1, width, '#387375');
+    oval(i * .7, y - 1, 1, width, '#609988');
+    box(-i, y - 1, 1, 1, '#85aa8a');
+  }
+  for (const [x, y, r] of [[-5,-1,4],[4,-2,4],[4,5,3],[-3,5,4],[0,1,4]]) {
+    oval(x, y, r, r + 1, '#392444');
+    oval(x, y, r - 1, r, '#95465c');
+    oval(x - 1, y - 1, r - 2, r - 2, '#cd745c');
+    box(x - 1, y - 3, 2, 1, '#e5ad76');
+    box(x, y + r - 1, 2, 1, '#66406a');
+  }
+}
+
+function scallop(c: Canvas) {
   const { box, oval } = pixelBrush(c);
-  const approach = .5 - .5 * Math.cos(t * 1.45);
-  const reach = traded ? 38 * Math.cos(t * 1.1) : 38 - 21 * approach;
-  for (const side of [-1, 1]) {
-    const x = 120 + side * reach;
-    const y = grounded ? 102 : 90 + side * (traded ? 12 * Math.sin(t * 1.1) : 3 * approach);
-    c.save();
-    c.translate(x, y);
-    if (side < 0) c.rotate(.16);
-    bloom(c, 0, 0, 14, side < 0 ? '#3d998b' : '#c16a31');
-    if (side < 0) {
-      // Stone axe with a haft, binding and chipped cutting edge.
-      c.lineCap = 'round';
-      c.beginPath();
-      c.moveTo(-5, 8);
-      c.lineTo(7, -8);
-      c.lineWidth = 3.5;
-      c.strokeStyle = '#3f2235';
-      c.stroke();
-      c.lineWidth = 2;
-      c.strokeStyle = '#dd8f46';
-      c.stroke();
-      c.lineWidth = .6;
-      c.strokeStyle = '#ffd993';
-      c.stroke();
-      c.rotate(.52);
-      const blade = c.createLinearGradient(0, -11, 0, -2);
-      blade.addColorStop(0, '#ecffff');
-      blade.addColorStop(.48, '#80b3cd');
-      blade.addColorStop(.52, '#3f6185');
-      blade.addColorStop(1, '#1d3652');
-      c.fillStyle = blade;
-      c.strokeStyle = '#10213d';
-      c.lineWidth = .8;
-      c.beginPath();
-      c.moveTo(-5, -10);
-      c.lineTo(1, -10);
-      c.lineTo(7, -12);
-      c.quadraticCurveTo(9, -7, 6, -2);
-      c.lineTo(2, -5);
-      c.lineTo(-5, -6);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.strokeStyle = '#d8fcff';
-      c.beginPath();
-      c.moveTo(6.6, -11.5);
-      c.quadraticCurveTo(8.4, -7, 5.9, -2.7);
-      c.stroke();
-      for (let i = 0; i < 3; i++) {
-        c.fillStyle = i === 1 ? '#c57843' : '#fcd092';
-        c.fillRect(-2.2 + i * .85, -10.2, .75, 5.4);
-      }
-    } else {
-      // A cluster of ripe fruit with a branching green stalk.
-      oval(-2, -7, 5, 2, '#3da56e');
-      oval(3, -9, 3, 2, '#9ce888');
-      box(0, -8, 1, 7, '#c2da6d');
-      for (const [a, b] of [[-5,-2],[3,-3],[6,3],[-3,5],[0,1]]) {
-        const fruit = c.createRadialGradient(a - 1.5, b - 2.5, .25, a, b, 4.5);
-        fruit.addColorStop(0, '#fff3aa');
-        fruit.addColorStop(.32, '#ffac35');
-        fruit.addColorStop(.72, '#e24b36');
-        fruit.addColorStop(1, '#802345');
-        c.fillStyle = fruit;
-        c.strokeStyle = '#512036';
-        c.lineWidth = .8;
-        c.beginPath();
-        c.arc(a, b, 4.5, 0, 2 * Math.PI);
-        c.fill();
-        c.stroke();
-      }
+  oval(0, 7, 5, 2, '#683d58');
+  for (let y = -10; y <= 7; y++) {
+    const width = Math.min(10, Math.round((10 - y) * .85));
+    for (let x = -width; x <= width; x++) {
+      const ridge = Math.cos(20 * Math.atan2(x, 10 - y));
+      const radius = Math.hypot(x, 7 - y);
+      if (radius > 16 + ridge) continue;
+      const shade = radius > 15 + ridge ? '#efba99' : radius > 12 + ridge ? '#c87972'
+        : ridge > .25 ? '#d88a76' : ridge < -.4 ? '#834962' : '#aa5965';
+      box(x, y, 1, 1, shade);
     }
+  }
+}
+
+function seaweed(c: Canvas, t: number) {
+  const { box, oval } = pixelBrush(c);
+  for (const strand of [-1, 1, 0]) {
+    const height = strand ? 16 : 21;
+    for (let i = 0; i < height; i++) {
+      const f = i / height;
+      const x = f * (strand * 8 + 2.5 * Math.sin(i * .45 + t * 2 + strand));
+      const width = Math.round(2 * Math.sin(Math.PI * f));
+      box(x - width, 9 - i, width * 2 + 1, 1, strand ? '#28776e' : '#40987a');
+      box(x - width, 9 - i, 1, 1, strand ? '#65b88e' : '#98cf92');
+    }
+  }
+  oval(0, 7, 3, 1, '#bb835c');
+}
+
+function nestingFibres(c: Canvas) {
+  const { box } = pixelBrush(c);
+  for (let i = 0; i < 9; i++) {
+    for (let x = -10 + i % 3; x <= 10 - i % 4; x++) {
+      const y = -.45 * x + (i - 4) * (.5 + .09 * Math.abs(x)) + Math.sin(x * .5 + i);
+      box(x, y, 1, 1, ['#615077', '#c8b3bc', '#9581aa'][i % 3]);
+    }
+  }
+  for (let y = -4; y <= 4; y++) box(y * .5 - 1, y, 3, 1, y % 2 ? '#456c71' : '#79a493');
+}
+
+function wingedSeeds(c: Canvas) {
+  const { box, oval } = pixelBrush(c);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 14; i++) {
+      const x = side * (2 + i * .65);
+      const width = Math.round(2.6 * Math.sin(i * .23));
+      box(x - width, 4 - i, width * 2 + 1, 1, '#bc775c');
+      box(x + side * width, 4 - i, 1, 1, '#edc185');
+      box(x, 4 - i, 1, 1, '#995661');
+    }
+    oval(side * 3, 5, 3, 4, '#744051');
+    oval(side * 3, 4, 2, 3, '#d08a50');
+    box(side * 3 - 1, 2, 1, 2, '#f4c783');
+  }
+}
+
+const goods = {
+  water: [scallop, seaweed],
+  land: [flintAxe, fruitSprig],
+  air: [nestingFibres, wingedSeeds],
+} as const;
+
+export function offerings(c: Canvas, habitat: Habitat, pose: ReturnType<typeof barterPose>, left: Point, right: Point) {
+  c.save();
+  c.globalAlpha *= pose.opacity;
+  for (const [side, draw] of goods[habitat].entries()) {
+    const progress = side ? 1 - pose.swap : pose.swap;
+    const arc = Math.sin(progress * Math.PI);
+    const x = left.x + (right.x - left.x) * progress;
+    const lift = habitat === 'land' ? (side ? 20 : 2) : (side ? 10 : -10);
+    const y = left.y + (right.y - left.y) * progress - arc * lift;
+    c.save();
+    c.translate(Math.round(x * groupScale) / groupScale, Math.round(y * groupScale) / groupScale);
+    c.scale(.67, .67);
+    draw(c, pose.time);
     c.restore();
+  }
+  c.restore();
+}
+
+export function neighbourOffer(c: Canvas, id: People['id'], contacts: Point[], t: number) {
+  const [host, visitor] = contacts;
+  if (id === 'singers') {
+    // Whistlers demonstrate the warning call, then wait for an echo.
+    convey(c, [visitor, host, visitor], 'wave', t);
+    return;
+  }
+  const { box, dot } = pixelBrush(c);
+  if (id === 'guides') {
+    // A scout lights the high pass between two waypoints.
+    const shade = c.createLinearGradient(0, 81, 0, 120);
+    shade.addColorStop(0, '#62769c');
+    shade.addColorStop(.4, '#243456');
+    shade.addColorStop(1, '#07182c00');
+    for (let x = -18; x <= 18; x++) {
+      const ridge = Math.min(78 + Math.abs(x + 3) * 1.8, 86 + Math.abs(x - 7) * 1.5);
+      const y = Math.round(ridge + hash(x, 7) * 3);
+      c.fillStyle = shade;
+      c.fillRect(120 + x, y, 1, 120 - y);
+      box(120 + x, y, 1, 1, x < -3 || (x > 3 && x < 7) ? '#ffd59b' : '#829bcd');
+      box(120 + x, y + 1, 1, 2 + hash(x, 6) * 9, '#11183770');
+    }
+    const start = { x: 143, y: 94 }, end = { x: 97, y: 94 };
+    pulse(c, start, end, t * .45, '#ffe29b', 26, true);
+    for (const point of [start, end]) {
+      bloom(c, point.x, point.y, 8, '#eb8d40');
+      dot(point.x, point.y, 1, '#fff1aa');
+    }
+    return;
+  }
+  // The living mesh flexes under the weight of the food it catches.
+  const sag = 7 + 2 * Math.sin(t * 2);
+  const height = (u: number) => 77 + sag * (1 - u * u);
+  for (let i = 0; i <= 4; i++) {
+    const u = i * .5 - 1;
+    for (let j = 0; j <= 40; j++) {
+      const f = j / 40;
+      c.fillStyle = i === 0 ? '#b5ffce' : '#64d8bc';
+      c.fillRect(100 + j, height(f * 2 - 1) + i * 4, 1, .6);
+      c.fillRect(120 + u * (20 - 3 * f), height(u) + 16 * f, .6, 1);
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    const u = Math.sin(i * 4) * .75;
+    const fall = (t * .38 + i * .2) % 1;
+    const y = height(u) + i % 3 * 3 - 25 * Math.max(0, 1 - fall * 1.6);
+    bloom(c, 120 + u * 18, y, 4, '#e58e47');
+    dot(120 + u * 18, y, 1, '#ffe592');
   }
 }
 

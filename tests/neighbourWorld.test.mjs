@@ -38,11 +38,36 @@ test('only known peoples develop, independently of trust and reloads', () => {
   }
 });
 
+test('barter goods match the habitat, including a restored world without a saved habitat', () => {
+  const state = { choices: Array(8).fill(0), scores: mind.scores, crisis: 0 };
+  const local = { ...mind, peoples: [] };
+  for (const [habitat, item, food] of [
+    ['water', 'раковины', 'водоросли'], ['air', 'волокна', 'семена'], ['land', 'топоры', 'плоды'],
+  ]) {
+    const step = socialStory(state, { ...local, habitat })[8];
+    assert.ok(step.story.includes(item) && step.story.includes(food));
+    assert.equal(step.story.includes('топоры'), habitat === 'land');
+    assert.equal(socialStory(state, { ...local, habitat: undefined }, habitat)[8].story, step.story);
+  }
+});
+
+test('only the story about goods shows barter, even after agreeing to trade', () => {
+  const state = { choices: Array(8).fill(0), scores: mind.scores, crisis: 0 };
+  const local = { ...mind, peoples: [] };
+  assert.equal(socialStory(state, local)[8].meetingScene, 'barter');
+  state.choices.push(1);
+  assert.equal(socialStory(state, local)[9].meetingScene, undefined);
+  state.choices[0] = 2;
+  assert.equal(socialStory(state, local)[8].meetingScene, undefined);
+  assert.equal(socialStory(state, mind)[8].meetingScene, mind.peoples[0].id);
+});
+
 test('the first settlement offers an agreement, carried to both engineering and living paths', () => {
   for (const id of ['singers', 'weavers', 'guides']) {
     const m = { ...mind, guide: 'sail', guides: 3, peoples: peoples(home, new Set([id])) };
     const community = { choices: Array(16).fill(0), scores: mind.scores, crisis: 0 };
     const step = socialStory(community, m)[8];
+    assert.equal(step.meetingScene, id);
     assert.notEqual(step.title, socialStory(community, { ...m, isolated: true })[8].title);
     assert.ok(!step.story.includes('{'));
     const pact = firstSettlement(m, community).charter;

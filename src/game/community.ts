@@ -2,6 +2,7 @@ import { inheritedCulture, culturalMeetings } from './culture.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { diplomats, neighbourName } from './neighbours.ts';
 import type { Mind } from './mind.ts';
+import type { People } from './neighbourWorld.ts';
 
 export const traits = [msg.community.traits.cohesion, msg.community.traits.freedom, msg.community.traits.order, msg.community.traits.welfare];
 export const socialGoal = 50;
@@ -16,6 +17,7 @@ export type Community = { scores: number[]; choices: number[]; crisis: number };
 type Delta = [number, number, number, number];
 type Option = [string, Delta, string];
 export type Question = {
+  meetingScene?: 'barter' | People['id'];
   why?: string[];
   title: string; story: string; question: string; options: [Option, Option, Option];
   legacy?: string;
@@ -68,7 +70,7 @@ export function charter(state: Community, mind: Mind) {
 }
 export type Charter = ReturnType<typeof charter>;
 
-export function socialStory(state: Community, mind: Mind): Question[] {
+export function socialStory(state: Community, mind: Mind, habitat = mind.habitat ?? 'land'): Question[] {
   const c = state.choices;
   const solo = c[0] === 2;
   const { allied: allies, friend } = diplomats(mind);
@@ -173,8 +175,9 @@ export function socialStory(state: Community, mind: Mind): Question[] {
     },
     {
       title: msg.community.strangers.title, why: msg.community.strangers.why, legacy: mind.displacedRivals ? msg.past.eviction : undefined,
+      meetingScene: solo ? undefined : 'barter',
       story: solo ? msg.community.strangers.storyIsolated
-        : msg.community.strangers.storyDefault,
+        : msg.community.strangers.barter[habitat],
       question: msg.community.strangers.question,
       options: [
         [msg.community.strangers.choice1.label, [mind.displacedRivals ? 4 : 10,-4,1,3], msg.community.strangers.choice1.outcome],
@@ -270,6 +273,7 @@ export function socialStory(state: Community, mind: Mind): Question[] {
   if (!mind.isolated && first) {
     const t = msg.neighbourWorld, venture = t[first.id];
     const meeting = story[8];
+    meeting.meetingScene = first.id;
     meeting.title = venture.title;
     meeting.story = formatText(venture.offer, { name: neighbourName(first.id, mind.guide) });
     meeting.question = t.question;

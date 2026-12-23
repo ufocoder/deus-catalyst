@@ -81,7 +81,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
               </Show>
               <Show when={people()}>
                 <Show when={mind.habitat || index() < 12} fallback={<Settlement game={g} turns={0} danger={step().danger} />}>
-                  <Community game={g} mind={mind} social={choices()} scarcity={step().danger === msg.hazards.hunger}
+                  <Community game={g} mind={mind} social={choices()} meetingScene={step().meetingScene} scarcity={step().danger === msg.hazards.hunger}
                     predator={step().danger === msg.community.predator.danger} />
                 </Show>
               </Show>
