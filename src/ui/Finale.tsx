@@ -25,7 +25,7 @@ type FinaleProps = {
 
 export function finaleReel({ game, scene, legacy, destiny, future, stage }: FinaleProps) {
   const medium = sceneMedium(game.origin(), game.biology());
-  const shots = future ? futureShots(future, medium) : destiny ? natureShots(destiny) : shotsFor(scene, game.planet(), legacy, game.biology());
+  const shots = future ? futureShots(future, medium) : destiny ? natureShots(destiny, medium) : shotsFor(scene, game.planet(), legacy, game.biology());
   function painter(context: CanvasRenderingContext2D, shot?: Shot) {
     if (shot?.perform) {
       const rhythm = future === 'dawn' ? familyMemory(game.history()).rhythm : undefined;

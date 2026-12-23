@@ -1,3 +1,5 @@
+import { atmosphere, livingShelf, projection } from './epilogueHabitat.ts';
+import type { Medium } from '../game/settlements.ts';
 import { hash, noise } from './noise.ts';
 import { ease } from './hazardLight.ts';
 import { water } from './legacyLandscapes.ts';
@@ -15,12 +17,21 @@ function peaks(b: Brush, tint: Color, seed: number, frost = false) {
   b.glow(194, 129, 184, blue, .57, 22);
 }
 
-export const awakening: PixelScene = b => {
-  b.space(54, blue);
-  b.pebble(264, 48, 19, -1, true);
-  peaks(b, [103, 116, 187], 41, true);
+export const awakening = (medium: Medium): PixelScene => b => {
+  const drift = medium === 'land' ? undefined : atmosphere(b, medium);
+  if (!drift) {
+    b.space(54, blue);
+    b.pebble(264, 48, 19, -1, true);
+    peaks(b, [103, 116, 187], 41, true);
+  }
   const lamps: { x: number; y: number; r: number }[] = [];
   for (let j = 0; j < 5; j++) {
+    if (medium === 'air') {
+      const x = 52 + 68 * j, y = 124 - 24 * Math.abs(j - 2);
+      livingShelf(b, true, x, y, 34);
+      for (let i = -4; i <= 4; i++) lamps.push({ x: x + i * 6, y: y - 2, r: 2 });
+      continue;
+    }
     for (let x = 0; x < 400; x++) {
       const y = 116 + 12 * j + 15 * sin(x * .018 + j * 2) + 10 * noise(x / 39, j);
       const snow = blend(ice, blue, j / 5);
@@ -31,6 +42,7 @@ export const awakening: PixelScene = b => {
     }
   }
   return t => {
+    drift?.(t);
     const dawn = ease(t / 7);
     b.glow(151, 87, 148, warm, dawn * .9, 78);
     b.glow(151, 87, 55, white, dawn * .6, 9);
@@ -48,13 +60,17 @@ export const awakening: PixelScene = b => {
 };
 
 // The moving world crosses the mark left by the observers before it arrives.
-export const prediction: PixelScene = b => {
+function nightSky(b: Brush) {
   b.space(42, [117, 52, 141]);
-  const planet = b.globe(27, -.81, -.41, -.43, .23);
   b.sun(100, 53, .69);
   b.glow(211, 117, 213, violet, .9, 67);
   b.mountain(126, 48, 93, [[26, 22, 61], violet, cool]);
-  const reflect = water(b, 132, [7, 20, 49]);
+  return water(b, 132, [7, 20, 49]);
+}
+
+export const prediction = (medium: Medium): PixelScene => b => {
+  const reflect = medium === 'land' ? nightSky(b) : atmosphere(b, medium);
+  const planet = b.globe(27, -.81, -.41, -.43, .23);
   const path = (u: number) => 83 - sin(u * PI) * 36 + u * 15;
   return t => {
     const mark = .68, target = 74 + mark * 252, v = path(mark);
@@ -66,6 +82,7 @@ export const prediction: PixelScene = b => {
     }
     const u = .14 + t * .065;
     planet(74 + 252 * u, path(u), t * 2, false);
+    if (medium === 'water' || medium === 'ice') projection(b, 74 + 252 * u, path(u), 27, t);
     for (let j = 0; j < 210; j++) {
       const a = j * .03;
       if (j % 13 < 9) b.dot(target + 32 * cos(a), v + 32 * sin(a), meet ? warm : cool, trace);
@@ -116,7 +133,7 @@ export const stormMemory: PixelScene = b => {
   };
 };
 
-export const recovery: PixelScene = b => {
+function burntValley(b: Brush) {
   b.space(11, [66, 53, 101]);
   peaks(b, [180, 90, 101], 69);
   for (let x = 0; x < 400; x++) {
@@ -131,15 +148,22 @@ export const recovery: PixelScene = b => {
     b.line(x - 6, y - h * .54, x + 7, y - h * .75, dark);
     b.line(x - 10, y - h, x - 8, y - h + 12, warm, .26);
   }
+}
+
+export const recovery = (medium: Medium): PixelScene => b => {
+  const drift = medium === 'land' ? burntValley(b) : atmosphere(b, medium);
+  if (drift) livingShelf(b, medium === 'air', 200, 145, 172);
   return t => {
+    drift?.(t);
     const calm = ease(t / 5);
     b.glow(229, 83, 171, warm, calm * .82, 80);
     for (let j = 0; j < 150 && calm < 1; j++) {
       const x = (hash(j, 8) * 400 + 400 - t * 54) % 400, y = (hash(j, 1) * 180 + t * 104) % 180;
-      b.line(x, y, x - 4, y + 9, cool, (1 - calm) * .55);
+      if (drift) b.line(x, y, x - 8, y + 2, aqua, (1 - calm) * .55);
+      else b.line(x, y, x - 4, y + 9, cool, (1 - calm) * .55);
     }
     for (let j = 0; j < 175; j++) {
-      const x = 28 + hash(j, 2) * 344, y = 115 + j * .32;
+      const x = 28 + hash(j, 2) * 344, y = drift ? 142 + j * .04 : 115 + j * .32;
       const f = ease((t - 1.7 - (175 - abs(x - 200)) / 34) / 4);
       const h = f * (7 + hash(j, 4) * 39) * (.6 + (y - 115) / 52);
       if (h < 1) continue;

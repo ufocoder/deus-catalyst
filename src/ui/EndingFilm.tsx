@@ -35,7 +35,7 @@ function memories(g: Game): Clip[] {
       start: c => t => paint(c, { ...first, kind: 'creature', biology: body, stage: 1 }, t) },
     { ...shared, label: text.mind, caption: names.species, size: [260, 180],
       start: c => finale(c, 'teaching', g.planet(), chemistry, biology, stats, false) },
-    { ...shared, label: text.village, caption: names.settlement,
+    { ...shared, label: text.village, caption: names.settlement, size: [260, 180],
       start: c => finale(c, 'village', g.planet(), chemistry, biology, stats, false, 5) },
     { ...shared, label: text.cities, caption: names.civilization, size: society && !fate ? [320, 260] : [260, 180],
       start: c => {

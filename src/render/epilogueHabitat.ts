@@ -6,7 +6,7 @@ import { aqua, blend, clamp, cool, dark, field, warm, white, type Color } from '
 const { sin, cos, abs, round } = Math;
 
 // Painted once per shot. Only the suspended particles and drifting lights move.
-export function atmosphere(b: Brush, medium: Exclude<Medium, 'land'>) {
+export function atmosphere(b: Brush, medium: Exclude<Medium, 'land'>, sunX = 246) {
   const sky = medium === 'air', frozen = medium === 'ice';
   const rim = sky ? [252, 157, 105] : frozen ? [104, 173, 246] : [46, 191, 191];
   const base = sky ? [49, 27, 86] : [9, 41, 90];
@@ -33,7 +33,7 @@ export function atmosphere(b: Brush, medium: Exclude<Medium, 'land'>) {
       }
     }
   }
-  if (sky) b.sun(246, 78, .92);
+  if (sky) b.sun(sunX, 78, .92);
   else {
     b.glow(200, 21, 182, rim, .53, 65);
     b.mountain(142, 56, 22, [dark, [22, 65, 92], cool]);
@@ -103,4 +103,44 @@ export function fronds(b: Brush, x: number, y: number, height: number, t: number
       }
     }
   }
+}
+
+// In open air the roots hang from buoyant mats. Underwater they cling to a reef.
+export function livingShelf(b: Brush, sky: boolean, x: number, y: number, radius: number) {
+  const rim = sky ? gold : aqua;
+  const slope = sky ? 0 : Math.min(radius, 52);
+  for (let i = -radius - slope; i <= radius + slope; i++) {
+    const u = x + i, taper = Math.sqrt(Math.max(0, 1 - (i / radius) ** 2));
+    const fall = sky ? 0 : Math.max(0, (abs(i) - radius * .85) / slope) ** 1.6;
+    const top = y + (noise(u / 7, y) - .5) * (5 + 9 * fall) + hash(u, y) * 2 + fall * (186 - y);
+    const depth = sky ? taper * (7 + 12 * noise(u / 17, y)) : 185 - top;
+    for (let j = 0; j < depth; j++) {
+      const grain = .6 * noise(u / 5, j / 3) + .4 * hash(u, j);
+      b.dot(u, top + j, blend(dark, j < 2 ? rim : jade, (.17 + grain * .69) * Math.exp(-j / 7)));
+    }
+    if (sky && i % 4 === 0) {
+      const length = taper * (6 + 17 * hash(u, 3));
+      for (let k = 0; k < length; k++)
+        b.dot(u + 3 * sin(k / 5 + i) + .3 * k, top + depth + k, jade, .58 - .48 * k / length);
+    }
+    if (taper && i % 3 === 0) {
+      const h = (2 + 11 * hash(u, 7)) * taper;
+      b.line(u, top, u + 2, top - h, jade, .56);
+      b.dot(u + 2, top - h, rim);
+    }
+  }
+}
+
+// Scan lines and a broken ring distinguish a relayed sky image from a real moon.
+export function projection(b: Brush, x: number, y: number, radius: number, t: number) {
+  for (let i = -radius; i <= radius; i += 3) {
+    const w = Math.sqrt(radius ** 2 - i ** 2);
+    b.line(x - w, y + i, x + w, y + i, aqua, .16 + .1 * sin(i * .15 - 3 * t));
+  }
+  for (let i = 0; i < 240; i++) {
+    if (i % 40 > 32) continue;
+    const a = i * Math.PI / 120 + .12 * t;
+    b.dot(x + (radius + 4) * cos(a), y + (radius + 4) * sin(a), cool, .68);
+  }
+  b.glow(x, y, radius * 1.6, cool, .24);
 }

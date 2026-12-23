@@ -73,6 +73,10 @@ export function futureShots(id: Future, medium: Medium = 'land'): Shot[] {
     case 'observers':
       return [opening, { ...names.observers, duration: 11, stillTime: 8.9, smooth: true, perform: observers }, outcome];
     case 'wardens':
+      if (medium !== 'land') {
+        opening.paint = hatching;
+        opening.caption = names.wild.seeds.caption;
+      }
       return [opening, outcome, { ...names.wardens, duration: 11, stillTime: 5.7, smooth: true, perform: wardens }];
     case 'peers':
       return [opening, outcome, { ...names.festival, duration: 11, stillTime: 7.1, smooth: true, paint: festival(medium) }];
@@ -136,12 +140,11 @@ function closeWith(shots: Shot[], text: { name: string; caption: string }, paint
   return [...shots, { ...text, duration, stillTime, smooth: true, paint }];
 }
 
-const wildScenes: Record<Destiny, PixelScene> = {
-  garden: rareBloom, living: recovery, seeds: hatching, alliance: nursery,
-  sleep: awakening, watch: prediction, merge: dream, planetMind: stormMemory,
-};
-
-export function natureShots(id: Destiny): Shot[] {
+export function natureShots(id: Destiny, medium: Medium = 'land'): Shot[] {
+  const wildScenes: Record<Destiny, PixelScene> = {
+    garden: rareBloom, living: recovery(medium), seeds: hatching, alliance: nursery,
+    sleep: awakening(medium), watch: prediction(medium), merge: dream, planetMind: stormMemory,
+  };
   const { opening, name, caption } = names.wild[id];
   const portrait = {
     name: opening, caption: msg.culture.destinies[id].caption, duration: 10, stillTime: 5,

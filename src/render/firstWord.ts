@@ -1,5 +1,6 @@
 import { hash } from './noise.ts';
-import type { PerformanceScene } from './epilogueStage.ts';
+import { atmosphere, fronds, platform } from './epilogueHabitat.ts';
+import type { Brush, PerformanceScene } from './epilogueStage.ts';
 import { ease } from './hazardLight.ts';
 import { tau } from './specimen.ts';
 import { type Point, blend, field, mix, white, cool, dark } from './pixelScene.ts';
@@ -20,9 +21,8 @@ const knots: Point[] = [
 ];
 const water = [4, 14, 37];
 
-export const firstWord: PerformanceScene = (cast) => (b) => {
-  const player = cast(b);
-  const { data, space, dot, box, line, oval, glow, glint, mountain, pebble } = b;
+function twilight(b: Brush) {
+  const { space, dot, glow, mountain, pebble } = b;
   space(16, [115, 67, 156]);
   for (let y = 0; y < 136; y++) {
     const v = ease(y / 145);
@@ -44,13 +44,21 @@ export const firstWord: PerformanceScene = (cast) => (b) => {
     [68, 47, 83],
     [157, 81, 104],
   ]);
+}
+
+export const firstWord: PerformanceScene = (cast, _, medium = 'land') => (b) => {
+  const player = cast(b);
+  const { data, dot, box, line, oval, glow, glint } = b;
+  const drift = medium === 'land' ? twilight(b) : atmosphere(b, medium, 64);
+  if (medium === 'air') platform(b, 104, 151, 76);
   return (t) => {
+    drift?.(t);
     const u = t % 18,
       travel = 0.5 - 0.5 * cos((t * tau) / 18),
       pulse = ease((u - 8.9) / 1.6) * (1 - ease((u - 14) / 3));
     const x = round(278 + travel * 11),
       y = round(76 - 6 * travel + 2 * sin(t * 0.8));
-    // abs gold projection takes shape over the lake.
+    // The visitor takes shape in the light of the incoming signal.
     glow(x, y, 99, [255, 116, 43], 0.64);
     const rad = 42 + travel * 5 + 1.4 * sin(t * 0.74);
     for (let j = 0; j < 6; j++) {
@@ -116,7 +124,7 @@ export const firstWord: PerformanceScene = (cast) => (b) => {
     glow(181, 76, 1.6, white, 0.91 * pulse, 6.7);
     glow(181, 76, 4.8, white, 0.91 * pulse);
     // Reflection follows the stars and the projected visitor.
-    for (let j = 0; j < 48; j++) {
+    if (medium === 'land') for (let j = 0; j < 48; j++) {
       const brightness = 0.31 + 0.15 * sin(j * 1.65 + t);
       const shift = round(sin(j * 2.73 + t * 1.56) * (1 + j * 0.16) + sin(j * 0.6 - t) * 2);
       for (let i = 0; i < 400; i++) {
@@ -127,13 +135,17 @@ export const firstWord: PerformanceScene = (cast) => (b) => {
       const w = round(hash(j, 3) * 18);
       line(x + shift - w, 132 + j, x + shift + w, 132 + j, honey, 0.15 + 0.14 * sin(t + j * 2));
     }
-    for (let i = 0; i < 205; i++) {
+    if (medium !== 'air') for (let i = 0; i < 205; i++) {
       const h = floor(143 + 0.0016 * (i - 73) ** 2 + 9 * field(i / 37, 4));
       box(i, h, 1, 181 - h, dark);
       line(i, h, i, h + 1, [45, 73, 91]);
       dot(i, h, cool, 0.6 * hash(i, 0));
       for (let j = 2; j < 13; j++)
         if (field(i / 13, j / 6) > 0.41 + j * 0.03) dot(i, h + j, [27, 48, 74], 0.8);
+    }
+    if (medium === 'water' || medium === 'ice') {
+      for (const u of [26, 43, 58, 174, 326, 350]) fronds(b, u, 164, 37 + 27 * cos(u), t, false);
+      glow(x, 150, 67, honey, .46 + .25 * pulse, 13);
     }
     const hand: Point = [143 + 3 * sin(t), 106 - 4 * travel];
     glow(107, 107, 79, ice, 0.35);

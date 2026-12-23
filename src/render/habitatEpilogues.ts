@@ -10,7 +10,7 @@ import {
   type Brush,
   type PerformanceScene,
 } from './epilogueStage.ts';
-import { atmosphere, platform, fronds } from './epilogueHabitat.ts';
+import { atmosphere, platform, fronds, livingShelf, projection } from './epilogueHabitat.ts';
 import { hash } from './noise.ts';
 import { ease } from './hazardLight.ts';
 import { aqua, blend, cool, dark, field, mix, warm, white } from './pixelScene.ts';
@@ -50,8 +50,7 @@ function fringe(b: Brush, y: number) {
     );
   }
 }
-export const wardens: PerformanceScene = (cast) => (b) => {
-  const family = cast(b);
+function moonlitLagoon(b: Brush) {
   b.space(11, [78, 57, 147]);
   b.glow(244, 91, 254, [22, 152, 196], 0.99);
   b.pebble(149, 47, 19, 1, true);
@@ -61,13 +60,23 @@ export const wardens: PerformanceScene = (cast) => (b) => {
   }
   b.mountain(94, 57, 61, [[15, 43, 82], [39, 71, 136], cool]);
   b.mountain(109, 42, 44, [[6, 23, 49], [11, 68, 91], jade]);
-  const reflect = water(b, 111, [6, 37, 61]);
+  return water(b, 111, [6, 37, 61]);
+}
+
+export const wardens: PerformanceScene = (cast, _, medium = 'land') => (b) => {
+  const family = cast(b);
+  const sky = medium === 'air';
+  const drift = medium === 'land' ? moonlitLagoon(b) : atmosphere(b, medium, 187);
+  const colonies = [[241, 130, 26], [292, 125, 18], [264, 108, 16]];
+  if (medium !== 'land') {
+    for (const [x, y, r] of [...colonies].reverse()) livingShelf(b, sky, x, y, r);
+    livingShelf(b, sky, 120, 151, 70);
+    b.glow(232, 99, 146, jade, .35);
+  }
   return (t) => {
-    reflect(t);
+    drift(t);
     for (let n = 0; n < 3; n++) {
-      const x = [241, 292, 264][n],
-        y = [130, 125, 108][n],
-        r = [26, 18, 16][n];
+      const [x, y, r] = colonies[n];
       const time = t - n * 1.15;
       const call = Math.max(0, cos((time - 1) * 1.72)) ** 6 * ease(time / 0.78);
       const col = n === 0 ? aqua : n === 1 ? rose : gold;
@@ -87,7 +96,7 @@ export const wardens: PerformanceScene = (cast) => (b) => {
           }
         }
       }
-      for (let i = 0; i < 16; i++) {
+      if (medium === 'land') for (let i = 0; i < 16; i++) {
         const a = hash(i, n) * r * 2 - r;
         b.line(x + a, y + 3 + i, x + a + hash(n, i) * 9, y + 3 + i, col, (1 - i / 16) * (0.31 + call * 0.56));
       }
@@ -96,8 +105,12 @@ export const wardens: PerformanceScene = (cast) => (b) => {
       const f = (t - 1.1 - i * 3.65) / 1.15;
       if (f > 0 && f < 1) b.glint(241 + 51 * f, 102 - 27 * sin(f * PI), gold, 1.2);
     }
-    ridge(b, 151, 3, jade);
-    for (let i = 0; i < 15; i++) fern(b, 47 + i * 3, 164, 37 + hash(i, 7) * 39, sin(i) * 12, 0.63);
+    if (medium === 'land') {
+      ridge(b, 151, 3, jade);
+      for (let i = 0; i < 15; i++) fern(b, 47 + i * 3, 164, 37 + hash(i, 7) * 39, sin(i) * 12, 0.63);
+    } else {
+      for (const x of [55, 66, 75, 181, 304]) fronds(b, x, x > 300 ? 129 : 152, sky ? 31 : 48, t, sky);
+    }
     family(t, 117, 146, 101, { light: cool });
     family(t + 0.48, 168, 149, 62, { light: aqua });
     motes(b, t, cool, 9);
@@ -186,15 +199,21 @@ export const rewild: PerformanceScene = (cast, _, medium = 'land') => (b) => {
   };
 };
 
-export const observers: PerformanceScene = (cast) => (b) => {
-  const family = cast(b);
+function observatoryPeaks(b: Brush) {
   b.space(2, [80, 52, 155]);
   b.glow(241, 97, 228, violet, 1.1);
   b.glow(156, 115, 157, [227, 74, 114], 0.7);
-  const planet = b.globe(26, -0.77, -0.32, 0.21, 0.1);
   b.mountain(124, 48, 27, [[40, 30, 72], [75, 57, 111], rose]);
   b.mountain(139, 53, 35, [dark, [48, 41, 81], violet]);
-  ridge(b, 151, 8, violet);
+}
+
+export const observers: PerformanceScene = (cast, _, medium = 'land') => (b) => {
+  const family = cast(b);
+  const planet = b.globe(26, -0.77, -0.32, 0.21, 0.1);
+  const submerged = medium === 'water' || medium === 'ice';
+  const drift = medium === 'land' ? observatoryPeaks(b) : atmosphere(b, medium, 72);
+  if (medium === 'air') platform(b, 185, 150, 128);
+  else ridge(b, 151, 8, violet);
   for (let i = 0; i < 38; i++) {
     const x = 244 + i,
       h = 24 + Math.min(i, 38 - i) * 1.25;
@@ -204,7 +223,10 @@ export const observers: PerformanceScene = (cast) => (b) => {
   for (let i = 0; i < 5; i++)
     b.line(237 + i * 3, 147 - i * 6, 289 - i * 3, 147 - i * 6, i % 2 ? gold : violet);
   return (t) => {
-    for (let i = 0; i < 240; i++) {
+    drift?.(t);
+    if (submerged) {
+      for (const x of [49, 64, 305, 321]) fronds(b, x, 156, 46, t, false);
+    } else for (let i = 0; i < 240; i++) {
       const r = 10 + hash(i, 1) * 217,
         a = hash(i, 7) * PI * 2 + t * 0.049;
       const x = 202 + sin(a) * r,
@@ -217,6 +239,11 @@ export const observers: PerformanceScene = (cast) => (b) => {
     planet(175 + 13 * f, 53 - 9 * f, t * 3, false);
     b.glow(158 + 13 * f, 42 - 9 * f, 31, cool, 0.74);
     const tip = dish(b, 263, 102, 1.14, 2 * PI - a, 0.77);
+    if (submerged) {
+      projection(b, 175 + 13 * f, 53 - 9 * f, 27, t);
+      for (let i = -1; i <= 1; i++)
+        b.line(...tip, 175 + 13 * f + i * 20, 53 - 9 * f - i * 13, aqua, .27);
+    }
     b.glint(...tip, gold, 1);
     // One young observer grows to take the elder's place.
     family(t, 108, 147, 98, { alpha: 1 - f, light: cool });

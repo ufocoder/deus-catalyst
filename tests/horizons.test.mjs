@@ -134,7 +134,7 @@ test('Наследие сохраняет общие сцены проекта �
 test('Каждый победный сценарий имеет как минимум две подписанные сцены', () => {
   const galleries = [
     ...futures.map(id => futureShots(id)),
-    ...destinies.map(natureShots),
+    ...destinies.map(id => natureShots(id)),
     ...alternates.map(id => shotsFor(id, world)),
     ...routes.flat().flatMap(id => [shotsFor(id, world), shotsFor(id, world, true)]),
   ];
@@ -218,7 +218,7 @@ test('Каждая сцена движется и воспроизводит и�
   };
   const gallery = [
     ...[...routes.flat(), ...alternates].flatMap(id => shotsFor(id, world, true)),
-    ...futures.flatMap(id => futureShots(id)), ...destinies.flatMap(natureShots), ...births, shotsFor('wanderers', world)[0],
+    ...futures.flatMap(id => futureShots(id)), ...destinies.flatMap(id => natureShots(id)), ...births, shotsFor('wanderers', world)[0],
   ];
   for (const paint of [
     digitalFamily, ...Object.values(sails), ...gallery.map(shot => shot.paint ?? shot.perform?.(() => () => {})).filter(Boolean)]) {
@@ -337,4 +337,30 @@ test('У финальных проектов разные ограничения
   assert.deepEqual(readiness([80, 85, 72, 75, 68], projects.flight.goals), []);
   assert.deepEqual(readiness([80, 85, 72, 75, 68], projects.contact.goals), [3]);
   assert.deepEqual(readiness([82, 85, 74, 72, 65], projects.seeds.goals), []);
+});
+
+test('Окружение финала меняется со средой даже без спрайта героя', () => {
+  const environments = ['land', 'water', 'ice', 'air'];
+  const scenes = [
+    medium => futureShots('wardens', medium).at(-1),
+    medium => futureShots('observers', medium)[1],
+    () => shotsFor('contact', world).find(s => s.perform),
+    () => shotsFor('heirs', world).at(-1),
+    ...['sleep', 'living', 'watch'].map(id => medium => natureShots(id, medium).find(s => s.paint)),
+  ];
+  for (const scene of scenes) {
+    const frames = environments.map(medium => {
+      const shot = scene(medium);
+      let pixels;
+      const canvas = {
+        createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+        putImageData: frame => { pixels = frame.data; },
+      };
+      const paint = shot.paint ?? shot.perform(() => () => {}, undefined, medium);
+      renderPixels(canvas, paint)(shot.stillTime);
+      return pixels;
+    });
+    for (let i = 1; i < frames.length; i++) for (const previous of frames.slice(0, i))
+      assert.ok(frames[i].some((v, j) => v !== previous[j]), scene(environments[i]).name);
+  }
 });

@@ -1,3 +1,5 @@
+import { sceneMedium, type Medium } from '../game/settlements';
+import { atmosphere, fronds, livingShelf } from './epilogueHabitat';
 import type { Destiny } from '../game/civilizations';
 import { ease, light } from './hazardLight';
 import { hash } from './noise';
@@ -39,33 +41,51 @@ function frond(b: Brush, x: number, y: number, h: number, wind: number, col: Col
   }
 }
 
-function valley(id: Destiny): PixelScene {
+function valley(id: Destiny, medium: Medium): PixelScene {
   return b => {
     const { space, mountain, glow, glint, dot, line, oval } = b;
     const watch = id === 'watch', frost = id === 'sleep', green = id === 'living';
     const hue = watch ? [82, 59, 162] : frost ? [30, 79, 156] : green ? [43, 109, 112] : [106, 57, 134];
-    space(21, hue);
-    glow(207, 107, 254, green ? warm : hue, green ? .85 : .7, 100);
-    glow(174, 114, 196, watch || frost ? blue : [236, 98, 117], .9, 47);
-    if (green || id === 'seeds') {
-      glow(251, 89, 84, warm, .72);
-      oval(251, 89, 16, 16, gold);
-      glow(251, 89, 24, white, .6);
-      for (let i = 0; i < 10; i++) line(214 + i * 4, 91 + i, 278 + i * 3, 91 + i, [209, 99, 110], .28);
-    }
-    mountain(105, 47, 21, [blend(dark, hue, .6), blend(hue, cool, .21), frost ? white : gold]);
-    mountain(122, 34, 3, [[14, 30, 60], [45, 70, 99], cool]);
-    for (let j = 0; j < 340; j++) {
-      const x = hash(j, 2) * 400, y = 124 + hash(j, 7) * 38;
-      line(x, y, x + hash(j, 1) * 13, y, green ? warm : cool, .04 + hash(j, 8) * .14);
-    }
-    mountain(144, 22, 8, [dark, [22, 59, 78], aqua]);
-    for (const x of [49, 90, 313, 345]) {
-      const h = 35 + hash(x, 6) * 54;
-      frond(b, x, 146, h, x < 200 ? -14 : 16, blend(dark, frost ? cool : jade, .44));
+    const sky = medium === 'air';
+    const drift = medium === 'land' ? undefined : atmosphere(b, medium, watch ? 320 : 81);
+    if (!drift) {
+      space(21, hue);
+      glow(207, 107, 254, green ? warm : hue, green ? .85 : .7, 100);
+      glow(174, 114, 196, watch || frost ? blue : [236, 98, 117], .9, 47);
+      if (green || id === 'seeds') {
+        glow(251, 89, 84, warm, .72);
+        oval(251, 89, 16, 16, gold);
+        glow(251, 89, 24, white, .6);
+        for (let i = 0; i < 10; i++) line(214 + i * 4, 91 + i, 278 + i * 3, 91 + i, [209, 99, 110], .28);
+      }
+      mountain(105, 47, 21, [blend(dark, hue, .6), blend(hue, cool, .21), frost ? white : gold]);
+      mountain(122, 34, 3, [[14, 30, 60], [45, 70, 99], cool]);
+      for (let j = 0; j < 340; j++) {
+        const x = hash(j, 2) * 400, y = 124 + hash(j, 7) * 38;
+        line(x, y, x + hash(j, 1) * 13, y, green ? warm : cool, .04 + hash(j, 8) * .14);
+      }
+      mountain(144, 22, 8, [dark, [22, 59, 78], aqua]);
+      for (const x of [49, 90, 313, 345]) {
+        const h = 35 + hash(x, 6) * 54;
+        frond(b, x, 146, h, x < 200 ? -14 : 16, blend(dark, frost ? cool : jade, .44));
+      }
+    } else {
+      glow(200, 102, 182, green ? jade : hue, .62, 71);
+      if (watch || frost) for (let y = 0; y < 180; y++)
+        line(0, y, 399, y, frost ? blue : dark, .38);
+      if (id === 'merge' || id === 'alliance')
+        glow(200, 107, 126, id === 'merge' ? [178, 76, 222] : warm, .72, 39);
+      livingShelf(b, sky, 200, 150, 128);
+      for (const x of [44, 352]) {
+        livingShelf(b, sky, x, 118, 45);
+        frond(b, x, 118, 60, x < 200 ? 18 : -16, blend(dark, frost ? cool : jade, .58));
+      }
     }
     const stars = [[116,69],[152,42],[179,72],[213,61],[239,34],[269,53],[282,84]];
     return seconds => {
+      drift?.(seconds);
+      if (drift) for (const x of [80, 95, 305, 320])
+        fronds(b, x, 151, sky ? 33 : 53 + 15 * cos(x), seconds, sky);
       const phase = seconds * PI / 6;
       if (watch) {
         const amount = (.5 - .5 * cos(phase)) * stars.length;
@@ -92,6 +112,21 @@ function valley(id: Destiny): PixelScene {
           const scale = .54 - .46 * cos(phase - i * .24);
           const height = 14 + (23 + hash(i, 8) * 44) * scale;
           frond(b, x, 151 + 5 * sin(i), height, 7 * sin(i + phase), blend(jade, aqua, scale * .28));
+        }
+      } else if (id === 'garden') {
+        for (let i = 0; i < 17; i++) {
+          const h = 16 + hash(i, 2) * 55;
+          const x = 89 + i * 14, sway = 8 * sin(phase + i);
+          const y = 151 - h, bloom = 2 + 5 * ease((seconds - i * .17) / 4);
+          const tint = i % 2 ? [245, 106, 170] : gold;
+          frond(b, x, 151, h, sway, jade);
+          const tip = x + sway + h * .08 * sin(5);
+          for (let k = 0; k < 7; k++) {
+            const a = k * 2 * PI / 7 + .25 * sin(phase + i);
+            leaf(b, tip, y, bloom * cos(a), bloom * sin(a), bloom * .25, tint);
+          }
+          glow(tip, y, 15, tint, .52);
+          dot(tip, y, white);
         }
       } else if (id === 'seeds') {
         // A sparse procession of buoyant capsules. Filaments bend with the current.
@@ -133,9 +168,10 @@ export function natureFinale(c: CanvasRenderingContext2D, g: Game, id: Destiny) 
       }
     };
   }
-  if (id === 'garden') return renderPixels(c, gardenLandscape(false));
-  const backdrop = renderPixels(c, valley(id));
-  if (id === 'living' || id === 'seeds') return backdrop;
+  const medium = sceneMedium(g.origin(), g.biology());
+  if (id === 'garden' && medium === 'land') return renderPixels(c, gardenLandscape(false));
+  const backdrop = renderPixels(c, valley(id, medium));
+  if (id === 'living' || id === 'seeds' || id === 'garden') return backdrop;
   const sprite = document.createElement('canvas');
   sprite.width = sprite.height = 180;
   const ctx = sprite.getContext('2d')!;

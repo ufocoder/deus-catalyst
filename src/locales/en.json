@@ -8112,7 +8112,7 @@
     "lights": "The lights of the first settlement are lit.",
     "skyReply": "Answer from the sky",
     "firstWord": "First word",
-    "firstWordCaption": "On the shore, a member of your species and the glowing likeness of a visitor from another world take turns connecting stars into a constellation.",
+    "firstWordCaption": "One of your species and a glowing image of a visitor from another world take turns connecting stars into a constellation.",
     "rhythm": "General rhythm",
     "antenna": "The orbital antenna sends out two short pulses and one long pulse, and years later, a familiar rhythm comes from a distant system.",
     "secondVoice": "Second voice",
@@ -8137,7 +8137,7 @@
     },
     "wardens": {
       "name": "The language of the sanctuary",
-      "caption": "An adult and a child watch from shore as three colonies in the lagoon exchange signals of light."
+      "caption": "An adult and a youngster watch three colonies in the sanctuary exchange flashes of light."
     },
     "rewild": {
       "name": "Under the old arch",
@@ -8186,19 +8186,19 @@
     "relayWorld": "The planet's network",
     "wild": {
       "garden": {
-        "opening": "Garden by water",
+        "opening": "Garden in bloom",
         "name": "Rare flower",
         "caption": "From a tiny bud, purple petals unfold, golden pollen rises above the stamens."
       },
       "sleep": {
         "opening": "First signal",
-        "name": "The valley is waking up",
-        "caption": "One light pulsates in the snow, along the slopes to the horizon, the lights of other shelters light up."
+        "name": "Awakening",
+        "caption": "One light pulses in the dark. One by one, the other shelters light up in reply."
       },
       "living": {
         "opening": "New shoots",
         "name": "After the storm",
-        "caption": "The rain subsides. From the edges of the deserted valley to the middle of it, a young growth stretches."
+        "caption": "The storm subsides. New shoots spread from the edges of the deserted shelter toward its center."
       },
       "seeds": {
         "opening": "In the stream",
@@ -10471,7 +10471,7 @@
         "d": "In distant areas under the care of neighbors",
         "text": "Where the old garden died, a new one blossomed, and it was grown from tiny seeds that hundreds of generations passed on to each other, and even the rarest forms returned to the world.",
         "achievement": "conserve rare forms of life",
-        "caption": "Flowers are blooming on the banks of the quiet water."
+        "caption": "Rare flowers bloom in the garden once more."
       },
       "living": {
         "title": "Living planet",
@@ -10543,7 +10543,7 @@
         "d": "Verify distance observations",
         "text": "One by one, the dots of the living map lit up, and the last gap was filled by those whose ancestors began to observe hundreds of generations ago, and civilization stayed at home and learned to predict the movements of distant worlds.",
         "achievement": "map out the distant sky",
-        "caption": "Two generations watch a constellation appear in the sky."
+        "caption": "Two generations watch a constellation take shape on a star chart."
       }
     },
     "approach": "First steps",

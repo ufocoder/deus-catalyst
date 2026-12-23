@@ -1,5 +1,5 @@
 import type { Medium } from '../game/settlements.ts';
-import { atmosphere, platform, habitatCity } from './epilogueHabitat.ts';
+import { atmosphere, platform, habitatCity, projection } from './epilogueHabitat.ts';
 import { moonBeats } from './epilogueScenes.ts';
 import {
   arch,
@@ -114,14 +114,17 @@ export const festival = (medium: Medium): PixelScene => (b) => {
   };
 };
 
-export const workshop: PerformanceScene = (cast) => (b) => {
+export const workshop: PerformanceScene = (cast, _, medium = 'land') => (b) => {
   const maker = cast(b);
-  b.space(15, [65, 55, 156]);
+  const drift = medium === 'land' ? undefined : atmosphere(b, medium, 94);
+  if (!drift) b.space(15, [65, 55, 156]);
   b.glow(240, 83, 234, [211, 76, 108], 0.7);
   b.pebble(217, 51, 22, -1, true);
   b.glow(199, 47, 38, cool, 0.64);
   for (let i = 0; i < 9; i++) b.dot(204 + hash(i, 8) * 17, 55 + hash(3, i) * 4, warm);
-  skyline(b, 138, 39, gold);
+  if (medium === 'land') skyline(b, 138, 39, gold);
+  else for (const x of [36, 90, 151, 254, 303, 363])
+    habitatCity(b, medium, x, 145, 39 + 36 * hash(x, 2), cool, .65);
   arch(b, 200, 145, 127, 144, 31, steel);
   for (const side of [-1, 1])
     for (let i = 0; i < 4; i++) {
@@ -129,7 +132,8 @@ export const workshop: PerformanceScene = (cast) => (b) => {
       b.line(x, 12, x, 146, i % 2 ? gold : steel);
       b.line(x, 41, x + side * 22, 133, brass);
     }
-  ridge(b, 145, 12, steel);
+  if (medium === 'air') platform(b, 200, 145, 168);
+  else ridge(b, 145, 12, steel);
   // Tuned metal tongues and the workshop's suspended striker.
   for (let i = 0; i < 9; i++) {
     const x = 167 + i * 10,
@@ -143,6 +147,8 @@ export const workshop: PerformanceScene = (cast) => (b) => {
   for (let i = 0; i < 6; i++) b.line(160, 137 + i, 262, 137 + i, i === 1 ? gold : dark);
 
   return (t) => {
+    drift?.(t);
+    if (medium === 'ice' || medium === 'water') projection(b, 217, 51, 22, t);
     const beat = (u: number) => moonBeats.reduce((v, n) => v + exp(-(((u - n) / 0.107) ** 2)), 0);
     const received = beat(t - 1) + beat(t - 6),
       reply = beat(t - 3.5) + beat(t - 6);
