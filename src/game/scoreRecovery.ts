@@ -20,7 +20,9 @@ function forecast<S extends State, T extends Turn<S>>(
 ) {
   if (state.choices.length >= story.length) return [];
   const bounds = new Map<Question[], ReturnType<typeof scoreBounds>>();
-  const choices = canWait(state.choices.length) ? [0, 1, 2, 3] : [0, 1, 2];
+  const index = state.choices.length;
+  const choices = story[index].options.map((_, i) => i);
+  if (canWait(index)) choices.push(choices.length);
   return choices.map(choice => {
     const turn = play(state, choice);
     if (turn.failure || turn.next.choices.length === story.length) return { ...turn, early: false };
@@ -54,8 +56,8 @@ function forecast<S extends State, T extends Turn<S>>(
         const ranked = route[index].options.map(([, delta], i) => ({ i,
           gain: delta.reduce((v, d, j) => v + d * Math.max(1, goal + 3 - s.scores[j]), 0),
         })).sort((a, b) => b.gain - a.gain);
-        return allBlocked(canWait(index) ? 4 : 3, i => {
-          const result = play(s, ranked[i]?.i ?? 3);
+        return allBlocked(ranked.length + Number(canWait(index)), i => {
+          const result = play(s, ranked[i]?.i ?? ranked.length);
           return result.failure ? result.risks : check(result.next, pending);
         });
       }

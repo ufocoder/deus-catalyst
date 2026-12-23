@@ -20,7 +20,7 @@ export type Dilemma = {
   title: string;
   story: string;
   question: string;
-  options: [Option, Option, Option];
+  options: [Option, Option, Option, ...Option[]];
   danger?: string;
   film?: FoundationFilm;
   // A past decision can mitigate the next crisis, even when the player waits.
@@ -243,7 +243,8 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
   const step = story[index];
   const last = index === story.length - 1;
   const wait: Option = [msg.actions.wait, settlementWait, msg.foundation.wait];
-  const [label, delta, outcome] = choice === 3 ? wait : step.options[choice];
+  const waiting = choice === step.options.length;
+  const [label, delta, outcome] = waiting ? wait : step.options[choice];
   const p = step.protection;
   const help = p && state.choices[p.turn] === p.choice ? p : undefined;
   const scores = state.scores.map((n, i) => n + delta[i] + (help?.resource === i ? help.gain : 0));
@@ -267,7 +268,7 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
   const final = 'path' in state;
   const organic = final || (state.way && state.way !== 'engineer') || !!step.ways;
   const losses = organic ? msg.culture.losses : setbacks;
-  const failure = last && choice === 3 ? (final ? msg.culture.unfinished : msg.foundation.noTreaty)
+  const failure = last && waiting ? (final ? msg.culture.unfinished : msg.foundation.noTreaty)
     : risks.length ? (scores[risks[0]] === 0 ? losses[risks[0]] :
       formatText(msg.foundation.failure, { resources: risks.map(i => resources[i]).join('», «') })) : undefined;
   const next = { ...state, ...(step.ways && { way: step.ways[choice] }), scores, choices: [...state.choices, choice] };
@@ -277,10 +278,10 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
   return {
     tactic, warning: failure ? undefined : warning,
     next,
-    film: choice === 3 || failure ? undefined : step.film,
+    film: waiting || failure ? undefined : step.film,
     label, note: [help?.note, outcome, ...notes].filter(Boolean).join(' '), failure, risks,
-    advice: final ? msg.culture.advice : last && choice === 3 ? msg.foundation.advice : (organic ? msg.culture.tips : foundationAdvice)[risks[0]],
-    duration: choice === 3 ? foundationTime.wait : foundationTime.decision,
+    advice: final ? msg.culture.advice : last && waiting ? msg.foundation.advice : (organic ? msg.culture.tips : foundationAdvice)[risks[0]],
+    duration: waiting ? foundationTime.wait : foundationTime.decision,
   };
 }
 

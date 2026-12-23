@@ -3,7 +3,8 @@ import { feedingExample } from '../game/feedingLesson.ts';
 import { foodWeb } from '../game/neighbours.ts';
 import { movementChoice } from '../game/locomotion.ts';
 import { gaitOptions, canSpecialize, cloudOption, movementOptions, type CloudForm, type Specialization } from '../morphology.ts';
-import type { World } from '../world.ts';
+import { systemAt, type World, type System } from '../world.ts';
+import { orbitalClimate } from '../game/orbitalClimate.ts';
 import type { Choice, Step } from '../game/types.ts';
 
 const cloudEffects: Record<CloudForm, Choice['effect']> = {
@@ -26,6 +27,10 @@ const adaptations: Record<Specialization, Choice> = {
   [msg.forms.balloon]: {
     ...msg.movement.balloon,
     effect: { vitality: 6, mutability: -3 },
+  },
+  [msg.forms.yeti]: {
+    ...msg.movement.yeti,
+    effect: { vitality: 7, intellect: 3, mutability: -6 },
   },
   [msg.forms.upright]: {
     ...msg.movement.upright,
@@ -57,7 +62,7 @@ const adaptations: Record<Specialization, Choice> = {
   },
 };
 
-export function movementStep(step: Step, home: World, path: readonly number[]): Step {
+export function movementStep(step: Step, home: World, path: readonly number[], world?: System, chemistry: readonly number[] = []): Step {
   if (step.stage === 10 && step.phase === 2) {
     return { ...step, text: `${feedingExample(home, path)} ${msg.biology.observation.question}` };
   }
@@ -88,8 +93,11 @@ export function movementStep(step: Step, home: World, path: readonly number[]): 
   }
   if (!canSpecialize(home, path)) return step;
   const ice = home.kind === 'icy';
-  const options = movementOptions(home, path);
-  if (step.phase !== 1 || !options.length) return step;
+  if (step.phase !== 1) return step;
+  const coldShore = home.kind === 'rocky' && path[27] === 2 &&
+    orbitalClimate(world ?? systemAt(home, home.brightening), chemistry).risk === 'freeze';
+  const options = movementOptions(home, path, coldShore);
+  if (!options.length) return step;
   const story =
     options.includes(msg.forms.upright)
       ? msg.movement.shore

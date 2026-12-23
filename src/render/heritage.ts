@@ -81,7 +81,7 @@ export function finaleCast(g: Game): Cast {
     const form = creatureForm(state.home, body);
     const articulated =
       gait(state.home, body) === 'upright' ||
-      [msg.forms.upright, msg.forms.climber, msg.forms.octopus, msg.forms.webbedOctopus].includes(form);
+      [msg.forms.upright, msg.forms.yeti, msg.forms.climber, msg.forms.octopus, msg.forms.webbedOctopus].includes(form);
     const ctx = surface(180);
     let anchor = 143;
     if (env === 'land') {
@@ -170,7 +170,7 @@ function imprint(g: Game, id: 'remains' | 'fossil' | 'stoneArt'): PixelScene {
   const sample = surface(180);
   if (id === 'stoneArt') {
     const { oval, dot } = pixelBrush(sample);
-    const count = creatureForm(g.origin(), g.biology()) === msg.forms.upright ? 3 : 5;
+    const count = [msg.forms.upright, msg.forms.yeti].includes(creatureForm(g.origin(), g.biology())) ? 3 : 5;
     for (let i = 0; i < count; i++) {
       const a = i / (count - 1) - 0.5;
       for (let j = 0; j < 57 - Math.abs(a) * 32; j++) dot(90 + a * (49 + j * 0.55), 89 - j, 5, '#fff');

@@ -21,7 +21,7 @@ export const futurePreview = {
 export function societyEvent(world: World, body: readonly number[], path: Mind['path']) {
   const shape = creatureForm(world, body);
   const f = msg.forms;
-  if (shape === f.upright || shape === f.climber) return 'stoneArt';
+  if (shape === f.upright || shape === f.yeti || shape === f.climber) return 'stoneArt';
   if (path === 'arms') return 'manyHands';
   if (path === 'swarm' || shape === f.fourWinged) return 'ownTrail';
   if (path === 'network') return 'privateMind';

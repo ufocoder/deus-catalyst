@@ -146,10 +146,19 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
     backgrounds.set(c, layer);
   }
   backdrop(layer, env, p.home.kind === 'icy', t);
-  drawBiome(layer, settlementPlan(p.home, p.biology, env));
+  const plan = settlementPlan(p.home, p.biology, env);
+  drawBiome(layer, plan);
+  if (plan.snowy) {
+    layer.fillStyle = '#d5faffaa';
+    for (let i = 0; i < 68; i++) {
+      const x = (hash(i, 1) * 180 + t * 5 + 2 * Math.sin(t + i)) % 180;
+      const y = (hash(i, 2) * 154 + t * (8 + hash(i, 3) * 8)) % 154;
+      layer.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+  }
   if (env === 'land') {
     const ground = showsFamily(p) ? familyGround : silhouette(c).bottom + 1;
-    foothold(layer, env, 90, ground, 76);
+    foothold(layer, env, 90, ground, 76, plan.snowy);
   }
   c.globalCompositeOperation = 'destination-over';
   if (p.portrait) {

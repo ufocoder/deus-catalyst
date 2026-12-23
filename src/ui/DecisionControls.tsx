@@ -40,7 +40,7 @@ export default function DecisionControls(props: {
     return props.scores.map((v, j) => timedOut(i) ? 0 : props.options[i].next.scores[j] - v);
   }
   const { risk, Warning, grouped } = createStrategicWarning(g.showForecasts, () => strategicRisk(props.labels,
-    props.options.slice(0, 3).map((o, i) => ({
+    props.options.slice(0, props.step.options.length).map((o, i) => ({
       lost: !!o.failure || timedOut(i), early: o.early && !timedOut(i), risks: o.risks, deltas: deltas(i),
     })), g.showForecasts));
   const warned = (i: number) => timedOut(i) || (!!props.options[i].failure && !grouped(i));
@@ -71,7 +71,7 @@ export default function DecisionControls(props: {
       <section class="decision-area choices" aria-labelledby="decision-prompt">
         <For each={props.options}>{(o, i) =>
           <button class="choice" onClick={() => choose(i())} aria-keyshortcuts={String(i() + 1)}
-            classList={{ selected: g.motion.pending()?.index === i(), 'choice--wait': i() === 3,
+            classList={{ selected: g.motion.pending()?.index === i(), 'choice--wait': i() === props.step.options.length,
               hazardous: warned(i()) }}>
             <span class="choice-index">{i() + 1}</span>
             <span>
@@ -87,7 +87,7 @@ export default function DecisionControls(props: {
               </Show>
             </span>
             <Show when={g.showForecasts}>
-              <ChoiceEffects icons={props.icons} labels={props.labels} highlighted={hint()} deltas={deltas(i())} hazardous={warned(i())} wait={i() === 3} />
+              <ChoiceEffects icons={props.icons} labels={props.labels} highlighted={hint()} deltas={deltas(i())} hazardous={warned(i())} wait={i() === props.step.options.length} />
             </Show>
           </button>
         }</For>

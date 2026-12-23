@@ -2,7 +2,7 @@ import { possibleGain } from './adaptations.ts';
 import { novaGoal, novaSteps, novaTurn } from './supernova.ts';
 import { chemistryCheckpoint, populationCheckpoint, learningTarget } from '../survival.ts';
 import { msg } from '../locales/index.ts';
-import { systemAt, type World } from '../world.ts';
+import { systemAt, type System, type World } from '../world.ts';
 import { anatomyPath, cellTurns, successionTurn } from '../scenarios/evolution.ts';
 import { discoveryAt, discoveryOptions, nextDiscovery } from './rareEvents.ts';
 import type { JournalRecord } from './journal.ts';
@@ -31,10 +31,10 @@ export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2
     if (Object.keys(goal).length) checks.push({ at: i, goal });
   }
 
-  function future(i: number, result: Result) {
+  function future(i: number, result: Result, world: System) {
     if (episode === 1) return route[i];
     const path = route[i].chapter ? anatomyPath(result.biology) : result.biology;
-    return movementStep(route[i], home, path);
+    return movementStep(route[i], home, path, world, result.chemistry);
   }
 
   // First compute an optimistic ceiling. Ignore penalties and allow the
@@ -44,8 +44,8 @@ export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2
     for (let i = index + 1; i < beforeDiscovery && i <= (checks.at(-1)?.at ?? index); i++) {
       const base = route[i];
       if (base.stage === 6 && base.phase === 1 && i > index + 1) break;
-      const step = future(i, result);
       const world = systemAt(home, offset + i);
+      const step = future(i, result, world);
       const event = influenceFor(world, episode, i, step);
       const active = episode === 1 ? chemistryStats : biologyStatsAt(route, i);
       for (const { id } of active) {
@@ -87,8 +87,8 @@ export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2
         });
       }
     }
-    const step = future(i, result);
     const world = systemAt(home, offset + i, years);
+    const step = future(i, result, world);
     return allBlocked(step.choices.length + 1, k => {
       const choice = step.choices[k] ?? waitingChoice(run, i, result.stats, episode);
       const next = resolveTurn({ ...result, world, episode, step }, choice);

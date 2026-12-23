@@ -161,7 +161,7 @@ test('mandatory forks forecast only playable choices and keep their own story', 
   for (const { next } of ways) {
     assert.equal(options(next).length, 4);
     const fate = startFate(next, next.way, mind);
-    assert.equal(settlementOptions(fate, fateStory(fate, mind), Infinity, mind).length, 3);
+    assert.equal(settlementOptions(fate, fateStory(fate, mind), Infinity, mind).length, next.way === 'bio' ? 4 : 3);
   }
 });
 

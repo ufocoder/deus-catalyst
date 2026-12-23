@@ -1,6 +1,7 @@
 import { msg } from '../locales/index.ts';
 import { drawShoreForm } from './shore';
 import { drawLocomotion } from './locomotion';
+import { drawYeti } from './yeti';
 import { drawHumanoid } from './humanoid';
 import { drawClimber } from './climber';
 import { drawSpecialist } from './winged';
@@ -57,6 +58,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     c.scale(mirror ? -size : size, size);
     if (specialist) {
       if (cloud) drawCloudForm(c, t, cloud, look, p.grip);
+      else if (specialist === msg.forms.yeti) drawYeti(c, t, look, heavy, p.reach);
       else if (specialist === msg.forms.upright) drawHumanoid(c, t, look, heavy, false, p.reach);
       else drawSpecialist(c, t, specialist, look, p.grip);
       c.restore();

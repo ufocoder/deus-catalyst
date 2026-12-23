@@ -26,7 +26,7 @@ export function silhouette(c: CanvasRenderingContext2D) {
   return { bottom, x, y };
 }
 
-export function foothold(c: CanvasRenderingContext2D, env: Habitat, x: number, y: number, r: number) {
+export function foothold(c: CanvasRenderingContext2D, env: Habitat, x: number, y: number, r: number, snowy = false) {
   const { oval, box } = pixelBrush(c);
   if (env === 'air') {
     oval(x, y + 3, r, 6, '#673154');
@@ -36,7 +36,7 @@ export function foothold(c: CanvasRenderingContext2D, env: Habitat, x: number, y
       oval(x + i - 1, y, 4, h * 0.5, '#ffb083');
     }
   } else {
-    const ice = env === 'water';
+    const ice = snowy || env === 'water';
     oval(x, y + 4, r, 7, ice ? '#326196' : '#54334b');
     oval(x, y + 1, r, 4, ice ? '#94def5' : '#b26f56');
     for (let i = -r; i < r; i += 3) box(x + i, y + hash(i, x) * 5, 2, 1, ice ? '#ccfcff' : '#e59768');

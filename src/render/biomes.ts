@@ -4,7 +4,7 @@ import { hash, noise } from './noise';
 
 const { sin, cos, round } = Math;
 // A shared 260 × 180 landscape for the portrait, group and village.
-export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: SettlementPlan, detail = 1) {
+export function biome(c: CanvasRenderingContext2D, { medium, region, seed, snowy }: SettlementPlan, detail = 1) {
   const { box, oval, dot } = pixelBrush(c);
   const unit = 1 / detail;
   function grain(x: number, y: number, color: string, w = unit, h = unit) {
@@ -20,7 +20,7 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
   };
   const haze = c.createLinearGradient(0, 0, 0, 170);
   haze.addColorStop(0, '#09092755');
-  haze.addColorStop(0.6, hues[medium][region] + '88');
+  haze.addColorStop(0.6, snowy ? '#468aea99' : hues[medium][region] + '88');
   haze.addColorStop(1, '#080e28a8');
   c.fillStyle = haze;
   c.fillRect(0, 0, 260, 180);
@@ -178,12 +178,16 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
           }
         } else {
           for (let j = 0; j < h; j++) {
-            const r = round((region === 3 ? 2 + 16 * (1 - j / h) : 12 + sin(j * 0.19) * 2) + rand(j) * 2);
+            const r = round((snowy ? 2 + 23 * (1 - j / h) : region === 3 ? 2 + 16 * (1 - j / h) : 12 + sin(j * 0.19) * 2) + rand(j) * 2);
             const u = x + 5 * noise(j / 16, x) + 2 * sin(j / 8);
             for (let k = -r; k <= r; k++) {
               const band = sin(j * 0.41 + k * 0.17 + x) + hash(k, j) * 0.5;
               const light = noise(k / 5, j / 18) - k / r * 0.42 + band * 0.18;
-              box(u + k, y - j, 1, 1, light > 1.1 ? '#ffa36e' : light > 0.8 ? '#c35b4f' :
+              if (snowy) {
+                const snow = j / h + .14 * band + .18 * light > .85;
+                box(u + k, y - j, 1, 1, snow ? (light > .55 ? '#d9f4ff' : '#81acde') :
+                  light > .85 ? '#5872aa' : light > .36 ? '#354378' : '#181f4a');
+              } else box(u + k, y - j, 1, 1, light > 1.1 ? '#ffa36e' : light > 0.8 ? '#c35b4f' :
                 light > 0.52 ? '#883753' : light > 0.3 ? '#512448' : '#321c3f');
             }
           }
@@ -248,10 +252,14 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
       const x = col / detail;
       const distance = Math.abs(x - 130);
       const y = 154 - Math.min(1, distance / 56) * 36 + 9 * noise(x / 14, seed) + rand(x) * 3 * unit + (1 - unit) * 3 * noise(x / 2, seed);
-      grain(x, y, sea ? '#0b203d' : '#281934', unit, 180 - y);
+      grain(x, y, snowy ? '#182044' : sea ? '#0b203d' : '#281934', unit, 180 - y);
       for (let row = 0; row < 22 * detail; row++) {
         const j = row / detail;
         const grit = noise(x / 5, j / 3) + hash(x, j) * 0.45 - j / 26;
+        if (snowy) {
+          if (j < 4 + 8 * grit) grain(x, y + j, j < 1 + 4 * grit ? '#9cc9ef' : '#4865a4');
+          continue;
+        }
         if (grit > 0.57) grain(x, y + j, sea ? '#23516b' : '#633449');
         if (grit > 0.93) grain(x, y + j, sea ? '#5289a1' : '#c57562');
       }
@@ -297,7 +305,7 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
 
 const layers = new WeakMap<CanvasRenderingContext2D, { key: string; canvas: HTMLCanvasElement }>();
 export function drawBiome(c: CanvasRenderingContext2D, plan: SettlementPlan, detail = 1) {
-  const key = [plan.medium, plan.region, plan.seed, detail].join('/');
+  const key = [plan.medium, plan.region, plan.seed, plan.snowy, detail].join('/');
   let layer = layers.get(c);
   if (layer?.key !== key) {
     const canvas = document.createElement('canvas');

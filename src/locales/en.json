@@ -386,7 +386,8 @@
         "thunder": "You found a species that feeds in a gas giant’s storm clouds.",
         "skyReef": "You found a floating colony whose members share their catch.",
         "vortex": "You found a species that follows food through swirling clouds.",
-        "lightSail": "You found a species that catches light above a gas giant’s clouds."
+        "lightSail": "You found a species that catches light above a gas giant’s clouds.",
+        "yeti": "On a cold rocky planet, a species learned to walk upright and grew thick fur."
       },
       "neighbours": {
         "singers": "You spotted a neighboring group that communicates by whistling.",
@@ -438,7 +439,8 @@
         "sleep": "Your species slept through a long cold spell and awoke when warmth returned.",
         "merge": "Members of your species shared sensations until the boundaries between minds dissolved.",
         "watch": "Your species mapped the sky and learned to predict the paths of distant worlds.",
-        "lastOrder": "You entrusted power, factories and communications to the AI, then gave it control of your home world."
+        "lastOrder": "You entrusted power, factories and communications to the AI, then gave it control of your home world.",
+        "arks": "Your species grew living arks and reached another star without machines."
       },
       "events": {
         "blueStar": "Some of your molecular chains survived the blue star’s explosion inside planetary debris.",
@@ -5015,7 +5017,12 @@
       "New feeding grounds will have to be explored",
       "Shelter for descendants, the food quickly dries up",
       "New ways at the cost of dangerous transition"
-    ]
+    ],
+    "yeti": {
+      "label": "Walk upright and grow a thick coat",
+      "note": "Frostwalkers climbed from the shore into the mountains. Thick fur keeps them warm in blizzards. Long arms pull them up ledges.",
+      "why": "Thick fur protects against cold but traps heat in summer"
+    }
   },
   "forms": {
     "sixLegged": "Hexapod",
@@ -5056,7 +5063,8 @@
     "thunder": "Stormrider",
     "skyReef": "Sky reef",
     "vortex": "Whirler",
-    "lightSail": "Lightsail"
+    "lightSail": "Lightsail",
+    "yeti": "Frostwalker"
   },
   "traits": {
     "thermophile": "THERMOPHILE",
@@ -5088,7 +5096,8 @@
       "climber": "Chain fingers",
       "spider": "Eight legs",
       "paws": "Four legs",
-      "bird": "Clawed legs"
+      "bird": "Clawed legs",
+      "yeti": "Thick fur"
     }
   },
   "mind": {
@@ -9219,7 +9228,8 @@
       "sixLegged": "The six limbs work in two triples, and as one trio looks for support, the other holds the body.",
       "armoured": "Strong plates cover the back, and when threatened, the creature hides the soft parts of the body under them.",
       "fourWinged": "The front wings give lift, and the rear wings help to brake and turn around.",
-      "flipper": "Wide flippers rake up water, and on a reverse swing fold along the body."
+      "flipper": "Wide flippers rake up water, and on a reverse swing fold along the body.",
+      "yeti": "Layers of fur cover the shoulders. Broad feet spread the weight over snow, and long fingers grip the rock."
     },
     "habitat": {
       "ice": "There's almost no light under the ice vault, and the movement of the water gives you the approach of your neighbors.",
@@ -10710,6 +10720,18 @@
         "text": "One by one, the dots of the living map lit up, and the last gap was filled by those whose ancestors began to observe hundreds of generations ago, and civilization stayed at home and learned to predict the movements of distant worlds.",
         "achievement": "map out the distant sky",
         "caption": "Two generations watch a constellation take shape on a star chart."
+      },
+      "arks": {
+        "title": "Living Arks",
+        "label": "Grow a living ark to carry our species to the stars",
+        "story": "A giant organism has grown chambers where whole families can breathe and grow food. Beyond the atmosphere lie cold and deadly radiation.",
+        "question": "How will the ark protect its passengers?",
+        "a": "Surround the chambers with water reserves",
+        "b": "Grow a shell in overlapping layers",
+        "d": "Link the arks and shelter the young in the middle",
+        "text": "Your species left its homeworld inside living arks. As families slept, the arks spread their thin wings to catch the starlight. Thousands of years later, a different sun shone through the membrane. The young woke first.",
+        "achievement": "reach another star aboard living arks",
+        "caption": "The ark opens its shell to welcome the first families."
       }
     },
     "approach": "First steps",
@@ -10837,6 +10859,14 @@
         "a": "Compare dates with memorable harvests",
         "b": "Repeat observations all season",
         "d": "Compare maps of distant communities"
+      },
+      "arks": {
+        "title": "Stellar flare",
+        "story": "A flare has bleached the outer tissue. If it dies, the ark will lose its radiation shield.",
+        "question": "How can the shield recover?",
+        "a": "Let the shell absorb the nutrient stores",
+        "b": "Graft tissue from a surviving ark",
+        "d": "Trade resistant shoots with other families"
       }
     },
     "crisisNotes": [
@@ -10895,7 +10925,8 @@
       "bio": [
         "The rudiments need supplies. The masters will leave other jobs",
         "Hibernation shelters will require new skills and divide families",
-        "Rare species transport will tie keepers, but will require feed"
+        "Rare species transport will tie keepers, but will require feed",
+        "Stocking the arks will draw growers away from other work"
       ],
       "eco": [
         "While the land rests, families will stock up food and put off crafts",
@@ -11481,6 +11512,82 @@
     "ring": {
       "name": "The new ruler",
       "caption": "The superintelligence rules the home world from a ring of orbital stations."
+    }
+  },
+  "arks": {
+    "layers": "A living layer survived beneath the scorched skin.",
+    "lightBenefit": "The gardens yielded food even on the shaded side of the ark.",
+    "shieldNotes": [
+      "Water buffers the swings in temperature.",
+      "Each layer of the shell can grow back.",
+      "Families take turns guarding the young."
+    ],
+    "flareNotes": [
+      "Fresh skin covered the burns.",
+      "The graft took root in the damaged patches.",
+      "Every family now has a shoot that survived the flare."
+    ],
+    "light": {
+      "title": "A garden under the skin",
+      "story": "Far from home the ark will have only starlight and what it carries inside.",
+      "question": "Where should the skin channel the light it gathers?",
+      "a": "Guide it into the inner gardens",
+      "b": "Grow light-carrying veins between arks",
+      "d": "Store the energy in sweet sap",
+      "x": "Clear roots guide light deep into the ark.",
+      "y": "The veins share light with neighbours in the shade.",
+      "z": "Rich sap fills the folds beneath the skin."
+    },
+    "sleep": {
+      "title": "The long sleep",
+      "story": "In thin air the ark seals its pores. In the vacuum of space it will stay sealed for millennia.",
+      "question": "How will the families survive the crossing?",
+      "a": "Let families sleep in nourishing gel",
+      "b": "Wake the keepers in shifts",
+      "d": "Let the ark itself hibernate",
+      "x": "In the gel, breathing slows almost to a stop.",
+      "y": "Keepers will watch over the sleeping families.",
+      "z": "Years will pass between the ark’s heartbeats."
+    },
+    "launch": {
+      "title": "Beyond the atmosphere",
+      "story": "Gas bladders have lifted the arks high into the atmosphere. Jets of vapour from muscular sacs will give them a final push.",
+      "question": "How should the arks reach orbit?",
+      "a": "Spend some drinking water on acceleration",
+      "b": "Time the pulses with a shared signal",
+      "d": "Ascend one at a time to conserve water",
+      "x": "Ice crystals trail the arks in orbit.",
+      "y": "The entire flock reached orbit together.",
+      "z": "The last ark caught up at the edge of the planet’s shadow."
+    },
+    "sails": {
+      "title": "Wings of light",
+      "story": "In orbit, delicate sails unfold from the skin. The pressure of starlight slowly accelerates the arks.",
+      "question": "How will the flock find its way to the next star?",
+      "a": "Stay close to the young arks",
+      "b": "Follow the ark most sensitive to light",
+      "d": "Relay the course in flashes of light",
+      "x": "The adults surrounded the young as their wings unfurled.",
+      "y": "The leader sensed the faint warmth of a distant sun.",
+      "z": "A ripple of lights ran along the wing tips."
+    },
+    "scenes": {
+      "boarding": {
+        "name": "First passenger",
+        "caption": "The living ark takes your species aboard and seals its chambers around the sleepers."
+      },
+      "ascent": {
+        "name": "The final push",
+        "caption": "Jets of vapour propel the ark beyond the atmosphere."
+      },
+      "wings": {
+        "name": "Solar sails",
+        "caption": "Translucent wings open in the vacuum. Light from the home star fills the sails."
+      },
+      "dawn": {
+        "name": "A new sun",
+        "caption": "The first dawn under a new sun wakes the families inside the arks."
+      }
     }
   }
 }

@@ -23,7 +23,7 @@ export type MusicProfile = {
 export function instrument(home: ReturnType<Game['origin']>, body: number[]): Timbre | undefined {
   if (body[3] === undefined) return;
   const form = creatureForm(home, body);
-  if (form === msg.forms.upright || form === msg.forms.climber) return 'piano';
+  if (form === msg.forms.upright || form === msg.forms.yeti || form === msg.forms.climber) return 'piano';
   const path = mindPath(home, body);
   if (path === 'swarm' || form === msg.forms.fourWinged) return 'click';
   if (path === 'arms') return 'water';

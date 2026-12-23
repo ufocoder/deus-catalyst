@@ -345,7 +345,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   const activeStats = createMemo(() => (episode() === 1 ? chemistryStats : biologyStatsAt(activeSteps(), stepIndex())));
   const baseStep = createMemo(() => {
     const step = activeSteps()[stepIndex()] ?? activeSteps()[activeSteps().length - 1];
-    return episode() === 2 ? adaptedStep(movementStep(step, origin(), biology()), activeChoices()) : step;
+    return episode() === 2 ? adaptedStep(movementStep(step, origin(), biology(), planet(), decisions()), activeChoices()) : step;
   });
   const path = () => (episode() === 1 ? decisions() : biologyChoices());
 
@@ -1010,7 +1010,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     const story = finalStory();
     const step = story[index];
     const turn = finalOptions()[choice];
-    if (!turn || !step || (index === 0 && choice === 3)) return;
+    if (!turn || !step) return;
     if (!recordChapterTurn({ episode: 7, state, step, turn, length: story.length })) return;
     setCivilTurns(index + 1);
     setFate({ ...turn.next, path: state.path });

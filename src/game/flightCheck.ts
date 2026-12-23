@@ -46,7 +46,7 @@ export function canLaunch(home: World, cell: FirstCell) {
       }
       const base = route[i];
       const world = systemAt(home, cell.chemistry.length + i, age);
-      const step = movementStep(base, home, anatomyPath(biology));
+      const step = movementStep(base, home, anatomyPath(biology), world, cell.chemistry);
       const choice = step.choices[Number(strategy[i]) - 1];
       if (!choice) return false;
       lineage.push(choice);

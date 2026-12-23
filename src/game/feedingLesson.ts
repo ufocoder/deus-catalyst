@@ -20,7 +20,7 @@ export function feedingLesson(home: World, biology: readonly number[]): FeedingL
     return 'gust';
   if (shape === f.cloudWhale) return 'filter';
   if (env === 'water' && (shape === f.octopus || shape === f.webbedOctopus)) return 'shell';
-  if (shape === f.upright || mode === 'upright' || shape === f.climber) return 'stone';
+  if (shape === f.upright || shape === f.yeti || mode === 'upright' || shape === f.climber) return 'stone';
   if (shape === f.fanWing) return 'peck';
   if (env === 'land' && (shape === f.sixLegged || shape === f.armoured)) return 'bite';
   if (shape === f.jellyfish || shape === f.thunder || shape === f.balloon) return 'tendrils';

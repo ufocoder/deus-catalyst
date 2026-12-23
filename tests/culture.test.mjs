@@ -67,7 +67,7 @@ test('old saves keep their original lessons and settlement choices', () => {
   assert.equal(civilizationStory(story, legacy, { choices: [1, 0] }), story);
 });
 
-test('all six paths are playable and every living ending can be won without a space project', () => {
+test('all six paths are playable and every living ending can be won without machines', () => {
   const seen = new Set();
   for (const [path, keys] of Object.entries({ ...livingStrategies, engineer: foundationStrategy })) {
     let state = { scores: [40,40,40,40], choices: [] };
@@ -79,9 +79,13 @@ test('all six paths are playable and every living ending can be won without a sp
     assert.equal(state.way, path);
     assert.equal(state.choices.length, civilizationStory(story, mind, state).length);
     if (path === 'engineer') continue;
-    for (const [i, strategy] of fateStrategies.entries()) {
-      const id = ambitions[path][i];
+    for (const [i, id] of ambitions[path].entries()) {
+      const strategy = fateStrategies[i];
       let fate = startFate(state, path, mind);
+      const opening = settlementOptions(fate, fateStory(fate, mind), Infinity, mind);
+      assert.equal(opening.length, ambitions[path].length);
+      assert.equal(opening[i].label, c.destinies[id].label);
+      assert.equal(opening[i].failure, undefined);
       for (const key of strategy) {
         const steps = fateStory(fate, mind);
         if (fate.choices.length === steps.length - 1)
@@ -130,4 +134,19 @@ test('Чувства из третьего эпизода открывают п�
   }
   assert.equal(inheritedSense(Array(13).fill(-1)), undefined);
   assert.equal(culturalLessons(base, mind)[signalTurn].legacy, undefined);
+});
+
+test('Выбор ковчега не тратит ход на ожидание, а слои оболочки защищают при вспышке', () => {
+  const start = { path: 'bio', scores: [60,60,60,60], choices: [] };
+  const launch = settle(start, fateStory(start, mind), 3);
+  assert.equal(ambition(launch.next), 'arks');
+  assert.equal(launch.label, c.destinies.arks.label);
+  assert.deepEqual(launch.next.scores, [68,56,60,62]);
+  const protectedArk = { ...start, choices: [3,1,0,0,1] };
+  const story = fateStory(protectedArk, mind);
+  const flare = settle(protectedArk, story, 0);
+  const unprotected = settle({ ...protectedArk, choices: [3,0,0,0,1] }, story, 0);
+  assert.ok(flare.note.includes(msg.arks.layers));
+  assert.equal(flare.next.scores[1] - unprotected.next.scores[1], 5);
+  assert.equal(settle(protectedArk, story, 3).label, msg.actions.wait);
 });

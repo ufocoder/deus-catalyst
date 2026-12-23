@@ -24,6 +24,7 @@ import { firstContact } from './contact.ts';
 import { firstWord } from './firstWord.ts';
 import { rhythm, secondVoice, twoWorlds } from './contactSignals.ts';
 import { barredWorkshop, controlledWorld, lockdown } from './lastOrder.ts';
+import { boarding, ascent, wings, dawn } from './livingArks.ts';
 import { machineShots } from './machineShots.ts';
 import { seedShots } from './seedShots.ts';
 import { flightShots } from './flightShots.ts';
@@ -142,7 +143,16 @@ function closeWith(shots: Shot[], text: { name: string; caption: string }, paint
 }
 
 export function natureShots(id: Destiny, medium: Medium = 'land'): Shot[] {
-  const wildScenes: Record<Destiny, PixelScene> = {
+  if (id === 'arks') {
+    const scenes = msg.arks.scenes;
+    return [
+      { ...scenes.boarding, perform: boarding, duration: 9, stillTime: 2, smooth: true },
+      { ...scenes.ascent, paint: ascent(medium), duration: 8, stillTime: 4, smooth: true },
+      { ...scenes.wings, paint: wings, duration: 10, stillTime: 7, smooth: true },
+      { ...scenes.dawn, paint: dawn, duration: 10, stillTime: 6, smooth: true },
+    ];
+  }
+  const wildScenes: Record<Exclude<Destiny, 'arks'>, PixelScene> = {
     garden: rareBloom, living: recovery(medium), seeds: hatching, alliance: nursery,
     sleep: awakening(medium), watch: prediction(medium), merge: dream, planetMind: stormMemory,
   };

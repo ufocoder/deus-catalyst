@@ -45,6 +45,7 @@ export const movementForms = [
   msg.forms.sail,
   msg.forms.lightTrap,
   msg.forms.balloon,
+  msg.forms.yeti,
 ] as const;
 export const specializations = [
   ...movementForms,
@@ -62,7 +63,7 @@ export function canSpecialize(home: World, path: readonly number[]) {
   return forms[0].slice(0, 5).some((name) => name === base);
 }
 
-export function movementOptions(home: World, path: readonly number[]): readonly Specialization[] {
+export function movementOptions(home: World, path: readonly number[], coldShore = false): readonly Specialization[] {
   if (!canSpecialize(home, path)) return [];
   const icy = home.kind === 'icy';
   switch (path[nicheIndex]) {
@@ -70,7 +71,10 @@ export function movementOptions(home: World, path: readonly number[]): readonly 
       if (icy) return [msg.forms.flipper, msg.forms.sixLegged, msg.forms.armoured, msg.forms.lightTrap];
       return [msg.forms.glider, msg.forms.flapper, msg.forms.fourWinged, home.kind === 'giant' ? msg.forms.balloon : msg.forms.sail];
     case 2:
-      if (home.kind === 'rocky') return [msg.forms.sixLegged, msg.forms.fourWinged, msg.forms.armoured, msg.forms.upright];
+      if (home.kind === 'rocky') {
+        const shore = [msg.forms.sixLegged, msg.forms.fourWinged, msg.forms.armoured, msg.forms.upright];
+        return coldShore ? [...shore, msg.forms.yeti] : shore;
+      }
       return [msg.forms.sixLegged, icy ? msg.forms.flipper : msg.forms.fourWinged, msg.forms.armoured];
     default:
       return [];
@@ -115,7 +119,8 @@ export function hasPhotosynthesis(home: World, path: readonly number[]) {
 export function specialization(home: World, path: readonly number[]): Specialization | undefined {
   const cloud = cloudForm(home, path);
   if (cloud) return msg.forms[cloud];
-  return movementOptions(home, path)[path[nicheIndex + 1]];
+  // Decode the full set of saved indices even if the star has since warmed up.
+  return movementOptions(home, path, true)[path[nicheIndex + 1]];
 }
 
 export type Habitat = 'water' | 'land' | 'air';
@@ -133,7 +138,7 @@ export function creatureHabitat(home: World, choices: readonly number[], stage =
   }
   const form = bodyForm(home, choices),
     movement = specialization(home, choices);
-  if (movement === msg.forms.sixLegged || movement === msg.forms.armoured || movement === msg.forms.upright) return 'land';
+  if (movement === msg.forms.sixLegged || movement === msg.forms.armoured || movement === msg.forms.upright || movement === msg.forms.yeti) return 'land';
   if (movement === msg.forms.flipper) return 'water';
   if (movement) return 'air';
   if (form === msg.forms.jellyfish || form === msg.forms.octopus || form === msg.forms.webbedOctopus) return 'water';

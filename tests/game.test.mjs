@@ -141,6 +141,7 @@ test('Коалиция может договориться, а продолже�
 });
 
 import { specialization, movementForms } from '../src/morphology.ts';
+import { anatomyPath, evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { movementStep } from '../src/scenarios/movement.ts';
 
 test('Новые формы зависят от среды, симметрии и способа движения', () => {
@@ -158,13 +159,20 @@ test('Новые формы зависят от среды, симметрии �
     assert.equal(movementStep(route[27], home, path).title, 'Новые среды');
     for (const niche of [1, 2]) {
       const next = [...path, niche];
-      const step = movementStep(route[28], home, next);
+      const cold = { ...home, slot: 6, pressure: .6, gas: 0 };
+      const step = movementStep(route[28], cold, next, systemAt(cold, 70));
       const shore = kind === 'rocky' && niche === 2;
-      assert.equal(step.choices.length, shore || niche === 1 ? 4 : 3);
+      assert.equal(step.choices.length, shore ? 5 : niche === 1 ? 4 : 3);
       if (shore) {
+        const warm = { ...home, slot: 1 };
+        assert.equal(movementStep(route[28], warm, next, systemAt(warm, 70)).choices.length, 4);
+        const insulated = { ...cold, pressure: 8, gas: 2, stellarLight: 2, tidalHeat: true };
+        assert.equal(movementStep(route[28], insulated, next, systemAt(insulated, 70), [1,1,1]).choices.length, 4);
         assert.match(step.choices[3].label, /две ноги/);
         assert.equal(specialization(home, [...next, 3]), 'Прямоход');
         assert.equal(mindPath(home, [...next, 3]), 'land');
+        assert.equal(specialization(home, [...next, 4]), 'Снегоходец');
+        assert.equal(mindPath(home, [...next, 4]), 'land');
       }
       for (const i of step.choices.keys()) {
         const form = specialization(home, [...next, i]);
@@ -359,4 +367,24 @@ test('До открытия шкал ожидание и мутации сохр
   const neurons = route.findIndex(step => step.title === 'Первые нейроны');
   const learn = route[neurons].choices.find(choice => choice.effect.intellect > 0);
   assert.equal(turn(neurons, learn).stats.intellect, stats.intellect + learn.effect.intellect - 1);
+});
+
+test('Снегоходец доступен на холодном берегу и сохраняет форму при потеплении', () => {
+  const home = { ...origin, kind: 'rocky', slot: 6, gas: 0, pressure: 8, tidalHeat: true, stellarLight: 2 };
+  const biology = Array(38).fill(0);
+  biology[37] = 2;
+  const path = anatomyPath(biology);
+  const world = systemAt(home, 63);
+  const step = evolutionRoutes.rocky[38];
+  const cold = movementStep(step, home, path, world, [0,0,0]);
+  const warm = movementStep(step, home, path, world, [0,1,0]);
+  assert.deepEqual(cold.choices.slice(0, 4), warm.choices);
+  assert.equal(cold.choices[4].label, msg.movement.yeti.label);
+  const choice = resolveTurn({
+    world, episode: 2, step: cold, chemistry: [0,0,0], biology,
+    stats: { ...initial.stats, vitality: 70, ecosystem: 70, mutability: 70, intellect: 70 },
+  }, cold.choices[4]);
+  assert.equal(choice.reason, undefined);
+  const saved = anatomyPath(JSON.parse(JSON.stringify(choice.biology)));
+  assert.equal(specialization({ ...home, gas: 2 }, saved), msg.forms.yeti);
 });

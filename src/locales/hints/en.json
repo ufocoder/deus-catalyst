@@ -37,7 +37,8 @@
     "thunder": "Try spreading jellyfish to different heights of the giant, what's left in the drops after the thunderstorm?",
     "skyReef": "At different heights of the gas giant, branched polyps may come in handy with a common catch.",
     "vortex": "How could a spiral body follow the feed between the layers of the giant clouds?",
-    "lightSail": "Try putting leaf-like creatures in the layers of the giant clouds?"
+    "lightSail": "Try putting leaf-like creatures in the layers of the giant clouds?",
+    "yeti": "Look for a way to stay warm in the shore crevices of a cold rocky world."
   },
   "neighbours": {
     "singers": "Listen to the repeated signals of the next pack.",
@@ -148,6 +149,7 @@
     "sleep": "Short, warm seasons may require a long rest.",
     "merge": "What happens if you share your feelings with others?",
     "watch": "To understand the movement of lights, you do not need to leave the house.",
-    "lastOrder": "What if you trusted machines with everything?"
+    "lastOrder": "What if you trusted machines with everything?",
+    "arks": "Can a biological civilization grow wings to reach the stars?"
   }
 }

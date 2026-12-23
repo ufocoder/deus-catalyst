@@ -40,6 +40,7 @@ const anatomy: Record<ReturnType<typeof creatureForm>, string> = {
   [msg.forms.sail]: msg.sceneText.forms.sail,
   [msg.forms.lightTrap]: msg.sceneText.forms.lightTrap,
   [msg.forms.balloon]: msg.sceneText.forms.balloon,
+  [msg.forms.yeti]: msg.sceneText.forms.yeti,
   [msg.forms.upright]: msg.sceneText.forms.upright,
   [msg.forms.climber]: msg.sceneText.forms.climber,
   [msg.forms.sixLegged]: msg.sceneText.forms.sixLegged,
