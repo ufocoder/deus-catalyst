@@ -12,6 +12,7 @@ import { createEffect, onCleanup } from 'solid-js';
 import { creatureHabitat } from '../morphology';
 import { silhouette, foothold } from '../render/habitat';
 import { drawCreature } from '../render/creature';
+import { foragingMethod } from '../game/mind';
 import { habitat, forage, shellPose } from '../render/foraging';
 import { paint } from '../render/paint';
 import { groupScale, pixelBrush } from '../render/specimen';
@@ -58,7 +59,8 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     const clouds = env === 'air',
       sea = env === 'water',
       ice = world.kind === 'icy';
-    const grounded = env === 'land' || m.path === 'swarm';
+    const method = foragingMethod(m.path, env);
+    const grounded = env === 'land' || method === 'swarm';
     const tool = m.expanded ? toolsStep : 2;
     const scarcity = p.scarcity;
     const predator = p.predator;
@@ -194,11 +196,11 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
           box(x + (i - 1) * 14 - w / 2, 45, w, 3, !active ? '#467488' : replying ? '#9affc7' : '#9feeff');
         }
       } else if (barter) offerings(c, env, barter, contacts[0], contacts[1]);
-      else if (meeting && meeting !== 'barter') neighbourOffer(c, meeting, contacts, moving ? t : .8);
+      else if (meeting && meeting !== 'barter') neighbourOffer(c, meeting, contacts, moving ? t : .8, env);
       else if (signal && !showing && !scarcity && !predator) convey(c, contacts, signal, t);
       if (showing) {
         const elapsed = m.path === 'land' ? (strike ? t : 2) : t;
-        forage(c, m.path, elapsed, contacts[0], contacts[1], clouds);
+        forage(c, method, elapsed, contacts[0], contacts[1], clouds);
       }
       c.save();
       c.globalCompositeOperation = 'destination-in';

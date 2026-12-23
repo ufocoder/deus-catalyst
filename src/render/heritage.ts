@@ -1,3 +1,5 @@
+import { sceneMedium, type Medium } from '../game/settlements';
+import { atmosphere, platform } from './epilogueHabitat';
 import { gold, type Cast } from './epilogueStage';
 import { msg } from '../locales/index.ts';
 import type { Game } from '../game/createGame';
@@ -214,14 +216,20 @@ function imprint(g: Game, id: 'remains' | 'fossil' | 'stoneArt'): PixelScene {
   };
 }
 
-function meeting(id: StoryArt, marine: boolean): PixelScene {
+function meeting(id: StoryArt, medium: Medium): PixelScene {
   return (b) => {
-    b.space(31, marine ? [33, 111, 135] : [94, 79, 163]);
-    b.glow(203, 112, 219, marine ? cool : [255, 148, 109], 1.18, 102);
-    b.mountain(116, 56, 33, [[36, 37, 74], [77, 65, 112], marine ? cool : warm]);
-    b.mountain(141, 29, 53, [dark, [31, 40, 65], cool]);
-    for (let i = 0; i < 500; i++) b.dot(hash(i, 1) * 400, 143 + hash(i, 2) * 30, cool, hash(i, 3) * 0.52);
+    const motion = medium === 'land' ? undefined : atmosphere(b, medium);
+    if (medium === 'land') {
+      b.space(31, [94, 79, 163]);
+      b.glow(203, 112, 219, [255, 148, 109], 1.18, 102);
+      b.mountain(116, 56, 33, [[36, 37, 74], [77, 65, 112], warm]);
+      b.mountain(141, 29, 53, [dark, [31, 40, 65], cool]);
+    }
+    if (medium === 'air' && id === 'dawn') platform(b, 197, 143, 62, .43);
+    if (medium !== 'air')
+      for (let i = 0; i < 500; i++) b.dot(hash(i, 1) * 400, 143 + hash(i, 2) * 30, cool, hash(i, 3) * 0.52);
     return (t) => {
+      motion?.(t);
       if (id === 'refound') {
         for (const side of [-1, 1])
           for (let i = 0; i < 80; i++) {
@@ -308,7 +316,7 @@ export function heritagePainter(c: CanvasRenderingContext2D, g: Game, id: StoryA
   if (id === 'stoneArt' || id === 'fossil' || id === 'remains') return renderPixels(c, imprint(g, id));
   if (id === 'oldSun' || id === 'deepSignal' || id === 'observers') return renderPixels(c, observatory(id));
   if (id === 'rewild' || id === 'peers' || id === 'growth' || id === 'ruins' || id === 'monument')
-    return renderPixels(c, settlementMemory(id));
+    return renderPixels(c, settlementMemory(id, sceneMedium(g.origin(), g.biology())));
   if (id === 'birthplace' || id === 'wardens') {
     const draw = renderPixels(c, firstDivision);
     const { dot, oval } = pixelBrush(c);
@@ -370,7 +378,7 @@ export function heritagePainter(c: CanvasRenderingContext2D, g: Game, id: StoryA
     const adjacent = neighbours(home, body, g.neighbours().guide);
     other = adjacent.find((n) => n.id === g.past()?.other) ?? adjacent[0];
   }
-  const draw = renderPixels(c, meeting(id, creatureHabitat(home, body) === 'water'));
+  const draw = renderPixels(c, meeting(id, sceneMedium(home, body)));
   const player = specimen(g, body);
   const guest = other ? specimen(g, other.path) : player;
   return (t: number) => {

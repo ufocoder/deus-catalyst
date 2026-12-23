@@ -109,22 +109,30 @@ export function awaken(stats: Population, path: MindPath, affinity: Affinity & {
     ...(affinity.guide && { guide: affinity.guide, guides: affinity.guides ?? 0 }), choices: [], path };
 }
 
-export function curriculum(path: MindPath, kind: World['kind'], isolated = false, expanded = true, events?: MindEvents, marine = path === 'water' || path === 'arms'): Lesson[] {
-  const species = msg.mind.paths[path];
+// A body plan can survive a move to a new habitat. Keep the skill and change its use.
+export function foragingMethod(path: MindPath, habitat: Habitat) {
+  if (path === 'arms' && habitat !== 'water') return habitat === 'air' ? 'cocoon' : 'pod';
+  if (path === 'swarm' && habitat === 'air') return 'mesh';
+  return path;
+}
+
+export function curriculum(path: MindPath, kind: World['kind'], isolated = false, expanded = true, events?: MindEvents, habitat: Habitat = path === 'water' || path === 'arms' ? 'water' : path === 'sky' ? 'air' : 'land'): Lesson[] {
+  const env = kind === 'giant' ? 'air' : kind === 'icy' ? 'water' : habitat;
+  const method = foragingMethod(path, env);
+  const base = msg.mind.paths[path];
+  const species = method === 'mesh' ? { ...base, ...msg.habitat.mesh }
+    : method === 'cocoon' || method === 'pod' ? { ...base, ...msg.habitat.husks, ...msg.habitat[method] }
+    : base;
   const { story: discovery, explore, tool, answer: signal, explored, usedTool, answered, memory: medium } = species;
-  const passage = {
-    giant: msg.mind.passage.giant,
-    icy: msg.mind.passage.icy,
-    rocky: msg.mind.passage.rocky,
-  }[kind];
+  const passage = msg.mind.passage[env === 'air' ? 'giant' : kind];
   const refuge =
-    kind === 'giant'
+    env === 'air'
       ? msg.mind.refuge.air
       : kind === 'icy'
         ? msg.mind.refuge.ice
         : msg.mind.refuge.land;
   const storm =
-    kind === 'giant'
+    env === 'air'
       ? msg.mind.storm.air
       : kind === 'icy'
         ? msg.mind.storm.ice
@@ -315,7 +323,7 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
   }) : steps;
   if (!expanded) return core;
   const route = expandLessons(core, refuge, isolated);
-  if (events) applyMindEvents(route, kind, events, marine);
+  if (events) applyMindEvents(route, kind, events, env);
   return route;
 }
 

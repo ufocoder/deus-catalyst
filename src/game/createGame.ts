@@ -11,7 +11,7 @@ import type { Alternate } from './alternateEndings.ts';
 import { planetLife } from './planetLife.ts';
 import { pastEvent, possibleFutures, societyEvent, type Future } from './heritage.ts';
 import {
-  discoveryEffect, discoveryLegacy, discoveryOptions, heritageTurn, inheritedScores,
+  discoveryCopy, discoveryEffect, discoveryLegacy, discoveryOptions, heritageTurn, inheritedScores,
   nextDiscovery, rewardedScores, type RewardWindow,
 } from './rareEvents.ts';
 import { encounterAt, nextRewardWindow, offersReserves, type EncounterPlan } from './encounterPlan.ts';
@@ -51,7 +51,7 @@ import { movementStep } from '../scenarios/movement.ts';
 import type { LostCity } from '../render/incident';
 import { saveProgress, report, type Progress, type Report } from './progress.ts';
 import { batch, createEffect, createSignal, createMemo, onCleanup, onMount } from 'solid-js';
-import { seaLevel, generateWorld, systemAt, startingConditions, atmosphere, orbitalCollision } from '../world.ts';
+import { generateWorld, systemAt, startingConditions, atmosphere, orbitalCollision } from '../world.ts';
 import { splitPrompt } from '../presentation.ts';
 import { planetRoutes, steps } from '../scenarios/chemistry.ts';
 import { cellStrategy, creatureStrategy } from './flightCheck.ts';
@@ -880,8 +880,8 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   }
 
   function mindCurriculum(m: Mind) {
-    const marine = m.habitat === 'water' || origin().biosphere === 'ocean' || seaLevel(origin(), decisions()) >= .65;
-    const steps = curriculum(m.path, origin().kind, m.isolated, !!m.expanded, mindEvents, marine);
+    const habitat = m.habitat ?? creatureHabitat(origin(), biology());
+    const steps = curriculum(m.path, origin().kind, m.isolated, !!m.expanded, mindEvents, habitat);
     const index = steps.findIndex(step => step.event === 'flood');
     if (index >= 0 && twinTide(origin())) {
       const flood = steps[index];
@@ -1196,14 +1196,15 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
 
     const recollection = number === 6 && turn === heritageTurn(number) ? past() : undefined;
     const canDefer = Number.isFinite(nextDiscovery(plan.world, number, turn));
-    const options = discoveryOptions(id, scores, labels, canDefer, plan.living);
+    const copy = discoveryCopy(id, number === 6 && creatureHabitat(origin(), biology()) === 'water');
+    const options = discoveryOptions(id, scores, labels, canDefer, plan.living, copy);
     const blocked = options.map((reward, choice) => {
       const encounter = { episode: number, turn, id, choice };
       const journal = [...history(), { text: '', age: age(), encounter }];
       return blocksContinuation(plan, turn, rewardedScores(scores, reward), journal);
     });
     return {
-      id, number, turn,
+      id, number, turn, copy,
       other: recollection?.other,
       name: recollection?.name,
       options,
@@ -1218,7 +1219,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     if (!event || !reward || event.blocked[choice]) return;
     const { id, number, turn } = event;
     batch(() => {
-      setHistory(items => [...items, { text: msg.rare[id].title + ' · ' + reward.label + ' — ' + reward.note + ' ' + discoveryEffect(reward),
+      setHistory(items => [...items, { text: event.copy.title + ' · ' + reward.label + ' — ' + reward.note + ' ' + discoveryEffect(reward),
         age: age(), milestone: 'decision', encounter: { episode: number, turn, id, choice } }]);
       if (reward.deferred) return;
       const { index, gain } = reward;

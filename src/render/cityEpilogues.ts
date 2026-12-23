@@ -1,3 +1,5 @@
+import type { Medium } from '../game/settlements.ts';
+import { atmosphere, platform, habitatCity } from './epilogueHabitat.ts';
 import { moonBeats } from './epilogueScenes.ts';
 import {
   arch,
@@ -37,13 +39,20 @@ function clock(b: Brush, x: number, col: Color, marks: number) {
     if (j % 2 === 0) b.dot(x + s * 28, y + c * 28, col);
   }
 }
-export const festival: PixelScene = (b) => {
-  b.space(42, [103, 49, 139]);
+export const festival = (medium: Medium): PixelScene => (b) => {
+  const motion = medium === 'land' ? undefined : atmosphere(b, medium);
+  if (medium === 'land') b.space(42, [103, 49, 139]);
   b.glow(200, 88, 209, rose, 0.63);
   b.glow(98, 97, 135, cool, 0.74);
   b.glow(302, 97, 132, warm, 0.85);
-  b.mountain(116, 50, 91, [[32, 24, 64], [77, 39, 86], rose]);
-  skyline(b, 139, 17, gold);
+  if (medium === 'land') {
+    b.mountain(116, 50, 91, [[32, 24, 64], [77, 39, 86], rose]);
+    skyline(b, 139, 17, gold);
+  } else {
+    if (medium === 'air') platform(b, 200, 139, 171);
+    for (let i = 0; i < 17; i++)
+      habitatCity(b, medium, 40 + 20 * i, 139, 18 + hash(i, 9) * 47, i < 8 ? cool : warm, .72);
+  }
   arch(b, 200, 138, 71, 99, 7, gold);
   for (let i = 0; i < 11; i++) {
     const x = 127 + i * 14.6;
@@ -54,7 +63,7 @@ export const festival: PixelScene = (b) => {
   b.oval(200, 52, 7, 7, dark);
   b.oval(200, 52, 6, 6, gold);
   b.oval(202, 51, 5, 5, [76, 37, 77]);
-  const reflect = water(b, 140, [10, 18, 40]);
+  const reflect = motion ?? water(b, 140, [10, 18, 40]);
   for (const x of [165, 235]) clock(b, x, x < 200 ? cool : warm, x < 200 ? 12 : 9);
   return (t) => {
     for (const s of [-1, 1]) {
@@ -92,7 +101,7 @@ export const festival: PixelScene = (b) => {
         for (let i = 0; i < 74; i++) {
           const a = i * 2.4,
             r = (1 - (1 - f) ** 3) * (14 + 22 * hash(i, k)),
-            v = 24 * f * f;
+            v = (medium === 'water' || medium === 'ice' ? -18 : 24) * f * f;
           const dx = cos(a) * r,
             dy = sin(a) * r;
           b.line(cx + dx, cy + dy + v, cx + dx * 0.92, cy + dy * 0.92 + v - 2, col, 1 - f);

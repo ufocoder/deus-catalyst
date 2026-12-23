@@ -10,6 +10,7 @@ import { settlement } from './settlement';
 import type { MindEnding } from '../game/mind';
 import type { Chemistry, Population } from '../game/types';
 import type { System } from '../world';
+import { sceneMedium } from '../game/settlements';
 import { creatureHabitat, specialization } from '../morphology';
 import { scenery } from './scenery';
 import { hash } from './noise';
@@ -59,7 +60,7 @@ export function finale(
 ) {
   if (shot?.paint) return renderPixels(c, shot.paint);
   if (isAlternate(scene)) return renderPixels(c, alternateScenes[scene]);
-  if (scene === 'flight') return launchBay(c, w);
+  if (scene === 'flight') return launchBay(c, w, sceneMedium(w, biology));
   if (scene === 'single') return solitaryCells(c, chemistry);
   if (scene === 'digital' || scene === 'seeds' || scene === 'wanderers')
     return animateHorizon(c, scene, w, biology);

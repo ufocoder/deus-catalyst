@@ -1,3 +1,5 @@
+import type { Medium } from '../game/settlements.ts';
+import { atmosphere, habitatCity, platform, fronds } from './epilogueHabitat.ts';
 import { hash, noise } from './noise.ts';
 import { ease } from './hazardLight.ts';
 import { aqua, blend, cool, dark, mix, warm, white, type Color, type PixelScene } from './pixelScene.ts';
@@ -59,12 +61,12 @@ function canopy(b: Brush, x: number, y: number, size: number, seed: number) {
   }
 }
 
-export function settlementMemory(kind: 'growth' | 'monument' | 'ruins' | 'rewild' | 'peers'): PixelScene {
+export function settlementMemory(kind: 'growth' | 'monument' | 'ruins' | 'rewild' | 'peers' | 'sunset', medium: Medium = 'land'): PixelScene {
   return (b) => {
     const twin = kind === 'peers',
       wild = kind === 'rewild' || kind === 'ruins';
-    valley(b, twin ? 12 : 18);
-    const reflect = water(b, 139, [9, 15, 37]);
+    if (medium === 'land') valley(b, twin ? 12 : 18);
+    const motion = medium === 'land' ? water(b, 139, [9, 15, 37]) : atmosphere(b, medium);
     const towers = Array.from({ length: 44 }, (_, i) => {
       const x = 44 + i * 7,
         delta = twin ? Math.min(abs(x - 113), abs(x - 286)) : abs(x - 200);
@@ -78,9 +80,21 @@ export function settlementMemory(kind: 'growth' | 'monument' | 'ruins' | 'rewild
     return (t) => {
       const progress = ease(t / 5.8),
         green = wild ? (kind === 'ruins' ? 0.52 + 0.44 * progress : progress) : 0;
-      for (const { x, y, height, delta } of towers) {
+      const power = kind === 'sunset' || kind === 'ruins' ? 1 - progress : 1 - green;
+      if (medium === 'air') {
+        for (const cx of [112, 288]) platform(b, cx, 135, 80, power);
+        if (!twin) platform(b, 200, 136, 65, power);
+      }
+      for (const [i, { x, y, height, delta }] of towers.entries()) {
         const rise = kind === 'growth' ? ease((t - delta * 0.022) / 2.4) : 1;
         const h = height * rise * (kind === 'monument' ? 0.36 : 1);
+        if (medium !== 'land') {
+          if (i % 3 === 0 && h > 1) {
+            const hue = twin && x > 200 ? warm : cool;
+            habitatCity(b, medium, x, medium === 'air' ? 135 : 144, h, hue, power);
+          }
+          continue;
+        }
         spire(b, x, y, h, 7, x < 200 ? cool : twin ? warm : [180, 150, 224], 0.74 * (1 - green));
         if (twin && x > 200 && h > 12) {
           b.oval(x, y - h, 8, 5, [118, 62, 54]);
@@ -115,11 +129,19 @@ export function settlementMemory(kind: 'growth' | 'monument' | 'ruins' | 'rewild
       if (green > 0)
         for (let j = 0; j < 22; j++) {
           const x = 52 + 14 * j;
+          if (medium !== 'land') {
+            const hanging = medium === 'air';
+            fronds(b, x, hanging ? 137 : 152, (16 + 47 * hash(j, 7)) * green, t, hanging);
+            if (hanging) fronds(b, x, 136, 29 * green, t, false);
+            continue;
+          }
           canopy(b, x, 136, (9 + 36 * hash(j, 7)) * green, j + 2);
           for (let i = 0; i < 50 * green; i++) b.dot(x + sin(i * 0.33) * 2, 118 - i, jade, 0.64);
         }
-      for (let j = 0; j < 96; j++) b.dot(48 + 3 * j, 136 + hash(j, 1) * 2, wild ? jade : cool, hash(j, 5));
-      reflect(t);
+      if (medium === 'land')
+        for (let j = 0; j < 96; j++) b.dot(48 + 3 * j, 136 + hash(j, 1) * 2, wild ? jade : cool, hash(j, 5));
+      motion(t);
+      if (kind === 'sunset') b.box(0, 0, 400, 180, dark, .87 * progress);
     };
   };
 }

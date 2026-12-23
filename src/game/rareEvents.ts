@@ -182,8 +182,14 @@ export function discoveryAt(world: World, chapter: EpisodeNumber, turn: number, 
 
 const livingRewards = { pulse: [1, 3], stormWatch: [2, 1], silentZone: [3, 2] } as const;
 
-export function discoveryOptions(id: Discovery, scores: readonly number[], labels: readonly string[], canDefer = false, living = false) {
-  const copy = msg.rare[id];
+export function discoveryCopy(id: Discovery, submerged: boolean): (typeof msg.rare)[Discovery] {
+  if (submerged && (id === 'store' || id === 'vault' || id === 'parcel')) {
+    return { ...msg.rare[id], ...msg.habitat[id] };
+  }
+  return msg.rare[id];
+}
+
+export function discoveryOptions(id: Discovery, scores: readonly number[], labels: readonly string[], canDefer = false, living = false, copy = discoveryCopy(id, false)) {
   const amount = 'caption' in copy || questIds.has(id) ? 3 : id === 'thirdVoice' ? 10 : isContinuation(id) ? 6 : 5;
   const options = [copy.first, copy.second].map((choice, i) => {
     const index = living && (id === 'pulse' || id === 'stormWatch' || id === 'silentZone')

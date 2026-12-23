@@ -1,3 +1,4 @@
+import type { Medium } from '../game/settlements.ts';
 import { hash, noise } from './noise.ts';
 import { blend, dark, field, type Color, type PixelScene, type Point } from './pixelScene.ts';
 
@@ -5,7 +6,7 @@ export type Brush = Parameters<PixelScene>[0];
 type Pose = { target?: Point; flip?: boolean; alpha?: number; light?: Color };
 type Actor = (t: number, x: number, ground: number, size: number, pose?: Pose) => void;
 export type Cast = (brush: Brush, role?: 'visitor') => Actor;
-export type PerformanceScene = (cast: Cast, rhythm?: string) => PixelScene;
+export type PerformanceScene = (cast: Cast, rhythm?: string, medium?: Medium) => PixelScene;
 
 const { round, sin, cos, abs, PI } = Math;
 export const rose = [255, 106, 108],

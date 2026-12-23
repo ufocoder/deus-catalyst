@@ -20,6 +20,14 @@ import { machineShots } from '../src/render/machineShots.ts';
 import { seedShots } from '../src/render/seedShots.ts';
 import { flightShots } from '../src/render/flightShots.ts';
 
+test('Место взлёта и подписи полёта соответствуют миру без спутников', () => {
+  for (const [kind, name] of [['giant', 'Парящая верфь'], ['icy', 'Старт со льда']]) {
+    const [launch, ascent] = shotsFor('flight', { ...world, kind, moons: [] });
+    assert.equal(launch.name, name);
+    assert.equal(ascent.name, 'Выше облаков');
+  }
+});
+
 const world = systemAt(
   generateWorld(() => 0.5),
   0,
@@ -125,7 +133,7 @@ test('Наследие сохраняет общие сцены проекта �
 
 test('Каждый победный сценарий имеет как минимум две подписанные сцены', () => {
   const galleries = [
-    ...futures.map(futureShots),
+    ...futures.map(id => futureShots(id)),
     ...destinies.map(natureShots),
     ...alternates.map(id => shotsFor(id, world)),
     ...routes.flat().flatMap(id => [shotsFor(id, world), shotsFor(id, world, true)]),
@@ -210,7 +218,7 @@ test('Каждая сцена движется и воспроизводит и�
   };
   const gallery = [
     ...[...routes.flat(), ...alternates].flatMap(id => shotsFor(id, world, true)),
-    ...futures.flatMap(futureShots), ...destinies.flatMap(natureShots), ...births, shotsFor('wanderers', world)[0],
+    ...futures.flatMap(id => futureShots(id)), ...destinies.flatMap(natureShots), ...births, shotsFor('wanderers', world)[0],
   ];
   for (const paint of [
     digitalFamily, ...Object.values(sails), ...gallery.map(shot => shot.paint ?? shot.perform?.(() => () => {})).filter(Boolean)]) {

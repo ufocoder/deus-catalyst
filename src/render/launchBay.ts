@@ -1,3 +1,4 @@
+import type { Medium } from '../game/settlements';
 import { flightMoons, type FlightSky } from './flightMoons';
 import { hash, noise } from './noise';
 import { pixelBrush } from './specimen';
@@ -27,7 +28,7 @@ function ridge(c: CanvasRenderingContext2D, y: number, height: number, seed: num
   }
 }
 
-function coast(c: CanvasRenderingContext2D, world: FlightSky) {
+function coast(c: CanvasRenderingContext2D, world: FlightSky, medium: Medium) {
   const { box } = pixelBrush(c);
   const sky = c.createLinearGradient(0, 0, 0, 123);
   ['#090f27', '#272c56', '#8d435d', '#fd8b53'].forEach((color, i) => sky.addColorStop(i / 3, color));
@@ -54,9 +55,55 @@ function coast(c: CanvasRenderingContext2D, world: FlightSky) {
       }
     }
   }
-  ridge(c, 112, 38, 12, ['#6c304b', '#973c4e', '#ff905d']);
-  ridge(c, 122, 46, 4, ['#2e1f3d', '#51254d', '#bc5f5f']);
-  for (let x = 0; x < 400; x += 5) {
+  if (medium === 'air') {
+    // Layered banks of sunset clouds below a suspended gantry.
+    for (let x = 0; x < 400; x++) {
+      for (let y = 106; y < 180; y++) {
+        const f = field(x / 48, y / 12) + (y - 112) / 42;
+        if (f < .61) continue;
+        box(x, y, 1, 1, f < .67 ? '#ffa56f' : f < .78 ? '#d67475'
+          : f < .96 ? '#994569' : f < 1.24 ? '#573560' : '#241c46');
+      }
+    }
+    const { oval } = pixelBrush(c);
+    for (let layer = 0; layer < 3; layer++) {
+      const shade = ['#372655', '#201c42', '#121433'][layer];
+      for (let i = 0; i < 36; i++) {
+        const x = i * 12, y = 159 + layer * 10 + 5 * sin(i * .6 + layer);
+        const r = 6 + hash(i, layer) * 9;
+        oval(x, y - 1, r * 2, r, layer ? '#423665' : '#69406b');
+        oval(x, y + 1, r * 2 + 1, r, shade);
+      }
+    }
+    for (let j = 0; j < 11; j++) {
+      const w = 52 - j * 2;
+      box(pad - w, 130 + j, 2 * w, 1, j % 4 ? ink : '#413657');
+    }
+    for (const x of [pad - 30, pad + 30]) {
+      box(x - 6, 141, 12, 4, '#323754');
+      box(x - 5, 145, 10, 1, '#acfcff');
+    }
+  } else if (medium === 'ice') {
+    ridge(c, 119, 43, 4, ['#44416b', '#928ba9', '#ffc1a8']);
+    for (let y = shore; y < 180; y++) {
+      for (let x = 0; x < 400; x++) {
+        const crack = field(x / 41, y / 6);
+        box(x, y, 1, 1, abs(crack - .48) < .02 ? '#75bcc9' : crack < .5 ? '#25446c' : '#375783');
+      }
+      const d = y - shore;
+      box(pad - d * .48 + 11 * sin(d), y, 8 + d * .36, 1, '#ffb08063');
+    }
+  } else if (medium === 'water') {
+    box(0, 115, 400, 65, '#181934');
+    for (let i = 0; i < 215; i++)
+      box(hash(i, 2) * 400, 115 + hash(i, 9) * 19, 3 + i % 14, 1, i % 3 ? '#663659' : '#d37162');
+    for (const x of [pad - 38, pad + 38]) box(x, 118, 2, 14, '#17142a');
+  } else {
+    ridge(c, 112, 38, 12, ['#6c304b', '#973c4e', '#ff905d']);
+    ridge(c, 122, 46, 4, ['#2e1f3d', '#51254d', '#bc5f5f']);
+  }
+  const span = medium === 'air' || medium === 'water' ? 42 : 400;
+  for (let x = max(0, pad - span); x < min(400, pad + span); x += 5) {
     const h = round(5 + 11 * hash(x / 5, 0) * (.4 + abs(200 - x) / 130));
     box(x, shore - h, 5, h, ink);
     for (let j = 0; j < 5; j++)
@@ -73,14 +120,14 @@ function coast(c: CanvasRenderingContext2D, world: FlightSky) {
     box(x + 2, 90, 1, 1, gold);
   }
   box(128, 130, 92, 4, ink);
-  box(0, shore, 400, 180 - shore, '#131633');
+  if (medium === 'water' || medium === 'land') box(0, shore, 400, 180 - shore, '#131633');
 }
 
-export function launchBay(c: CanvasRenderingContext2D, world: FlightSky) {
+export function launchBay(c: CanvasRenderingContext2D, world: FlightSky, medium: Medium) {
   const background = document.createElement('canvas');
   background.width = 400;
   background.height = 180;
-  coast(background.getContext('2d')!, world);
+  coast(background.getContext('2d')!, world, medium);
   const { box } = pixelBrush(c);
   return (t: number) => {
     c.drawImage(background, 0, 0);
@@ -119,6 +166,20 @@ export function launchBay(c: CanvasRenderingContext2D, world: FlightSky) {
     light(c, x, y + 10, 19, gold, .83 + .06 * sin(t * 11));
     light(c, x, y + 10, 5, pearl, 1);
 
+    if (medium === 'air') {
+      for (const u of [pad - 30, pad + 30]) {
+        light(c, u, 146, 17, '#55e6ff', .73);
+        for (let j = 0; j < 12; j++) {
+          const w = 5 * (1 - j / 12);
+          box(u - w, 146 + j, 2 * w, 1, sin(j - t * 9) > 0 ? '#99f9ff87' : '#5a90ea60');
+        }
+      }
+      return;
+    }
+    if (medium === 'ice') {
+      light(c, pad, 140, 38, '#ff915e', .55 + .1 * sin(t * 7));
+      return;
+    }
     // Mirror the current launch and shoreline in the moving water.
     for (let row = 0; row < 180 - shore; row++) {
       const shift = round((sin(row * 1.65 + t * 1.7) + sin(row * .45 + t)) * row * .21);
@@ -126,6 +187,6 @@ export function launchBay(c: CanvasRenderingContext2D, world: FlightSky) {
       box(0, shore + row, 400, 1, row % 3 ? '#141837a3' : '#141837d6');
       box(pad + (hash(row, 0) - .5) * row * 1.4 + shift, shore + row, 2 + row * .24, 1, '#ffa34a5e');
     }
-    ridge(c, 177, 44, 18, [ink, '#1e2142', '#373151']);
+    if (medium === 'land') ridge(c, 177, 44, 18, [ink, '#1e2142', '#373151']);
   };
 }

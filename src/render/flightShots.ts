@@ -1,3 +1,4 @@
+import type { Medium } from '../game/settlements.ts';
 import { msg } from '../locales/index.ts';
 import { hash } from './noise.ts';
 import { flightMoons, type FlightSky } from './flightMoons.ts';
@@ -17,7 +18,7 @@ import {
 import { ease } from './hazardLight.ts';
 const { floor, round, cos, sin, abs, sqrt, max, exp } = Math;
 const transit =
-  (world: FlightSky): PixelScene =>
+  (world: FlightSky, medium: Medium): PixelScene =>
   ({ dot, box, line, glow, mountain, pebble }) => {
     for (let y = 0; y < 180; y++) {
       const u = y / 135,
@@ -57,22 +58,33 @@ const transit =
         const m = field(i / 63, j / 4 + i * 0.002);
         if (m > 0.57) dot(i, j, [126, 42, 63], (m > 0.69 ? 0.5 : 0.23) * ease((j - 76) / 38));
       }
-    mountain(127, 41, 3, [
-      [85, 33, 66],
-      [127, 42, 70],
-      [245, 119, 72],
-    ]);
-    mountain(147, 50, 9, [
-      [34, 21, 48],
-      [79, 31, 61],
-      [194, 79, 63],
-    ]);
+    if (medium === 'land') {
+      mountain(127, 41, 3, [[85, 33, 66], [127, 42, 70], [245, 119, 72]]);
+      mountain(147, 50, 9, [[34, 21, 48], [79, 31, 61], [194, 79, 63]]);
+    } else {
+      for (let y = 115; y < 180; y++)
+        for (let x = 0; x < 400; x++) {
+          const n = field(x / 52, y / 7) + (y - 129) / 29;
+          if (n > .52) dot(x, y, blend([249, 146, 104], [36, 28, 73], clamp((n - .52) * 2)));
+        }
+    }
     for (let i = 0; i < 290; i++) {
       const x = 85 + hash(i, 2) * 234,
         y = 141 + hash(i, 3) * 13;
       dot(x, y, i % 4 ? warm : white, 0.7);
     }
-    mountain(163, 49, 11, [dark, [27, 22, 47], [91, 48, 72]]);
+    if (medium === 'land') mountain(163, 49, 11, [dark, [27, 22, 47], [91, 48, 72]]);
+    else {
+      for (let j = 0; j < 20; j++) {
+        const inset = j < 5 ? 0 : (j - 5) * 2;
+        box(53 + inset, 152 + j, 288 - inset * 2, 1, j % 6 ? dark : [52, 33, 65]);
+      }
+      for (const x of [100, 289]) {
+        box(x - 15, 172, 30, 3, dark);
+        box(x - 11, 175, 22, 1, medium === 'air' ? [147, 248, 255] : warm);
+      }
+      for (let i = 0; i < 35; i++) box(59 + i * 8, 153, 2, 1, warm);
+    }
     // Two tracking dishes frame the distant launch.
     for (const [x, y, s] of [
       [100, 124, 1],
@@ -258,17 +270,18 @@ const orbit =
     };
   };
 
-export function flightShots(world: FlightSky) {
+export function flightShots(world: FlightSky, medium: Medium = 'land') {
+  const opening = medium === 'land' ? { name: msg.flightShots.bay, caption: projects.flight.caption } : msg.habitat[medium];
   const count = world.moons.length;
   const mountainView =
     count === 0
-      ? { name: msg.flightShots.mountains, caption: msg.flightShots.launch }
+      ? medium === 'land' ? { name: msg.flightShots.mountains, caption: msg.flightShots.launch } : msg.habitat.ascent
       : count === 1
         ? { name: msg.flightShots.moon, caption: msg.flightShots.crossing }
         : { name: msg.flightShots.moons, caption: msg.flightShots.flyby };
   return [
-    { name: msg.flightShots.bay, caption: projects.flight.caption, duration: 8, stillTime: 0, paint: undefined },
-    { ...mountainView, duration: 9, stillTime: 6, paint: transit(world) },
+    { ...opening, duration: 8, stillTime: 0, paint: undefined },
+    { ...mountainView, duration: 9, stillTime: 6, paint: transit(world, medium) },
     {
       name: msg.flightShots.separation,
       caption: msg.flightShots.edge,

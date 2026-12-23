@@ -27,7 +27,8 @@ export function cityscape(
   const { box, dot, oval } = pixelBrush(c);
   const plan = cityPlan(w, biology);
   const highTech = isHighTechCity(path);
-  const gas = w.kind === 'giant',
+  const gas = plan.site === 'air',
+    sea = plan.site === 'water',
     ice = w.kind === 'icy';
   const seed = w.terrainSeed;
   const { halo, sky, globe } = scenery(c, seed);
@@ -113,6 +114,7 @@ export function cityscape(
       halo(218, 112, 82, ice ? '#66edff70' : '#ffbd558c');
       halo(220, 87, 49, ice ? '#8dfbff5e' : '#ffe4997d');
     }
+    if (gas) return;
     // Layer ridges at different scales. Lit slopes face the setting star.
     for (let k = 0; k < 4; k++) {
       let f = 0;
@@ -145,7 +147,7 @@ export function cityscape(
       mid = x + floor(b / 2);
     const body = far ? '#202545' : dark,
       side = far ? '#43416a' : '#122849';
-    if (ice) dot(mid, y, b / 2, side);
+    if (sea) dot(mid, y, b / 2, side);
     else if (i % 3 === 0) {
       box(x + 2, y - 5, b - 4, 6, side);
       box(mid, y - 12, 1, 9, body);
@@ -300,7 +302,13 @@ export function cityscape(
     if (gas) {
       for (let j = 0; j < 15; j++) box(3 + j * 5, 208 + j, 314 - j * 10, 1, j % 5 === 0 ? steel : dark);
       for (let i = 0; i < 32; i++) dot(i * 11, 251 + sin(i + t * 0.4) * 7, 18 + rand(i) * 9, '#171932');
-    } else if (!ice && w.water === 0) {
+    } else if (sea) {
+      box(0, 208, 320, 52, '#06162b');
+      for (let i = 0; i < 160; i++) {
+        const x = rand(i) * 320, y = 208 + rand(i + 82) * 52;
+        box(x, y, 1 + rand(i + 23) * 7, 1, i % 9 ? '#112848' : '#327487');
+      }
+    } else if (w.water === 0) {
       box(0, 208, 320, 52, '#120f23');
       for (let i = 0; i < 52; i++) {
         for (const side of [-1, 1]) {
@@ -324,7 +332,7 @@ export function cityscape(
 
   const urban = highTech || (plan.site === 'land' && path[3] === 1);
   let ambient: ((t: number) => void) | undefined;
-  if (highTech) highTechHorizon();
+  if (highTech && !sea) highTechHorizon();
   else ambient = cityLandscape(c, plan);
   const skyLayer = cityLayer();
   skyLayer.drawImage(c.canvas, 0, 0);
@@ -343,9 +351,9 @@ export function cityscape(
     }
     animate = cityDistricts(c, plan, seed, path, levels, damage, style);
   }
-  const cityLights = lightBuildings(c, ice || (!urban && plan.site === 'water'), urban);
+  const cityLights = lightBuildings(c, sea, urban);
   const outage = incident === 'blackout' && !final ? districtOutage(c, cityLights, urban) : undefined;
-  const foreground = cityForeground(c, plan, urban, ice, path.length >= 6);
+  const foreground = cityForeground(c, plan, urban && !sea && !gas, ice, path.length >= 6);
   // Keep the reflection aligned with the towers as the distant horizon drifts.
   const background = skyLayer.canvas;
   const reflection = urban ? cityLayer() : undefined;
@@ -364,6 +372,6 @@ export function cityscape(
     foreground(t);
     if (!highTech && final && incident) box(0, 0, 320, 260, incident === 'war' ? '#a20e193d' : '#100d323d');
     outage?.(t);
-    if (incident && !outage) drawIncident(c, w, incident, t);
+    if (incident && !outage) drawIncident(c, w, incident, t, plan.site);
   };
 }

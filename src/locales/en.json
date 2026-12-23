@@ -322,7 +322,8 @@
     "expand": "Expanding Settlements at Food Sources",
     "expanded": "New neighborhoods have become independent cities.",
     "transfer": "Helping families find their way beyond cities",
-    "transferred": "The scouts are relaying the coordinates of the new parking lots, and many families are already settling in."
+    "transferred": "The scouts are relaying the coordinates of the new parking lots, and many families are already settling in.",
+    "slide": "Silt buried the underwater gardens. The cities are running out of food."
   },
   "collection": {
     "title": "Discoveries",
@@ -7535,7 +7536,7 @@
     "flight": {
       "title": "Orbital union",
       "action": "To assemble a fleet of communities",
-      "text": "The rocket went up above the bay, and behind the clouds, the last stage separated, and the crew saw the dawn over the edge of the planet, and after the first ship, the communities put the habitable modules into orbit, and together they assembled a city from them."
+      "text": "The rocket rose above the shipyard. Beyond the clouds, the last stage fell away and the crew saw dawn break over the planet’s rim. The communities sent living quarters into orbit after the first ship. Together they built a city."
     },
     "machines": {
       "title": "Masters of New Worlds",
@@ -7938,12 +7939,12 @@
     },
     "flood": {
       "title": "Breakthrough of the ice lake",
-      "story": "The water flooded the tunnels between the settlements. The pumps are running at their limit.",
-      "rescue": "Close the locks and drain the water"
+      "story": "Fresh water pours from a lake beneath the ice. The sudden change in salinity threatens the settlements.",
+      "rescue": "Divert the current into unused tunnels"
     },
     "vortex": {
       "title": "Storm front",
-      "story": "Downstream streams carry residential platforms into the hot atmosphere.",
+      "story": "Downdrafts are dragging the inhabited platforms into the heart of the storm.",
       "rescue": "Lifting the platforms into a calm layer"
     },
     "lightning": {
@@ -8039,6 +8040,11 @@
         "label": "Continue the war until complete victory",
         "outcome": "Cities broke the agreement. The expedition was canceled."
       }
+    },
+    "slide": {
+      "title": "Submarine landslide",
+      "story": "A ledge above the city gave way. A rush of silt and rock is snapping supports and blocking the passages between domes.",
+      "rescue": "Guide families out of the current behind the reef"
     }
   },
   "decisions": {
@@ -8125,7 +8131,7 @@
     },
     "festival": {
       "name": "Two calendars",
-      "caption": "Two clocks run at different speeds. When the new year begins in the neighbouring city, lanterns light up on both banks."
+      "caption": "Two clocks run at different speeds. When the neighbouring city welcomes the new year, lanterns glow in both cities."
     },
     "wardens": {
       "name": "The language of the sanctuary",
@@ -8133,7 +8139,7 @@
     },
     "rewild": {
       "name": "Under the old arch",
-      "caption": "Beneath an old city arch among the trees, a young member of your species reaches out to a winged neighbour."
+      "caption": "Under an overgrown arch, a young member of your species reaches out to a new neighbour."
     },
     "observers": {
       "name": "Changing shifts at the telescope",
@@ -8270,9 +8276,9 @@
     "mountains": "Start over the mountains",
     "launch": "The ship takes off over a mountain observatory in the sunset sky.",
     "moon": "In the background of the moon",
-    "crossing": "The ship passes against the backdrop of a huge moon over the mountains.",
+    "crossing": "The ship crosses the face of a giant moon.",
     "moons": "Against the moons",
-    "flyby": "The ship passes against the background of the nearest moon above the mountains.",
+    "flyby": "The ship passes in front of the nearest moon.",
     "bay": "Takeoff over the bay",
     "separation": "Separation of steps",
     "edge": "Over the edge of the planet from the ship separates the worked stage.",
@@ -8649,9 +8655,9 @@
       "alone": "One Capital"
     },
     "endings": {
-      "union": "Outside the bay, the rocket trail went out, the spent stage separated, and the solar panels turned over the edge of the planet, and all the communities together heard the crew's first words from orbit.",
+      "union": "The rocket’s trail faded. The spent stage fell away and solar arrays unfolded above the planet’s rim. Together, delegates from every community heard the crew’s first words from orbit.",
       "partners": "When the ship separated from the last stage, a star rose over the horizon, stations in different cities took turns transmitting signals to each other, and for the first time communication with the crew lasted a whole round.",
-      "alone": "At launch, engine flames lit up the bay, and one turn later, the crew saw the lights of the capital, and the first image of the home planet from space that same day flew around the settlements."
+      "alone": "The engines lit up the shipyard. One orbit later, the crew saw the lights of the capital below. By nightfall every settlement had seen the first picture of their world from space."
     },
     "government": {
       "why": [
@@ -11174,5 +11180,79 @@
       "The old rites were forgotten. The mentors spent a generation educating the young."
     ],
     "lessonCost": "New generation · {skill} −8, others +10 · takes twice as long"
+  },
+  "habitat": {
+    "husks": {
+      "story": "Two arms feel their way along torn fibres. Both ends curl into the same tiny spiral.",
+      "question": "How can they tell if the fibres were once a single thread?",
+      "explore": "Match the curls by touch",
+      "explored": "The curls fit. The path of the thread is clear.",
+      "observe": "Show the young how to join the ends",
+      "observed": "The young learned to tell threads apart by their curls.",
+      "push": "Keep untangling fibres without rest",
+      "pushed": "By the time the fibres were free, the group was too tired to forage.",
+      "memory": "The elders change colour to show which strand to pull. The young copy the pattern but mix up the movements."
+    },
+    "cocoon": {
+      "toolStory": "Silken cocoons full of nutrient droplets drift by. The young lose their grip. Adults hold each cocoon with two arms and tug at the seam.",
+      "tool": "Pull the thread along the seam",
+      "usedTool": "The cocoon unravelled. The other arms caught the droplets."
+    },
+    "pod": {
+      "toolStory": "Seeds rattle in dry pods. The young crush the husks while adults pull a fibre along the seam.",
+      "tool": "Strip the fibre from the pod",
+      "usedTool": "The pod split and the seeds fell into waiting arms."
+    },
+    "mesh": {
+      "toolStory": "Morsels drift past the swarm. A few workers stretch a net between them, but gusts break their formation.",
+      "tool": "Stretch the net across the wind",
+      "usedTool": "The workers held formation. The wind carried food straight into the net.",
+      "story": "Each air current carries a different scent. Only one leads to food.",
+      "question": "Which current brings food?",
+      "push": "Scout every current without rest",
+      "memory": "Scouts mark feeding currents with scent. The wind strips the marks away and the young lose their way.",
+      "explored": "A fresh scent led the swarm to a cloud of nourishing droplets.",
+      "pushed": "The scouts mapped every feeding current but returned exhausted.",
+      "observe": "Follow the scent with the young",
+      "explore": "Compare scents in nearby air currents",
+      "signalStory": "The wind carries both the scent of food and an alarm signal. The swarm hovers between two currents."
+    },
+    "store": {
+      "first": {
+        "label": "Seal the food in resin capsules",
+        "note": "The resin kept the water out. The food lasted until the next season."
+      }
+    },
+    "vault": {
+      "title": "Cracked capsules",
+      "story": "A current tore a bundle of capsules loose and dashed it against a ledge. Food is washing out through the cracks.",
+      "first": {
+        "label": "Seal the cracks with fresh resin",
+        "note": "The supplies are safe. Makers now coat every seam with extra resin."
+      }
+    },
+    "parcel": {
+      "story": "The traded fibres and resin can form a weave strong enough to withstand the current. There is time for one job before departure.",
+      "first": {
+        "label": "Weave tightly lined food bags",
+        "note": "Even in the swiftest current, not a crumb escaped."
+      }
+    },
+    "air": {
+      "name": "Floating shipyard",
+      "caption": "A rocket lifts off from a floating shipyard. Thrusters glow above the storm clouds."
+    },
+    "ice": {
+      "name": "Launch from the ice",
+      "caption": "The engines light up cracks in the ice above the submerged cities."
+    },
+    "water": {
+      "name": "Offshore shipyard",
+      "caption": "A ship lifts off from a floating shipyard. A golden trail shimmers on the waves."
+    },
+    "ascent": {
+      "name": "Above the clouds",
+      "caption": "The ship climbs above the clouds as antennas track its flight."
+    }
   }
 }

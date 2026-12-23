@@ -1,4 +1,5 @@
 import { msg } from '../locales/index.ts';
+import type { Habitat } from '../morphology.ts';
 import type { World } from '../world.ts';
 import type { Lesson } from './mind.ts';
 
@@ -74,7 +75,7 @@ const visit: Lesson = {
   ],
 };
 
-export function applyMindEvents(steps: Lesson[], kind: World['kind'], events: MindEvents, marine: boolean) {
+export function applyMindEvents(steps: Lesson[], kind: World['kind'], events: MindEvents, habitat: Habitat) {
   const freeze: Lesson = {
     event: 'freeze', title: msg.createGame.cold[kind],
     story: msg.mindEvents.freeze.story[kind],
@@ -86,7 +87,12 @@ export function applyMindEvents(steps: Lesson[], kind: World['kind'], events: Mi
     ],
     outcomes: [msg.mindEvents.freeze.choice1.outcome, msg.mindEvents.freeze.choice2.outcome, msg.mindEvents.freeze.choice3.outcome],
   };
-  const local = kind === 'giant' ? crises.vortex : kind === 'icy' ? freeze : marine ? crises.current : crises.flood;
+  // Keep the original rocky-world costs when a flying group encounters a storm.
+  const local: Lesson = kind === 'icy' ? freeze : kind === 'giant' ? crises.vortex
+    : habitat === 'air' ? {
+      ...crises.vortex,
+      options: crises.vortex.options.map(([label], i) => [label, crises.flood.options[i][1]]),
+    } : habitat === 'water' ? crises.current : crises.flood;
   steps[7] = [crises.meteor, local, freeze][events.disaster];
   if (events.visitors) steps[17] = visit;
 }

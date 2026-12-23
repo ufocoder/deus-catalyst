@@ -41,7 +41,7 @@ export default function Discovery(props: {
   resume: () => void;
 }) {
   const { event, game: g } = props;
-  const copy = msg.rare[event.id];
+  const copy = event.copy;
   const [chosen, setChosen] = createSignal<number>();
   const result = () => event.options[chosen() ?? -1];
   function choose(i: number) {

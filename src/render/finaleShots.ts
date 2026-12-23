@@ -1,3 +1,4 @@
+import { sceneMedium, type Medium } from '../game/settlements.ts';
 import type { Future } from '../game/heritage.ts';
 import type { StoryArt } from './heritage.ts';
 import type { PerformanceScene } from './epilogueStage.ts';
@@ -51,7 +52,7 @@ const openings: Record<Future, Pick<Shot, 'name' | 'caption' | 'heritage' | 'pai
   observers: { name: msg.council.watch, caption: msg.futures.observers.caption, heritage: 'observers' },
 };
 
-export function futureShots(id: Future): Shot[] {
+export function futureShots(id: Future, medium: Medium = 'land'): Shot[] {
   const opening: Shot = { ...openings[id], duration: 7, stillTime: 5.5, smooth: true };
   const outcome: Shot = {
     name: id === 'dawn' ? msg.council.inheritors : msg.futures[id].title,
@@ -74,7 +75,7 @@ export function futureShots(id: Future): Shot[] {
     case 'wardens':
       return [opening, outcome, { ...names.wardens, duration: 11, stillTime: 5.7, smooth: true, perform: wardens }];
     case 'peers':
-      return [opening, outcome, { ...names.festival, duration: 11, stillTime: 7.1, smooth: true, paint: festival }];
+      return [opening, outcome, { ...names.festival, duration: 11, stillTime: 7.1, smooth: true, paint: festival(medium) }];
     case 'rewild':
       return [opening, outcome, { ...names.rewild, duration: 11, stillTime: 6, smooth: true, perform: rewild }];
   }
@@ -154,7 +155,7 @@ export function natureShots(id: Destiny): Shot[] {
 
 export function shotsFor(scene: Ending, world: System, legacy = false, biology: readonly number[] = []): Shot[] {
   if (scene === 'flight') {
-    const shots = flightShots(world);
+    const shots = flightShots(world, sceneMedium(world, biology));
     return legacy ? closeWith(shots, names.orbitalCity, cityInOrbit, 12, 9) : shots;
   }
   if (scene === 'contact') return legacy ? closeWith(contactShots, names.echo, commonWord, 14, 11) : contactShots;

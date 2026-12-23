@@ -1,4 +1,4 @@
-import type { MindPath } from '../game/mind';
+import type { foragingMethod } from '../game/mind';
 import { pixelBrush } from './specimen';
 import { hash } from './noise';
 
@@ -59,7 +59,7 @@ export function shellPose(t: number) {
 type Point = { x: number; y: number };
 export function forage(
   c: CanvasRenderingContext2D,
-  path: MindPath,
+  path: ReturnType<typeof foragingMethod>,
   t: number,
   left: Point,
   right: Point,
@@ -81,12 +81,41 @@ export function forage(
         i % 3 ? '#5ea0a6' : '#9ddfcf',
       );
   }
-  if (path === 'sky' || path === 'network' || path === 'swarm') {
+  if (path === 'cocoon' || path === 'pod') {
+    // The fibre follows the tip of the arm as the seam peels back.
+    const tip = shellPose(t), silk = path === 'cocoon';
+    const open = (tip.angle - .24) / .72;
+    const y = silk ? 99 + 2 * sin(t) : 102;
+    if (!silk) stone(119, 108, 13);
+    for (let i = 0; i < 4; i++) {
+      const x = 113 + 5 * i, v = y - 2 - open * (silk ? 3 + i * 2 : 1);
+      oval(x, v, 2.6, 2.9, silk ? '#58bdd3' : '#dc8544');
+      dot(x - 1, v - 1, 1, '#fff3ba');
+    }
+    for (const side of [-1, 1]) {
+      for (let i = 0; i <= 28; i++) {
+        const u = i / 28, x = 105 + i, span = sin(PI * u) ** .68;
+        const seam = y + side * span * open * 5 - 2 * sin(u * PI);
+        const edge = seam + side * span * (silk ? 7 : 4);
+        box(x, Math.min(edge, seam), 1, Math.abs(edge - seam) + 1, silk ? '#70528c' : '#577945');
+        box(x, edge, 1, 1, ink);
+        box(x, seam, 1, 1, silk ? '#f5bcda' : '#e8d37a');
+        for (let j = 1; j < Math.abs(edge - seam); j++)
+          if ((i + j * side) % 4 === 0 || (silk && (i - j * side) % 5 === 0))
+            box(x, seam + side * j, 1, 1, silk ? '#cca3d4' : '#9db14b');
+      }
+    }
+    for (let j = 0; j < 36; j++) {
+      const f = j / 35;
+      box(tip.x + (129 - tip.x) * f, tip.y + (y - tip.y) * f - 3 * sin(f * PI), 1, 1, '#ffe4ba');
+    }
+    return;
+  }
+  if (path === 'sky' || path === 'network' || path === 'swarm' || path === 'mesh') {
     const bridge = path === 'swarm';
     if (bridge) {
       for (const end of [left, right]) {
-        if (air) oval(end.x, end.y + 5, 9, 4, '#e79576');
-        else stone(end.x, end.y + 5, 10);
+        stone(end.x, end.y + 5, 10);
       }
     }
     const depth = bridge ? 6 : 14 + lift * 5;
@@ -105,6 +134,17 @@ export function forage(
         for (let j = 1; j < width; j++)
           if ((i + j) % 8 === 0 || (i - j) % 8 === 0) box(x, y - j, 1, 1, '#e7bf91');
       }
+    }
+    if (path === 'mesh') {
+      for (let i = 0; i < 12; i++) {
+        const f = (t * .46 + hash(i, 2)) % 1;
+        const p = cord(.18 + hash(i, 1) * .64);
+        const drift = Math.max(0, 1 - f * 1.4);
+        const x = p.x - drift * 24, y = p.y - drift * 51 - 5;
+        box(x, y, 2, 2, '#efa55f');
+        box(x, y, 1, 1, '#fff1c8');
+      }
+      return;
     }
     const prey = cord(bridge ? 0.5 + sin(t) * 0.32 : 0.5),
       x = prey.x,

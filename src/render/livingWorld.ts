@@ -177,7 +177,7 @@ export function offerings(c: Canvas, habitat: Habitat, pose: ReturnType<typeof b
   c.restore();
 }
 
-export function neighbourOffer(c: Canvas, id: People['id'], contacts: Point[], t: number) {
+export function neighbourOffer(c: Canvas, id: People['id'], contacts: Point[], t: number, habitat: Habitat) {
   const [host, visitor] = contacts;
   if (id === 'singers') {
     // Whistlers demonstrate the warning call, then wait for an echo.
@@ -186,6 +186,26 @@ export function neighbourOffer(c: Canvas, id: People['id'], contacts: Point[], t
   }
   const { box, dot } = pixelBrush(c);
   if (id === 'guides') {
+    if (habitat !== 'land') {
+      const air = habitat === 'air', colour = air ? '#ffce90' : '#64ecf4';
+      // Split streamlines reveal the quiet route through a turbulent layer.
+      for (let i = 0; i < 9; i++) {
+        for (let j = 0; j < 17; j++) {
+          const u = ((t * 26 + 11 * i + j) % 64) / 64;
+          const x = 88 + 64 * u;
+          const y = 93 + 2 * i + (i < 4 ? -1 : 1) * 9 * Math.sin(Math.PI * u) + 2 * Math.sin(u * 7 + t);
+          box(x, y, 1, 1, air ? '#ffd4ad59' : '#89e7ff59');
+        }
+      }
+      const a = { x: 144, y: 101 }, b = { x: 96, y: 101 };
+      pulse(c, a, b, t * .45, colour, 3, true);
+      for (const p of [a, b]) {
+        bloom(c, p.x, p.y, 8, colour);
+        dot(p.x, p.y, 2, colour);
+        dot(p.x, p.y - 1, 1, '#ffffff');
+      }
+      return;
+    }
     // A scout lights the high pass between two waypoints.
     const shade = c.createLinearGradient(0, 81, 0, 120);
     shade.addColorStop(0, '#62769c');

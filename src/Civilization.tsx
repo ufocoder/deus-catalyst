@@ -73,15 +73,16 @@ export default function Civilization(p: Props) {
   const route = () => society().horizon;
   const project = () => route() && projects[route()!];
   const goals = () => project()?.goals ?? defaultGoals;
-  const base = createMemo(() => campaign(p.world, p.heritage, society().course, cityPlan(p.world, p.biology).site, foundation));
+  const site = cityPlan(p.world, p.biology).site;
+  const base = createMemo(() => campaign(p.world, p.heritage, society().course, site, foundation));
   const story = createMemo(() => route() ? projectStory(base(), route()!) : base().slice(0, 10));
   const [launch, setLaunch] = createSignal(p.game.city()?.launch ?? false);
   const [reserves, setReserves] = createSignal(p.game.city()?.reserves ?? 2);
   const [hint, setHint] = createSignal<number>();
   const path = () => society().path;
-  const step = createMemo(() => nextCityDecision(p.world, society(), story()));
+  const step = createMemo(() => nextCityDecision(p.world, society(), story(), site));
   const incident = () => step()?.event ?? (step()?.blackout ? 'blackout' : undefined);
-  const disaster = () => step()?.event === 'disaster' ? hazard(p.world) : undefined;
+  const disaster = () => step()?.event === 'disaster' ? hazard(p.world, site) : undefined;
   const eventMode = () => crisisMode(incident(), disaster());
   const eventTitle = () => step()?.blackout ?? step()?.title;
   const eruption = () => disaster() === 'eruption';
@@ -120,7 +121,7 @@ export default function Civilization(p: Props) {
       // The star can brighten before the solar power decision. Allow its
       // maximum possible output until all common decisions are complete.
       const routeBase = next.horizon ? base() :
-        campaign({ ...p.world, sunlight: 2 }, p.heritage, next.course, cityPlan(p.world, p.biology).site, foundation);
+        campaign({ ...p.world, sunlight: 2 }, p.heritage, next.course, site, foundation);
       return projectForecast(p.world, routeBase, next, reserves(), window, turns + 1);
     });
     return reserves() ? missing().map(k =>
@@ -213,7 +214,7 @@ export default function Civilization(p: Props) {
         return;
       }
       setSociety(next);
-      if (step()?.event === 'disaster' && hazard(p.world) === 'meteor') p.game.playImpact('meteor');
+      if (step()?.event === 'disaster' && hazard(p.world, site) === 'meteor') p.game.playImpact('meteor');
     } else if (!missing().length) {
       if (future) return p.end(true, msg.futures[future].text, undefined, route(), before.course, undefined, future);
       if (variant) return p.end(true, msg.alternate[variant].text, undefined, route(), before.course, variant);

@@ -1,9 +1,11 @@
 import { hash } from './render/noise.ts';
 import { msg, formatText } from './locales/index.ts';
 import type { Decision, Society } from './society.ts';
+import type { CityPlan } from './game/settlements.ts';
 import type { System } from './world.ts';
 
 const disasters = {
+  slide: [msg.crises.slide.title, msg.crises.slide.story, msg.crises.slide.rescue],
   tsunami: [
     msg.crises.tsunami.title,
     msg.crises.tsunami.story,
@@ -42,6 +44,7 @@ const disasters = {
 };
 export function hazard(
   w: Pick<System, 'terrainSeed' | 'kind' | 'water' | 'volcanism'>,
+  site?: CityPlan['site'],
 ): keyof typeof disasters {
   const n = Math.floor(w.terrainSeed);
   if (w.kind === 'icy') return n % 2 ? 'fracture' : 'flood';
@@ -49,17 +52,20 @@ export function hazard(
   const options: (keyof typeof disasters)[] = ['meteor'];
   if (w.water > 0) options.push('tsunami');
   if (w.volcanism > 0) options.push('eruption');
-  return options[n % options.length];
+  const event = options[n % options.length];
+  if (event === 'tsunami' && site === 'air') return 'vortex';
+  if (event === 'tsunami' && site === 'water') return 'slide';
+  return event;
 }
-export function crisis(world: System, s: Society): Decision | undefined {
+export function crisis(world: System, s: Society, site?: CityPlan['site']): Decision | undefined {
   const { path, levels, events } = s;
   const [science, unity] = levels;
   const at = path.length;
   if (at === 5 && events.disaster === undefined) {
-    const [title, description, rescue] = disasters[hazard(world)];
+    const [title, description, rescue] = disasters[hazard(world, site)];
     const vulnerable = path[4] === 2 || path[3] === 1;
     const prepared = s.technology === 0 && path[3] === 2 && path[4] === 1;
-    const shelter = s.shelters && (hazard(world) === 'meteor' || hazard(world) === 'eruption');
+    const shelter = s.shelters && (hazard(world, site) === 'meteor' || hazard(world, site) === 'eruption');
     const damage = prepared ? 0 : Math.max(0, (vulnerable ? 16 : 8) - (shelter ? 6 : 0) - (s.central ? 4 : 0));
     const story =
       description +
@@ -91,10 +97,10 @@ export function crisis(world: System, s: Society): Decision | undefined {
       hash(world.terrainSeed, 473) < .28) {
     const copy = msg.cascade;
     const saved = s.provisions || (events.disaster === 0 && (path[4] === 1 || s.technology === 0 ||
-      (s.shelters && ['meteor', 'eruption'].includes(hazard(world)))));
+      (s.shelters && ['meteor', 'eruption'].includes(hazard(world, site)))));
     return {
       event: 'shortage', title: copy.shortage, question: copy.supply,
-      story: copy[hazard(world)] + ' ' + (saved ? copy.stores : copy.empty),
+      story: copy[hazard(world, site)] + ' ' + (saved ? copy.stores : copy.empty),
       options: [
         [copy.share, [0, 6, 0, 0, saved ? -1 : -6], copy.shared],
         [copy.grow, [6, -3, 4, 0, -8], copy.grown],

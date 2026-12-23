@@ -5,9 +5,11 @@ import { creatureHabitat, creatureForm } from '../src/morphology.ts';
 import { anatomyPath, evolutionFor, successionTurn, survivorChoices } from '../src/scenarios/evolution.ts';
 import { neighbourHistory, neighbourSighting, neighbours, neighbourStage, survivingLineage } from '../src/game/neighbours.ts';
 import { discoveries, catalogue } from '../src/game/collection.ts';
-import { curriculum } from '../src/game/mind.ts';
+import { crisis, hazard } from '../src/crises.ts';
+import { toolsStep } from '../src/game/mindPeriods.ts';
+import { curriculum, foragingMethod } from '../src/game/mind.ts';
 import { twinTide } from '../src/game/satellites.ts';
-import { nextQuest, questAt, discoveryOptions, isContinuation } from '../src/game/rareEvents.ts';
+import { nextQuest, questAt, discoveryCopy, discoveryOptions, isContinuation } from '../src/game/rareEvents.ts';
 
 const home = { ...generateWorld(() => .5), kind: 'rocky', water: 1 };
 const worlds = Array.from({ length: 300 }, (_, terrainSeed) => ({ ...home, terrainSeed }));
@@ -59,13 +61,50 @@ test('До встречи виден сосед, его форма открыв�
   }
 });
 
+test('Способ добычи, описание и результат зависят от среды, даже при той же анатомии', () => {
+  for (const [path, habitat, method, noun] of [
+    ['arms', 'water', 'arms', /раковин/i],
+    ['arms', 'land', 'pod', /струч/i],
+    ['arms', 'air', 'cocoon', /кокон/i],
+    ['swarm', 'air', 'mesh', /сет/i],
+  ]) {
+    assert.equal(foragingMethod(path, habitat), method);
+    const lesson = curriculum(path, 'rocky', false, true, undefined, habitat)[toolsStep];
+    for (const text of [lesson.story, lesson.options[0][0], lesson.outcomes[0]]) assert.match(text, noun);
+  }
+});
+
+test('Подводные запасы хранятся в капсулах с теми же наградами за выбор', () => {
+  for (const id of ['store', 'vault', 'parcel']) {
+    const copy = discoveryCopy(id, true);
+    assert.notEqual(copy.first.label, discoveryCopy(id, false).first.label);
+    const rewards = text => discoveryOptions(id, [50, 50, 50, 50], [], false, false, text)
+      .map(({ index, gain }) => [index, gain]);
+    assert.deepEqual(rewards(copy), rewards(discoveryCopy(id, false)));
+  }
+  assert.match(discoveryCopy('vault', true).story, /капсул/);
+});
+
+test('На одной планете городская катастрофа зависит от места поселения, урон сохраняется', () => {
+  const w = { ...home, terrainSeed: 1 };
+  const society = { path: Array(5).fill(0), levels: Array(5).fill(50), events: {} };
+  const damage = site => crisis(w, society, site).options.map(option => option[1]);
+  for (const [site, event] of [['land', 'tsunami'], ['water', 'slide'], ['air', 'vortex']]) {
+    assert.equal(hazard(w, site), event);
+    assert.deepEqual(damage(site), damage('land'));
+  }
+  assert.match(crisis(w, society, 'water').title, /оползень/);
+});
+
 test('Тип бедствия соответствует среде и силе приливов', () => {
-  const event = (kind, marine) => curriculum('land', kind, false, true, { disaster: 1, visitors: false }, marine)[7];
-  assert.equal(event('rocky', true).event, 'current');
-  assert.equal(event('rocky', false).event, 'flood');
-  assert.equal(event('giant', true).event, 'vortex');
-  assert.equal(event('icy', true).event, 'freeze');
-  assert.deepEqual(event('rocky', true).options.map(o => o[1]), event('rocky', false).options.map(o => o[1]));
+  const event = (kind, habitat) => curriculum('land', kind, false, true, { disaster: 1, visitors: false }, habitat)[7];
+  assert.equal(event('rocky', 'water').event, 'current');
+  assert.equal(event('rocky', 'land').event, 'flood');
+  assert.equal(event('giant', 'water').event, 'vortex');
+  assert.equal(event('rocky', 'air').event, 'vortex');
+  assert.equal(event('icy', 'water').event, 'freeze');
+  assert.deepEqual(event('rocky', 'air').options.map(o => o[1]), event('rocky', 'land').options.map(o => o[1]));
+  assert.deepEqual(event('rocky', 'water').options.map(o => o[1]), event('rocky', 'land').options.map(o => o[1]));
   const coastal = { ...home, moons: [{}, {}], tide: 1.3 };
   assert.ok(twinTide(coastal));
   for (const changes of [{ moons: [{}] }, { water: 0 }, { tide: .6 }, { kind: 'giant' }])

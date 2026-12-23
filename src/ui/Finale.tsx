@@ -1,3 +1,4 @@
+import { sceneMedium } from '../game/settlements';
 import type { Future } from '../game/heritage';
 import { finaleCast, heritagePainter } from '../render/heritage';
 import { renderPixels } from '../render/pixelScene';
@@ -23,11 +24,12 @@ type FinaleProps = {
 };
 
 export function finaleReel({ game, scene, legacy, destiny, future, stage }: FinaleProps) {
-  const shots = future ? futureShots(future) : destiny ? natureShots(destiny) : shotsFor(scene, game.planet(), legacy, game.biology());
+  const medium = sceneMedium(game.origin(), game.biology());
+  const shots = future ? futureShots(future, medium) : destiny ? natureShots(destiny) : shotsFor(scene, game.planet(), legacy, game.biology());
   function painter(context: CanvasRenderingContext2D, shot?: Shot) {
     if (shot?.perform) {
       const rhythm = future === 'dawn' ? familyMemory(game.history()).rhythm : undefined;
-      return renderPixels(context, shot.perform(finaleCast(game), rhythm));
+      return renderPixels(context, shot.perform(finaleCast(game), rhythm, medium));
     }
     if (shot?.heritage) return heritagePainter(context, game, shot.heritage);
     if (destiny && !future && !shot?.paint) return natureFinale(context, game, destiny);

@@ -10,6 +10,7 @@ import {
   type Brush,
   type PerformanceScene,
 } from './epilogueStage.ts';
+import { atmosphere, platform, fronds } from './epilogueHabitat.ts';
 import { hash } from './noise.ts';
 import { ease } from './hazardLight.ts';
 import { aqua, blend, cool, dark, field, mix, warm, white } from './pixelScene.ts';
@@ -103,14 +104,18 @@ export const wardens: PerformanceScene = (cast) => (b) => {
   };
 };
 
-export const rewild: PerformanceScene = (cast) => (b) => {
+export const rewild: PerformanceScene = (cast, _, medium = 'land') => (b) => {
   const family = cast(b);
-  b.space(62, [37, 89, 113]);
-  b.glow(205, 83, 283, [63, 211, 183], 1.27, 146);
-  b.glow(243, 79, 158, gold, 1);
-  b.sun(244, 76, 1);
-  b.mountain(105, 60, 8, [[28, 90, 93], [74, 133, 107], gold]);
-  skyline(b, 125, 2, jade);
+  const drift = medium === 'land' ? undefined : atmosphere(b, medium);
+  const underwater = medium === 'water' || medium === 'ice';
+  if (medium === 'land') {
+    b.space(62, [37, 89, 113]);
+    b.glow(205, 83, 283, [63, 211, 183], 1.27, 146);
+    b.glow(243, 79, 158, gold, 1);
+    b.sun(244, 76, 1);
+    b.mountain(105, 60, 8, [[28, 90, 93], [74, 133, 107], gold]);
+    skyline(b, 125, 2, jade);
+  }
   arch(b, 202, 143, 122, 103, 17, [234, 186, 115]);
   for (let i = 0; i < 640; i++) {
     const a = hash(i, 6) * PI,
@@ -132,9 +137,15 @@ export const rewild: PerformanceScene = (cast) => (b) => {
     const x = 56 + hash(i, 1) * 280;
     fern(b, x, 146, 17 + 41 * field(x / 15, i / 6), 15 * sin(i), hash(i, 4) * 0.69);
   }
-  ridge(b, 144, 14, jade);
-  fringe(b, 170);
+  if (medium === 'air') platform(b, 200, 144, 148, .36);
+  else {
+    ridge(b, 144, 14, jade);
+    fringe(b, 170);
+  }
   return (t) => {
+    drift?.(t);
+    if (medium !== 'land') for (let i = 0; i < 13; i++)
+      fronds(b, 58 + i * 23, 149, 23 + 16 * sin(i), t, !underwater);
     const pulse = 0.5 + 0.5 * cos(t * 2);
     b.glow(177, 111, 85, warm, 0.21 + 0.23 * pulse);
     family(t, 139, 145, 111);
@@ -144,6 +155,19 @@ export const rewild: PerformanceScene = (cast) => (b) => {
         cx = 304 - 79 * f + 19 * i + 6 * sin(1.33 * t + i),
         cy = 104 - 12 * i + 7 * cos(t + i);
       const size = i === 0 ? 1 : 0.64;
+      if (underwater) {
+        for (let j = -11; j <= 15; j++) {
+          const u = j / 15;
+          const y = cy + u * sin(5 * t + u * 4 + i) * 4;
+          const r = size * (j > 9 ? (j - 9) * .86 : 5 * Math.sqrt(Math.max(0, 1 - u * u * 1.8)));
+          b.line(cx + j, y - r, cx + j, y + r, blend(rose, gold, .5 + .4 * u));
+          b.dot(cx + j, y - r, white, .8);
+        }
+        const eye = cy - 7 / 15 * sin(5 * t - 28 / 15 + i) * 4;
+        b.dot(cx - 7, eye, dark);
+        b.line(cx - 2, cy, cx + 3, cy + 3 * size, rose);
+        continue;
+      }
       for (const s of [-1, 1])
         for (let j = 0; j < 20; j++) {
           const u = j / 20;

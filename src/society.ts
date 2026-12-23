@@ -353,12 +353,12 @@ export function campaign(
   return adapted;
 }
 
-export function nextCityDecision(world: System, s: Society, story: Decision[]): Decision | undefined {
+export function nextCityDecision(world: System, s: Society, story: Decision[], site?: CityPlan['site']): Decision | undefined {
   if (!s.course) return chooseCourse();
   if (s.path.length === 4 && s.technology === undefined) return technology;
   if (s.path.length === 10 && !s.horizon)
     return s.direction === undefined ? direction : proposals[s.direction];
-  const step = crisis(world, s) ?? story[s.path.length];
+  const step = crisis(world, s, site) ?? story[s.path.length];
   if (step?.afterTreaty && s.path[2] === 0) {
     return { ...step, story: step.story + ' ' + msg.neighbourProgress.invitation,
       options: step.options.map((option, i) => i === 1 ? step.afterTreaty! : option) };

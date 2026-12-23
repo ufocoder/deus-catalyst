@@ -39,8 +39,7 @@ export default function Skyline(props: {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const paint = cityscape(c, w, path, levels, props.biology, props.incident, props.final, props.damage, civicStyle(props.government));
     const hasShipyard = props.rocket !== false && path.length >= 11;
-    const afloat =
-      hasShipyard && (isHighTechCity(path) ? w.kind === 'icy' : cityPlan(w, props.biology).site === 'water');
+    const afloat = hasShipyard && cityPlan(w, props.biology).site === 'water';
     const ready = path.length >= 12 && props.incident !== 'grounded';
     const draw = hasShipyard
       ? shipyard(c, paint, w.terrainSeed, afloat, w.kind === 'icy', ready, !!launch)

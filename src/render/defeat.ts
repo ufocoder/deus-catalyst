@@ -1,3 +1,6 @@
+import { sceneMedium } from '../game/settlements';
+import { settlementMemory } from './heritageLandscapes';
+import { renderPixels } from './pixelScene';
 import type { DefeatScene } from '../game/defeat';
 import { creatureHabitat } from '../morphology';
 import { cellPalette, drawCellBody, membrane } from './cellBody';
@@ -18,6 +21,8 @@ export function drawDefeat(c: CanvasRenderingContext2D, scene: DefeatScene, p: S
   const { box, dot, oval } = pixelBrush(c);
   const { halo } = scenery(c, seed);
   const city = scene === 'ruins' || scene === 'sunset';
+  const medium = sceneMedium(p.home, p.biology);
+  if (city && medium !== 'land') return renderPixels(c, settlementMemory(scene, medium));
   const habitat = scene === 'last' ? creatureHabitat(p.home, p.biology, p.stage) : 'water';
   const layer = document.createElement('canvas');
   layer.width = 400;

@@ -9,6 +9,7 @@ import {
   type Brush,
   type PerformanceScene,
 } from './epilogueStage.ts';
+import { atmosphere, platform } from './epilogueHabitat.ts';
 import { hash, noise } from './noise.ts';
 import { ease } from './hazardLight.ts';
 import { aqua, blend, clamp, dark, field, mix, warm, white, type Point, type Color } from './pixelScene.ts';
@@ -97,16 +98,20 @@ function flecks(b: Brush, t: number, tip: Point, p: number) {
   }
 }
 export const engrave: PerformanceScene =
-  (cast, rhythm = '010') =>
+  (cast, rhythm = '010', medium = 'land') =>
   (b) => {
     const player = cast(b);
-    b.space(84, [114, 64, 178]);
-    b.glow(185, 95, 243, [255, 99, 69], 1.22, 115);
-    b.sun(156, 85, 0.93);
-    b.mountain(100, 69, 34, [[57, 32, 63], [124, 66, 79], gold]);
-    skyline(b, 126, 12, warm);
+    const drift = medium === 'land' ? undefined : atmosphere(b, medium);
+    if (medium === 'land') {
+      b.space(84, [114, 64, 178]);
+      b.glow(185, 95, 243, [255, 99, 69], 1.22, 115);
+      b.sun(156, 85, 0.93);
+      b.mountain(100, 69, 34, [[57, 32, 63], [124, 66, 79], gold]);
+      skyline(b, 126, 12, warm);
+    }
     arch(b, 199, 146, 153, 131, 18, gold);
-    ridge(b, 142, 19, rose);
+    if (medium === 'air') platform(b, 200, 145, 172);
+    else ridge(b, 142, 19, medium === 'land' ? rose : aqua);
     tablet(b, 236, 103, 64, 47, 0);
     for (let k = 0; k < 5; k++)
       for (let j = 0; j < 9; j++) {
@@ -116,6 +121,7 @@ export const engrave: PerformanceScene =
         b.dot(x, y + 1, gold, 0.61);
       }
     return (t) => {
+      drift?.(t);
       const p = ease((t - 0.8) / 6.7);
       const tip = glyph(b, 207, 101, 25, p, gold, 0.8, rhythm);
       const hand: Point = [tip[0] - 30, tip[1] - 11];
@@ -136,13 +142,17 @@ export const engrave: PerformanceScene =
     };
   };
 export const rediscover: PerformanceScene =
-  (cast, rhythm = '010') =>
+  (cast, rhythm = '010', medium = 'land') =>
   (b) => {
     const finder = cast(b, 'visitor');
-    b.space(11, [39, 78, 133]);
-    b.glow(179, 77, 190, [36, 142, 139], 0.85);
-    b.mountain(94, 71, 42, [dark, [31, 88, 89], jade]);
-    ridge(b, 126, 5, jade);
+    const drift = medium === 'land' ? undefined : atmosphere(b, medium);
+    if (medium === 'land') {
+      b.space(11, [39, 78, 133]);
+      b.glow(179, 77, 190, [36, 142, 139], 0.85);
+      b.mountain(94, 71, 42, [dark, [31, 88, 89], jade]);
+    }
+    if (medium === 'air') platform(b, 189, 157, 145, .43);
+    else ridge(b, 126, 5, jade);
     tablet(b, 187, 94, 117, 64, 1);
     for (let i = 0; i < 37; i++) {
       const x = 54 + hash(i, 37) * 284,
@@ -156,6 +166,7 @@ export const rediscover: PerformanceScene =
       }
     }
     return (t) => {
+      drift?.(t);
       const q = ease((t - 1.1) / 5.7);
       const lit = 0.47 + 0.36 * sin(t * 2);
       glyph(b, 140, 98, 44, 1, gold, lit, rhythm);

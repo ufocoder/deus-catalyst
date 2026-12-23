@@ -16,6 +16,11 @@ const houses = {
   ice: [msg.settlements.house.vault, msg.settlements.house.spire, msg.settlements.house.capsules, msg.settlements.house.domes],
 } as const;
 
+export type Medium = Habitat | 'ice';
+export function sceneMedium(w: World, biology: readonly number[]): Medium {
+  return w.kind === 'icy' ? 'ice' : creatureHabitat(w, biology);
+}
+
 export function settlementPlan(w: World, b: readonly number[], env: Habitat = creatureHabitat(w, b)) {
   const medium = w.kind === 'icy' ? 'ice' : env;
   const family = specialization(w, b) ?? bodyForm(w, b);

@@ -1,3 +1,5 @@
+import type { CityPlan } from '../game/settlements';
+import { hash } from './noise';
 import { hazard } from '../crises';
 import type { World } from '../world';
 import type { Crisis, Society } from '../society';
@@ -5,8 +7,8 @@ import { pixelBrush } from './specimen';
 import { scenery } from './scenery';
 export type Incident = Crisis | 'blackout' | 'grounded' | 'signal';
 export type LostCity = { society: Society; incident: Incident };
-export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incident, t: number) {
-  const disaster = event === 'disaster' ? hazard(w) : undefined;
+export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incident, t: number, site: CityPlan['site']) {
+  const disaster = event === 'disaster' ? hazard(w, site) : undefined;
   const { box, dot, oval } = pixelBrush(c);
   const { sin, cos } = Math;
   const shadow = c.createLinearGradient(0, 45, 0, 175);
@@ -32,6 +34,55 @@ export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incid
     box(cargo, 207, 16, 5, '#689486');
     box(cargo + 3, 202, 9, 5, '#ef9943');
     box(cargo + 14, 207, 2, 2, '#c2ffff');
+  } else if (event === 'war' && site === 'water') {
+    // Breached domes vent bubbles. Short arcs pick out broken seams.
+    for (const x of [70, 160, 251]) {
+      const power = Math.max(0, sin(t * 3 + x)) ** 6;
+      const glow = c.createRadialGradient(x, 166, 0, x, 166, 54);
+      glow.addColorStop(0, 'rgba(95,235,255,' + (.18 + .55 * power) + ')');
+      glow.addColorStop(1, '#09558400');
+      c.fillStyle = glow;
+      c.fillRect(x - 54, 112, 108, 108);
+      for (let j = -21; j <= 21; j++) {
+        const y = 188 - Math.sqrt(441 - j * j);
+        if (Math.abs(j) > 4) {
+          box(x + j, y, 1, 190 - y, '#052444a8');
+          box(x + j, y, 1, 2, '#60b2ce');
+        }
+        const arc = 167 + j * 1.2 + 3 * sin(j * .76) + hash(j, x) * 4;
+        box(x + j, arc, 1, 4, '#071126');
+        if (power > .23) box(x + j, arc, 1, 2, '#aaffff');
+      }
+      for (let i = 0; i < 49; i++) {
+        const q = (t * (.24 + hash(i, x) * .28) + hash(x, i)) % 1;
+        const u = x + sin(i + q * 9) * (3 + 17 * q), y = 166 - 117 * q;
+        const r = 1 + 2 * hash(i, 2);
+        oval(u, y, r, r, '#4bc4e570');
+        box(u - 1, y - r, 1, 1, '#deffff');
+      }
+    }
+  } else if (event === 'war' && site === 'air') {
+    // Torn moorings sway below the platforms, shedding sparks into the wind.
+    const { halo } = scenery(c, w.terrainSeed);
+    for (const x of [68, 153, 246]) {
+      const sway = 8 * sin(2 * t + x);
+      const end = 188 + 8 * sin(t + x);
+      for (let y = 139; y < end; y++) {
+        const u = (y - 139) / (end - 139);
+        const strand = x + sway * u * u + 3 * sin(u * 5 + t);
+        box(strand, y, 3, 1, '#11152c');
+        box(strand, y, 1, 1, y % 5 ? '#685478' : '#f2815a');
+      }
+      const tip = x + sway + 3 * sin(5 + t);
+      halo(tip, end, 19 + 7 * sin(t * 11 + x), '#ff673cc0');
+      dot(tip, end, 2, '#fff0bd');
+      for (let i = 0; i < 42; i++) {
+        const u = (t * .84 + hash(i, x)) % 1;
+        const dx = (hash(i, 2) - .5) * 67;
+        const y = end + 74 * u * u - 31 * u * hash(i, 1);
+        box(tip + u * dx + 36 * u * u, y, 1 + u * 3, 1, u < .3 ? '#ffefa6' : '#fc7549');
+      }
+    }
   } else if (event === 'war') {
     for (const x of [37, 98, 165, 251, 280]) {
       for (let i = 12; i >= 0; i--)
@@ -101,19 +152,38 @@ export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incid
       box(x + r * u, 45 + i, 4, 1, '#c1ceef');
       box(x + r * cos(i * 10 + t * 3) * 1.45, 45 + i, 4, 1, '#ebc8ff');
     }
-  } else if (disaster === 'tsunami' || disaster === 'fracture' || disaster === 'flood') {
+  } else if (disaster === 'slide' || disaster === 'fracture' || disaster === 'flood') {
+    const rubble = disaster === 'slide';
+    for (let i = 0; i < 170; i++) {
+      const q = (hash(i, 7) + t * (.16 + .22 * hash(i, 8))) % 1;
+      const x = (hash(i, 2) * 420 + q * 174) % 420 - 50;
+      const y = 20 + 212 * q + 9 * sin(i + q * 7);
+      const r = 2 + hash(i, 3) * 6;
+      oval(x - r, y - r, r * 2, r * 1.6, rubble ? '#94818626' : '#59cfea24');
+      if (rubble && i % 3) {
+        const h = Math.ceil(r * (.46 + hash(i, 4) * .64));
+        const lean = hash(i, 9) - .5;
+        for (let j = -h; j <= h; j++) {
+          const half = r * (1 - .6 * Math.abs(j / h)) + hash(i, j);
+          const edge = x + lean * j - half;
+          box(edge, y + j, half * 2, 1, '#24263f');
+          box(edge, y + j, half * (1 - j / h), 1, j < -h * .52 ? '#937d8c' : '#51465f');
+        }
+      } else box(x, y, 2, 1, rubble ? '#b79ba8' : '#baffff');
+    }
     if (disaster === 'fracture') {
       for (let j = 0; j < 142; j++) box(164 + sin(j * 0.14) * 9 + j * 0.35, 12 + j, 5, 1, '#bfffff');
       for (let j = 0; j < 22; j++)
         for (let k = 0; k < 15; k++)
           box(j * 17 + k * 0.4, ((j * 49 + t * 14) % 208) + k, 9 - k * 0.53, 1, '#96ddf5');
     }
+  } else if (disaster === 'tsunami') {
     for (let x = 0; x < 320; x++) {
       const h =
         57 +
         12 * sin(x * 0.04 + t) +
         3 * cos(x * 0.34 + t) +
-        (disaster === 'tsunami' ? Math.max(0, 113 - x * 0.62) : disaster === 'flood' ? 38 : 0);
+        Math.max(0, 113 - x * 0.62);
       box(x, 260 - h, 1, h, '#0c3d66dc');
       box(x, 260 - h, 1, 4 + sin(x * 21) * 3, '#9bdeef');
       box(x, 272 - h + sin(x * 0.15) * 3, 1, 2, '#357eb0');
