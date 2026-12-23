@@ -1,3 +1,5 @@
+import { orbitalClimate } from '../game/orbitalClimate.ts';
+import { ease } from './hazardLight.ts';
 import { drawFleet } from './neighbourCities.ts';
 import type { PlanetLife } from '../game/planetLife';
 import { drawFlare } from './hazards.ts';
@@ -88,21 +90,40 @@ export function draw(
 ) {
   const { floor, abs, sqrt, sin } = Math;
   const early = era === 'origins';
-  const molten = early && d.length < 3 && coolingTime === undefined && world.kind === 'rocky';
+  const youngRock = early && world.kind === 'rocky';
+  const molten = youngRock && d.length < 2;
+  const firstBasins = youngRock && d.length === 2;
+  const coldOrbit = youngRock && d.length >= 2 && orbitalClimate(world, d).risk === 'freeze';
   const habitat = world.biosphere;
   const coldTime = coolingTime ?? (era === 'ice' ? Infinity : 0);
   const cooling = coolingProgress(coldTime);
-  const polarFront = world.kind === 'rocky' && coolingTime !== undefined ? iceFront(coldTime) : undefined;
+  // The atmosphere scene ends with small pools. Give them time to fill before ice advances.
+  const pooling = firstBasins && coldOrbit ? ease(coldTime / 1.5) : 1;
+  let polarFront: number | undefined;
+  if (firstBasins && coldOrbit) {
+    // Start beyond the limb, including the terrain relief added to the latitude.
+    const limit = iceFront(Infinity);
+    polarFront = 1.3 + (limit - 1.3) * ease((coldTime - 1.5) / 2.5);
+  } else if (world.kind === 'rocky' && coolingTime !== undefined) {
+    polarFront = iceFront(coldTime);
+  } else if (coldOrbit) {
+    polarFront = iceFront(Infinity);
+  }
   const crackWidth = [.035, .005, .085][d[0]] ?? .022;
   const iceLimit = era === 'ice' && coolingTime === undefined && world.kind === 'rocky' ? .46
     : habitat === 'glacier' ? .61 : world.kind === 'icy' ? .68 : 1.02;
   const heatTarget = early
     ? 0.035 * (world.volcanism - 1) + ([0.12, 0.025, 0.32][d[0]] ?? 0.23) + (s.energy - 48) / 500
     : 0.18;
-  const heat = early && d.length === 1 ? 0.23 + (heatTarget - 0.23) * progress : heatTarget;
+  // By the end of the first turn only narrow volcanic fissures are still glowing.
+  const residualHeat = Math.max(0, Math.min(.045, heatTarget * .14));
+  const heat = molten && d.length === 1
+    ? .23 + (residualHeat - .23) * ease(progress) : heatTarget;
   const waterTarget = seaLevel(world, d);
+  const initialSea = youngRock && d.length === 3 ? seaLevel(world, []) : 0;
   const water = floodTime !== undefined ? floodLevel(waterTarget, floodTime)
-    : early && d.length === 3 ? waterTarget * progress : waterTarget;
+    : firstBasins ? waterTarget * ease(progress) * (.72 + .28 * pooling)
+    : early && d.length === 3 ? initialSea + (waterTarget - initialSea) * progress : waterTarget;
   const scale = Math.min(w, h) >= 160 ? 2 : 1;
   const cx = floor(w / 2),
     cy = floor(h * 0.5),
@@ -260,11 +281,11 @@ export function draw(
         } else if (elevation < 0.022) palette = colors.sand;
         else if (early && d[8] === 1) palette = colors.stone;
         else if (terrain > 0.73) palette = colors.peaks;
-        if (
-          abs(y) + terrain * 0.24 > iceLimit ||
-          (terrain > 0.84 && elevation > 0.2)
-        )
+        if (firstBasins || (youngRock && d.length === 3 && progress < 1 && hash(i, j) > progress)) {
+          if (elevation >= 0) palette = colors.stone;
+        } else if (abs(y) + terrain * .24 > iceLimit || (terrain > .84 && elevation > .2)) {
           palette = colors.ice;
+        }
       }
       // Use the rotating terrain coordinates for both colonies and settlements.
       const floating = world.kind === 'giant';

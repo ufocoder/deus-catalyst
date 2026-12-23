@@ -146,7 +146,8 @@ export function SceneDetails(props: Details) {
            msg.sceneView.vents,
            msg.sceneView.eruptions][w.volcanism];
     const climate = orbitalClimate(w, props.chemistry);
-    return geology + ' ' + climateWithTides(w, climate, props.tidalEvent);
+    const firstFrost = w.kind === 'rocky' && props.chemistry.length === 2 && climate.risk === 'freeze';
+    return (firstFrost ? msg.sceneView.firstFrost : geology) + ' ' + climateWithTides(w, climate, props.tidalEvent);
   };
   const Facts = () => (
     <div class="scene-facts">

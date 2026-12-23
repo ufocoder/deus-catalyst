@@ -36,7 +36,8 @@ type PlanetProps = {
 
 export function surfaceName(d: readonly number[]) {
   if (!d.length) return msg.planet.surface.magma;
-  if (d.length < 3) return [msg.planet.surface.cooling, msg.planet.surface.basalt, msg.planet.surface.lava][d[0]] ?? msg.planet.surface.young;
+  if (d.length === 1) return [msg.planet.surface.cooling, msg.planet.surface.basalt, msg.planet.surface.lava][d[0]] ?? msg.planet.surface.young;
+  if (d.length === 2) return msg.planet.surface.ponds;
   if (d.length < 6) return [msg.planet.surface.shallows, msg.planet.surface.basins, msg.planet.surface.lakes][d[2]] ?? msg.planet.surface.ponds;
   if (d[7] === 2) return msg.planet.surface.dry;
   if (d[6] === 1) return msg.planet.surface.warm;

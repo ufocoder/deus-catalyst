@@ -1771,7 +1771,7 @@
     },
     "water": {
       "rocky": {
-        "cold": "In shallow water, water freezes. In deep water, heat lasts longer.",
+        "cold": "The crust has cooled. The star gives little warmth, and the first pools are freezing at their shallow edges.",
         "orbit": "The attraction of the neighboring planets changes their orbit, and when the distance to the star changes, the small bodies of water quickly heat up and cool down.",
         "question": "Where do you collect water so that it remains liquid?"
       },
@@ -9158,7 +9158,8 @@
     "lightMedium": "Moderate",
     "lightHigh": "Bright",
     "tides": "Lunar tides",
-    "close": "Close description"
+    "close": "Close description",
+    "firstFrost": "Over millions of years the crust cooled. Water vapor condensed into rain, filling the first lakes in the lowlands."
   },
   "seedShots": {
     "launch": "Launching capsules",

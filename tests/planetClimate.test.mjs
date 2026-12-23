@@ -95,3 +95,33 @@ test('Тень сохраняет полосы кольца и переходи�
   }
   assert.ok(shadow.size > 1);
 });
+
+test('Первые озёра заполняют остывшие низины до оледенения и не исчезают при выборе бассейнов', () => {
+  const world = { ...coldWorld('rocky'), water: 1, volcanism: 2, pressure: .5 };
+  function frame(path, progress, seconds) {
+    let lava = 0, water = 0, ice = 0;
+    const ctx = {
+      save() {}, restore() {}, scale() {},
+      fillRect() {
+        if (['#ffdd72', '#ff9835', '#ff531c', '#db3120', '#8c1831'].includes(this.fillStyle)) lava++;
+        if (['#258acf', '#1a65ad', '#204991', '#1e3268', '#191f43', '#76efff', '#25addc', '#2677d4', '#2a4d9d', '#292747'].includes(this.fillStyle)) water++;
+        if (['#fffaff', '#e1e6ff', '#b5c8ff', '#788bb7', '#435578'].includes(this.fillStyle)) ice++;
+      },
+    };
+    draw(ctx, 160, 160, path, startingConditions(world), 'origins', world,
+      false, [], .41, progress, true, true, undefined, seconds);
+    return { lava, water, ice };
+  }
+  assert.ok(frame([2], 0).lava > frame([2], 1).lava);
+  const pools = frame([2, 0], 1, 0);
+  assert.equal(pools.lava + pools.ice, 0);
+  assert.ok(pools.water > 0);
+  const lakes = frame([2, 0], 1, 1.5);
+  assert.ok(lakes.water > pools.water);
+  assert.equal(lakes.ice, 0);
+  const frozen = frame([2, 0], 1, 4);
+  assert.ok(frozen.ice > frame([2, 0], 1, 3).ice);
+  assert.deepEqual(frame([2, 0], 1, Infinity), frozen);
+  const next = frame([2, 0, 1], 0);
+  assert.ok(next.ice && next.water);
+});
