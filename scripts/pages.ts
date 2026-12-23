@@ -5,7 +5,7 @@ import type ru from '../src/locales/ru.json';
 import { policies } from './privacy';
 
 const fallback = 'en';
-const preview = 'launch.png';
+const preview = 'deus-catalyst-sunset.jpg';
 type Metadata = typeof ru.meta;
 
 function escapeHtml(text: string) {
@@ -23,8 +23,9 @@ function pageMetadata(site: string, lang: string, translations: Record<string, M
     'og:locale': numberLocale.replace('-', '_'),
     'og:url': url,
     'og:image': image,
-    'og:image:width': '1200',
-    'og:image:height': '540',
+    'og:image:type': 'image/jpeg',
+    'og:image:width': '1672',
+    'og:image:height': '941',
     'og:image:alt': imageAlt,
   };
   const tags: HtmlTagDescriptor[] = [
@@ -142,7 +143,6 @@ export function gamePages(): Plugin {
           '</urlset>',
         ].join('\n'),
       });
-      this.emitFile({ type: 'asset', fileName: preview, source: readFileSync('.github/readme-launch.png') });
     },
     transformIndexHtml: {
       order: 'pre',

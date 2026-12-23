@@ -75,7 +75,10 @@ test('GitHub Pages build serves a static Russian cover and a separate game dicti
   assert.ok(page.includes(ru.startup.requiresJavaScript));
   assert.ok(new URL(game.url).pathname.endsWith('/ru/'));
   assert.ok(files.get('sitemap.xml').source.includes(`<loc>${game.url}</loc>`));
-  assert.ok(files.has(new URL(game.image).pathname.split('/').pop()));
+  const preview = 'deus-catalyst-sunset.jpg';
+  assert.equal(game.image, home + preview);
+  // Vite copies public files directly, outside the in-memory Rollup output.
+  assert.equal(readFileSync('public/' + preview).readUInt16BE(0), 0xffd8);
   for (const [code, html] of [['', root], ['ru', page], ['en', files.get('en/index.html').source], ['zh', files.get('zh/index.html').source]]) {
     const text = meta[code || 'en'];
     const url = code ? home + code + '/' : home;
@@ -90,7 +93,14 @@ test('GitHub Pages build serves a static Russian cover and a separate game dicti
     for (const lang of Object.keys(meta)) {
       assert.ok(html.includes(`hreflang="${lang}" href="${home}${lang}/"`));
     }
+    assert.equal(structuredData(html).image, game.image);
     assert.ok(html.includes(`property="og:image" content="${game.image}"`));
+    assert.ok(html.includes('property="og:image:type" content="image/jpeg"'));
+    assert.ok(html.includes('property="og:image:width" content="1672"'));
+    assert.ok(html.includes('property="og:image:height" content="941"'));
+    assert.ok(html.includes(`property="og:image:alt" content="${text.imageAlt}"`));
+    assert.ok(html.includes(`name="twitter:image" content="${game.image}"`));
+    assert.ok(html.includes(`name="twitter:image:alt" content="${text.imageAlt}"`));
   }
 
   const picker = root.match(/<script>([\s\S]*?)<\/script>/)[1];
