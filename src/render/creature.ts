@@ -6,6 +6,7 @@ import { drawClimber } from './climber';
 import { drawSpecialist } from './winged';
 import { drawCloudForm } from './cloudForms';
 import { drawBraid } from './braid';
+import { drawSpiral } from './spiral';
 import { drawOctopod } from './octopod';
 import { type SpecimenState, pixelBrush, deep, tau } from './specimen';
 import { bodyForm, cloudForm, forms, gait, specialization } from '../morphology';
@@ -139,6 +140,17 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       height = heavy ? 0.79 : gas ? 1.09 : 1;
     const rx = (bilateral ? 46 + 7 * maturity : radial ? 43 : 39) * width;
     const ry = (bilateral ? 29 - 6 * maturity : radial ? 43 : 36) * height;
+    if (form === msg.forms.spiral) {
+      // Keep the coil round above the flat crawling foot.
+      if (grounded) {
+        c.translate(0, -22);
+        c.scale(1, 1.52);
+      }
+      c.scale(width, height);
+      drawSpiral(c, p, look, t, maturity);
+      c.restore();
+      return;
+    }
     // The outline, cell layers, cilia and sensory organs share local coordinates.
     function point(a: number, r = 1) {
       const u = cos(a),
@@ -187,11 +199,6 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         case msg.forms.bubbles:
           k = 0.66 + 0.09 * sin(5 * a + t);
           break;
-        case msg.forms.spiral: {
-          const angle = a + 2.7 * r + 0.14 * sin(t);
-          const radius = r * (37 + 10 * cos(a) + 6 * sin(3 * a + t));
-          return { x: width * radius * cos(angle), y: height * radius * sin(angle) };
-        }
         case msg.forms.fan:
           return { x: width * 43 * x * (1 - 0.83 * y), y: height * (38 * y + 5 * cos(16 * x + t) * r) };
         case msg.forms.network:
@@ -348,13 +355,6 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
           dot(x, y, 7 - Math.floor(i / 2), base);
           dot(x - 1, y - 2, 5 - Math.floor(i / 2), i === 9 ? pigment : light);
         }
-      }
-    }
-    if (form === msg.forms.spiral) {
-      for (let j = 0; j < 170; j++) {
-        const a = j * 0.078 + t * 0.25,
-          r = 4 + j * 0.139;
-        dot(cos(a) * r, sin(a) * r, 2, rim);
       }
     }
     if (land && !rooted && (hard || form === msg.forms.segmented)) {
