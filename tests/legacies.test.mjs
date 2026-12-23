@@ -32,6 +32,18 @@ test('После победы совет ведёт к другому виду �
   }
 });
 
+test('Для каждого сохранённого ключа есть отдельное объяснение получения', () => {
+  for (const [group, entries] of Object.entries(catalogue)) {
+    const reasons = msg.collection.reasons[group];
+    assert.deepEqual(Object.keys(reasons).sort(), entries.map(([id]) => id).sort());
+    assert.equal(new Set(Object.values(reasons)).size, entries.length);
+    for (const [id, label] of entries) {
+      assert.ok(reasons[id].trim() && reasons[id] !== label && reasons[id] !== hints[group][id], id);
+      assert.doesNotMatch(reasons[id], /[{}]/);
+    }
+  }
+});
+
 test('У каждого открытия своя подсказка без названия ответа', () => {
   const seen = new Set();
   for (const [group, entries] of Object.entries(catalogue)) {
