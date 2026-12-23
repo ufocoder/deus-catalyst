@@ -3,10 +3,25 @@ import { gold } from './epilogueStage.ts';
 import { flightMoons, type FlightSky } from './flightMoons.ts';
 import { ease } from './hazardLight.ts';
 import { hash } from './noise.ts';
-import { dark, warm, white } from './pixelScene.ts';
+import { cool, dark, warm, white } from './pixelScene.ts';
 
 const { sin, round } = Math;
 const pad = 171, base = 136;
+
+// Cool the upper sky once, keeping the sun, bright stars and horizon warm.
+function twilight(data: Uint8ClampedArray, width: number) {
+  const horizon = 90;
+  for (let y = 0; y < horizon; y++) {
+    const night = ease((horizon - y) / 70);
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const shade = night * (1 - ease((data[i + 1] - 20) / 55));
+      data[i] *= 1 - .95 * shade;
+      data[i + 1] += 6 * shade;
+      data[i + 2] += 14 * shade;
+    }
+  }
+}
 
 export function sunsetLaunch(image: HTMLImageElement, world: FlightSky): PerformanceScene {
   return cast => b => {
@@ -16,6 +31,7 @@ export function sunsetLaunch(image: HTMLImageElement, world: FlightSky): Perform
     const c = canvas.getContext('2d')!;
     c.drawImage(image, 0, -34, 400, 225);
     b.data.set(c.getImageData(0, 0, 400, 180).data);
+    twilight(b.data, canvas.width);
     for (const moon of flightMoons(world, 'orbit')) {
       b.pebble(moon.x, moon.y, moon.radius, moon.x < pad ? 1 : -1, moon.icy);
     }
@@ -53,6 +69,7 @@ export function sunsetLaunch(image: HTMLImageElement, world: FlightSky): Perform
       b.glow(pad, y + 1, 4, white, burn);
       b.line(pad, y - 14, pad, y, dark);
       b.box(pad - 1, y - 11, 3, 11, dark);
+      b.line(pad - 1, y - 11, pad - 1, y - 5, cool, .55 * ease((60 - y) / 40));
       b.line(pad + 1, y - 10, pad + 1, y - 4, gold);
       for (const side of [-1, 1]) b.line(pad + side, y - 4, pad + side * 3, y, dark);
       const pose = { flip: true, backView: true, tint: [255, 68, 51], light: [255, 157 + 48 * flare, 111] };
