@@ -21,8 +21,8 @@ const foundation = { scores: [60, 55, 60, 65], choices: [0], charter: { way: 0, 
 test('После победы совет ведёт к другому виду или финалу и отдаёт приоритет неизвестному', () => {
   const tips = msg.voyageResult.tips;
   const keys = Object.keys(tips);
-  assert.equal(keys.length, 14);
-  assert.equal(new Set(Object.values(tips)).size, 14);
+  assert.equal(keys.length, 15);
+  assert.equal(new Set(Object.values(tips)).size, keys.length);
   for (const key of keys) {
     const [group, id] = key.split('.');
     assert.ok(['forms', 'endings'].includes(group) && catalogue[group].some(([name]) => name === id));

@@ -1,3 +1,4 @@
+import { machineDecision, type Mandate, type CouncilVote } from './game/machineCouncil.ts';
 import { msg, formatText } from './locales/index.ts';
 import { neighbourCampaign } from './game/neighbours.ts';
 import { diminishingGain } from './game/balance.ts';
@@ -30,6 +31,8 @@ export type Society = {
 };
 type Option = [string, Levels, string];
 export type Decision = {
+  mandate?: Mandate;
+  vote?: CouncilVote[];
   why?: string[];
   project?: 'course' | 'technology' | 'direction' | 'horizon';
   legacy?: string;
@@ -358,7 +361,7 @@ export function nextCityDecision(world: System, s: Society, story: Decision[], s
   if (s.path.length === 4 && s.technology === undefined) return technology;
   if (s.path.length === 10 && !s.horizon)
     return s.direction === undefined ? direction : proposals[s.direction];
-  const step = crisis(world, s, site) ?? story[s.path.length];
+  const step = machineDecision(s, story, crisis(world, s, site) ?? story[s.path.length]);
   if (step?.afterTreaty && s.path[2] === 0) {
     return { ...step, story: step.story + ' ' + msg.neighbourProgress.invitation,
       options: step.options.map((option, i) => i === 1 ? step.afterTreaty! : option) };
@@ -390,7 +393,7 @@ export function advance(s: Society, decision: Decision, index: number): Society 
   const levels = s.levels.map((v, i) => {
     const delta = protectedCity && i >= 2 && effects[i] < 0 ? Math.ceil(effects[i] / 2) : effects[i];
     const gain = i === 4 ? delta : diminishingGain(v, delta, 65);
-    const cost = i === 4 && s.horizon && !decision.event
+    const cost = i === 4 && s.horizon && !decision.event && !decision.vote
       ? projectEnergy(s, effects[2]) : 0;
     return Math.min(100, Math.max(0, v + gain - cost));
   }) as Levels;

@@ -90,4 +90,4 @@ const network: PixelScene = ({ space, globe, glow, line, glint }) => {
   };
 };
 
-export const alternateScenes: Record<Alternate, PixelScene> = { planetMind, garden, engineers, heirs, cycle, network };
+export const alternateScenes: Record<Exclude<Alternate, 'lastOrder'>, PixelScene> = { planetMind, garden, engineers, heirs, cycle, network };

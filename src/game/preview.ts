@@ -75,10 +75,14 @@ export function previewVictory(world: System, stats: Stats, biology: readonly nu
   const story = projectStory(campaign(world, mind, 'union', cityPlan(world, biology).site, foundation), horizon);
   let society = founding(stats.intellect, stats.ecosystem, biology[17] === 0, mind, foundation);
   const entries: JournalRecord[] = [];
+  const order = alternate === 'lastOrder';
+  const plan = '0110000200033032';
   while (true) {
     const step = nextCityDecision(world, society, story);
-    if (!step) break;
-    const index = cityStrategy(step, society.path.length, horizon);
+    if (!step || step.vote) break;
+    const index = order && step.project === 'technology' ? 1
+      : order && !step.project && !step.event ? Number(plan[society.path.length])
+      : cityStrategy(step, society.path.length, horizon);
     const [label, , note] = step.options[index];
     const next = advance(society, step, index);
     entries.push({ text: step.title + ' · ' + label + ' — ' + note, disaster: cityDisaster(step.event, step.blackout),
@@ -94,6 +98,12 @@ export function previewVictory(world: System, stats: Stats, biology: readonly nu
     society = repair(society, missing);
   }
   if (readiness(society.levels, project.goals).length) throw new Error('Unfinished preview: ' + horizon);
+  if (order) {
+    const vote = nextCityDecision(world, society, story);
+    const choice = vote?.vote?.indexOf('surrender') ?? -1;
+    if (!vote || choice < 0) throw new Error('Unreachable last order in preview');
+    society = advance(society, vote, choice);
+  }
   const ending = future ? msg.futures[future] : alternate ? msg.alternate[alternate] : legacyEnding(foundation, horizon);
   entries.push({ text: formatText(msg.journal.finale, { action: (ending?.action ?? project.action), title: (ending?.title ?? project.title) }), milestone: 'decision' });
   return { society, entries };

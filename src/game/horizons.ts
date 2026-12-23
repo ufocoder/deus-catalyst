@@ -160,10 +160,10 @@ export const projects: Record<Horizon, Project> = {
     caption: msg.projects.machines.caption,
     stages: [
       stage(msg.projects.machines.body, 'share', 'build', 'network'),
-      stage(msg.projects.machines.sleepless, 'solar', 'reserve', 'council'),
-      stage(msg.projects.machines.autonomy, 'share', 'scale', 'network'),
+      { ...stage(msg.projects.machines.sleepless, 'solar', 'reserve', 'council'), mandate: 'energy' },
+      { ...stage(msg.projects.machines.autonomy, 'share', 'scale', 'network'), mandate: 'factories' },
       stage(msg.projects.machines.heirs, 'power', 'reserve', 'council'),
-      stage(msg.projects.machines.flaw, 'network', 'share', 'reserve'),
+      { ...stage(msg.projects.machines.flaw, 'network', 'share', 'reserve'), mandate: 'network' },
       stage(msg.projects.machines.freedom, 'build', 'council', 'share'),
     ],
   },

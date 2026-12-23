@@ -68,6 +68,10 @@ test('Каждая тестовая победа достижима после �
         assert.equal(turn.failure, undefined);
         settlement = turn.next;
       }
+      const order = previewVictory(world, stats, biology, mind, 'machines', settlement, 'lastOrder');
+      assert.equal(order.society.path.length, projects.machines.stages.length + 11);
+      assert.equal(order.society.path.at(-1), 2);
+      assert.ok(order.entries.at(-1).text.includes('Последний приказ'));
       for (const route of routes.flat()) {
         const { society, entries } = previewVictory(world, stats, biology, mind, route, settlement);
         assert.equal(society.horizon, route);

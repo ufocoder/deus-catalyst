@@ -23,6 +23,7 @@ import { moonSong, starChart } from './epilogueScenes.ts';
 import { firstContact } from './contact.ts';
 import { firstWord } from './firstWord.ts';
 import { rhythm, secondVoice, twoWorlds } from './contactSignals.ts';
+import { barredWorkshop, controlledWorld, lockdown } from './lastOrder.ts';
 import { machineShots } from './machineShots.ts';
 import { seedShots } from './seedShots.ts';
 import { flightShots } from './flightShots.ts';
@@ -163,6 +164,16 @@ export function shotsFor(scene: Ending, world: System, legacy = false, biology: 
   }
   if (scene === 'contact') return legacy ? closeWith(contactShots, names.echo, commonWord, 14, 11) : contactShots;
   if (scene === 'seeds') return legacy ? closeWith(seedShots, names.lagoon, lagoon, 13, 10) : seedShots;
+  if (scene === 'lastOrder') {
+    const medium = sceneMedium(world, biology);
+    const text = msg.machineCouncil;
+    return [
+      { ...text.pulse, duration: 8, stillTime: 6, smooth: true, paint: controlledWorld(medium, world.terrainSeed, false) },
+      { ...text.lockdown, duration: 9, stillTime: 7.5, smooth: true, paint: lockdown(medium) },
+      { ...text.gate, duration: 9, stillTime: 6.3, smooth: true, perform: barredWorkshop },
+      { ...text.ring, duration: 11, stillTime: 9, smooth: true, paint: controlledWorld(medium, world.terrainSeed, true) },
+    ];
+  }
   if (scene === 'machines') return legacy ? closeWith(machineShots, names.blueprint, blueprint, 12, 9) : machineShots;
   if (scene === 'wanderers') {
     const form = wandererScene(world, biology);

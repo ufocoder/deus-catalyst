@@ -132,9 +132,9 @@ export default function VoyageResult(props: { game: Game }) {
     }>
       <SummaryLayout label={msg.voyageResult.congratulations} title={title}
         elapsed={elapsed()}
-        description={future ? <>
+        description={future || alternate === 'lastOrder' ? <>
           <strong>{msg.voyageResult.playerSpecies} · {g.names().species} · {species()}</strong><br />
-          {futureEpilogue(future, history(), !!fate)}
+          {future ? futureEpilogue(future, history(), !!fate) : description()}
         </> : [formatText(destiny ? msg.culture.endingIntro : msg.naming[route], g.names()),
           closingMemory(history(), !!fate), description()].filter(Boolean).join(' ')}
         artwork={<Finale {...ending} onReady={(canvas) => (artwork = canvas)} />}>

@@ -4,7 +4,7 @@ import type { Foundation } from './foundation.ts';
 import type { JournalRecord } from './journal.ts';
 
 export const alternateRoutes = {
-  planetMind: 'digital', garden: 'wanderers', engineers: 'flight', heirs: 'machines', cycle: 'seeds', network: 'contact',
+  planetMind: 'digital', garden: 'wanderers', engineers: 'flight', heirs: 'machines', lastOrder: 'machines', cycle: 'seeds', network: 'contact',
 } as const satisfies Record<string, Horizon>;
 export type Alternate = keyof typeof alternateRoutes;
 export const alternates = Object.keys(alternateRoutes) as Alternate[];

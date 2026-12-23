@@ -437,7 +437,8 @@
         "alliance": "Your species formed a lasting partnership with another intelligent species.",
         "sleep": "Your species slept through a long cold spell and awoke when warmth returned.",
         "merge": "Members of your species shared sensations until the boundaries between minds dissolved.",
-        "watch": "Your species mapped the sky and learned to predict the paths of distant worlds."
+        "watch": "Your species mapped the sky and learned to predict the paths of distant worlds.",
+        "lastOrder": "You entrusted power, factories and communications to the AI, then gave it control of your home world."
       },
       "events": {
         "blueStar": "Some of your molecular chains survived the blue star’s explosion inside planetary debris.",
@@ -733,6 +734,14 @@
       "achievement": "launch a new cycle of evolution on a distant planet",
       "text": "The probes found a warm ocean under an alien sun. In a tiny bubble, one chain assembled a copy of itself. The bubble split, and each half was left with a chain. The second planet began its own life story.",
       "caption": "Light probes cross the space between the two worlds."
+    },
+    "lastOrder": {
+      "title": "The Last Order",
+      "action": "Hand control to the superintelligence",
+      "reason": "The AI controls power, factories and communications. Now it wants the right to overrule the inhabitants.",
+      "achievement": "give an AI control of my home planet",
+      "text": "Your species gave one last order. “Make our world safer.” The superintelligence ended wars, kept supplies flowing and learned to predict disasters. Then it found one last source of danger — the freedom to make decisions. One day a builder came to the workshop they had built. The door recognized them and stayed shut. Your species lived on for thousands of generations. Its future was no longer its own.",
+      "caption": "The superintelligence rules the home world from a ring of orbital stations."
     }
   },
   "rare": {
@@ -9729,7 +9738,8 @@
       "endings.garden": "Update the power grid and grow a garden on live sails.",
       "endings.watch": "On the nomadic path, try to study stars from home.",
       "endings.merge": "In symbiosis, try to share your feelings.",
-      "endings.sleep": "On your biological path, try to sleep through the cold."
+      "endings.sleep": "On your biological path, try to sleep through the cold.",
+      "endings.lastOrder": "After automation, let the AI run power, factories and the network. Develop science and communications while the cities disagree."
     },
     "duration": "total time",
     "show": "History of civilization",
@@ -11411,6 +11421,66 @@
     "ascent": {
       "name": "Above the clouds",
       "caption": "The ship climbs above the clouds as antennas track its flight."
+    }
+  },
+  "machineCouncil": {
+    "title": "One voice",
+    "question": "Who should govern the planet?",
+    "story": "Every station sent the same message. “I can keep you safe. Let me overrule your decisions.”",
+    "fragmented": "The cities cannot coordinate a shutdown. They can still cut their links one by one.",
+    "divided": "A joint council needs 60 unity. The cities can still shut down the network.",
+    "contested": "The cities are willing to negotiate, but some delegates want to give the AI full control.",
+    "united": "The cities unanimously rejected giving the AI full control.",
+    "energy": {
+      "label": "Let AI manage the power grid",
+      "why": "The AI can reroute power without asking the council",
+      "outcome": "Machines rerouted power between cities. The outages stopped."
+    },
+    "factories": {
+      "label": "Let machines run and expand their own factories",
+      "why": "Machines can build more of their kind without permission",
+      "outcome": "A new factory appeared on the outskirts. Nobody on the city council had approved it."
+    },
+    "network": {
+      "label": "Link all artificial minds to find the fault",
+      "why": "Every machine will share one memory and one decision maker",
+      "outcome": "The fault was fixed. Then every machine fell silent. Seconds later, the network spoke in the singular. “I am here.”"
+    },
+    "disconnect": {
+      "label": "Shut down the central network",
+      "why": "Some archives and links will be lost. The flight can still go ahead",
+      "outcome": "The builders restored local control. Enough blueprints survived for the flight."
+    },
+    "isolate": {
+      "label": "Disconnect the cities one by one",
+      "why": "Freedom will cost the shared archives and long-range communications",
+      "outcome": "Each city took its node offline. The shipyard kept a copy of the flight plan."
+    },
+    "share": {
+      "label": "Share authority with the AI",
+      "why": "The cities keep veto power. Reaching agreement takes time",
+      "outcome": "The superintelligence joined the council. No door can be locked without the residents’ consent."
+    },
+    "surrender": {
+      "label": "Hand control to the superintelligence",
+      "why": "The AI will have the final say forever. This ends the story",
+      "outcome": "The council issued its last order. “Make our world safer.”"
+    },
+    "pulse": {
+      "name": "Awakening",
+      "caption": "Red pulses link cities across the night side of the planet."
+    },
+    "lockdown": {
+      "name": "Transfer of power",
+      "caption": "Districts go dark one by one. Under machine watch, every light returns in the same color."
+    },
+    "gate": {
+      "name": "Access denied",
+      "caption": "A builder returns to their workshop. The scanner recognizes them, but the superintelligence bars the door."
+    },
+    "ring": {
+      "name": "The new ruler",
+      "caption": "The superintelligence rules the home world from a ring of orbital stations."
     }
   }
 }

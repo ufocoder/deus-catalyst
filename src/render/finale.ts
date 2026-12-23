@@ -1,5 +1,6 @@
 import { msg } from '../locales/index.ts';
 import { isAlternate, type Alternate } from '../game/alternateEndings';
+import { controlledWorld } from './lastOrder';
 import { alternateScenes } from './alternate';
 import type { Shot } from './finaleShots';
 import { renderPixels } from './pixelScene';
@@ -26,6 +27,7 @@ export const captions: Record<Ending, string> = {
   garden: msg.alternate.garden.caption,
   engineers: msg.alternate.engineers.caption,
   heirs: msg.alternate.heirs.caption,
+  lastOrder: msg.alternate.lastOrder.caption,
   cycle: msg.alternate.cycle.caption,
   memory: msg.finale.brokenShell,
   language: msg.finale.familySignals,
@@ -59,6 +61,7 @@ export function finale(
   shot?: Shot,
 ) {
   if (shot?.paint) return renderPixels(c, shot.paint);
+  if (scene === 'lastOrder') return renderPixels(c, controlledWorld(sceneMedium(w, biology), w.terrainSeed, true));
   if (isAlternate(scene)) return renderPixels(c, alternateScenes[scene]);
   if (scene === 'flight') return launchBay(c, w, sceneMedium(w, biology));
   if (scene === 'single') return solitaryCells(c, chemistry);

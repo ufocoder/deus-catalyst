@@ -160,6 +160,7 @@ export default function Civilization(p: Props) {
     if (warning(i) || comparison().length) return;
     if (!decision) return missing().length ? choiceContext(7, deltas(i)) : undefined;
     if (decision.project === 'technology' && i === 2) return;
+    if (decision.vote || (decision.mandate && i === 3)) return decision.why?.[i];
     const option = decision.options[i];
     if (option) return turnContext(7, decision.why?.[i], option[1], deltas(i)) ?? msg.choiceContext.unchanged;
   }
@@ -179,7 +180,7 @@ export default function Civilization(p: Props) {
     const note = decision?.options[i][2] ?? '';
     if (decision) {
       p.game.log(decision.title + ' · ' + label + ' — ' + (note || impact(next.levels, before.levels)), cityDisaster(decision.event, decision.blackout),
-        decision.project ? 'decision' : undefined, losses(before.levels, next.levels));
+        decision.project || decision.vote || (decision.mandate && i === 3) ? 'decision' : undefined, losses(before.levels, next.levels));
     } else if (missing().length && reserves()) {
       p.game.log(formatText(msg.journal.preparation, { repair: repairs[missing()[i]] }));
     } else if (!future) {
@@ -215,6 +216,10 @@ export default function Civilization(p: Props) {
         return;
       }
       setSociety(next);
+      if (decision.vote?.[i] === 'surrender') {
+        p.game.setCity({ society: next, reserves: reserves(), launch: false });
+        return p.end(true, msg.alternate.lastOrder.text, undefined, 'machines', next.course, 'lastOrder');
+      }
       if (step()?.event === 'disaster' && hazard(p.world, site) === 'meteor') p.game.playImpact('meteor');
     } else if (!missing().length) {
       if (future) return p.end(true, msg.futures[future].text, undefined, route(), before.course, undefined, future);
