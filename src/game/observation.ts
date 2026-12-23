@@ -1,6 +1,6 @@
 import { msg } from '../locales/index.ts';
 import type { Era, Step, View, Stats, Stat } from './types';
-import type { Report } from './progress';
+import type { Report } from './turnReport';
 
 import type { World } from '../world';
 import type { hazard } from '../crises';

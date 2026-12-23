@@ -1,3 +1,6 @@
+export const episodeNumbers = [1, 2, 3, 4, 5, 6, 7] as const;
+export type EpisodeNumber = typeof episodeNumbers[number];
+
 export type Difficulty = 'normal' | 'hard';
 export type Era =
   | 'origins'

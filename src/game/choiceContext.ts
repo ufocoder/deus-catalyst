@@ -1,5 +1,5 @@
 import { formatText, msg } from '../locales/index.ts';
-import type { EpisodeNumber } from './preview.ts';
+import type { EpisodeNumber } from './types.ts';
 
 const copy = msg.choiceContext;
 // In the same order as the visible meters. Living civilizations keep settlement resources.

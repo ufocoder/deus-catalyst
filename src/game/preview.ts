@@ -10,7 +10,7 @@ import { projects, projectStory, routes, type Horizon } from './horizons.ts';
 import type { Mind } from './mind.ts';
 import type { Foundation } from './foundation.ts';
 import { cityPlan } from './settlements.ts';
-import type { Stats } from './types.ts';
+import { episodeNumbers, type EpisodeNumber, type Stats } from './types.ts';
 
 export const societyStrategy = '1333121223313231';
 export const cultureStrategy = '2213111121311121232132221';
@@ -24,8 +24,6 @@ export const destinies = Object.keys(msg.culture.destinies) as Destiny[];
 export const mindStrategy = '2213111121211131232112211';
 export const communityStrategy = '1333122223213231';
 export const foundationStrategy = '2232122231321231';
-export const episodeNumbers = [1, 2, 3, 4, 5, 6, 7] as const;
-export type EpisodeNumber = typeof episodeNumbers[number];
 export type PreviewResult = 'complete' | Horizon;
 
 export type Preview = { future?: Future; way?: LivingWay; destiny?: Destiny; episode?: EpisodeNumber; result?: PreviewResult; alternate?: Alternate };

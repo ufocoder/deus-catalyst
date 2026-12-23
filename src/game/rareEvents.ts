@@ -1,7 +1,7 @@
 import { msg } from '../locales/index.ts';
 import { hash } from '../render/noise.ts';
 import type { World } from '../world.ts';
-import type { EpisodeNumber } from './preview.ts';
+import type { EpisodeNumber } from './types.ts';
 import type { Horizon } from './horizons.ts';
 import type { JournalRecord } from './journal.ts';
 import { traditionBonus } from './tradition.ts';

@@ -1,7 +1,7 @@
 import { useReading } from './audioMood';
 import { playEffect, type SoundEffect } from '../soundEffects.ts';
 import { msg } from '../locales/index.ts';
-import type { Report } from '../game/progress';
+import type { Report } from '../game/turnReport';
 import { turnFocus } from '../game/observation';
 import { createEffect, For, on, Show } from 'solid-js';
 

@@ -118,16 +118,7 @@ export function GameScreen(props: {
               <Foundation game={game} final />
             </Match>
             <Match when={game.screen() === 'civilization'}>
-              <Civilization game={game}
-                heritage={game.heritage()}
-                world={game.planet()}
-                biology={game.biology()}
-                chemistry={game.decisions()}
-                stats={game.stats()}
-                paused={!!game.panel()}
-                spendTime={game.spendCivilizationTime}
-                end={game.finishCivilization}
-              />
+              <Civilization game={game} />
             </Match>
             <Match when={finished()}>
               <VoyageResult game={game} />

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { membraneFrame, membraneRadius, senseOrder, trialAt } from '../src/game/evolutionTrials.ts';
+import { membraneFrame, membraneRadius, senseOrder, trialAt, validTrialScore } from '../src/game/evolutionTrials.ts';
 import { anatomyPath, evolutionRoutes, sensesTurn } from '../src/scenarios/evolution.ts';
 import { msg } from '../src/locales/index.ts';
 import { planetRoutes } from '../src/scenarios/chemistry.ts';
@@ -45,4 +45,12 @@ test('each sensory round contains all three objects in varying order', () => {
   const first = senseOrder(() => 0), second = senseOrder(() => .99);
   assert.notDeepEqual(first, second);
   for (const order of [first, second]) assert.deepEqual(order.sort(), ['food', 'kin', 'predator']);
+});
+
+test('Пропуск и допустимые награды зависят от мини-игры', () => {
+  const points = [-1, 0, 1, 2, 3, 3.5, 4, 5, 6];
+  assert.deepEqual(points.filter(n => validTrialScore('membrane', n)), [0, 3, 4, 5]);
+  for (const kind of ['senses', 'lesson', 'rescue']) {
+    assert.deepEqual(points.filter(n => validTrialScore(kind, n)), [0, 4]);
+  }
 });

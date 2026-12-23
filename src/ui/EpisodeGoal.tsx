@@ -8,7 +8,7 @@ import Settlement from './Settlement';
 import { turnTimeRanges } from '../game/turn';
 import StellarClock from './StellarClock';
 import type { Game } from '../game/createGame';
-import type { EpisodeNumber } from '../game/preview';
+import type { EpisodeNumber } from '../game/types';
 import { discoveryLegacy } from '../game/rareEvents';
 import { traditionBonus } from '../game/tradition';
 import { resources } from '../game/foundation';

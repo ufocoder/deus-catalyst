@@ -7,7 +7,7 @@ import { bodyForm, creatureForm, creatureHabitat, forms } from '../morphology.ts
 import { alternates } from './alternateEndings.ts';
 import { projects, routes } from './horizons.ts';
 import { discoveryAt, discoveryIds, nextDiscovery, type Discovery } from './rareEvents.ts';
-import { episodeNumbers, type EpisodeNumber } from './preview.ts';
+import { episodeNumbers, type EpisodeNumber } from './types.ts';
 import { legacyEnding } from './civilizationLegacy.ts';
 import type { Game } from './createGame.ts';
 

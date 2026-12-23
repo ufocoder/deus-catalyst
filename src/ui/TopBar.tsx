@@ -1,3 +1,4 @@
+import { episodeNumbers, type EpisodeNumber } from '../game/types';
 import InstallGame from './InstallGame';
 import { itchReturnLabel, returnToItch } from './itch';
 import ResultIcon from './ResultIcon';
@@ -9,7 +10,7 @@ import type { Game } from '../game/createGame';
 import { currentSave, saveProgress } from '../game/progress';
 import { alternates, type Alternate } from '../game/alternateEndings';
 import { projects, routes } from '../game/horizons';
-import { destinies, livingPaths, type Preview, episodeNumbers, type EpisodeNumber, type PreviewResult } from '../game/preview';
+import { destinies, livingPaths, type Preview, type PreviewResult } from '../game/preview';
 import Journal from './Journal';
 import WorldNames from './WorldNames';
 import { AudioMood } from './audioMood';

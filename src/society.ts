@@ -29,6 +29,9 @@ export type Society = {
   path: number[];
   failure?: string;
 };
+export type Incident = Crisis | 'blackout' | 'grounded' | 'signal';
+export type LostCity = { society: Society; incident: Incident };
+
 type Option = [string, Levels, string];
 export type Decision = {
   mandate?: Mandate;

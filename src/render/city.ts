@@ -7,7 +7,8 @@ import { cityDistricts, damagedBlock } from './cityDistricts';
 import { scenery } from './scenery';
 import { goals } from '../society';
 import { drawDistricts } from './architecture';
-import { drawIncident, type Incident } from './incident';
+import { drawIncident } from './incident';
+import type { Incident } from '../society';
 import type { System } from '../world';
 import { pixelBrush } from './specimen';
 

@@ -2,11 +2,10 @@ import type { CityPlan } from '../game/settlements';
 import { hash } from './noise';
 import { hazard } from '../crises';
 import type { World } from '../world';
-import type { Crisis, Society } from '../society';
+import type { Incident } from '../society';
 import { pixelBrush } from './specimen';
 import { scenery } from './scenery';
-export type Incident = Crisis | 'blackout' | 'grounded' | 'signal';
-export type LostCity = { society: Society; incident: Incident };
+
 export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incident, t: number, site: CityPlan['site']) {
   const disaster = event === 'disaster' ? hazard(w, site) : undefined;
   const { box, dot, oval } = pixelBrush(c);

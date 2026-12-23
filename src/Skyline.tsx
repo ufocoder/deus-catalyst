@@ -1,6 +1,6 @@
 import { msg, formatText } from './locales/index.ts';
 import { launchDuration, shipyard } from './render/shipyard';
-import type { Incident } from './render/incident';
+import type { Incident } from './society';
 import { civicStyle } from './game/civicStyle';
 import type { Government } from './game/community';
 import { cityName, cityPlan, isHighTechCity } from './game/settlements';

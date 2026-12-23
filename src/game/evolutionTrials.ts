@@ -4,6 +4,11 @@ import type { JournalRecord } from './journal.ts';
 export const trialStat = { membrane: 'stability', senses: 'mutability', rescue: 'vitality', lesson: 'intellect' } as const;
 export type Trial = keyof typeof trialStat;
 
+export function validTrialScore(kind: Trial, points: number) {
+  if (points === 0) return true; // Skipped
+  return kind === 'membrane' ? [3, 4, 5].includes(points) : points === 4;
+}
+
 // Run between decisions, after the player has acquired the relevant trait.
 export function trialAt(episode: 1 | 2, turn: number, split: boolean, chemistry: readonly number[],
   biology: readonly number[], history: readonly JournalRecord[]): Trial | undefined {

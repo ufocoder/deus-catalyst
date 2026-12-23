@@ -1,7 +1,5 @@
-import { news } from '../game/neighbourWorld';
-import { culturalLessons, identity, milestones } from '../game/culture';
+import { culturalLessons, identity } from '../game/culture';
 import { msg, formatText } from '../locales/index.ts';
-import { losses, mindDisaster } from '../game/journal';
 import { firstContact } from '../game/mindPeriods';
 import Neighbours from './Neighbours';
 import { ChapterSummary } from './EpisodeSummary';
@@ -10,7 +8,6 @@ import DecisionControls from './DecisionControls';
 import { cognition, creatureText, groupText } from './sceneText';
 import { ObservationTabs } from './Feedback';
 import GamePanels from './GamePanels';
-import { report } from '../game/progress';
 import { createMemo, createSignal, Show } from 'solid-js';
 import { mindOptions } from '../game/scoreRecovery';
 import { faculties, lessons, paths, relations, target } from '../game/mind';
@@ -23,7 +20,8 @@ import Community from './Community';
 import './awakening.css';
 
 export default function Awakening({ game: g }: { game: Game }) {
-  const [mind, setMind] = createSignal(g.mind() ?? g.initialMind());
+  const initial = g.mind() ?? g.initialMind();
+  const mind = () => g.mind() ?? initial;
   const icons = ['M7 0h2v3H7zM3 5h10v6H3zM6 12h4v3H6z','M1 2h14v9H8l-4 4v-4H1z','M3 2h3v4H3zM10 2h3v4h-3zM1 8h14v5H1z','M1 2h6v12H1zM9 2h6v12H9z'];
   const path = mind().path;
   const expanded = !!mind().expanded;
@@ -42,34 +40,8 @@ export default function Awakening({ game: g }: { game: Game }) {
   const options = createMemo(() => mindOptions(mind(), steps(), mind().expanded ? g.rewardWindow(4, mind().choices.length) : Infinity));
   const views = [msg.tabs.system, msg.tabs.planet, msg.tabs.creature, msg.tabs.group];
   function applyChoice(i: number) {
-    const result = options()[i];
-    if (!result) return;
-    const delta = result.next.scores.map((n, j) => n - mind().scores[j]);
-    const note = delta.flatMap((n, j) => (n ? [faculties[j] + ' ' + (n > 0 ? '+' : '') + n] : [])).join(', ');
-    const reportNews = result.failure ? '' : news(result.next, result.next.choices.length);
-    const contact = result.next.singers !== mind().singers || result.next.weavers !== mind().weavers;
-    g.log(
-      step().title + ' · ' + result.label + ' — ' + note + (result.outcome ? '. ' + result.outcome : '') + (result.support ? '. ' + result.support : '') + (contact ? '. ' + relations(result.next) : '') + reportNews,
-      result.next.regrouped && !mind().regrouped ? msg.regroup.title : mindDisaster(step()),
-      step().event === 'visitors' || milestones.includes(index()) || index() === steps().length - 1 ? 'decision' : undefined, losses(mind().scores, result.next.scores),
-      step().legacy?.response === i ? step().legacy?.note : undefined,
-    );
-    if (!g.spendMindTime(result.duration, result.label)) return;
-    const best = faculties.map((_, j) => result.next.scores[j] - mind().scores[j]);
-    const lead = best.indexOf(Math.max(...best));
-    const mode = step().event ? msg.tabs.planet : mindMode(index(), step().scarcity);
-    g.setLast({ ...report(result.label, (result.support || result.outcome || msg.awakening.lostPractice) + reportNews,
-      result.duration, faculties, mind().scores, result.next.scores,
-      result.ending === 'exhaustion' ? msg.awakening.exhaustionAdvice :
-      result.extinct && result.risks.includes(2) ? msg.awakening.cohesionAdvice :
-      formatText(msg.awakening.skillAdvice, { skill: [msg.awakening.intellect, msg.awakening.language, msg.awakening.cohesion, msg.awakening.culture][result.risks[0] ?? lead] }), step().title),
-      mode, early: result.early });
-    if (result.failure && result.ending) return g.loseMind(result.failure, result.extinct, result.ending);
-
-    g.setMind(result.next);
-    setMind(result.next);
-
-    if (finished()) window.scrollTo(0, 0);
+    const turn = options()[i];
+    if (turn) g.applyMind({ state: mind(), step: step(), turn, length: steps().length });
   }
   return (
     <Show

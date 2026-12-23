@@ -1,7 +1,7 @@
 import type { World } from '../world.ts';
 import type { Horizon } from './horizons.ts';
 import type { JournalRecord } from './journal.ts';
-import type { EpisodeNumber } from './preview.ts';
+import type { EpisodeNumber } from './types.ts';
 import {
   discoveryAt, discoveryOptions, heritageTurn, nextDiscovery, nextEncounter, questAt, rewardedScores,
   type Discovery, type RewardWindow,

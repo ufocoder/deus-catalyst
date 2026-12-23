@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { msg } from '../src/locales/index.ts';
 import { silhouette } from '../src/ui/collectionIcons.ts';
 import { catalogue, discoveries, newDiscoveries, hasVictory, markDiscovery, previewCollection, readCollection, recordCollection, replayTip, unreadDiscovery, visibleCatalogue } from '../src/game/collection.ts';
-import { episodeNumbers } from '../src/game/preview.ts';
+import { episodeNumbers } from '../src/game/types.ts';
 import hints from '../src/locales/hints/ru.json' with { type: 'json' };
 import { losses, chronicle } from '../src/game/journal.ts';
 import { neighbourSettlements } from '../src/game/planetLife.ts';

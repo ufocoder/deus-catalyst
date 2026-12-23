@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chapterReport } from '../src/game/chapterReport.ts';
+import { chapterReport, mindReport } from '../src/game/chapterReport.ts';
 import { msg } from '../src/locales/index.ts';
 import { traits } from '../src/game/community.ts';
 import { resources } from '../src/game/foundation.ts';
@@ -56,4 +56,16 @@ test('regrouping is logged separately and only the opening and final decisions m
     assert.equal(record.loss, 3);
     assert.equal(record.milestone, index === 1 ? undefined : 'decision');
   }
+});
+
+test('Урок разума сохраняет подсказку предков, последствия и выбранный режим наблюдения', () => {
+  const step = { title: 'Первые знаки', legacy: { response: 1, note: 'Память стаи' } };
+  const lesson = { ...turn, risks: [], outcome: 'Знак понятен.', support: 'Соседи помогли.' };
+  const { entry, record } = mindReport({ state, step, turn: lesson, length: 1 });
+  assert.equal(entry.note, lesson.support);
+  assert.equal(entry.mode, msg.tabs.creature);
+  assert.deepEqual(entry.deltas, [5, -1, 0, -2]);
+  assert.equal(record.legacy, step.legacy.note);
+  assert.equal(record.milestone, 'decision');
+  assert.ok(record.text.endsWith(lesson.outcome + '. ' + lesson.support));
 });

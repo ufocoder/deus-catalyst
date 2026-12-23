@@ -1,4 +1,4 @@
-import { chapterReport, type ChapterTurn } from './chapterReport.ts';
+import { chapterReport, mindReport, type ChapterTurn, type MindTurn } from './chapterReport.ts';
 import { peoples } from './neighbourWorld.ts';
 import { adaptedStep } from './adaptations.ts';
 import { ambitions, ambition, civilizationStory, fateStory, livingWay, startFate, type Fate } from './civilizations.ts';
@@ -15,11 +15,11 @@ import {
   nextDiscovery, rewardedScores, type RewardWindow,
 } from './rareEvents.ts';
 import { encounterAt, nextRewardWindow, offersReserves, type EncounterPlan } from './encounterPlan.ts';
-import { campaign, domains, type Society } from '../society.ts';
+import { campaign, domains, type LostCity, type Society } from '../society.ts';
 import { projectForecast } from './projectRecovery.ts';
 import { distributeReserve, nextTradition, reserveOutcomes, traditionEffect, type Tradition } from './tradition.ts';
 import { membraneFailure } from '../survival.ts';
-import { trialAt, trialStat } from './evolutionTrials.ts';
+import { trialAt, trialStat, validTrialScore } from './evolutionTrials.ts';
 import { twinTide } from './satellites.ts';
 import { rollMindEvents } from './mindEvents.ts';
 import { biologicalDefeat } from './defeat';
@@ -39,7 +39,7 @@ import { outcome, type Horizon } from './horizons';
 import { cityDuration, epilogue, legacyEnding } from './civilizationLegacy';
 import { communityOptions, mindOptions, settlementOptions } from './scoreRecovery';
 import { meet, socialStory, traits } from './community';
-import { societyStrategy, foundationStrategy, cultureStrategy, livingStrategies, fateStrategies, previewVictory, type EpisodeNumber, type Preview } from './preview';
+import { societyStrategy, foundationStrategy, cultureStrategy, livingStrategies, fateStrategies, previewVictory, type Preview } from './preview';
 import { firstSettlement, foundationStory, resources } from './foundation';
 import { cityPlan, settlementPlan } from './settlements';
 import { awaken, faculties, curriculum, learn, mindPath, relations, type Mind, type MindEnding } from './mind.ts';
@@ -48,8 +48,9 @@ import { chemistryStrategy, discoversLife, inhabitedWorld, playableSystem } from
 import { novaSteps, novaTurn, novaOutcome } from './supernova.ts';
 import { stellarEnding, remainingTime } from './stars.ts';
 import { movementStep } from '../scenarios/movement.ts';
-import type { LostCity } from '../render/incident';
-import { saveProgress, report, type Progress, type Report } from './progress.ts';
+import type { CityTurn, CivilizationResult } from './cityTurn';
+import { report, type Report } from './turnReport.ts';
+import { saveProgress, type Progress } from './progress.ts';
 import { batch, createEffect, createSignal, createMemo, onCleanup, onMount } from 'solid-js';
 import { generateWorld, systemAt, startingConditions, atmosphere } from '../world.ts';
 import { splitPrompt } from '../presentation.ts';
@@ -57,7 +58,7 @@ import { planetRoutes, steps } from '../scenarios/chemistry.ts';
 import { cellStrategy, creatureStrategy } from './flightCheck.ts';
 import { anatomyPath, bodyTurn, cellTurns, colonyTurn, evolutionFor, feedingGrounds, successionTurn, survivorChoices } from '../scenarios/evolution.ts';
 import { biologyRoutes } from '../scenarios/biology.ts';
-import type { Stat, Stats, Choice, Step, Difficulty, Era, View } from './types.ts';
+import type { EpisodeNumber, Stat, Stats, Choice, Step, Difficulty, Era, View } from './types.ts';
 import { chemistryStats, biologyStats, biologyStatsAt, planetNames } from './indicators.ts';
 import { initialPopulation, inheritedTraits, resolveTurn, waitingChoice } from './turn.ts';
 
@@ -86,8 +87,8 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     const list = activeStats();
     const mode = isNova() ? 'star' : decisionMode(episode(), current().era, subject());
     if (label === msg.actions.wait) note = driftText(stats(), next, list);
-    setLast({ ...report(label, note, duration, list.map(s => s.short), list.map(s => stats()[s.id]), list.map(s => next[s.id]), advice, current().title),
-      mode });
+    setLast(report({ label, note, duration, advice, event: current().title, mode },
+      list.map(s => s.short), list.map(s => stats()[s.id]), list.map(s => next[s.id])));
   }
   const [mindEnding, setMindEnding] = createSignal<MindEnding>();
   const [heritage, setHeritage] = createSignal<Mind>();
@@ -185,11 +186,14 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   }
   const [history, setHistory] = createSignal<JournalRecord[]>([]);
   const rediscovery = createMemo(() => history().find(h => h.encounter?.id === 'refound')?.encounter);
+  function appendRecord(record: JournalRecord) {
+    setHistory(items => [...items, { ...record, age: age() }]);
+  }
   function log(text: string, disaster?: string, milestone?: Milestone, loss?: number, legacy?: string) {
-    setHistory(items => [...items, { text, age: age(), disaster, milestone, legacy, ...(disaster && loss !== undefined && { loss }) }]);
+    appendRecord({ text, disaster, milestone, legacy, ...(disaster && loss !== undefined && { loss }) });
   }
   function chapter(key: keyof typeof msg.createGame.chapter) {
-    setHistory(items => [...items, { text: msg.createGame.chapter[key], age: age(), chapter: key }]);
+    appendRecord({ text: msg.createGame.chapter[key], chapter: key });
   }
   let mindEvents = saved?.mindEvents ?? rollMindEvents();
   const [run, setRun] = createSignal(1);
@@ -618,7 +622,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   }
 
   // Turns replace their arrays and stats, so the entry snapshot stays immutable.
-  function snapshot(number: EpisodeNumber) {
+  function snapshot(number: EpisodeNumber): Progress['checkpoint'] {
     return {
       number,
       stats: stats(),
@@ -629,7 +633,17 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
       index: stepIndex(),
     };
   }
-  let checkpoint: ReturnType<typeof snapshot> | undefined;
+  function restoreSnapshot(start: Progress | Progress['checkpoint']) {
+    setStats(start.stats);
+    setAge(start.age);
+    setShownAge(start.age);
+    setStepIndex(start.index);
+    setHistory(start.history);
+    setDecisions(start.decisions);
+    setBiology(start.biology);
+  }
+
+  let checkpoint: Progress['checkpoint'] | undefined;
   function retryEpisode() {
     const start = checkpoint;
     if (!start) return;
@@ -652,13 +666,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
       setHorizon('flight');
       setCivilTurns(0);
       setObservation(start.number === 2 ? 'cell' : start.number === 3 ? 'creature' : 'planet');
-      setStats(start.stats);
-      setAge(start.age);
-      setShownAge(start.age);
-      setStepIndex(start.index);
-      setHistory(start.history);
-      setDecisions(start.decisions);
-      setBiology(start.biology);
+      restoreSnapshot(start);
       setFailureArt(undefined);
       setMindEnding(undefined);
       setDeathCause(null);
@@ -844,7 +852,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
       if (!advanceTime(cityDuration(foundation()), 7, previewResult)) throw new Error('Civilization preview failed');
     }
     setGoal(undefined);
-    finishCivilization(true, outcome(society), undefined, society.horizon, society.course, preview.alternate, preview.future);
+    finishCivilization({ success: true, reason: outcome(society), society, alternate: preview.alternate, future: preview.future });
   }
 
   function showSummary(page: 'legacy' | 'organism' | 'ending' | 'mind' | 'community' | 'foundation') {
@@ -918,6 +926,17 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     setGoal(4);
     window.scrollTo(0, 0);
   }
+  function applyMind(choice: MindTurn) {
+    const { turn, length } = choice;
+    const { record, entry } = mindReport(choice);
+    appendRecord(record);
+    if (!advanceTime(turn.duration, 4, turn.label)) return;
+    setLast(entry);
+    if (turn.failure && turn.ending) return loseMind(turn.failure, turn.extinct, turn.ending);
+    setMind(turn.next);
+    if (turn.next.choices.length === length) window.scrollTo(0, 0);
+  }
+
   function loseMind(reason: string, extinct: boolean, ending: MindEnding) {
     setMindEnding(ending);
     setSurvived(!extinct);
@@ -945,7 +964,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     if (!mind || !advanceTime(turn.duration, episode, turn.label)) return false;
     const { entry, record } = chapterReport(mind, chapter);
     setLast(entry);
-    setHistory(items => [...items, { ...record, age: age() }]);
+    appendRecord(record);
     return true;
   }
 
@@ -1014,7 +1033,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     if (!recordChapterTurn({ episode: 7, state, step, turn, length: story.length })) return;
     setCivilTurns(index + 1);
     setFate({ ...turn.next, path: state.path });
-    if (turn.failure) finishCivilization(false, turn.failure);
+    if (turn.failure) finishCivilization({ success: false, reason: turn.failure });
     else if (turn.next.choices.length === finalStory().length && !finalCouncil()) resolveFate();
   }
 
@@ -1027,7 +1046,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     const state = fate();
     if (!state || screen() !== 'civilization' || state.choices.length !== finalStory().length ||
         (selected && !futures().includes(selected))) return;
-    finishCivilization(true, msg.culture.destinies[ambition(state)].text, undefined, undefined, undefined, undefined, selected);
+    finishCivilization({ success: true, reason: msg.culture.destinies[ambition(state)].text, future: selected });
   }
   function beginCivilization() {
     resetChapter();
@@ -1040,15 +1059,39 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     setGoal(7);
     window.scrollTo(0, 0);
   }
-  function finishCivilization(success: boolean, reason: string, lost?: LostCity, route?: Horizon, policy?: Course, variant?: Alternate, selected?: Future) {
-    setFuture(success ? selected : undefined);
-    setAlternate(success ? variant : undefined);
-    setCourse(policy ?? lost?.society.course);
-    setHorizon(route ?? lost?.society.horizon ?? 'flight');
+  function applyCityTurn(label: string, turn: CityTurn) {
+    // Record the choice at the old age, even if the star fades before its effects.
+    const { record } = turn;
+    if (record) appendRecord(record);
+    setCivilTurns(n => n + 1);
+    if (!advanceTime(cityDuration(foundation()), 7, label)) return false;
+    if (turn.last) setLast(turn.last);
+    if (turn.city) setCity(turn.city);
+    if (turn.ending) finishCivilization(turn.ending);
+    return true;
+  }
+
+  function finishCivilization(result: CivilizationResult) {
+    const { success, reason } = result;
+    const lost = success ? undefined : result.lost;
+    const society = success ? result.society : lost?.society;
+    const selected = success ? result.future : undefined;
+    const variant = success ? result.alternate : undefined;
+    setFuture(selected);
+    setAlternate(variant);
+    setCourse(society?.course);
+    setHorizon(society?.horizon ?? 'flight');
     setLostCity(lost);
-    const ending = success && route ? (variant ? msg.alternate[variant] : legacyEnding(foundation(), route)) : undefined;
-    if (success && selected) log(msg.futures[selected].title + ' · ' + msg.futures[selected].text, undefined, 'decision');
-    else log(success && !fate() ? epilogue(heritage(), foundation(), ending?.text ?? reason, creatureForm(origin(), biology())) : reason);
+
+    if (selected) {
+      const ending = msg.futures[selected];
+      log(ending.title + ' · ' + ending.text, undefined, 'decision');
+    } else if (success && society) {
+      const ending = variant ? msg.alternate[variant] : society.horizon && legacyEnding(foundation(), society.horizon);
+      log(epilogue(heritage(), foundation(), ending?.text ?? reason, creatureForm(origin(), biology())));
+    } else {
+      log(reason);
+    }
     setScreen(success ? 'flight' : 'stranded');
     window.scrollTo(0, 0);
   }
@@ -1168,14 +1211,17 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     return false;
   }
 
+  const betweenTurns = () => !goal() && !selecting() && !scene() && !deathCause() &&
+    !rupture() && !pendingDeath() && !isNova();
+
   const trial = createMemo(() => {
-    if (screen() !== 'game' || goal() || selecting() || scene() || deathCause() || rupture() || pendingDeath() || isNova()) return;
+    if (screen() !== 'game' || !betweenTurns()) return;
     return trialAt(episode(), stepIndex(), splitBiology(), decisions(), biology(), history());
   });
 
   function finishTrial(points: number) {
     const kind = trial();
-    if (!kind || (points !== 0 && !(kind === 'membrane' ? [3, 4, 5].includes(points) : points === 4))) return;
+    if (!kind || !validTrialScore(kind, points)) return;
     const key = trialStat[kind];
     const gain = Math.min(points, 100 - stats()[key]);
     const copy = msg.trials[kind];
@@ -1190,7 +1236,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   // Stop between turns, once any film or impact has finished. The journal lives
   // in the checkpoint, so reloading cannot award a discovery twice.
   const rare = createMemo(() => {
-    if (goal() || selecting() || scene() || deathCause() || rupture() || pendingDeath() || isNova()) return;
+    if (!betweenTurns()) return;
     const state = encounterState();
     if (!state) return;
     const { number, turn, scores, labels } = state;
@@ -1288,15 +1334,9 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     checkpoint = saved.checkpoint;
     setSelection(null);
     setEpisode(saved.episode);
-    setStepIndex(saved.index);
+    restoreSnapshot(saved);
     setObservation(subject());
-    setStats(saved.stats);
-    setAge(saved.age);
-    setShownAge(saved.age);
-    setDecisions(saved.decisions);
-    setBiology(saved.biology);
     setLineage(saved.lineage);
-    setHistory(saved.history);
     setRun(saved.run);
     setMind(saved.mind);
     setHeritage(saved.heritage);
@@ -1371,7 +1411,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     get showForecasts() { return difficulty() !== 'hard'; },
     episodeElapsed: () => age() - (checkpoint?.age ?? origin().initialAge),
     mindEvents: () => mindEvents,
-    last, setLast, lineage, mind, setMind, city, setCity, saveError,
+    last, lineage, mind, city, saveError,
     activeSteps, rare, acceptDiscovery, trial, finishTrial, tradition, finishTradition, reserveAtRisk,
     motion, choiceDeltas, forecasts, novaWarnings,
     biology, biologyChoices, biologyRoute, neighbours, past, rediscovery, reinforced, sighting, successor, catastrophe, followSurvivor,
@@ -1423,8 +1463,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     mindEnding,
     heritage,
     beginMind,
-    loseMind,
-    spendMindTime: (duration: number, label: string) => advanceTime(duration, 4, label),
+    applyMind,
     communityOptions: socialOptions, settlementOptions: townOptions,
     community, meetings, beginCommunity, applyCommunity,
     fate, finalStory, finalOptions, applyFate,
@@ -1433,17 +1472,12 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     horizon, alternate, future, finalCouncil, futures, resolveFate,
     course,
     civilTurns,
-    finishCivilization,
-    spendCivilizationTime: (label: string) => {
-      setCivilTurns(n => n + 1);
-      return advanceTime(cityDuration(foundation()), 7, label);
-    },
+    finishCivilization, applyCityTurn,
     subject,
     setObservation,
     lifeView,
     view,
     planetEra,
-    log,
   };
 }
 export type Game = ReturnType<typeof createGame>;

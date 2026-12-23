@@ -1,7 +1,7 @@
 import type { msg } from '../locales/index.ts';
 import { competitionTurn } from './cellProfile.ts';
 import type { AftermathScene } from './aftermath.ts';
-import type { LostCity } from '../render/incident';
+import type { LostCity } from '../society';
 
 export type DefeatScene = keyof typeof msg.defeatScenes;
 

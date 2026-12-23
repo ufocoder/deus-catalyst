@@ -3,7 +3,7 @@ import { Portal } from 'solid-js/web';
 import { MobileDetailsSlot } from './GamePanels';
 import { decisionText } from '../game/observation';
 import type { CellProfile } from '../game/cellProfile';
-import type { Report } from '../game/progress';
+import type { Report } from '../game/turnReport';
 import { orbitalClimate } from '../game/orbitalClimate';
 import { climateWithTides, tideLabel } from '../game/satellites';
 import { planetNames } from '../game/indicators';

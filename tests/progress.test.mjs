@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { saveProgress, readProgress, report } from '../src/game/progress.ts';
+import { report } from '../src/game/turnReport.ts';
+import { saveProgress, readProgress } from '../src/game/progress.ts';
 
 test('saving preserves orbit lifetimes, planet chances and decisions', t => {
   const values = new Map();
@@ -9,7 +10,7 @@ test('saving preserves orbit lifetimes, planet chances and decisions', t => {
   }});
   t.after(() => { delete globalThis.localStorage; });
   const data = { screen:'game', episode:1, difficulty:'hard', splitBiology:true, checkpoint:{number:1, stats:{}}, stats:{}, history:[], lineage:[],
-    age:12, decisions:[0,-1], biology:[], last:report('a','b',1,['x','y'],[1,2],[1,0],'advice','event'),
+    age:12, decisions:[0,-1], biology:[], last:report({ label: 'a', note: 'b', duration: 1, advice: 'advice', event: 'event' }, ['x','y'],[1,2],[1,0]),
     origin:{star:{}, end:Infinity, forecast:{planets:new Map([[2,55]])}} };
   assert.ok(saveProgress(data));
   assert.deepEqual(readProgress(), data);
@@ -18,7 +19,7 @@ test('saving preserves orbit lifetimes, planet chances and decisions', t => {
 });
 
 test('Сводка пропускает неизменные показатели, а подсказки сохраняют порядок шкал', () => {
-  const turn = report('a', 'b', 1, ['x', 'y', 'z'], [1, 2, 5], [1, 0, 9]);
+  const turn = report({ label: 'a', note: 'b', duration: 1 }, ['x', 'y', 'z'], [1, 2, 5], [1, 0, 9]);
   assert.deepEqual(turn.changes, ['y 2 → 0', 'z 5 → 9']);
   assert.deepEqual(turn.deltas, [0, -2, 4]);
 });
@@ -88,7 +89,7 @@ test('Старое сохранение не раскрывает будущие
   const note = 'Гости оставили карту звёзд. В эпизоде «Путь к звёздам» связь получит +4.';
   const visit = { text: 'Встреча · ' + note + ' Сородичи вернулись.', age: 100, milestone: 'decision' };
   const expected = { ...visit, text: 'Встреча · Гости оставили карту звёзд. Сородичи вернулись.' };
-  const last = report('Ответить', note, 1, ['Связь'], [40], [44]);
+  const last = report({ label: 'Ответить', note, duration: 1 }, ['Связь'], [40], [44]);
   saveProgress({
     screen: 'mind', episode: 2, splitBiology: true, checkpoint: { number: 4, stats: {}, history: [visit] },
     stats: {}, history: [visit, 'Связисты восстановили правила передачи. Если выбрать «Первый контакт», после установления связи можно будет открыть сеть для других миров. Связь +4'],
@@ -103,4 +104,23 @@ test('Старое сохранение не раскрывает будущие
   assert.deepEqual(loaded.last.changes, last.changes);
   saveProgress(loaded);
   assert.deepEqual(readProgress(), loaded);
+});
+
+test('Загрузка незавершённых или повреждённых сохранений не затирает исходную запись', t => {
+  let stored;
+  globalThis.localStorage = { getItem: () => stored, setItem: (_, value) => { stored = value; } };
+  t.after(() => { delete globalThis.localStorage; });
+  const base = {
+    screen: 'game', episode: 1, age: 0, stats: {}, history: [], lineage: [], decisions: [], biology: [],
+    origin: { star: {}, forecast: { planets: new Map() } }, checkpoint: { number: 1, stats: {} },
+  };
+  stored = '{';
+  assert.equal(readProgress(), undefined);
+  for (const fields of [{ screen: 'unknown' }, { screen: 'community' }, { screen: 'foundation' },
+    { origin: {} }, { checkpoint: null }, { history: null }]) {
+    saveProgress({ ...base, ...fields });
+    const raw = stored;
+    assert.equal(readProgress(), undefined);
+    assert.equal(stored, raw);
+  }
 });

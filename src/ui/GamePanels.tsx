@@ -1,7 +1,7 @@
 import { msg } from '../locales/index.ts';
 import { createContext, createEffect, createSignal, on, onCleanup, onMount, type JSX } from 'solid-js';
 import { viewTransition } from './viewTransition';
-import type { Report } from '../game/progress';
+import type { Report } from '../game/turnReport';
 
 export const MobileDetailsSlot = createContext<(slot?: 'details' | 'lineage') => HTMLDivElement | undefined>();
 
