@@ -1,3 +1,4 @@
+import type { Group } from '../game/collection.ts';
 import type { msg } from '../locales/index.ts';
 
 // Each row is the left half of a 16px silhouette, with the axis on the right.
@@ -60,3 +61,9 @@ export function silhouette(id: string) {
     return line;
   }).join('');
 }
+
+export const icons: Partial<Record<Group, string>> = {
+  governments: 'M7 1h2v2h3v2h3v2H1V5h3V3h3zM2 8h2v5H2zm5 0h2v5H7zm5 0h2v5h-2zM1 14h14v2H1z',
+  events: 'M7 0h2v5h2v2h5v2h-5v2H9v5H7v-5H5V9H0V7h5V5h2z',
+  endings: 'M7 0h2v2h2v9H5V2h2zM3 7h1v7H1v-4h2zm9 0h1v3h2v4h-3zM7 12h2v4H7z',
+};

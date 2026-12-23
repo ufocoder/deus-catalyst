@@ -1,5 +1,6 @@
 import { msg } from './locales/index.ts';
 import { score } from './soundtrack';
+import discoverySound from './ui/discovery.mp3?inline';
 import type { MusicProfile } from './musicProfile';
 import type { SoundEffect } from './soundEffects';
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
@@ -48,7 +49,7 @@ export function createAudioControls(theme: () => MusicProfile) {
     const playMusic = ready && music.enabled();
     if (document.hidden || (!playMusic && !effects.enabled())) return player?.pause();
     try {
-      player ??= score(theme);
+      player ??= score(theme, discoverySound);
       player.volume(music.volume() / 100);
       player.effects(effects.enabled() ? effects.volume() / 100 : 0);
       void player.play(playMusic).catch(() => player?.pause());

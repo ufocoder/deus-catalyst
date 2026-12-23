@@ -59,10 +59,6 @@ export function synthesize(ctx: BaseAudioContext, output: AudioNode, kind: Sound
     case 'mutation':
       [440, 554, 659, 831].forEach((hz, i) => tone(hz, i * .08, .68, .055, hz * 1.045));
       break;
-    case 'collection':
-      tone(1047, 0, .68, .04);
-      tone(1568, .105, .84, .032);
-      break;
     case 'singers':
       tone(660, 0, .45, .075, 990, 'sine', .08);
       tone(990, .28, .52, .065, 740, 'sine', .08);

@@ -3138,6 +3138,11 @@ button.replay-episode:is(:hover, :focus-visible) {
   background:#0d1e2c; color:#d5efff; overflow-wrap:anywhere;
 }
 .collection-grid svg { color:var(--cyan); }
+.collection-grid li[aria-current] {
+  background:#123145;
+  box-shadow:inset 0 0 0 1px var(--cyan);
+  scroll-margin-block:64px 10px;
+}
 .collection-grid .locked { padding:0; background:none; }
 .collection-grid .locked button {
   height:100%; border:1px solid #263747; background:#0e1621; color:#95a7bb;

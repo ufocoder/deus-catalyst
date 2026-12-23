@@ -376,7 +376,7 @@ function cue(ctx: AudioContext, master: GainNode, echo: DelayNode, theme: Theme)
   };
 }
 
-export function score(profile: () => MusicProfile) {
+export function score(profile: () => MusicProfile, discoverySound: string) {
   const ctx = new AudioContext();
   const master = ctx.createGain();
   master.gain.value = 0;
@@ -423,6 +423,20 @@ export function score(profile: () => MusicProfile) {
   let level = 0.46;
   let effects: GainNode | undefined;
   let nextAccent = 0;
+  let discoveryBuffer: Promise<AudioBuffer> | undefined;
+  async function notifyDiscovery(channel: GainNode) {
+    try {
+      discoveryBuffer ??= fetch(discoverySound).then(r => r.arrayBuffer()).then(data => ctx.decodeAudioData(data));
+      const buffer = await discoveryBuffer;
+      if (effects !== channel || document.hidden) return;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(channel);
+      source.start();
+    } catch {
+      discoveryBuffer = undefined;
+    }
+  }
   function muteEffects() {
     // Drop any scheduled notes, including the tail of a launch, before suspending.
     effects?.disconnect();
@@ -445,7 +459,8 @@ export function score(profile: () => MusicProfile) {
     effect(kind: SoundEffect) {
       if (!effects) return;
       // A warning or story cue in the same turn takes priority over a small UI accent.
-      if (kind === 'critical' || kind === 'collection') {
+      if (kind === 'collection') return void notifyDiscovery(effects);
+      if (kind === 'critical') {
         const channel = effects;
         queueMicrotask(() => {
           if (effects !== channel || ctx.currentTime < nextAccent) return;

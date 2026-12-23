@@ -14,22 +14,17 @@ import Journal from './Journal';
 import WorldNames from './WorldNames';
 import { AudioMood } from './audioMood';
 import { musicProfile } from '../musicProfile';
-import { playEffect } from '../soundEffects';
+import CollectionIcon from './CollectionIcon';
+import DiscoveryToasts from './DiscoveryToasts';
 import { createAudioControls } from '../Music';
 import DataSettings from './DataSettings';
 import { missions } from './EpisodeGoal';
-import { discoveries, groups, markDiscovery, previewCollection, readCollection, recordCollection, unreadDiscovery, visibleCatalogue } from '../game/collection';
+import { type DiscoveryNotice, newDiscoveries, groups, markDiscovery, previewCollection, readCollection, recordCollection, unreadDiscovery, visibleCatalogue } from '../game/collection';
 import { createEffect, createMemo, createSignal, For, lazy, Show, untrack, useContext } from 'solid-js';
 
 const Collection = lazy(() => import('./Collection'));
 const previewGroups = [msg.topBar.start, msg.topBar.completion, msg.topBar.victories] as const;
 const bugReport = msg.topBar.bugReport;
-
-function CollectionIcon() {
-  return <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-    <path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9zM11 11v2h2v-2z" fill-rule="evenodd" />
-  </svg>;
-}
 
 export default function TopBar(props: { game: Game; debug: boolean; previewEpisode?: EpisodeNumber }) {
   const { previewEpisode } = props;
@@ -72,18 +67,18 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
     return group && available()[group].find(([id]) => group + '.' + id === unread())?.[1];
   };
   const [failed, setFailed] = createSignal(false);
+  const [notices, setNotices] = createSignal<DiscoveryNotice[]>([]);
+  let target: string | undefined;
+  let initial = true;
   createEffect(() => {
-    const found = discoveries(props.game);
     const previous = untrack(collection);
-    const latest = found.filter(id => !previous.has(id)).at(-1);
+    const found = newDiscoveries(props.game, previous);
+    // Hydrating a saved game or preview can reveal a whole history at once.
+    if (!initial && found.length) setNotices(queue => [...queue, ...found]);
+    initial = false;
+    const latest = found.at(-1)?.key;
     if (!latest) return;
-    const updated = new Set([...previous, ...found]);
-    if (!props.game.rare() && !props.game.catastrophe() && props.game.screen() !== 'flight' && !props.game.goal()) {
-      if (latest === 'neighbours.singers') playEffect('singers');
-      else if (latest === 'neighbours.weavers') playEffect('weavers');
-      else if (latest.startsWith('neighbours.')) playEffect('guides');
-      else playEffect('collection');
-    }
+    const updated = new Set([...previous, ...found.map(item => item.key)]);
     setGlow(previous.size ? 'new' : 'first');
     setCollection(updated);
     setUnread(latest);
@@ -94,6 +89,9 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
   });
   function acknowledgeDiscovery() {
     const id = unread();
+    const seen = target ?? id;
+    setNotices(queue => queue.filter(item => item.key !== seen));
+    if (seen !== id) return;
     if (id && !testing) markDiscovery(id, true);
     setGlow(undefined);
     setUnread(undefined);
@@ -115,7 +113,8 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
     if (itchLabel) location.replace(url.href);
     else location.assign(url.href);
   }
-  function show(page: keyof typeof titles) {
+  function show(page: keyof typeof titles, entry?: string) {
+    target = entry;
     setResetFailed(false);
     if (page === 'testing') setRevealPreviews(testing);
     setPanel(page);
@@ -159,6 +158,10 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
           </svg>
         </button>
       </div>
+      <Show when={notices().length > 0}>
+        <DiscoveryToasts game={props.game} item={notices()[0]} open={key => show('collection', key)}
+          next={() => setNotices(queue => queue.slice(1))} />
+      </Show>
       <UpdateNotice text={msg.prologue.update} menu={() => show('settings')}
         paused={!!panel() || !!props.game.scene() || !!props.game.motion.pending()} />
       <dialog ref={dialog} class="game-menu" data-panel={panel()} aria-labelledby="menu-title"
@@ -230,7 +233,7 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
           </Show>
           <Show when={panel() === 'collection'}>
             <Collection catalogue={available()} items={collection()} testing={testing} failed={failed()}
-              unread={unread()} onViewed={acknowledgeDiscovery} />
+              unread={unread()} target={target} onViewed={acknowledgeDiscovery} />
           </Show>
           <Show when={props.debug && panel() === 'testing'}>
             <p>{msg.topBar.notice}</p>

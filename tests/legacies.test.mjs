@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { msg } from '../src/locales/index.ts';
 import { silhouette } from '../src/ui/collectionIcons.ts';
-import { catalogue, discoveries, hasVictory, markDiscovery, previewCollection, readCollection, recordCollection, replayTip, unreadDiscovery, visibleCatalogue } from '../src/game/collection.ts';
+import { catalogue, discoveries, newDiscoveries, hasVictory, markDiscovery, previewCollection, readCollection, recordCollection, replayTip, unreadDiscovery, visibleCatalogue } from '../src/game/collection.ts';
 import { episodeNumbers } from '../src/game/preview.ts';
 import hints from '../src/locales/hints/ru.json' with { type: 'json' };
 import { losses, chronicle } from '../src/game/journal.ts';
@@ -145,6 +145,12 @@ test('Открытия сохраняются между партиями, да�
       screen: () => 'flight', horizon: () => 'flight', alternate: () => undefined,
     };
     const first = discoveries(game);
+    const notices = newDiscoveries(game, new Set());
+    assert.deepEqual(notices.map(item => item.key), first);
+    assert.ok(notices.every(item => catalogue[item.group].some(([id, label]) => id === item.id && label === item.label)));
+    assert.ok(notices.find(item => item.key === 'neighbours.singers').biology.length);
+    assert.deepEqual(newDiscoveries(game, new Set(first)), []);
+    assert.deepEqual(newDiscoveries(game, new Set(first.slice(0, -2))).map(item => item.key), first.slice(-2));
     assert.equal(hasVictory(new Set(discoveries({ ...game, screen: () => 'stranded' }))), false);
     assert.ok(hasVictory(new Set(first)));
     assert.ok(first.some(id => id.startsWith('forms.')));

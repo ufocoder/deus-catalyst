@@ -138,7 +138,34 @@ export function recordCollection(items: Set<string>) {
 }
 
 export function discoveries(g: Game) {
-  const keys: string[] = [];
+  return [...observationsInGame(g).keys()];
+}
+
+export type DiscoveryNotice = {
+  key: string;
+  group: Group;
+  id: string;
+  label: string;
+  biology?: readonly number[];
+};
+
+export function newDiscoveries(g: Game, collected: ReadonlySet<string>) {
+  const notices: DiscoveryNotice[] = [];
+  for (const [key, biology] of observationsInGame(g)) {
+    if (collected.has(key)) continue;
+    const [group, id] = key.split('.') as [Group, string];
+    const label = catalogue[group].find(([name]) => name === id)?.[1];
+    if (label) notices.push({ key, group, id, label, biology });
+  }
+  return notices;
+}
+
+// Keep the anatomy at the moment of discovery, even if the player advances while notices queue.
+function observationsInGame(g: Game) {
+  const keys = new Map<string, readonly number[] | undefined>();
+  function add(key: string, biology?: readonly number[]) {
+    if (!keys.has(key)) keys.set(key, biology);
+  }
   if (g.selecting()) return keys;
   const path = g.biology();
   const home = g.origin();
@@ -146,7 +173,7 @@ export function discoveries(g: Game) {
     if (body[3] === undefined) return;
     for (const shape of [bodyForm(home, body), creatureForm(home, body)]) {
       const match = catalogue.forms.find(([, label]) => label === shape);
-      if (match) keys.push('forms.' + match[0]);
+      if (match) add('forms.' + match[0], body);
     }
   }
   addBody(path);
@@ -172,25 +199,26 @@ export function discoveries(g: Game) {
   const refound = rare?.id === 'refound' || g.history().some(e => e.encounter?.id === 'refound');
   if (known.size) for (const other of neighbours(home, original, guide)) {
     if (!known.has(other.id)) continue;
-    if (other.id !== lost || refound) addBody(neighbourStage(home, other.path, original).biology);
-    keys.push('neighbours.' + (other.id === 'guides' ? guide : other.id));
+    const { biology } = neighbourStage(home, other.path, original);
+    if (other.id !== lost || refound) addBody(biology);
+    add('neighbours.' + (other.id === 'guides' ? guide : other.id), biology);
   }
-  if (successor || disaster) keys.push('events.succession');
-  if (successor?.tidal || disaster?.successor.tidal) keys.push('events.twinTide');
+  if (successor || disaster) add('events.succession');
+  if (successor?.tidal || disaster?.successor.tidal) add('events.twinTide');
   if (active && !rare && g.screen() === 'mind') {
     const mind = g.mind() ?? g.initialMind();
     const step = g.mindCurriculum(mind)[mind.choices.length];
     if (step?.event === 'current' || step?.event === 'visitors' || step?.event === 'flood')
-      keys.push('events.' + (step.title === msg.succession.tidalTitle ? 'twinTide' : step.event));
+      add('events.' + (step.title === msg.succession.tidalTitle ? 'twinTide' : step.event));
   }
   const pact = g.foundation()?.charter;
-  if (pact) keys.push('governments.' + pact.kind);
-  for (const entry of g.history()) if (entry.encounter) keys.push('events.' + entry.encounter.id);
-  if (rare) keys.push('events.' + rare.id);
+  if (pact) add('governments.' + pact.kind);
+  for (const entry of g.history()) if (entry.encounter) add('events.' + entry.encounter.id);
+  if (rare) add('events.' + rare.id);
   if (g.screen() === 'flight') {
     const route = g.horizon();
     const fate = g.fate?.();
-    keys.push('endings.' + (g.future?.() ?? (fate ? ambition(fate) : g.alternate() ?? (legacyEnding(g.foundation(), route) ? 'legacy-' : '') + route)));
+    add('endings.' + (g.future?.() ?? (fate ? ambition(fate) : g.alternate() ?? (legacyEnding(g.foundation(), route) ? 'legacy-' : '') + route)));
   }
-  return [...new Set(keys)];
+  return keys;
 }

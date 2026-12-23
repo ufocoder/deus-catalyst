@@ -1,5 +1,5 @@
 import { For, Show, createSignal, onMount } from 'solid-js';
-import { silhouette } from './collectionIcons';
+import { icons, silhouette } from './collectionIcons';
 import { groups, type Group, type visibleCatalogue } from '../game/collection';
 import { formatText, msg } from '../locales/index.ts';
 
@@ -9,11 +9,16 @@ const collectionHints = import.meta.glob<Record<Group, Record<string, string>>>(
 
 export default function Collection(p: {
   catalogue: ReturnType<typeof visibleCatalogue>; items: Set<string>; testing: boolean; failed: boolean;
-  unread?: string; onViewed: () => void;
+  unread?: string; target?: string; onViewed: () => void;
 }) {
   const available = () => groups.filter(group => p.catalogue[group].length);
-  const [tab, select] = createSignal(available().find(group => p.unread?.startsWith(group + '.')) ?? available()[0]);
-  onMount(p.onViewed);
+  const target = p.target ?? p.unread;
+  const [tab, select] = createSignal(available().find(group => target?.startsWith(group + '.')) ?? available()[0]);
+  let grid!: HTMLUListElement;
+  onMount(() => {
+    p.onViewed();
+    grid.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  });
   const [hint, setHint] = createSignal<string>();
   const copy = msg.collection;
   const has = (group: Group, id: string) => p.items.has(group + '.' + id);
@@ -28,7 +33,7 @@ export default function Collection(p: {
         </button>
       }</For>
     </div>
-    <ul class="collection-grid" aria-label={copy[tab()]}>
+    <ul ref={grid} class="collection-grid" aria-label={copy[tab()]}>
       <For each={p.catalogue[tab()]}>{([id, label], index) =>
         <Show when={has(tab(), id)} fallback={<>
           <li class="locked">
@@ -50,7 +55,7 @@ export default function Collection(p: {
             </li>
           </Show>
         </>}>
-          <li>
+          <li aria-current={target === tab() + '.' + id ? 'true' : undefined}>
             <svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
               <path d={tab() === 'forms' || tab() === 'neighbours' ? silhouette(id) : icons[tab()]} />
             </svg>
@@ -61,8 +66,3 @@ export default function Collection(p: {
     </ul>
   </section>;
 }
-const icons: Partial<Record<Group, string>> = {
-  governments: 'M7 1h2v2h3v2h3v2H1V5h3V3h3zM2 8h2v5H2zm5 0h2v5H7zm5 0h2v5h-2zM1 14h14v2H1z',
-  events: 'M7 0h2v5h2v2h5v2h-5v2H9v5H7v-5H5V9H0V7h5V5h2z',
-  endings: 'M7 0h2v2h2v9H5V2h2zM3 7h1v7H1v-4h2zm9 0h1v3h2v4h-3zM7 12h2v4H7z',
-};
