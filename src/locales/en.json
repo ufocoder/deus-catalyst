@@ -10730,7 +10730,7 @@
         "a": "Surround the chambers with water reserves",
         "b": "Grow a shell in overlapping layers",
         "d": "Link the arks and shelter the young in the middle",
-        "text": "Your species left its homeworld inside living arks. As families slept, the arks spread their thin wings to catch the starlight. Thousands of years later, a different sun shone through the membrane. The young woke first.",
+        "text": "Your species left its homeworld inside living arks. As families slept, the arks spread their thin sails to catch the starlight. Thousands of years later, a different sun shone through the membrane. The young woke first.",
         "achievement": "reach another star aboard living arks",
         "caption": "The ark opens its shell to welcome the first families."
       },
@@ -10742,7 +10742,7 @@
         "a": "Store water in deep folds",
         "b": "Grow several layers of skin",
         "d": "Weave a shared membrane for each family",
-        "text": "Your species has changed. Tiny algae in your descendants’ translucent fins feed on starlight. For the first time, a child was born in orbit. The home planet drifted slowly below. The mother flashed twice. The little one answered with a familiar sign that their ancestors once used back home.",
+        "text": "Inside their cocoons, your kin grew translucent membranes where tiny algae turn starlight into food. For the first time, a child was born in orbit. The home planet drifted slowly below. The mother flashed twice. The little one answered with a familiar sign that their ancestors once used back home.",
         "achievement": "raise the first generation in open space",
         "caption": "One of your kin takes on a new form inside a glowing cocoon."
       }
@@ -11583,15 +11583,15 @@
       "z": "The last ark caught up at the edge of the planet’s shadow."
     },
     "sails": {
-      "title": "Wings of light",
+      "title": "Living sails",
       "story": "In orbit, delicate sails unfold from the skin. The pressure of starlight slowly accelerates the arks.",
       "question": "How will the flock find its way to the next star?",
       "a": "Stay close to the young arks",
       "b": "Follow the ark most sensitive to light",
       "d": "Relay the course in flashes of light",
-      "x": "The adults surrounded the young as their wings unfurled.",
+      "x": "The adults surrounded the young as their sails unfurled.",
       "y": "The leader sensed the faint warmth of a distant sun.",
-      "z": "A ripple of lights ran along the wing tips."
+      "z": "A ripple of lights ran along the edges of the sails."
     },
     "scenes": {
       "boarding": {
@@ -11604,7 +11604,7 @@
       },
       "wings": {
         "name": "Solar sails",
-        "caption": "Translucent wings open in the vacuum. Light from the home star fills the sails."
+        "caption": "The ark unfurls its translucent sails. Starlight slowly accelerates it."
       },
       "dawn": {
         "name": "A new sun",
@@ -11629,10 +11629,10 @@
       "title": "Light beneath the skin",
       "story": "Algae have settled in the folds of skin. In the light, they produce oxygen and sugar.",
       "question": "Where will you grow the colonies?",
-      "a": "In transparent fins",
+      "a": "In transparent membranes",
       "b": "In the brood’s shared membrane",
       "d": "In pockets of water",
-      "x": "The fins spread towards the light.",
+      "x": "The membranes opened to the light.",
       "y": "The young breathe inside a shared membrane.",
       "z": "Sweet sap filled the pockets."
     },
@@ -11660,23 +11660,23 @@
     },
     "sails": {
       "title": "The first brood",
-      "story": "A young one stirs beneath an adult’s fin in orbit. Soon it will swim free.",
+      "story": "In orbit, a newborn stirs in a fold of its mother’s membrane. Soon it will drift free.",
       "question": "What will you pass on to the first generation?",
       "a": "A colony of algae",
-      "b": "The skill of angling their fins",
+      "b": "How to turn their membranes towards the light",
       "d": "The family’s light signal",
-      "x": "Green sparks lit up the little one’s fins.",
+      "x": "Green sparks lit up the little one’s membranes.",
       "y": "The little one turned towards the light unaided.",
       "z": "The first reply came out of the dark."
     },
     "scenes": {
       "change": {
         "name": "Inside the cocoon",
-        "caption": "A transparent shell grows around one of your kin. A new shape emerges within."
+        "caption": "Inside the cocoon, the body of one of your kin transforms for life in space."
       },
       "orbit": {
         "name": "Beyond the atmosphere",
-        "caption": "Above the planet, your descendant unfurls luminous fins to catch the first rays."
+        "caption": "In orbit, your descendant unfurls a crown of translucent membranes. Light travels along the veins."
       },
       "birth": {
         "name": "The first reply",
