@@ -18,7 +18,7 @@ export const livingStrategies: Record<LivingWay, string> = {
   eco: '1123231211223323', bio: '1222121111223323', nomad: '1322221313223331',
   info: '2312121212121113', sym: '3123231231123333',
 };
-export const fateStrategies = ['12133112121', '21133312231', '32123212131', '42133112121'];
+export const fateStrategies = ['12133112121', '21133312231', '32123212131', '42133112121', '52133112121'];
 export const livingPaths = Object.keys(ambitions) as LivingWay[];
 export const destinies = Object.keys(msg.culture.destinies) as Destiny[];
 export const mindStrategy = '2213111121211131232112211';

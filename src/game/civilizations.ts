@@ -19,7 +19,7 @@ export const approaches: Way[][] = [
   ['sym', 'info', 'nomad'],
 ];
 export const ambitions: Record<LivingWay, Destiny[]> = {
-  bio: ['seeds', 'sleep', 'garden', 'arks'],
+  bio: ['seeds', 'sleep', 'garden', 'arks', 'starborn'],
   eco: ['living', 'garden', 'planetMind'],
   nomad: ['watch', 'seeds', 'sleep'],
   sym: ['alliance', 'merge', 'living'],
@@ -124,50 +124,50 @@ export function fateStory(fate: Fate, mind: Mind): Dilemma[] {
   const options = ambitions[fate.path];
   const id = ambition(fate) ?? options[0];
   const goal = c.destinies[id];
-  const ark = id === 'arks' ? msg.arks : undefined;
+  const voyage = id === 'arks' || id === 'starborn' ? msg[id] : undefined;
   const trial = c.pathTrials[fate.path];
   const legacy = trial.echo[fate.choices[6]];
   const danger = c.crises[id];
   const crisis = decision(danger.title, danger.story, danger.question,
-    [danger.a, danger.b, danger.d], ark?.flareNotes ?? c.crisisNotes, [[10,2,-6,0],[-8,10,1,3],[0,-6,8,5]]);
+    [danger.a, danger.b, danger.d], voyage?.flareNotes ?? c.crisisNotes, [[10,2,-6,0],[-8,10,1,3],[0,-6,8,5]]);
   crisis.danger = msg.hazards.catastrophe;
   // Early approaches can mitigate a specific risk when it returns.
-  crisis.protection = { turn: 1, choice: 1, gain: 5, resource: 1, note: ark?.layers ?? c.mentors };
+  crisis.protection = { turn: 1, choice: 1, gain: 5, resource: 1, note: voyage?.layers ?? c.mentors };
   const t = c.chapters;
   const signal = signalOf(mind);
   const opening: Effects = [[8,-4,0,2],[0,9,-4,1],[-4,0,9,1]];
-  if (fate.path === 'bio') opening.push([8,-4,0,2]);
+  while (opening.length < options.length) opening.push([8,-4,0,2]);
   const finalEffects: Effects = [[7,0,0,7],[0,10,0,4],[3,0,11,0]];
   const lead = formatText(c.storyGoal, { goal: goal.label.toLowerCase() });
   const steps: Dilemma[] = [
     decision(c.purpose, c.purposeStory, c.purposeQ,
       options.map(k => c.destinies[k].label), options.map(k => formatText(c.purposeNote, { goal: c.destinies[k].label.toLowerCase() })),
       opening),
-    decision(c.approach, goal.story, goal.question, [goal.a, goal.b, goal.d], ark?.shieldNotes ?? c.approachNotes,
+    decision(c.approach, goal.story, goal.question, [goal.a, goal.b, goal.d], voyage?.shieldNotes ?? c.approachNotes,
       [[10,0,-6,1],[-8,11,0,3],[0,-5,9,3]]),
     practiceStep(fate.path, 3),
     chapter(t.famine, [[-12,0,0,11],[7,-12,5,0],[-7,12,0,-5]], c.commonQ, msg.hazards.hunger),
     practiceStep(fate.path, 4),
     crisis,
-    chapter(ark?.light ?? trial, [[-4,9,3,0],[-7,0,9,5],[9,0,-9,4]], ark?.light.question ?? trial.question),
-    chapter(ark?.sleep ?? t.interrupt, [[-12,9,5,0],[-8,0,3,10],[6,-14,9,0]], ark?.sleep.question ?? c.commonQ, ark ? undefined : msg.hazards.catastrophe),
+    chapter(voyage?.light ?? trial, [[-4,9,3,0],[-7,0,9,5],[9,0,-9,4]], voyage?.light.question ?? trial.question),
+    chapter(voyage?.sleep ?? t.interrupt, [[-12,9,5,0],[-8,0,3,10],[6,-14,9,0]], voyage?.sleep.question ?? c.commonQ, voyage ? undefined : msg.hazards.catastrophe),
     decision(c.returning, lead + ' ' + (signal ? c.signals[signal].archive : t.school.story),
       c.legacyQ, [c.family, signal ? c.signals[signal].keep : c.copy, c.practice],
       [c.familyNote, c.archiveNote, c.practiceNote], [[8,7,-5,-5],[-8,9,7,0],[0,-4,2,9]]),
-    chapter(ark?.launch ?? (legacy ? { ...t.departure, story: legacy + ' ' + c.young } : t.departure),
-      [[-10,8,8,0],[0,-8,5,9],[12,3,-10,0]], ark?.launch.question),
-    ark ? chapter(ark.sails, finalEffects, ark.sails.question)
+    chapter(voyage?.launch ?? (legacy ? { ...t.departure, story: legacy + ' ' + c.young } : t.departure),
+      [[-10,8,8,0],[0,-8,5,9],[12,3,-10,0]], voyage?.launch.question),
+    voyage ? chapter(voyage.sails, finalEffects, voyage.sails.question)
       : decision(c.future, lead + ' ' + c.closure, c.futureQ, c.endChoices, c.endNotes, finalEffects),
   ];
   for (const i of [3, 5]) steps[i].usePractice = fate.path;
   steps[0].why = c.purposeHints[fate.path];
   steps[8].why = c.keepHints;
-  if (!ark) steps[10].why = c.futureHints;
-  const focus = { arks: 1, seeds: 1, sleep: 0, planetMind: 2, garden: 0, watch: 1, merge: 3, living: 2, alliance: 3 }[id];
+  if (!voyage) steps[10].why = c.futureHints;
+  const focus = { starborn: 1, arks: 1, seeds: 1, sleep: 0, planetMind: 2, garden: 0, watch: 1, merge: 3, living: 2, alliance: 3 }[id];
   steps[9].protection = { turn: 4, choice: focus % 3, resource: focus, gain: 5, note: c.trialBenefit };
   steps[3].protection = { turn: 2, choice: 0, resource: 0, gain: 8, note: c.stored };
   steps[7].protection = { turn: 4, choice: 2, resource: 2, gain: 8, note: c.verified };
   const [choice, resource] = trialBenefits[fate.path];
-  steps[8].protection = { turn: 6, choice, resource, gain: 5, note: ark?.lightBenefit ?? trial.benefit };
+  steps[8].protection = { turn: 6, choice, resource, gain: 5, note: voyage?.lightBenefit ?? trial.benefit };
   return steps;
 }

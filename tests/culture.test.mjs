@@ -150,3 +150,18 @@ test('Выбор ковчега не тратит ход на ожидание, 
   assert.equal(flare.next.scores[1] - unprotected.next.scores[1], 5);
   assert.equal(settle(protectedArk, story, 3).label, msg.actions.wait);
 });
+
+test('Дети звёзд доступны только на биологическом пути и сохраняют выбор после загрузки', () => {
+  const paths = Object.keys(ambitions).filter(path => ambitions[path].includes('starborn'));
+  assert.deepEqual(paths, ['bio']);
+  const start = { path: 'bio', scores: [60,60,60,60], choices: [] };
+  const opening = settlementOptions(start, fateStory(start, mind), Infinity, mind);
+  assert.equal(opening[3].label, c.destinies.arks.label);
+  const saved = JSON.parse(JSON.stringify(opening[4].next));
+  assert.equal(ambition(saved), 'starborn');
+  assert.equal(fateStory(saved, mind)[1].story, c.destinies.starborn.story);
+  const puncture = { ...saved, choices: [4,1,0,0,1] };
+  const story = fateStory(puncture, mind);
+  assert.ok(settle(puncture, story, 0).note.includes(msg.starborn.layers));
+  assert.equal(story[10].title, msg.starborn.sails.title);
+});

@@ -25,6 +25,7 @@ import { firstWord } from './firstWord.ts';
 import { rhythm, secondVoice, twoWorlds } from './contactSignals.ts';
 import { barredWorkshop, controlledWorld, lockdown } from './lastOrder.ts';
 import { boarding, ascent, wings, dawn } from './livingArks.ts';
+import { metamorphosis, unfurl, firstBrood } from './starborn.ts';
 import { machineShots } from './machineShots.ts';
 import { seedShots } from './seedShots.ts';
 import { flightShots } from './flightShots.ts';
@@ -143,6 +144,14 @@ function closeWith(shots: Shot[], text: { name: string; caption: string }, paint
 }
 
 export function natureShots(id: Destiny, medium: Medium = 'land'): Shot[] {
+  if (id === 'starborn') {
+    const scenes = msg.starborn.scenes;
+    return [
+      { ...scenes.change, perform: metamorphosis, duration: 9, stillTime: 3, smooth: true },
+      { ...scenes.orbit, paint: unfurl, duration: 9, stillTime: 7, smooth: true },
+      { ...scenes.birth, paint: firstBrood, duration: 11, stillTime: 8.65, smooth: true },
+    ];
+  }
   if (id === 'arks') {
     const scenes = msg.arks.scenes;
     return [
@@ -152,7 +161,7 @@ export function natureShots(id: Destiny, medium: Medium = 'land'): Shot[] {
       { ...scenes.dawn, paint: dawn, duration: 10, stillTime: 6, smooth: true },
     ];
   }
-  const wildScenes: Record<Exclude<Destiny, 'arks'>, PixelScene> = {
+  const wildScenes: Record<Exclude<Destiny, 'arks' | 'starborn'>, PixelScene> = {
     garden: rareBloom, living: recovery(medium), seeds: hatching, alliance: nursery,
     sleep: awakening(medium), watch: prediction(medium), merge: dream, planetMind: stormMemory,
   };

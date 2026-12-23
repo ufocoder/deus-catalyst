@@ -440,7 +440,8 @@
         "merge": "Members of your species shared sensations until the boundaries between minds dissolved.",
         "watch": "Your species mapped the sky and learned to predict the paths of distant worlds.",
         "lastOrder": "You entrusted power, factories and communications to the AI, then gave it control of your home world.",
-        "arks": "Your species grew living arks and reached another star without machines."
+        "arks": "Your species grew living arks and reached another star without machines.",
+        "starborn": "Your descendants adapted to life in space. The first generation was born in orbit."
       },
       "events": {
         "blueStar": "Some of your molecular chains survived the blue star’s explosion inside planetary debris.",
@@ -10732,6 +10733,18 @@
         "text": "Your species left its homeworld inside living arks. As families slept, the arks spread their thin wings to catch the starlight. Thousands of years later, a different sun shone through the membrane. The young woke first.",
         "achievement": "reach another star aboard living arks",
         "caption": "The ark opens its shell to welcome the first families."
+      },
+      "starborn": {
+        "title": "Children of the Stars",
+        "label": "Adapt your species to life in space",
+        "story": "Cocoons have appeared in the settlement. Your kin sleep inside. Even in a vacuum, a pulse flickers beneath their skin.",
+        "question": "How will their bodies retain water in space?",
+        "a": "Store water in deep folds",
+        "b": "Grow several layers of skin",
+        "d": "Weave a shared membrane for each family",
+        "text": "Your species has changed. Tiny algae in your descendants’ translucent fins feed on starlight. For the first time, a child was born in orbit. The home planet drifted slowly below. The mother flashed twice. The little one answered with a familiar sign that their ancestors once used back home.",
+        "achievement": "raise the first generation in open space",
+        "caption": "One of your kin takes on a new form inside a glowing cocoon."
       }
     },
     "approach": "First steps",
@@ -10867,6 +10880,14 @@
         "a": "Let the shell absorb the nutrient stores",
         "b": "Graft tissue from a surviving ark",
         "d": "Trade resistant shoots with other families"
+      },
+      "starborn": {
+        "title": "A puncture",
+        "story": "In the vacuum chamber, a grain of ice pierced a sleeper’s skin. A wisp of vapour escapes.",
+        "question": "How will you stop the water loss?",
+        "a": "Seal the wound with nutrient gel",
+        "b": "Grow a patch of living tissue",
+        "d": "Ask relatives to share their membrane"
       }
     },
     "crisisNotes": [
@@ -10926,7 +10947,8 @@
         "The rudiments need supplies. The masters will leave other jobs",
         "Hibernation shelters will require new skills and divide families",
         "Rare species transport will tie keepers, but will require feed",
-        "Stocking the arks will draw growers away from other work"
+        "Stocking the arks will draw growers away from other work",
+        "The transformation takes supplies and draws artisans away from other work"
       ],
       "eco": [
         "While the land rests, families will stock up food and put off crafts",
@@ -11587,6 +11609,78 @@
       "dawn": {
         "name": "A new sun",
         "caption": "The first dawn under a new sun wakes the families inside the arks."
+      }
+    }
+  },
+  "starborn": {
+    "layers": "The inner skin kept the water in.",
+    "lightBenefit": "The algae are already feeding the young.",
+    "shieldNotes": [
+      "Moisture collected in the folds.",
+      "A second skin grew beneath the first.",
+      "Each family now shares a water supply."
+    ],
+    "flareNotes": [
+      "The gel hardened over the puncture.",
+      "The patch fused with the edges of the wound.",
+      "The family wrapped the injured sleeper in their membrane."
+    ],
+    "light": {
+      "title": "Light beneath the skin",
+      "story": "Algae have settled in the folds of skin. In the light, they produce oxygen and sugar.",
+      "question": "Where will you grow the colonies?",
+      "a": "In transparent fins",
+      "b": "In the brood’s shared membrane",
+      "d": "In pockets of water",
+      "x": "The fins spread towards the light.",
+      "y": "The young breathe inside a shared membrane.",
+      "z": "Sweet sap filled the pockets."
+    },
+    "sleep": {
+      "title": "The long shadow",
+      "story": "The lights went out during a trial. The algae stopped producing oxygen.",
+      "question": "How will you survive the night side of each orbit?",
+      "a": "Ration the reserves",
+      "b": "Slow everyone’s pulse",
+      "d": "Give spare oxygen to the young",
+      "x": "Supplies lasted until dawn.",
+      "y": "The first ray woke the group.",
+      "z": "The young kept growing."
+    },
+    "launch": {
+      "title": "The final moult",
+      "story": "Floating nests will release the cocoons high in the atmosphere. Jets of vapour will accelerate them into orbit.",
+      "question": "When should the cocoons open?",
+      "a": "After the last push",
+      "b": "At a signal from the elders",
+      "d": "On the sunny side",
+      "x": "The shells split above the clouds.",
+      "y": "The whole group shed their skins at once.",
+      "z": "Life stirred in the folds at once."
+    },
+    "sails": {
+      "title": "The first brood",
+      "story": "A young one stirs beneath an adult’s fin in orbit. Soon it will swim free.",
+      "question": "What will you pass on to the first generation?",
+      "a": "A colony of algae",
+      "b": "The skill of angling their fins",
+      "d": "The family’s light signal",
+      "x": "Green sparks lit up the little one’s fins.",
+      "y": "The little one turned towards the light unaided.",
+      "z": "The first reply came out of the dark."
+    },
+    "scenes": {
+      "change": {
+        "name": "Inside the cocoon",
+        "caption": "A transparent shell grows around one of your kin. A new shape emerges within."
+      },
+      "orbit": {
+        "name": "Beyond the atmosphere",
+        "caption": "Above the planet, your descendant unfurls luminous fins to catch the first rays."
+      },
+      "birth": {
+        "name": "The first reply",
+        "caption": "A newborn drifts free of its mother and echoes her flash of light."
       }
     }
   }

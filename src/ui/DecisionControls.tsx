@@ -59,7 +59,7 @@ export default function DecisionControls(props: {
   onMount(() => {
     function key(e: KeyboardEvent) {
       if (!document.querySelector('.control-panel')?.getClientRects().length) return;
-      if (!document.querySelector('dialog[open]') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && /^[1-4]$/.test(e.key))
+      if (!document.querySelector('dialog[open]') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && /^[1-9]$/.test(e.key))
         choose(+e.key - 1);
     }
     window.addEventListener('keydown', key);
