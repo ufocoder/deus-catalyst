@@ -58,8 +58,8 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     c.scale(mirror ? -size : size, size);
     if (specialist) {
       if (cloud) drawCloudForm(c, t, cloud, look, p.grip);
-      else if (specialist === msg.forms.yeti) drawYeti(c, t, look, heavy, p.reach);
-      else if (specialist === msg.forms.upright) drawHumanoid(c, t, look, heavy, false, p.reach);
+      else if (specialist === msg.forms.yeti) drawYeti(c, t, look, heavy, p.reach, p.backView);
+      else if (specialist === msg.forms.upright) drawHumanoid(c, t, look, heavy, false, p.reach, p.backView);
       else drawSpecialist(c, t, specialist, look, p.grip);
       c.restore();
       return;

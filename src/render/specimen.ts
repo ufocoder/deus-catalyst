@@ -14,6 +14,7 @@ export type SpecimenState = {
   solitary?: boolean;
   portrait?: boolean;
   grip?: number; // Closing or dipping motion during the feeding demonstration.
+  backView?: boolean;
   reach?: { x: number; y: number }; // Target in canvas coordinates.
   moment?: string;
   onRuptureEnd?: () => void;

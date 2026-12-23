@@ -98,7 +98,7 @@ export function finaleCast(g: Game): Cast {
         ? { x: 90 + (sign * (pose.target[0] - x)) / scale, y: (pose.target[1] - top) / scale }
         : undefined;
       ctx.clearRect(0, 0, 180, 180);
-      drawCreature(ctx, { ...state, reach }, t);
+      drawCreature(ctx, { ...state, reach, backView: pose.backView }, t);
       const pixels = ctx.getImageData(0, 0, 180, 180).data;
       const a = pose.alpha ?? 1;
       b.oval(x, ground + 1, size * 0.24, 3, dark, a * 0.56);
@@ -115,7 +115,7 @@ export function finaleCast(g: Game): Cast {
           col[2] = pixels[k + 2];
           b.dot(px, py, edge ? blend(col, pose.light ?? gold, 0.33) : col, (a * pixels[k + 3]) / 255);
         }
-      if (pose.target && !articulated) {
+      if (pose.target && !articulated && !pose.backView) {
         const [u, v] = pose.target;
         for (let i = 0; i < 32; i++) {
           const f = i / 32;

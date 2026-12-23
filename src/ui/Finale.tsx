@@ -2,6 +2,8 @@ import { sceneMedium } from '../game/settlements';
 import type { Future } from '../game/heritage';
 import { finaleCast, heritagePainter } from '../render/heritage';
 import { renderPixels } from '../render/pixelScene';
+import { sunsetLaunch } from '../render/sunsetLaunch';
+import sunsetURL from '../render/launchSunset.webp';
 import { familyMemory } from '../game/tradition';
 import { natureFinale } from '../render/natureFinale';
 import type { Destiny } from '../game/civilizations';
@@ -26,7 +28,16 @@ type FinaleProps = {
 export function finaleReel({ game, scene, legacy, destiny, future, stage }: FinaleProps) {
   const medium = sceneMedium(game.origin(), game.biology());
   const shots = future ? futureShots(future, medium) : destiny ? natureShots(destiny, medium) : shotsFor(scene, game.planet(), legacy, game.biology());
+  // Load during the memories. Keep the procedural launch if the backdrop is unavailable.
+  const sunset = scene === 'flight' && medium === 'land' && !destiny && !future ? new Image() : undefined;
+  if (sunset) {
+    sunset.src = sunsetURL;
+    shots[0].stillTime = 5.5;
+    shots[0].smooth = true;
+  }
   function painter(context: CanvasRenderingContext2D, shot?: Shot) {
+    if (sunset?.complete && sunset.naturalWidth && shot === shots[0])
+      return renderPixels(context, sunsetLaunch(sunset, game.planet())(finaleCast(game)));
     if (shot?.perform) {
       const rhythm = future === 'dawn' ? familyMemory(game.history()).rhythm : undefined;
       return renderPixels(context, shot.perform(finaleCast(game), rhythm, medium));

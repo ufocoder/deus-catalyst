@@ -4,7 +4,7 @@ import { pixelBrush } from './specimen';
 const ink = '#10162f', face = '#283354', shadow = '#465680', dusk = '#6884ac',
   blue = '#92b8d5', frost = '#c9e6ef', snow = '#fffbee';
 
-export function drawYeti(c: CanvasRenderingContext2D, t: number, look: Appearance, heavy: boolean, reach?: DOMPointInit) {
+export function drawYeti(c: CanvasRenderingContext2D, t: number, look: Appearance, heavy: boolean, reach?: DOMPointInit, backView = false) {
   const { oval, box, dot } = pixelBrush(c);
   const breath = Math.round(1.6 * Math.sin(2 * t));
   const gaze = Math.round(Math.sin(.9 * t) * 2);
@@ -58,6 +58,21 @@ export function drawYeti(c: CanvasRenderingContext2D, t: number, look: Appearanc
   c.translate(0, breath);
   for (const s of sides) {
     const target = s > 0 && reach ? c.getTransform().inverse().transformPoint(reach) : undefined;
+    if (backView && target) {
+      // A pointing gesture turns the arm as a unit, with a slight bend at the elbow.
+      const angle = Math.atan2(target.y + 19, target.x - 25);
+      const elbowX = 25 + 23 * Math.cos(angle + .24);
+      const elbowY = -19 + 23 * Math.sin(angle + .24);
+      const handX = elbowX + 20 * Math.cos(angle - .28);
+      const handY = elbowY + 20 * Math.sin(angle - .28);
+      limb(25, -19, elbowX, elbowY, 13, 9);
+      limb(elbowX, elbowY, handX, handY, 9, 7);
+      dot(handX, handY, 7, ink);
+      dot(handX, handY - 1, 6, shadow);
+      for (let i = 4; i <= 13; i++)
+        dot(handX + i * Math.cos(angle), handY + i * Math.sin(angle), 3, frost);
+      continue;
+    }
     const x = target?.x ?? s * (39 + Math.round(2 * Math.sin(t * 1.6 + s)));
     const y = target?.y ?? 31;
     const elbow = target ? (x + 25) / 2 : s * 37, bend = target ? y / 2 + 5 : 6;
@@ -91,6 +106,11 @@ export function drawYeti(c: CanvasRenderingContext2D, t: number, look: Appearanc
   for (const s of sides) {
     lock(s * 16, -43, 6, 26, s * 6, blue, frost);
     lock(s * 13, -35, 5, 24, -s * 4, frost, snow);
+    if (backView) {
+      for (let i = 0; i < 3; i++)
+        lock(s * (2 + 5 * i), -50 + i * 2, 6, 32 - i * 3, s * 3, blue, frost);
+      continue;
+    }
     oval(s * 7, -39, 9, 8, shadow);
     oval(s * 7, -38, 8, 7, face);
     oval(s * 7, -38, 5, blink ? 1 : 4, ink);
@@ -100,6 +120,11 @@ export function drawYeti(c: CanvasRenderingContext2D, t: number, look: Appearanc
     }
     lock(s * 8, -51, 6, 7, -s * 4, frost, snow);
     dot(s * 12, -31, 1, look.pigment);
+  }
+  if (backView) {
+    lock(0, -51, 6, 36, 1, frost, snow);
+    c.restore();
+    return;
   }
   oval(0, -30, 10, 7, shadow);
   oval(0, -33, 5, 3, ink);
