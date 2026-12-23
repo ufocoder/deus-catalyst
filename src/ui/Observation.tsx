@@ -8,7 +8,7 @@ import { SceneView, SceneDetails } from './SceneView';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
 import PlanetMerger from './PlanetMerger';
-import Planet from '../Planet';
+import Planet, { createWeather } from '../Planet';
 import { createMemo, Show } from 'solid-js';
 import { cellProfile, cellStage } from '../game/cellProfile';
 import { cellEncounter } from '../render/paint';
@@ -63,7 +63,11 @@ export default function Observation(props: { game: Game }) {
   const stage = () => episode() === 1 ? 0 : (current().stage ?? 0);
   const cometStart = createMemo(() => planetEra() === 'comet' ? performance.now() / 1000 : undefined);
   const visibleEvent = () => event()?.tab === view() ? event() : undefined;
-  const freezeStart = createMemo(() => event()?.effect === 'freeze' ? performance.now() / 1000 : undefined);
+  const weather = createWeather(() => {
+    if (event()?.effect === 'freeze') return props.game.scene() ? 'clear' : 'freeze';
+    const era = planetEra();
+    return era === 'ice' || era === 'eruption' ? era : 'clear';
+  });
   const orbitalEffect = () => {
     const effect = visibleEvent()?.effect;
     if (effect === 'debris' || effect === 'escape') return effect;
@@ -112,7 +116,7 @@ export default function Observation(props: { game: Game }) {
           <Planet
             world={planet()} life={props.game.surface()}
             effect={orbitalEffect()}
-            freezeStart={freezeStart()}
+            weather={weather()}
             decisions={decisions()}
             stats={stats()}
             era={visibleEvent()?.flare ? 'radiation' : observationEra(planetEra(), view())}

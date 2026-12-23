@@ -89,6 +89,7 @@ export function systemAt(origin: World, age: number, years = origin.initialAge) 
   const distance = orbitalDistances[home];
   const remaining = Math.max(0, origin.lifetime - years);
   const late = remaining <= origin.lifetime * 0.2;
+  const initialFlux = luminosities[origin.stellarLight] / distance ** 2;
   const flux = luminosities[stellarLight] * (late ? 1.35 : 1) / distance ** 2;
   const sunlight = flux < 0.7 ? 0 : flux > 1.4 ? 2 : 1;
   const neighbors = { rocky: 0, giant: 0, icy: 0 };
@@ -130,7 +131,7 @@ export function systemAt(origin: World, age: number, years = origin.initialAge) 
   }
   if (age === origin.brightening && stellarLight > origin.stellarLight) events.push(msg.world.brighter);
   return { ...origin, remaining, late, home, merged: !!merger, mergedInto: merger?.survivor.slot,
-    merger: merger?.incoming.end === age ? merger : undefined, baseFlares: origin.flares, stellarLight, age, flares, distance, flux, sunlight, neighbors, bodies, events, planetLoss };
+    merger: merger?.incoming.end === age ? merger : undefined, baseFlares: origin.flares, stellarLight, age, flares, distance, initialFlux, flux, sunlight, neighbors, bodies, events, planetLoss };
 }
 
 export type System = ReturnType<typeof systemAt>;

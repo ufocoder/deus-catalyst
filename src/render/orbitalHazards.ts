@@ -3,6 +3,33 @@ import { hash } from './noise.ts';
 import { ease, light } from './hazardLight.ts';
 const { cos, sin, atan2, hypot, min } = Math;
 
+export type Weather = 'freeze' | 'ice' | 'flood' | 'eruption' | 'clear';
+
+// Store elapsed seconds along each effect's own curve. Reverse from the
+// visible frame if the player answers before the event has peaked.
+export function weatherTransition(event: Weather, start: number, previous?: WeatherTransition): WeatherTransition {
+  if (previous?.event === event) return previous;
+  const { frost, flood, ash } = previous?.at(start) ?? { frost: event === 'ice' ? 4 : 0, flood: 0, ash: 0 };
+  return {
+    event,
+    at(now) {
+      const elapsed = Math.max(0, now - start);
+      const advance = (value: number, active: boolean, duration: number) =>
+        active ? Math.min(duration, value + elapsed) : Math.max(0, value - elapsed);
+      return {
+        frost: advance(frost, event === 'freeze' || event === 'ice', 4),
+        flood: advance(flood, event === 'flood', 4.5),
+        ash: advance(ash * 3, event === 'eruption', 3) / 3,
+      };
+    },
+  };
+}
+
+export type WeatherTransition = {
+  event: Weather;
+  at: (seconds: number) => { frost: number; flood: number; ash: number };
+};
+
 export function coolingProgress(elapsed: number) {
   return ease(elapsed / 4);
 }

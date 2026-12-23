@@ -67,6 +67,23 @@ export function planetRadius(world: System, width: number, height: number, large
   return Math.round(Math.min(limit, displayRadius(world) * (large ? 1.17 : 1)) * scale);
 }
 
+// Keep a cold orbit's permanent ice separate from transient ice ages.
+// Reconstruct the retreat after stellar brightening even on a restored turn.
+function restingFrost(world: System, d: readonly number[], coldOrbit: boolean, progress: number) {
+  if (d.length < 3) return 0;
+  if (d.length === 3) {
+    const wasCold = orbitalClimate(world, d.slice(0, 2)).risk === 'freeze';
+    return Number(wasCold) + (Number(coldOrbit) - Number(wasCold)) * ease(progress);
+  }
+  if (coldOrbit) return d.length === 4 ? 1 - .3 * ease(progress) : .7;
+  const since = world.age - world.brightening;
+  if (since >= 0 && since < 3 && world.initialFlux < world.flux &&
+      orbitalClimate({ ...world, flux: world.initialFlux }, d).risk === 'freeze') {
+    return .7 * (1 - ease((since + progress) / 3));
+  }
+  return 0;
+}
+
 export function draw(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -87,16 +104,19 @@ export function draw(
   floodTime?: number,
   currentTime?: number,
   vortexTime?: number,
+  ash = era === 'eruption' ? 1 : 0,
 ) {
   const { floor, abs, sqrt, sin } = Math;
   const early = era === 'origins';
   const youngRock = early && world.kind === 'rocky';
   const molten = youngRock && d.length < 2;
   const firstBasins = youngRock && d.length === 2;
-  const coldOrbit = youngRock && d.length >= 2 && orbitalClimate(world, d).risk === 'freeze';
+  const coldOrbit = d.length >= 2 && orbitalClimate(world, d).risk === 'freeze';
   const habitat = world.biosphere;
-  const coldTime = coolingTime ?? (era === 'ice' ? Infinity : 0);
-  const cooling = coolingProgress(coldTime);
+  const firstFreeze = early && d.length === 2 && coldOrbit;
+  const coldTime = coolingTime ?? (era === 'ice' || firstFreeze ? Infinity : 0);
+  const baseline = restingFrost(world, d, coldOrbit, progress);
+  const cooling = baseline + (1 - baseline) * coolingProgress(coldTime);
   // The atmosphere scene ends with small pools. Give them time to fill before ice advances.
   const pooling = firstBasins && coldOrbit ? ease(coldTime / 1.5) : 1;
   let polarFront: number | undefined;
@@ -104,14 +124,11 @@ export function draw(
     // Start beyond the limb, including the terrain relief added to the latitude.
     const limit = iceFront(Infinity);
     polarFront = 1.3 + (limit - 1.3) * ease((coldTime - 1.5) / 2.5);
-  } else if (world.kind === 'rocky' && coolingTime !== undefined) {
-    polarFront = iceFront(coldTime);
-  } else if (coldOrbit) {
-    polarFront = iceFront(Infinity);
+  } else if (world.kind === 'rocky' && cooling > 0) {
+    polarFront = 1.3 + (iceFront(Infinity) - 1.3) * cooling;
   }
   const crackWidth = [.035, .005, .085][d[0]] ?? .022;
-  const iceLimit = era === 'ice' && coolingTime === undefined && world.kind === 'rocky' ? .46
-    : habitat === 'glacier' ? .61 : world.kind === 'icy' ? .68 : 1.02;
+  const iceLimit = habitat === 'glacier' ? .61 : 1.02;
   const heatTarget = early
     ? 0.035 * (world.volcanism - 1) + ([0.12, 0.025, 0.32][d[0]] ?? 0.23) + (s.energy - 48) / 500
     : 0.18;
@@ -120,10 +137,10 @@ export function draw(
   const heat = molten && d.length === 1
     ? .23 + (residualHeat - .23) * ease(progress) : heatTarget;
   const waterTarget = seaLevel(world, d);
-  const initialSea = youngRock && d.length === 3 ? seaLevel(world, []) : 0;
+  const initialSea = youngRock && d.length >= 3 && progress < 1 ? seaLevel(world, d.slice(0, -1)) : waterTarget;
   const water = floodTime !== undefined ? floodLevel(waterTarget, floodTime)
     : firstBasins ? waterTarget * ease(progress) * (.72 + .28 * pooling)
-    : early && d.length === 3 ? initialSea + (waterTarget - initialSea) * progress : waterTarget;
+    : initialSea + (waterTarget - initialSea) * ease(progress);
   const scale = Math.min(w, h) >= 160 ? 2 : 1;
   const cx = floor(w / 2),
     cy = floor(h * 0.5),
@@ -199,7 +216,7 @@ export function draw(
   }
   if (world.rings && !update) drawRings(ctx, cx, cy, radius, false);
   const cover =
-    (era === 'eruption' ? -0.32 : 0) +
+    -.32 * ease(ash) +
     (early && d.length === 2 ? 0.6 * (1 - progress) : 0) +
     (air.pressure >= 8 ? 0.79 : air.pressure >= 1 ? 0.92 : 1.04) -
     (air.gas === 1 ? 0.06 : 0);
@@ -248,9 +265,17 @@ export function draw(
             shade = tone(.3 + .8 * streak + .32 * sin(95 * flow + 4 * terrain));
           }
         }
-      } else if (early && world.kind === 'icy' && d.length < 3) {
-        palette = terrain > 0.55 ? colors.ice : colors.mist;
-        if (abs(terrain - 0.49) < crackWidth) palette = colors.abyss;
+      } else if (world.kind === 'icy') {
+        // The ocean is beneath the crust. Local heat exposes water only along
+        // the original faults, which close from the edges as the crust thickens.
+        const seam = abs(terrain - .49);
+        const gap = crackWidth * (1 - cooling);
+        if (seam < gap) palette = d.length < 3 || terrain < water - .1 ? colors.abyss : colors.sea;
+        else if (seam < gap + .013 * cooling) palette = colors.shelf;
+        else if (seam < crackWidth + .02 || terrain > .55 || terrain < cooling * .75) {
+          palette = seam < crackWidth + .02 ? colors.mist : colors.ice;
+          shade = tone(slope * 12 - (seam < .015 ? .45 : 0));
+        } else palette = colors.mist;
       } else if (molten) {
         const crack = abs(terrain - 0.49);
         const vein = abs(noise(u * 5 + terrain * 3, v * 5) - 0.5);
@@ -279,7 +304,7 @@ export function draw(
           palette = elevation < -0.17 ? colors.abyss : elevation < -0.035 ? colors.sea : colors.shelf;
           shade = tone(0);
         } else if (elevation < 0.022) palette = colors.sand;
-        else if (early && d[8] === 1) palette = colors.stone;
+        else if (d[8] === 1 && terrain > .61) palette = colors.stone;
         else if (terrain > 0.73) palette = colors.peaks;
         if (firstBasins || (youngRock && d.length === 3 && progress < 1 && hash(i, j) > progress)) {
           if (elevation >= 0) palette = colors.stone;
@@ -296,7 +321,7 @@ export function draw(
           palette = life.photosynthesis ? colors.bloom : colors.microbes;
         if (life.vegetation && palette === colors.sand && patch > .54 - life.growth)
           palette = colors.land;
-        if (life.scarred && patch < .34 && palette !== colors.ice) palette = colors.stone;
+        if (life.scarred && patch < .34 && world.kind === 'rocky' && !sea && palette !== colors.ice) palette = colors.stone;
       }
       if (habitat && !molten && palette !== colors.ice) {
         if (habitat === 'green' && palette === colors.sand && terrain < .71) palette = colors.land;
@@ -328,16 +353,6 @@ export function draw(
         palette = crest ? colors.mist : depth < .06 ? colors.shelf : colors.sea;
         shade = tone(crest ? .65 : slope * 6 + .2 * ripple);
       }
-      if (world.kind === 'icy' && cooling > 0) {
-        // The narrowest cracks seal first. Their seams stay visible in the ice.
-        const seam = abs(terrain - .49);
-        const gap = crackWidth * (1 - cooling);
-        if (seam < gap) palette = colors.abyss;
-        else if (seam < crackWidth + cooling * .03 || terrain < cooling * .75) {
-          palette = seam < gap + .013 ? colors.shelf : seam < crackWidth + .02 ? colors.mist : colors.ice;
-          shade = tone(slope * 12 - (seam < .015 ? .45 : 0));
-        }
-      }
       if (polarFront !== undefined) {
         const frost = abs(y) + terrain * .21 + noise(14*u, 16*v)*.06 - polarFront;
         if (frost > 0) {
@@ -353,7 +368,8 @@ export function draw(
         0.09 * noise(wind * 17, v * 30);
 
       if (!flooded && atmosphere && clouds > cover && (world.kind !== 'giant' || clouds > 1.17)) {
-        palette = life?.smog ? colors.haze : life?.scarred || (air.gas === 2 && early) ? colors.stone : colors.mist;
+        const dusty = world.kind === 'rocky' && (life?.scarred || air.gas === 2);
+        palette = life?.smog ? colors.haze : dusty ? colors.stone : colors.mist;
         shade = tone((clouds - cover) * 5);
       }
       if (eddy) {

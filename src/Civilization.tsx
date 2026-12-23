@@ -29,7 +29,7 @@ import StatMeter from './ui/StatMeter';
 import { createMemo, createSignal, For, Show, onMount, onCleanup } from 'solid-js';
 import { advance, campaign, domains, founding, goals as defaultGoals, nextCityDecision, readiness, repair, repairs } from './society';
 import type { System } from './world';
-import Planet from './Planet';
+import Planet, { createWeather } from './Planet';
 
 const repairStories = [
   msg.spaceView.repair.science,
@@ -86,6 +86,7 @@ export default function Civilization(p: Props) {
   const eventMode = () => crisisMode(incident(), disaster());
   const eventTitle = () => step()?.blackout ?? step()?.title;
   const eruption = () => disaster() === 'eruption';
+  const weather = createWeather(() => eruption() ? 'eruption' : 'clear');
   const [view, setView] = createSignal<string>(eventMode() ?? cityMode(path().length));
   const missing = createMemo(() => readiness(society().levels, goals()));
   const icons = [
@@ -312,7 +313,7 @@ export default function Civilization(p: Props) {
               <Show when={view() === msg.tabs.cities}>{city()}</Show>
               <Show when={view() === msg.tabs.system || view() === msg.tabs.planet}>
                 <Planet
-                  world={p.world} life={p.game.surface()}
+                  world={p.world} life={p.game.surface()} weather={weather()}
                   decisions={p.chemistry}
                   stats={p.stats}
                   live

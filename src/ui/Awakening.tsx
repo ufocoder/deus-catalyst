@@ -15,7 +15,7 @@ import { createMemo, createSignal, Show } from 'solid-js';
 import { mindOptions } from '../game/scoreRecovery';
 import { faculties, lessons, paths, relations, target } from '../game/mind';
 import type { Game } from '../game/createGame';
-import Planet from '../Planet';
+import Planet, { createWeather } from '../Planet';
 import Specimen from '../Specimen';
 import { SceneView, SceneDetails } from './SceneView';
 import StoryPanel from './StoryPanel';
@@ -33,7 +33,10 @@ export default function Awakening({ game: g }: { game: Game }) {
   const index = () => mind().choices.length;
   const finished = () => index() === steps().length;
   const step = () => steps()[Math.min(index(), steps().length - 1)];
-  const freezeStart = createMemo(() => step().event === 'freeze' ? performance.now() / 1000 : undefined);
+  const weather = createWeather(() => {
+    const event = step().event;
+    return event === 'freeze' || event === 'flood' ? event : 'clear';
+  });
   const source = () => step().event ? msg.tabs.planet : step().scarcity ? msg.tabs.group : undefined;
   const [view, setView] = createSignal<string>(source() ?? mindMode(index(), step().scarcity));
   const options = createMemo(() => mindOptions(mind(), steps(), mind().expanded ? g.rewardWindow(4, mind().choices.length) : Infinity));
@@ -101,7 +104,7 @@ export default function Awakening({ game: g }: { game: Game }) {
                   decisions={g.decisions()}
                   stats={g.stats()}
                   mindEvent={view() === source() ? step().event : undefined}
-                  freezeStart={freezeStart()}
+                  weather={weather()}
                   era={step().event === 'freeze' ? 'ice' : 'biosphere'}
                   onHome={() => setView(msg.tabs.planet)} star={view() === msg.tabs.system}
                   live

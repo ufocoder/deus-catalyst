@@ -6,6 +6,7 @@ import { turnScene } from '../src/game/turnScene.ts';
 import { planetRoutes } from '../src/scenarios/chemistry.ts';
 import { evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { draw } from '../src/render/planet.ts';
+import { weatherTransition } from '../src/render/orbitalHazards.ts';
 import { drawRings } from '../src/render/satellites.ts';
 
 const origin = generateWorld(() => .54);
@@ -124,4 +125,91 @@ test('Первые озёра заполняют остывшие низины �
   assert.deepEqual(frame([2, 0], 1, Infinity), frozen);
   const next = frame([2, 0, 1], 0);
   assert.ok(next.ice && next.water);
+});
+
+function surfaceFrame(world, path, era, phase, progress = 1) {
+  const pixels = [];
+  const ctx = {
+    save() {}, restore() {}, scale() {},
+    fillRect(x, y) { pixels[y * 160 + x] = this.fillStyle; },
+  };
+  draw(ctx, 160, 160, path, startingConditions(world), era, world,
+    false, [], .41, progress, true, true, undefined, phase?.frost,
+    { life: false, scarred: false }, phase?.flood || undefined, undefined, undefined, phase?.ash);
+  return pixels;
+}
+
+test('Смена главы сама по себе не растапливает полюса, ледяную кору и кристаллы в облаках', () => {
+  const path = Array(25).fill(1);
+  path[1] = 0;
+  for (const kind of ['rocky', 'icy', 'giant']) {
+    const world = coldWorld(kind);
+    const before = surfaceFrame(world, path, 'origins');
+    for (const era of ['biosphere', 'city']) {
+      assert.deepEqual(surfaceFrame(world, path, era), before, kind);
+    }
+    const warm = surfaceFrame({ ...world, flux: 1 }, path, 'biosphere');
+    assert.notDeepEqual(before, warm, kind);
+  }
+});
+
+test('Выбор подлёдного океана сохраняет кору и замёрзшие трещины', () => {
+  const world = coldWorld('icy');
+  const frozen = surfaceFrame(world, [1, 0], 'origins', { frost: 4 });
+  for (const choice of [0, 1, 2]) {
+    assert.deepEqual(surfaceFrame(world, [1, 0, choice], 'origins'), frozen);
+  }
+  const warm = { ...world, tidalHeat: true };
+  const exposed = surfaceFrame(warm, [2, 1, 1], 'biosphere');
+  const sand = ['#ffe0a0', '#dfa566', '#b76d45', '#824542', '#48283c'];
+  assert.equal(exposed.some(c => sand.includes(c)), false);
+  assert.notDeepEqual(exposed, frozen);
+});
+
+test('После временного похолодания все три мира плавно возвращаются к своему климату', () => {
+  const path = Array(25).fill(1);
+  path[1] = 0;
+  const freeze = weatherTransition('freeze', 10);
+  const thaw = weatherTransition('clear', 16, freeze);
+  for (const kind of ['rocky', 'icy', 'giant']) {
+    const world = coldWorld(kind);
+    const normal = surfaceFrame(world, path, 'biosphere');
+    const peak = surfaceFrame(world, path, 'ice', freeze.at(16));
+    assert.deepEqual(surfaceFrame(world, path, 'ice', freeze.at(10)), normal);
+    assert.deepEqual(surfaceFrame(world, path, 'biosphere', thaw.at(16)), peak);
+    const mid = surfaceFrame(world, path, 'biosphere', thaw.at(18));
+    assert.notDeepEqual(mid, peak, kind);
+    assert.notDeepEqual(mid, normal, kind);
+    assert.deepEqual(surfaceFrame(world, path, 'biosphere', thaw.at(Infinity)), normal);
+  }
+});
+
+test('Быстрый ответ разворачивает волну с текущего положения, повторное наблюдение не сбрасывает часы', () => {
+  const flood = weatherTransition('flood', 0);
+  assert.equal(weatherTransition('flood', 1, flood), flood);
+  const drain = weatherTransition('clear', 1.5, flood);
+  assert.deepEqual(drain.at(1.5), flood.at(1.5));
+  assert.equal(drain.at(2).flood, 1);
+  assert.equal(drain.at(3).flood, 0);
+  const freeze = weatherTransition('freeze', 0);
+  const ice = weatherTransition('ice', 2, freeze);
+  assert.equal(ice.at(2).frost, 2);
+  assert.equal(ice.at(4).frost, 4);
+  const eruption = weatherTransition('eruption', 8, ice);
+  assert.deepEqual(eruption.at(8), ice.at(8));
+  assert.deepEqual(eruption.at(Infinity), { frost: 0, flood: 0, ash: 1 });
+  const calm = weatherTransition('clear', 10, eruption);
+  assert.deepEqual(calm.at(10), eruption.at(10));
+  assert.deepEqual(calm.at(Infinity), { frost: 0, flood: 0, ash: 0 });
+});
+
+test('После усиления света звезды кристаллы исчезают за несколько ходов', () => {
+  const home = { ...origin, ...origin.candidates.find(c => c.kind === 'giant'), stellarLight: 0, brightening: 17 };
+  const path = Array(16).fill(0);
+  const frame = (turn, progress = 1) => surfaceFrame(systemAt(home, turn), path, 'origins', undefined, progress);
+  const before = frame(16);
+  assert.deepEqual(frame(17, 0), before);
+  assert.notDeepEqual(frame(17), before);
+  assert.notDeepEqual(frame(18), frame(19));
+  assert.deepEqual(frame(19), frame(20));
 });

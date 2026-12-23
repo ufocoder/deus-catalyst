@@ -2,7 +2,7 @@ import type { PlanetLife } from './game/planetLife';
 import { drawSettlements } from './render/neighbourCities';
 import { drawStation } from './render/satellites';
 import { msg, formatText } from './locales/index.ts';
-import { drawDebris, drawEscape } from './render/orbitalHazards';
+import { drawDebris, drawEscape, weatherTransition, type Weather, type WeatherTransition } from './render/orbitalHazards';
 import { drawPlume } from './render/hazards';
 import type { Impact } from './game/observation';
 import type { MindEvent } from './game/mindEvents';
@@ -14,11 +14,11 @@ import { systemNotes, type System } from './world';
 import type { Era, Chemistry } from './game/types';
 import { draw, systemDiameter, planetRadius, planetSpin } from './render/planet';
 import { planetNames } from './game/indicators';
-import { Show, For, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
+import { Show, For, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 type PlanetProps = {
   live?: boolean;
   effect?: 'debris' | 'escape' | 'tides';
-  freezeStart?: number;
+  weather?: WeatherTransition;
   forming?: boolean;
   impact?: Impact;
   cometStart?: number;
@@ -33,6 +33,12 @@ type PlanetProps = {
   stats: Chemistry;
   era?: Era;
 };
+
+// Keep the clock on the observation screen so switching tabs doesn't restart a storm.
+export function createWeather(event: () => Weather) {
+  return createMemo<WeatherTransition | undefined>(previous =>
+    weatherTransition(event(), performance.now() / 1000, previous));
+}
 
 export function surfaceName(d: readonly number[]) {
   if (!d.length) return msg.planet.surface.magma;
@@ -142,7 +148,7 @@ export default function Planet(props: PlanetProps) {
     const aligned = event === 'flood' && twinTide(world);
     const tides = props.effect === 'tides' || aligned;
     const escape = !props.star && props.effect === 'escape';
-    const freezeStart = props.star ? undefined : props.freezeStart;
+    const weather = props.star ? undefined : props.weather;
     const life = props.life;
     const cache = escape || frozenAt !== undefined || (!props.star && (life?.settlements.length || life?.orbit || world.moons.length || encounter || event || eruption));
     const layer = cache ? document.createElement('canvas') : undefined;
@@ -172,8 +178,9 @@ export default function Planet(props: PlanetProps) {
       }
     };
     const transition = () => Math.min(1, (performance.now() - changedAt) / (props.impact ? 3000 : props.forming ? 2450 : 1500));
-    const render = (time: number, update = false) =>
-      draw(
+    const render = (time: number, update = false) => {
+      const phase = weather?.at(moving ? time : Infinity);
+      return draw(
         surface,
         w,
         h,
@@ -188,12 +195,14 @@ export default function Planet(props: PlanetProps) {
         update,
         !!props.live,
         props.selectable,
-        freezeStart === undefined ? undefined : moving ? time - freezeStart : Infinity,
+        phase?.frost ?? (props.forming && d.length === 2 ? 0 : undefined),
         life,
-        event === 'flood' ? (moving ? time - started : 5) : undefined,
+        phase?.flood || undefined,
         event === 'current' ? (moving ? time - started : 5) : undefined,
         event === 'vortex' ? (moving ? time - started : 5) : undefined,
+        phase?.ash,
       );
+    };
     const now = performance.now() / 1000;
     if (frozenAt !== undefined && layer) {
       // Freeze the planet and its moons while the comet approaches.
@@ -253,7 +262,7 @@ export default function Planet(props: PlanetProps) {
           props.effect === 'debris' ? msg.planet.debris
             : props.effect === 'tides' ? msg.planet.tides
             : props.effect === 'escape' ? msg.planet.escape
-            : !props.star && props.freezeStart !== undefined ? msg.planet.freeze[props.world.kind]
+            : !props.star && props.weather?.event === 'freeze' ? msg.planet.freeze[props.world.kind]
             : approaching()
             ? msg.planet.comet
             : props.star && props.era === 'radiation' ? msg.planet.flare
