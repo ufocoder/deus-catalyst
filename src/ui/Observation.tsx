@@ -7,6 +7,7 @@ import { creatureText } from './sceneText';
 import { SceneView, SceneDetails } from './SceneView';
 import type { Game } from '../game/createGame';
 import Specimen from '../Specimen';
+import PlanetMerger from './PlanetMerger';
 import Planet from '../Planet';
 import { createMemo, Show } from 'solid-js';
 import { cellProfile, cellStage } from '../game/cellProfile';
@@ -123,9 +124,14 @@ export default function Observation(props: { game: Game }) {
         </Show>
       </SceneView>
       <Show when={planet().planetLoss}>{loss =>
-        <div class="scene-event threat" role="status">
-          <strong>⚠ {formatText(msg.sceneView.planetCount, { count: loss().before + ' → ' + loss().after })}</strong>
-          <br />{loss().text}
+        <div class="scene-event threat planet-loss">
+          <div role="status">
+            <strong>⚠ {formatText(msg.sceneView.planetCount, { count: loss().before + ' → ' + loss().after })}</strong>
+            <br />{loss().text}
+          </div>
+          <Show when={planet().merger} keyed>{merger =>
+            <PlanetMerger merger={merger} paused={!!(props.game.scene() || props.game.panel() || props.game.rare())} />
+          }</Show>
         </div>
       }</Show>
       <SceneDetails life={props.game.surface()} cell={cell()} world={planet()} planet={view() === 'planet'} system={view() === 'star'}

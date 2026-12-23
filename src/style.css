@@ -2309,6 +2309,21 @@ html:has(.play-screen) { scrollbar-gutter: stable; }
 .scene-event strong { color:var(--cyan); font-weight:600; }
 .scene-event.threat strong { color:#ff976e; }
 .scene-event p { margin:4px 0 0; }
+.planet-loss { display:flex; align-items:center; gap:8px; }
+.planet-merger {
+  position:relative; flex:none; width:min(46%, 254px);
+  padding:0; border:0; background:none; color:var(--cyan);
+}
+.planet-merger canvas {
+  display:block; width:100%; image-rendering:pixelated;
+  mask-image:radial-gradient(ellipse closest-side, #000 65%, transparent);
+}
+.planet-merger svg { position:absolute; right:4px; bottom:4px; width:18px; height:18px; }
+.planet-merger:hover svg { color:white; }
+@media (max-width:480px) {
+  .planet-loss { flex-direction:column; align-items:stretch; }
+  .planet-merger { align-self:center; width:min(100%, 238px); }
+}
 .result-note { max-width:620px; font:14px/1.55 system-ui; color:#b6c1cc; text-wrap:balance; }
 .result-note > a {
   display:inline; padding:0; border:0; background:none; color:#89def2;

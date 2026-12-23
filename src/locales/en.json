@@ -9312,7 +9312,8 @@
     "lightHigh": "Bright",
     "tides": "Lunar tides",
     "close": "Close description",
-    "firstFrost": "Over millions of years the crust cooled. Water vapor condensed into rain, filling the first lakes in the lowlands."
+    "firstFrost": "Over millions of years the crust cooled. Water vapor condensed into rain, filling the first lakes in the lowlands.",
+    "replayCollision": "Replay the planetary collision"
   },
   "seedShots": {
     "launch": "Launching capsules",
@@ -9792,7 +9793,8 @@
     "iceTail": "The comet is followed by a stream of ice. ",
     "climate": "Climate change",
     "sedentary": "Sedentary species under threat",
-    "neighbour": "The rocky neighbor increases the heat variations, sedentary populations have a harder time surviving climate change."
+    "neighbour": "The rocky neighbor increases the heat variations, sedentary populations have a harder time surviving climate change.",
+    "ejection": "A rocky planet left its orbit and escaped the system."
   },
   "guides": {
     "lights": {

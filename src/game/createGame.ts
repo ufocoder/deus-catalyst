@@ -51,7 +51,7 @@ import { movementStep } from '../scenarios/movement.ts';
 import type { LostCity } from '../render/incident';
 import { saveProgress, report, type Progress, type Report } from './progress.ts';
 import { batch, createEffect, createSignal, createMemo, onCleanup, onMount } from 'solid-js';
-import { generateWorld, systemAt, startingConditions, atmosphere, orbitalCollision } from '../world.ts';
+import { generateWorld, systemAt, startingConditions, atmosphere } from '../world.ts';
 import { splitPrompt } from '../presentation.ts';
 import { planetRoutes, steps } from '../scenarios/chemistry.ts';
 import { cellStrategy, creatureStrategy } from './flightCheck.ts';
@@ -599,8 +599,8 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   }
 
   function recordSystemEvents(replaying = false) {
-    const { events, planetLoss } = planet();
-    if (!replaying && planetLoss?.text === orbitalCollision) playEffect('collision');
+    const { events, planetLoss, merger } = planet();
+    if (!replaying && merger) playEffect('collision');
     for (const event of events) {
       log(formatText(msg.createGame.system, { event }), event === planetLoss?.text ? msg.hazards.catastrophe : undefined);
     }

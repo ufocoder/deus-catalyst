@@ -105,11 +105,15 @@ export function systemAt(origin: World, age: number, years = origin.initialAge) 
   neighbors.giant *= origin.scattering;
   const events: string[] = [];
   let planetLoss: { text: string; before: number; after: number } | undefined;
-  let merged = false;
+  let merger: { incoming: Orbit; survivor: Orbit } | undefined;
   for (const o of origin.orbits) {
     // The selected world keeps its orbit even if it was scheduled to merge into the innermost planet.
     if (o.slot === home) continue;
-    if (o.kind === 'rocky' && age >= o.end) merged = true;
+    if (o.kind === 'rocky' && age >= o.end) {
+      // Only a rocky neighbour already present at impact can absorb the incoming planet.
+      const survivor = bodies.find(b => b.kind === 'rocky' && b.birth < o.end);
+      if (survivor) merger = { incoming: o, survivor };
+    }
     if (age && o.birth === age)
       events.push(
         o.kind === 'rocky'
@@ -117,7 +121,7 @@ export function systemAt(origin: World, age: number, years = origin.initialAge) 
           : msg.world.outerPlanet,
       );
     if (o.end === age) {
-      const text = o.kind === 'rocky' ? orbitalCollision : msg.world.encounter;
+      const text = o.kind === 'icy' ? msg.world.encounter : merger ? orbitalCollision : msg.world.ejection;
       // The home world is separate from bodies. Count actual orbits on both sides of the turn.
       const before = 1 + origin.orbits.filter(b => b.slot !== home && b.birth < age && b.end >= age).length;
       planetLoss = { text, before, after: bodies.length + 1 };
@@ -125,7 +129,8 @@ export function systemAt(origin: World, age: number, years = origin.initialAge) 
     }
   }
   if (age === origin.brightening && stellarLight > origin.stellarLight) events.push(msg.world.brighter);
-  return { ...origin, remaining, late, home, merged, baseFlares: origin.flares, stellarLight, age, flares, distance, flux, sunlight, neighbors, bodies, events, planetLoss };
+  return { ...origin, remaining, late, home, merged: !!merger, mergedInto: merger?.survivor.slot,
+    merger: merger?.incoming.end === age ? merger : undefined, baseFlares: origin.flares, stellarLight, age, flares, distance, flux, sunlight, neighbors, bodies, events, planetLoss };
 }
 
 export type System = ReturnType<typeof systemAt>;

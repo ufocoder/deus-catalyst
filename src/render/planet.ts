@@ -541,7 +541,7 @@ function drawSystem(
     ctx.drawImage(background, 0, 0);
     for (const body of visible) {
       position(body.slot, body.phase, time);
-      const growth = body.slot === 0 && world.merged ? 2 : 0;
+      const growth = body.slot === world.mergedInto ? 2 : 0;
       const size = body.power + growth + (world.age - body.birth < 3 ? -1 : 0);
       if (active && !active.has(body.slot)) ctx.globalAlpha = 0.38;
       if (body.kind === 'giant') neighbor(body.slot, 11 + size, colors.sand);
