@@ -34,8 +34,9 @@ export default function EvolutionTrial(props: TrialProps) {
   const [mode, setMode] = createSignal(inheritedSense(game.biology()) ?? 'light');
   const order = senseOrder();
   const [index, setIndex] = createSignal(0);
-  const [revealed, setRevealed] = createSignal(false);
+  const [answer, setAnswer] = createSignal<Target>();
   const target = () => order[index()];
+  const revealed = () => answer() === target();
   const done = () => gain() !== undefined;
   let canvas!: HTMLCanvasElement;
   let elapsed = 0, closedAt = 0;
@@ -78,9 +79,8 @@ export default function EvolutionTrial(props: TrialProps) {
   }
 
   function guess(answer: Target) {
-    if (answer !== target()) return setFeedback(senses.wrong);
-    setFeedback('');
-    setRevealed(true);
+    setAnswer(answer);
+    if (!revealed()) return;
     if (index() === order.length - 1) solve(4);
     else playEffect('choice');
   }
@@ -89,7 +89,7 @@ export default function EvolutionTrial(props: TrialProps) {
     if (done()) return copy.success;
     if (kind === 'membrane') return feedback() ? (frame().spikes ? membrane.toxic : membrane.hungry) : membrane.hint;
     if (revealed()) return replies[target()];
-    return [feedback(), hints[mode()]].filter(Boolean).join(' ');
+    return answer() ? senses.wrong + ' ' + hints[mode()] : hints[mode()];
   };
   const variations = kind === 'membrane'
     ? [membrane.hint, membrane.hungry, membrane.toxic, membrane.success]
@@ -108,15 +108,9 @@ export default function EvolutionTrial(props: TrialProps) {
       <Show when={kind === 'membrane'} fallback={<>
         <div class="trial-row trial-modes">
           <For each={modes}>{m =>
-            <button aria-pressed={mode() === m} disabled={revealed()} onClick={() => { setMode(m); setFeedback(''); }}>
+            <button aria-pressed={mode() === m} disabled={revealed()} onClick={() => { setMode(m); setAnswer(undefined); }}>
               {senses[m]}
             </button>}
-          </For>
-        </div>
-        <div class="trial-row trial-answers">
-          <For each={targets}>{item =>
-            <button disabled={revealed()} classList={{ correct: revealed() && target() === item }}
-              onClick={() => guess(item)}>{senses[item]}</button>}
           </For>
         </div>
       </>}>
@@ -133,12 +127,23 @@ export default function EvolutionTrial(props: TrialProps) {
           </button>
         </div>
       </Show>
-      <p role="status" classList={{ danger: !done() && !!feedback() }}>
+      <p role="status" classList={{ danger: !done() && (!!feedback() || (!!answer() && !revealed())) }}>
         <StableText variants={variations}>{description()}</StableText>
       </p>
+      <Show when={kind === 'senses'}>
+        <div class="trial-row trial-answers">
+          <For each={targets}>{item =>
+            <button disabled={revealed()} classList={{ correct: revealed() && answer() === item, incorrect: !revealed() && answer() === item }}
+              onClick={() => guess(item)}>
+              <span aria-hidden="true">{answer() === item ? revealed() ? '✓' : '×' : ''}</span>
+              {senses[item]}
+            </button>}
+          </For>
+        </div>
+      </Show>
       <Show when={done()} fallback={
         <Show when={kind === 'membrane'} fallback={
-          <button class="primary-action" disabled={!revealed()} onClick={() => { setIndex(i => i + 1); setRevealed(false); }}>
+          <button class="primary-action" disabled={!revealed()} onClick={() => { setAnswer(undefined); setIndex(i => i + 1); }}>
             {senses.next}<span>{index() + 1} / {order.length}</span>
           </button>
         }>

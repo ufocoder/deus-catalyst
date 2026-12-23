@@ -22,13 +22,35 @@
   border: 1px solid #396387;
   color: #d5e4ef;
 }
-.trial-modes button { background: transparent; color: var(--muted); border-color: transparent; }
-.trial-row button:is([aria-pressed=true], :enabled:hover) {
+.trial-row:not(.trial-modes, .trial-answers) button:enabled:hover {
   color: var(--cyan);
   border-color: currentColor;
   background: #0b2533;
 }
-.trial-row button.correct { color: var(--action); border-color: currentColor; }
+.trial-modes { gap: 0; border-bottom: 1px solid #263b4d; }
+.trial-modes button {
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.trial-modes button[aria-pressed=true] { color: var(--cyan); border-color: currentColor; }
+.trial-answers button {
+  background: transparent;
+  border-color: #405366;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.trial-answers span:not(:empty) { margin-right: 5px; font-weight: 700; }
+.trial-answers button:disabled:not(.correct) { color: var(--muted); border-color: #263b4d; }
+.trial-answers .correct { color: var(--action); background: var(--action-bg); border-color: currentColor; }
+.trial-answers .incorrect { color: var(--orange); border-color: currentColor; }
+@media (hover: hover) {
+  .trial-modes button:enabled:hover { color: var(--cyan); }
+  .trial-answers button:enabled:not(.incorrect):hover { color: var(--cyan); border-color: currentColor; }
+}
 .evolution-trial :disabled { cursor: default; }
 .evolution-trial .primary-action:disabled { opacity: .48; }
 .evolution-trial .cell-summary p { color: #b7c8d6; margin: 12px 0; font-size: 15px; }
@@ -48,7 +70,7 @@
 .trial-gain { color: var(--action); }
 .evolution-trial .trial-skip:hover { color: var(--cyan); }
 @media (max-width: 480px) {
-  .trial-row { gap: 5px; }
+  .trial-row:not(.trial-modes) { gap: 5px; }
   .trial-row button, .evolution-trial .cell-summary p { font-size: 14px; }
 }
 @media (max-width: 680px) and (max-height: 700px) {
