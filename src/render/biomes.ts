@@ -35,7 +35,15 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
       box(x, y, 1, 180 - y, shade);
       if (hash(x, k) > 0.32) box(x, y, 1, 1, sea ? '#66daec35' : '#ffd28b55');
     }
-    if (medium === 'ice') {
+    if (medium === 'ice' && region === 1) {
+      // Receding shelves of ice under the roof of the grotto.
+      const ledge = 12 + 11 * edge ** 2 + 11 * noise(x / 28, seed) + 4 * noise(x / 8, 8);
+      const lip = round(ledge + 4 * noise(x / 5, seed));
+      box(x, 0, 1, lip, '#204887ae');
+      box(x, ledge - 3, 1, 4, '#4788c5a6');
+      box(x, lip, 1, 1, '#9deaff8c');
+      box(x, 0, 1, ledge - 8 - 3 * noise(x / 12, 4), '#102c6f66');
+    } else if (medium === 'ice') {
       const lip = 14 + 14 * noise(x / 17, seed) + 10 * noise(x / 4, 8);
       box(x, 0, 1, lip, '#245995bc');
       box(x, lip, 1, 2, '#9deaff96');
@@ -110,7 +118,39 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
     coral(x, y, angle - 0.49, length * 0.69, depth - 1);
     coral(x, y, angle + 0.56, length * 0.76, depth - 1);
   }
+  // Faceted ice at the sides of the grotto. Short crystals face the
+  // swimmer, with taller, dimmer ones receding towards the walls.
+  function grotto(side: number) {
+    for (let i = 0; i < 6; i++) {
+      const id = 80 + side * (i + 1);
+      const root = 130 + side * (107 - i * 7 + rand(id) * 5);
+      const height = round(74 - i * 10 + 16 * rand(id + 19));
+      const tilt = side * (rand(id + 32) * 17 - 8);
+      const radius = 7 + rand(id + 12) * 6;
+      const bevel = 10 + 9 * rand(id + 41);
+      for (let j = 0; j < height; j++) {
+        const u = j / height;
+        const cap = Math.max(0, 1 - (height - j) / bevel);
+        const x = root + tilt * u - side * cap * 4;
+        const y = 131 - j;
+        const width = radius * (1 - .27 * u) * (1 - cap);
+        const left = round(x - width), right = round(x + width);
+        const ridge = round(x + side * width * (.27 - cap));
+        box(left, y, right - left + 1, 1, '#373774');
+        box(left, y, ridge - left + 1, 1, '#7769b7');
+        box(ridge, y, 1, 1, '#a69bde');
+        if (cap > 0) box(left, y, right - left + 1, 1, '#9edcff50');
+        box(left, y, 1, 1, cap > .3 ? '#c1e8ff' : '#9d9be0');
+        if (hash(j, id) > .9) box(left + 1, y, ridge - left, 1, '#bce6ff4a');
+        box(left, y, right - left + 1, 1, i < 3 ? '#1c296f99' : '#1c296f50');
+      }
+    }
+  }
   for (const d of [-1, 1]) {
+    if (medium === 'ice' && region === 1) {
+      grotto(d);
+      continue;
+    }
     for (let i = 0; i < 8; i++) {
       const x = round(130 + d * (58 + rand(i + d * 10) * 68)),
         y = 126 + rand(i) * 19;
@@ -179,8 +219,8 @@ export function biome(c: CanvasRenderingContext2D, { medium, region, seed }: Set
           const r = (1 - j / h) * 11,
             u = x + d * j * 0.18;
           const v = region === 3 ? j : y - j;
-          box(u - r, v, 2 * r, 1, region === 1 ? '#514785' : '#164278');
-          box(u - r, v, r * 0.75, 1, region === 1 ? '#ba9bff' : '#55b6da');
+          box(u - r, v, 2 * r, 1, '#164278');
+          box(u - r, v, r * 0.75, 1, '#55b6da');
           box(u - r, v, 1, 1, '#d7faff');
           box(u - r * 0.25, v, r * (0.25 + 0.2 * sin(j / 12)), 1, '#9edcff61');
           if (hash(j, i) > 0.86) box(u - r, v, r, 1, '#c2f7ff6b');

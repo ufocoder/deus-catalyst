@@ -5,6 +5,7 @@ import { drawHumanoid } from './humanoid';
 import { drawClimber } from './climber';
 import { drawSpecialist } from './winged';
 import { drawCloudForm } from './cloudForms';
+import { drawBraid } from './braid';
 import { drawOctopod } from './octopod';
 import { type SpecimenState, pixelBrush, deep, tau } from './specimen';
 import { bodyForm, cloudForm, forms, gait, specialization } from '../morphology';
@@ -163,8 +164,6 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         case msg.forms.crown:
           k = 0.83 + (0.25 + 0.09 * sin(t * 2)) * cos(10 * a);
           break;
-        case msg.forms.braid:
-          return { x: 54 * x, y: 17 * y + 9 * sin(x * 5 + t) };
         case msg.forms.star:
           k = 0.8 + (0.28 + 0.1 * maturity) * cos(rays * a);
           break;
@@ -271,7 +270,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       }
     }
     // Cilia become longer feeding filaments or sensory appendages.
-    const count = land ? 0 : radial ? rays * 6 : 40;
+    const count = land || form === msg.forms.braid ? 0 : radial ? rays * 6 : 40;
     for (let i = 0; i < count; i++) {
       const a = (i * tau) / count;
       const base = point(a, 0.96);
@@ -319,6 +318,11 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         dot(x - 4, y - r + 2, 2, accent);
       }
     }
+    if (form === msg.forms.braid) {
+      drawBraid(c, p, look, t, maturity);
+      c.restore();
+      return;
+    }
     layer(1.05, shadow, 2);
     layer(1, hard ? rim : light);
     layer(hard ? 0.9 : 0.95, skin);
@@ -343,19 +347,6 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
           const { x, y } = point(a, i / 10);
           dot(x, y, 7 - Math.floor(i / 2), base);
           dot(x - 1, y - 2, 5 - Math.floor(i / 2), i === 9 ? pigment : light);
-        }
-      }
-    }
-    if (form === msg.forms.braid) {
-      for (let x = -52; x <= 52; x++) {
-        const phase = x * 0.12 + t * 1.5;
-        const strands = [0, tau / 3, 2 * tau / 3].map(offset => phase + offset);
-        strands.sort((a, b) => cos(a) - cos(b));
-        for (const angle of strands) {
-          const y = 9 * sin(x * 5 / 54 + t) + 13 * sin(angle);
-          box(x, y - 6, 1, 13, shadow);
-          box(x, y - 5, 1, 10, cos(angle) > 0 ? skin : base);
-          box(x, y - 4, 1, 2, cos(angle) > 0 ? pigment : light);
         }
       }
     }
