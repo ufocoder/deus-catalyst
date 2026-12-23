@@ -53,6 +53,10 @@
 .update-action { display: grid; gap: 6px; padding: 12px 0; color: var(--neutral); font-size: 14px; border-top: 1px solid #304658; }
 .update-action [role="alert"] { color: var(--orange); }
 .update-done { width: auto; color: var(--action); pointer-events: none; }
+@media (min-width: 821px) {
+  .update-notice { width: 520px; }
+  .update-done { width: 300px; justify-content: center; }
+}
 .update-fade { color: var(--cyan); font: 16px system-ui; background: transparent; border: 0; }
 .update-fade::backdrop { background: #030609; }
 @media (prefers-reduced-motion: no-preference) {
