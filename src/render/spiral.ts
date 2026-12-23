@@ -5,7 +5,7 @@ import { deep, pixelBrush, tau, type SpecimenState } from './specimen';
 // follows the same moving centreline, including the mature sensory tip.
 export function drawSpiral(c: CanvasRenderingContext2D, p: SpecimenState, look: Appearance, t: number, maturity: number) {
   const { sin, cos, round } = Math;
-  const { dot } = pixelBrush(c);
+  const { dot, oval } = pixelBrush(c);
   const { colors: [shadow, base, skin, light, accent], pigment, env } = look;
   const rim = p.chemistry[15] === 1 ? '#ffbf6a' : accent;
   const nerve = p.stage >= 3 && p.biology[11] >= 0;
@@ -70,20 +70,45 @@ export function drawSpiral(c: CanvasRenderingContext2D, p: SpecimenState, look: 
   }
   dot(core.x, core.y, 2, pigment);
   const tip = point(1);
-  dot(tip.x, tip.y, 12, shadow);
-  dot(tip.x, tip.y, 10, base);
-  dot(tip.x, tip.y - 2, 8, skin);
-  dot(tip.x + 2, tip.y - 3, 5, light);
-  if (senses && p.biology[12] === 0) {
-    dot(tip.x, tip.y, 6, accent);
-    dot(tip.x, tip.y, 4, deep);
-    dot(tip.x + 1, tip.y - 2, 1, '#ffffff');
-  } else if (senses) {
-    for (const side of [-1, 1]) {
-      for (let j = 0; j <= 18; j++) {
-        const x = tip.x + side * (4 + j * .47) + j * sin(t * 2 + j * .15) * .22;
-        dot(x, tip.y + j, j === 18 ? 2 : 1, j === 18 ? pigment : light);
+  // A fan of paired sensory lobes, aligned across the last segment.
+  c.save();
+  c.translate(round(tip.x), round(tip.y));
+  for (const side of [-1, 1]) {
+    const lift = sin(2.4 * t + side * .4) * 2;
+    for (let j = 0; j < 17; j++) {
+      const u = j / 16, x = side * (5 + j);
+      const y = 2 - 13 * u ** 2 + (lift + side * curl * 6) * u;
+      const h = round(8 * (1 - u ** 2));
+      oval(x, y, 0, h + 1, shadow);
+      oval(x, y, 0, h, skin);
+      dot(x, y - h, 0, light);
+      dot(x, y - h * .55, 0, rim);
+      dot(x, y - h * .15, 0, base);
+    }
+  }
+  oval(0, 0, 15, 9, shadow);
+  oval(0, -1, 14, 8, base);
+  oval(0, -2, 13, 6, skin);
+  for (const side of [-1, 1]) {
+    const x = side * 8;
+    oval(x, 0, 6, 6, shadow);
+    oval(x, -1, 5, 5, light);
+    if (senses && p.biology[12] === 0) {
+      dot(x, 0, 4, deep);
+      dot(x + 1, -2, 1, '#ffffff');
+      dot(x - 1, 2, 0, rim);
+    } else {
+      dot(x, 0, 4, base);
+      oval(x, 0, 3, 1, pigment);
+      if (senses) {
+        for (let j = 0; j <= 15; j++) {
+          const dx = side * j * .63 + j * sin(t * 2 + j * .15) * .22;
+          dot(x + dx, j + 4, j === 15 ? 2 : 1, j === 15 ? pigment : light);
+        }
       }
     }
-  } else dot(tip.x + 3, tip.y - 4, 2, rim);
+    for (let j = 0; j < 5; j++) dot(side * j, -3 - j, 1, rim);
+  }
+  oval(0, 5, 3, 1, deep);
+  c.restore();
 }
