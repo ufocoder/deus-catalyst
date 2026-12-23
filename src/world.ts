@@ -104,6 +104,7 @@ export function systemAt(origin: World, age: number, years = origin.initialAge) 
     });
   neighbors.giant *= origin.scattering;
   const events: string[] = [];
+  let planetLoss: { text: string; before: number; after: number } | undefined;
   let merged = false;
   for (const o of origin.orbits) {
     // The selected world keeps its orbit even if it was scheduled to merge into the innermost planet.
@@ -115,15 +116,16 @@ export function systemAt(origin: World, age: number, years = origin.initialAge) 
           ? msg.world.newPlanet
           : msg.world.outerPlanet,
       );
-    if (o.end === age)
-      events.push(
-        o.kind === 'rocky'
-          ? orbitalCollision
-          : msg.world.encounter,
-      );
+    if (o.end === age) {
+      const text = o.kind === 'rocky' ? orbitalCollision : msg.world.encounter;
+      // The home world is separate from bodies. Count actual orbits on both sides of the turn.
+      const before = 1 + origin.orbits.filter(b => b.slot !== home && b.birth < age && b.end >= age).length;
+      planetLoss = { text, before, after: bodies.length + 1 };
+      events.push(text);
+    }
   }
   if (age === origin.brightening && stellarLight > origin.stellarLight) events.push(msg.world.brighter);
-  return { ...origin, remaining, late, home, merged, baseFlares: origin.flares, stellarLight, age, flares, distance, flux, sunlight, neighbors, bodies, events };
+  return { ...origin, remaining, late, home, merged, baseFlares: origin.flares, stellarLight, age, flares, distance, flux, sunlight, neighbors, bodies, events, planetLoss };
 }
 
 export type System = ReturnType<typeof systemAt>;

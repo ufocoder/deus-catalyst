@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { msg } from '../src/locales/index.ts';
+import { formatText, msg } from '../src/locales/index.ts';
 import { journalChapters, evolutionMilestone, cityDisaster, evolutionDisaster, journalAge, journalEntry, mindDisaster } from '../src/game/journal.ts';
 
 test('journal separates decisions from their consequences', () => {
@@ -8,6 +8,14 @@ test('journal separates decisions from their consequences', () => {
     { event: 'Пояс облаков', action: 'В отдельных вихрях' });
   assert.deepEqual(journalEntry('Событие: комета · Пройти вдали от планеты — Комета пролетела мимо.'),
     { event: 'комета', action: 'Пройти вдали от планеты' });
+});
+
+test('В старом журнале уход ледяной планеты попадает в катастрофы, появление планеты нет', () => {
+  const entries = [msg.world.outerPlanet, msg.world.encounter].map(event =>
+    ({ text: formatText(msg.createGame.system, { event }) }));
+  const [chapter] = journalChapters(entries, 'disaster');
+  assert.deepEqual(chapter.items, [{ ...entries[1], disaster: msg.hazards.catastrophe }]);
+  assert.equal(entries[1].disaster, undefined);
 });
 
 test('journal keeps automatic events separate from player actions', () => {

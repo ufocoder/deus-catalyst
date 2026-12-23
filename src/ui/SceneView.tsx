@@ -168,7 +168,9 @@ export function SceneDetails(props: Details) {
       }</Show>
       <Show when={props.system}>
         <p class="scene-description">{starText()}</p>
-        <For each={props.world.events}>{news => <p class="scene-description">{news}</p>}</For>
+        <For each={props.world.events.filter(news => news !== props.world.planetLoss?.text)}>
+          {news => <p class="scene-description">{news}</p>}
+        </For>
         <section class="scene-info" aria-label={msg.sceneView.system}>
           <div class="system-key">
             <p><b>{msg.sceneView.class} {props.world.star.type}</b><span>{msg.sceneView.orbit} {orbit()}</span></p>

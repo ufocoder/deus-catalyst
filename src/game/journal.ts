@@ -28,13 +28,17 @@ export function losses(before: readonly number[], after: readonly number[]) {
 
 export type JournalFilter = 'all' | 'disaster' | Milestone;
 const chapters = Object.entries(msg.createGame.chapter);
+// Earlier saves recorded ejections as ordinary system news.
+const legacyEjection = formatText(msg.createGame.system, { event: msg.world.encounter });
 
 // Read the original text markers too, so saves made before chapter IDs still group correctly.
 export function journalChapters(entries: readonly JournalRecord[], filter: JournalFilter, nova = false) {
   const groups: { title: string; items: JournalRecord[] }[] = [];
   let title = nova ? msg.journalView.nova : msg.missions.origins.title;
   let group: (typeof groups)[number] | undefined;
-  for (const entry of entries) {
+  for (const record of entries) {
+    const entry = !record.disaster && record.text === legacyEjection
+      ? { ...record, disaster: msg.hazards.catastrophe } : record;
     const chapter = entry.chapter ? msg.createGame.chapter[entry.chapter]
       : chapters.find(([, heading]) => heading === entry.text)?.[1];
     if (chapter) {

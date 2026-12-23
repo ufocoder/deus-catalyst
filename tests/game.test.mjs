@@ -4,6 +4,7 @@ import { selectionClimateHint } from '../src/game/orbitalClimate.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld, orbitalCollision, systemAt, startingConditions } from '../src/world.ts';
+import { msg } from '../src/locales/index.ts';
 import { resolveTurn, initialPopulation, waitingChoice } from '../src/game/turn.ts';
 import { steps, planetRoutes } from '../src/scenarios/chemistry.ts';
 import { novaSteps } from '../src/game/supernova.ts';
@@ -209,6 +210,20 @@ test('От трёх до восьми планет доступны для вы�
   }
 });
 
+test('Потеря планеты видна ровно один ход, в том числе при одновременном изменении яркости звезды', () => {
+  const home = { ...origin, brightening: 12, stellarLight: 1 };
+  for (const [turn, text, before] of [[12, orbitalCollision, 7], [51, msg.world.encounter, 6]]) {
+    const world = systemAt(home, turn);
+    assert.deepEqual(world.planetLoss, { text, before, after: before - 1 });
+    assert.equal(systemAt(home, turn - 1).bodies.length + 1, before);
+    assert.equal(world.bodies.length + 1, before - 1);
+    assert.ok(world.events.includes(text));
+    assert.equal(systemAt(home, turn + 1).planetLoss, undefined);
+  }
+  assert.ok(systemAt(home, 12).events.includes(msg.world.brighter));
+  assert.equal(systemAt(home, 6).planetLoss, undefined);
+});
+
 test('На третьей орбите родной мир сохраняет расстояние до звезды и соседство с гигантом', () => {
   const home = { ...origin, ...origin.candidates[2] };
   const collision = origin.orbits.find(body => body.slot === home.slot).end;
@@ -219,6 +234,7 @@ test('На третьей орбите родной мир сохраняет р
     assert.equal(system.bodies.filter(body => body.slot < system.home).length, 2);
     assert.equal(system.bodies.find(body => body.slot > system.home).kind, 'giant');
     assert.ok(!system.events.includes(orbitalCollision));
+    assert.equal(system.planetLoss, undefined);
     assert.equal(system.merged, false);
   }
   const elsewhere = systemAt(origin, collision);

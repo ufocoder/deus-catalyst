@@ -1,4 +1,4 @@
-import { msg } from '../locales/index.ts';
+import { formatText, msg } from '../locales/index.ts';
 import Neighbours from './Neighbours';
 import { neighbourSighting } from '../game/neighbours';
 import { ObservationTabs } from './Feedback';
@@ -122,6 +122,12 @@ export default function Observation(props: { game: Game }) {
           />
         </Show>
       </SceneView>
+      <Show when={planet().planetLoss}>{loss =>
+        <div class="scene-event threat" role="status">
+          <strong>⚠ {formatText(msg.sceneView.planetCount, { count: loss().before + ' → ' + loss().after })}</strong>
+          <br />{loss().text}
+        </div>
+      }</Show>
       <SceneDetails life={props.game.surface()} cell={cell()} world={planet()} planet={view() === 'planet'} system={view() === 'star'}
         event={visibleEvent()} tidalEvent={event()?.tidal} mode={view()} turn={props.game.last()}
         chemistry={decisions()} sceneStory={story()}

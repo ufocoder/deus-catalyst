@@ -594,9 +594,11 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   }
 
   function recordSystemEvents(replaying = false) {
-    const events = planet().events;
-    if (!replaying && events.includes(orbitalCollision)) playEffect('collision');
-    for (const text of events) log(formatText(msg.createGame.system, { event: text }), text === orbitalCollision ? msg.hazards.catastrophe : undefined);
+    const { events, planetLoss } = planet();
+    if (!replaying && planetLoss?.text === orbitalCollision) playEffect('collision');
+    for (const event of events) {
+      log(formatText(msg.createGame.system, { event }), event === planetLoss?.text ? msg.hazards.catastrophe : undefined);
+    }
   }
 
   function wait() {
