@@ -536,7 +536,11 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     setStats(result.stats);
     const cometImpact = collision === 'comet' || (collision === 'fragments' && before.era === 'comet');
     if (reason) {
-      setFailureArt(result.art);
+      // A forecast can end the stage before any physical disaster takes place.
+      const shortage = result.critical[0];
+      setFailureArt(result.early && episode() === 1
+        ? shortage === 'energy' ? 'energy' : shortage === 'concentration' ? 'dilute' : 'fragments'
+        : result.art);
       setSurvived(result.survived);
       const film = !result.survived && biologicalDefeat(current().chapter ?? episode(), indexBefore, result.art);
       if (result.early || (film && !collision)) {

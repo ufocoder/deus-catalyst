@@ -52,9 +52,9 @@ test('Открытия показывают только знакомые эта
   assert.deepEqual(tabs(), []);
   entries.add('events.shadow');
   assert.deepEqual(tabs(), ['events']);
-  assert.deepEqual(visible().events.map(([id]) => id), ['stardust', 'shadow', 'spectrum', 'lightTrap']);
+  assert.deepEqual(visible().events.map(([id]) => id), ['stardust', 'shadow', 'spectrum', 'lightTrap', 'blueStar', 'greenWorld']);
   entries.add('events.reserve');
-  assert.equal(visible().events.length, 8);
+  assert.equal(visible().events.length, 10);
   entries.add('forms.star');
   assert.deepEqual(tabs(), ['forms', 'events']);
   assert.ok(visible().forms.some(([id]) => id === 'star'));
@@ -64,18 +64,39 @@ test('Открытия показывают только знакомые эта
   entries.add('neighbours.singers');
   assert.deepEqual(tabs(), ['forms', 'neighbours', 'events']);
   entries.add('events.echo');
-  assert.equal(visible().events.length, 21);
+  assert.equal(visible().events.length, 23);
   entries.add('events.surplus');
   assert.equal(visible().governments.length, 0);
   entries.add('governments.league');
   assert.deepEqual(visible().governments, catalogue.governments);
   entries.add('events.seal');
-  assert.equal(visible().events.length, 45);
+  assert.equal(visible().events.length, 47);
   entries.add('events.relay');
   assert.equal(visible().endings.length, 0);
   assert.deepEqual(visible().events, catalogue.events);
   entries.add('endings.heirs');
   assert.deepEqual(visible(), catalogue);
+});
+
+test('Зелёный мир открывается при поиске, голубая звезда — только за успех в миссии', () => {
+  const search = (biosphere, inhabited = true) => ({
+    origin: () => ({ ...world, inhabited, biosphere }), selecting: () => true,
+  });
+  assert.deepEqual(discoveries(search('green')), ['events.greenWorld']);
+  assert.deepEqual(discoveries(search('green', false)), []);
+  assert.deepEqual(discoveries(search('ocean')), []);
+  const nova = (type, screen, stability) => ({
+    origin: () => ({ ...world, star: { type } }), selecting: () => false,
+    screen: () => screen, stats: () => ({ stability, complexity: 60, concentration: 35 }),
+    biology: () => [], neighbours: () => ({ known: [] }), history: () => [], foundation: () => undefined,
+  });
+  assert.deepEqual(discoveries(nova('O', 'game', 40)), []);
+  assert.deepEqual(discoveries(nova('B', 'nova', 40)), []);
+  assert.deepEqual(discoveries(nova('O', 'nova', 39)), []);
+  const win = nova('O', 'nova', 40);
+  assert.deepEqual(discoveries(win), ['events.blueStar']);
+  assert.deepEqual(newDiscoveries(win, new Set(discoveries(win))), []);
+  assert.equal(hasVictory(new Set(discoveries(win))), false);
 });
 
 test('У тестовых эпизодов есть независимые примеры открытий без будущих событий и финалов', () => {
@@ -86,7 +107,7 @@ test('У тестовых эпизодов есть независимые пр�
     const visible = visibleCatalogue(items);
     assert.equal(items.size, episode);
     assert.ok([...previous].every(key => items.has(key)));
-    assert.equal(visible.events.length, [0, 4, 8, 14, 21, 33, 45, 55][episode]);
+    assert.equal(visible.events.length, [0, 6, 10, 16, 23, 35, 47, 57][episode]);
     assert.equal(visible.events.filter(([id]) => items.has('events.' + id)).length, episode);
     assert.equal(visible.endings.length, 0);
     previous = items;
@@ -156,7 +177,7 @@ test('Открытия сохраняются между партиями, да�
     assert.ok(first.some(id => id.startsWith('forms.')));
     for (const id of ['neighbours.singers', 'neighbours.shell', 'governments.league', 'events.relay', 'endings.legacy-flight'])
       assert.ok(first.includes(id));
-    assert.deepEqual(discoveries({selecting: () => true}), []);
+    assert.deepEqual(discoveries({ selecting: () => true, origin: () => world }), []);
     assert.ok(recordCollection(new Set(first)));
     assert.ok(hasVictory(readCollection()));
     const second = discoveries({ ...game, alternate: () => 'engineers' });

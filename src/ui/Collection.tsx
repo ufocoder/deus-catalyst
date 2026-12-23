@@ -1,5 +1,5 @@
 import { For, Show, createSignal, onMount } from 'solid-js';
-import { icons, silhouette } from './collectionIcons';
+import { collectionIcon } from './collectionIcons';
 import { groups, type Group, type visibleCatalogue } from '../game/collection';
 import { formatText, msg } from '../locales/index.ts';
 
@@ -57,7 +57,7 @@ export default function Collection(p: {
         </>}>
           <li aria-current={target === tab() + '.' + id ? 'true' : undefined}>
             <svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
-              <path d={tab() === 'forms' || tab() === 'neighbours' ? silhouette(id) : icons[tab()]} />
+              <path data-entry={id} fill-rule="evenodd" d={collectionIcon(tab(), id)} />
             </svg>
             {label}
           </li>

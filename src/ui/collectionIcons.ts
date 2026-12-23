@@ -62,7 +62,15 @@ export function silhouette(id: string) {
   }).join('');
 }
 
-export const icons: Partial<Record<Group, string>> = {
+export function collectionIcon(group: Group, id: string) {
+  if (group === 'events') {
+    if (id === 'blueStar') return 'M7 0h2v4h2V3h2v2h-1v2h4v2h-4v2h1v2h-2v-1H9v4H7v-4H5v1H3v-2h1V9H0V7h4V5H3V3h2v1h2zM7 6v1H6v2h1v1h2V9h1V7H9V6z';
+    if (id === 'greenWorld') return 'M5 1h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1H5v-1H3v-1H2v-2H1V5h1V3h1V2h2zM5 3v1H4v2H3v3h2V8h2V6h2V4H7V3zM10 7v2H8v2h2v2h1v-1h1v-2h1V8h-2V7z';
+  }
+  return icons[group] ?? silhouette(id);
+}
+
+const icons: Partial<Record<Group, string>> = {
   governments: 'M7 1h2v2h3v2h3v2H1V5h3V3h3zM2 8h2v5H2zm5 0h2v5H7zm5 0h2v5h-2zM1 14h14v2H1z',
   events: 'M7 0h2v5h2v2h5v2h-5v2H9v5H7v-5H5V9H0V7h5V5h2z',
   endings: 'M7 0h2v2h2v9H5V2h2zM3 7h1v7H1v-4h2zm9 0h1v3h2v4h-3zM7 12h2v4H7z',

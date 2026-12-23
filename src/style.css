@@ -1649,6 +1649,13 @@ body:has(.final-log[open]) { overflow: hidden; }
   margin-top: 14px;
   mask-image: radial-gradient(ellipse, black 50%, transparent 72%);
 }
+path[data-entry="blueStar"] { fill: #71beff; }
+path[data-entry="greenWorld"] { fill: #7ce6b2; }
+.goal-illustration {
+  width: min(100%, 560px, 60svh);
+  line-height: 0;
+}
+.goal-illustration > canvas { max-width: 100%; }
 .failure-screen .aftermath,
 .failure-screen .finale {
   width: min(100%, 100svh, 900px);

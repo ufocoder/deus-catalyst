@@ -5,7 +5,7 @@ import { msg } from '../locales/index.ts';
 import { paint } from '../render/paint';
 import { playEffect } from '../soundEffects';
 import CollectionIcon from './CollectionIcon';
-import { icons, silhouette } from './collectionIcons';
+import { collectionIcon } from './collectionIcons';
 import './discoveryToasts.css';
 
 const duration = 4000;
@@ -14,7 +14,7 @@ function Thumbnail(p: { game: Game; item: DiscoveryNotice }) {
   const { biology, group, id, label } = p.item;
   if (!biology) return (
     <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
-      <path d={icons[group] ?? silhouette(id)} />
+      <path data-entry={id} fill-rule="evenodd" d={collectionIcon(group, id)} />
     </svg>
   );
   let canvas!: HTMLCanvasElement;

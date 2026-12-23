@@ -61,6 +61,8 @@
     "symbiosis": "Try to give the allied species a voice in general meetings."
   },
   "events": {
+    "blueStar": "Protect complex molecules inside debris before the hottest star goes supernova.",
+    "greenWorld": "Search other systems for a planet where plants have already spread onto land.",
     "stoneArt": "On the rocks will be useful free hands and dexterous fingers.",
     "manyHands": "How do you teach young people to use eight hands?",
     "ownTrail": "Observe the society of six-legged creatures.",

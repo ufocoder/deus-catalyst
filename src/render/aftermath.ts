@@ -5,7 +5,7 @@ import { pixelBrush, tau } from './specimen';
 const { sin, cos, abs, round, max } = Math;
 const coral = '#ff714e', gold = '#ffcd74', ice = '#9decff', white = '#fff6db';
 
-export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, seed: number) {
+export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, seed: number, early = false) {
   const { dot, box, oval } = pixelBrush(c);
   const rand = (i: number) => {
     const n = sin(i * 173.7 + seed) * 6237;
@@ -242,6 +242,56 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
   const warm = art === 'heat' || art === 'rupture' || art === 'infection' || art === 'escape';
   sky(warm ? 'ember' : 'sea');
   glow(200, 90, 150, warm ? '#ce413955' : '#1e64985a');
+  if (early && art === 'fragments') {
+    // The bond breaks once. The pieces drift rather than snapping back into place.
+    glow(145, 85, 120, '#1cbac267');
+    glow(252, 101, 114, '#be4d7e61');
+    c.globalAlpha = .33;
+    for (let i = 0; i < 10; i++) {
+      chain(51 + i * 31, i % 2 ? 128 + rand(i) * 29 : 26 + rand(i) * 20, 3, i * 4, 3, coral);
+    }
+    c.globalAlpha = 1;
+    dust('#89e4ff99', 170);
+    const backdrop = snapshot();
+    return (time: number) => {
+      c.drawImage(backdrop, 0, 0);
+      const age = max(0, time - .7);
+      const drift = 1 - Math.exp(-1.6 * age);
+      glow(200, 90, 72 - drift * 24, '#ff884547');
+      if (!age) line(182, 90, 218, 90, gold, 4);
+      else {
+        const flare = Math.exp(-age * 3);
+        glow(200, 90, 10 + 64 * flare, '#ffbb54ac');
+        for (let i = 0; i < 45; i++) {
+          const a = i * 2.4, r = (7 + 64 * rand(i)) * drift;
+          const x = 200 + cos(a) * r * .55, y = 90 + sin(a) * r;
+          box(x, y, 1 + i % 2, 1 + flare * 4, i % 3 ? '#ffad5c' : white);
+        }
+      }
+      for (const side of [-1, 1]) {
+        const a = side * (.18 * drift + .035 * sin(time + side));
+        c.save();
+        c.translate(200 + side * (17 + drift * (25 + 3 * sin(time))), 90 - side * 12 * drift);
+        c.scale(side, 1);
+        c.rotate(a);
+        for (const [x, y, dx, dy] of [[0, 0, 26, -16], [26, -16, 54, 4], [54, 4, 82, -11],
+          [82, -11, 109, 4], [26, -16, 28, -39], [54, 4, 49, 26], [82, -11, 88, -30]]) {
+          line(x, y, dx, dy, '#44719a', 5);
+          line(x, y, dx, dy, '#b8eff4', 2);
+        }
+        atom(28, -39, 5, gold);
+        atom(49, 26, 6, ice);
+        atom(88, -30, 5, gold);
+        atom(109, 4, 8, ice);
+        atom(82, -11, 11, coral);
+        atom(54, 4, 13, ice);
+        atom(26, -16, 12, ice);
+        atom(0, 0, 15, coral);
+        glow(-12, 0, 21, '#ff96399d');
+        c.restore();
+      }
+    };
+  }
   switch (art) {
     case 'heat':
       mist(154, 'ember', 32);

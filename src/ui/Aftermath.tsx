@@ -9,13 +9,14 @@ import { drawAftermath } from '../render/aftermath';
 export default function Aftermath({ game, scene }: { game: Game; scene?: DefeatScene }) {
   let canvas!: HTMLCanvasElement;
   const world = game.planet();
-  const cause = game.failureArt() ?? 'extinction';
+  const early = game.last()?.early;
+  const cause = game.failureArt() ?? (early ? 'fragments' : 'extinction');
   const art = !world.remaining
     ? world.star.type === 'O' ? 'nova' : 'expansion'
     : world.kind === 'giant' ? cloudScene(cause) : cause;
   const chapter = game.screen() === 'mind' ? 4 : game.current().chapter ?? game.episode();
   const lateCity = ['civilization', 'foundation'].includes(game.screen());
-  const film = scene ?? (world.remaining
+  const film = scene ?? (early ? undefined : world.remaining
     ? biologicalDefeat(chapter, game.stepIndex(), game.failureArt())
     : lateCity && world.star.type !== 'O' ? 'sunset' : undefined);
   onMount(() => {
@@ -33,7 +34,7 @@ export default function Aftermath({ game, scene }: { game: Game; scene?: DefeatS
       onCleanup(() => clearInterval(id));
       return;
     }
-    const draw = drawAftermath(canvas.getContext('2d')!, art, world.terrainSeed);
+    const draw = drawAftermath(canvas.getContext('2d')!, art, world.terrainSeed, early);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return draw(art === 'impact' ? .85 : 4);
     draw(0);
     const start = performance.now();

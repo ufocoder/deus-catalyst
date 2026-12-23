@@ -10,6 +10,12 @@ export default function EvolutionFailure(props: { game: Game }) {
   const { episode, deathCause, survived, biology, current, mindEnding } = props.game;
   const single = () => props.game.screen() === 'game' && survived() && biology().length === 1;
 
+  const early = () => props.game.last()?.early;
+  const earlyScene = () => {
+    if (['community', 'foundation'].includes(props.game.screen())) return 'split';
+    if (props.game.screen() === 'mind') return mindEnding() ?? 'memory';
+    return current().chapter === 2 ? 'single' : 'lineage';
+  };
   const abandoned = () => props.game.screen() === 'foundation' &&
     props.game.planet().remaining && props.game.foundation()?.scores.some(score => score === 0);
   const advice = () => props.game.last()?.advice ??
@@ -18,7 +24,7 @@ export default function EvolutionFailure(props: { game: Game }) {
   return (
     <section class="failure-screen evolution-failure">
       <h1>
-        {props.game.last()?.early ? msg.statMeter.failed
+        {early() ? msg.statMeter.failed
           : !props.game.planet().remaining
           ? msg.evolutionFailure.lastLight
           : episode() === 1
@@ -35,7 +41,17 @@ export default function EvolutionFailure(props: { game: Game }) {
         <span>.</span>
       </h1>
       <p>{deathCause()} {advice()}</p>
-      <Show when={!props.game.last()?.early} fallback={<p>{props.game.last()?.changes.join(' · ')}</p>}>
+      <Show when={!early()} fallback={
+        <>
+          <div class="goal-illustration">
+            <Show when={episode() === 1 && props.game.screen() === 'game'}
+              fallback={<Finale game={props.game} scene={earlyScene()} />}>
+              <Aftermath game={props.game} />
+            </Show>
+          </div>
+          <Show when={props.game.last()?.changes.length}><p>{props.game.last()?.changes.join(' · ')}</p></Show>
+        </>
+      }>
         <Show
           when={props.game.planet().remaining && !abandoned() && survived()}
           fallback={<Aftermath game={props.game} scene={abandoned() ? 'ruins' : undefined} />}

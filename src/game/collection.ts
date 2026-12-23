@@ -1,3 +1,4 @@
+import { novaOutcome } from './supernova.ts';
 import { neighbours, neighbourStage, neighbourFate } from './neighbours.ts';
 import { anatomyPath, successionTurn } from '../scenarios/evolution.ts';
 import { ambition } from './civilizations.ts';
@@ -13,6 +14,7 @@ import type { Game } from './createGame.ts';
 const storage = 'deus.discoveries.v1';
 const unreadKey = 'deus.discoveries.unread';
 const observations = {
+  blueStar: msg.collection.blueStar, greenWorld: msg.biospheres.green.title,
   succession: msg.succession.title, twinTide: msg.succession.tidalTitle,
   current: msg.mindEvents.current.title, flood: msg.mindEvents.flood.title, visitors: msg.mindEvents.visitors.title,
 };
@@ -46,6 +48,7 @@ export function replayTip(current: readonly string[], collected: ReadonlySet<str
 }
 
 const eventChapter: Record<EventId, EpisodeNumber> = {
+  blueStar: 1, greenWorld: 1,
   stoneArt: 5,
   manyHands: 5,
   ownTrail: 5,
@@ -166,9 +169,14 @@ function observationsInGame(g: Game) {
   function add(key: string, biology?: readonly number[]) {
     if (!keys.has(key)) keys.set(key, biology);
   }
-  if (g.selecting()) return keys;
-  const path = g.biology();
   const home = g.origin();
+  // Search reveals the biosphere before the player commits to a planet.
+  if (home.inhabited && home.biosphere === 'green') add('events.greenWorld');
+  if (g.selecting()) return keys;
+  if (g.screen() === 'nova' && home.star.type === 'O' && novaOutcome(g.stats()).bonus > 0) {
+    add('events.blueStar');
+  }
+  const path = g.biology();
   function addBody(body: readonly number[]) {
     if (body[3] === undefined) return;
     for (const shape of [bodyForm(home, body), creatureForm(home, body)]) {
