@@ -55,11 +55,12 @@ export function sunsetLaunch(image: HTMLImageElement, world: FlightSky): Perform
       b.box(pad - 1, y - 11, 3, 11, dark);
       b.line(pad + 1, y - 10, pad + 1, y - 4, gold);
       for (const side of [-1, 1]) b.line(pad + side, y - 4, pad + side * 3, y, dark);
-      actor(t, 308, 169, 86, { flip: true, backView: true, light: gold });
+      const pose = { flip: true, backView: true, tint: [255, 68, 51], light: [255, 157 + 48 * flare, 111] };
+      actor(t, 308, 169, 86, pose);
       // Follow the rocket on a short arc around the child's shoulder.
       const angle = Math.atan2(y - 7 - 150, pad - 262);
       actor(t + .3, 268, 169, 48, {
-        flip: true, backView: true, light: gold,
+        ...pose,
         target: [262 + 9 * Math.cos(angle), 150 + 9 * sin(angle)],
       });
     };

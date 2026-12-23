@@ -113,7 +113,15 @@ export function finaleCast(g: Game): Cast {
           col[0] = pixels[k];
           col[1] = pixels[k + 1];
           col[2] = pixels[k + 2];
-          b.dot(px, py, edge ? blend(col, pose.light ?? gold, 0.33) : col, (a * pixels[k + 3]) / 255);
+          if (pose.tint) {
+            // Reflected light is strongest on the bright, forward-facing side.
+            const brightness = (col[0] + col[1] + col[2]) / 765;
+            const strength = brightness * (.17 + .53 * i / size);
+            for (let channel = 0; channel < 3; channel++)
+              col[channel] = mix(col[channel], pose.tint[channel], strength);
+          }
+          const rim = pose.tint ? .68 : .33;
+          b.dot(px, py, edge ? blend(col, pose.light ?? gold, rim) : col, (a * pixels[k + 3]) / 255);
         }
       if (pose.target && !articulated && !pose.backView) {
         const [u, v] = pose.target;
