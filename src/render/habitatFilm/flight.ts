@@ -28,10 +28,7 @@ export function firstFlight(c: CanvasRenderingContext2D, specimen: SpecimenState
   } = filmArt(c);
   // At the first choice, the population has membranes but no specialized gait yet.
   const specialized = specialization(specimen.home, specimen.biology);
-  const visitor =
-    gait(specimen.home, specimen.biology) || (specialized && specialized !== msg.forms.glider)
-      ? filmCreature(c, specimen)
-      : undefined;
+  const visitor = gait(specimen.home, specimen.biology) || specialized ? filmCreature(c, specimen) : undefined;
   const airSky = bake(() => sky(true), 425, 240);
   const distant = bake(
     () => {
@@ -167,7 +164,7 @@ export function firstFlight(c: CanvasRenderingContext2D, specimen: SpecimenState
     feet: number,
   ) {
     if (visitor) {
-      visitor(t, x, y - 22 * feet, scale * (0.52 + 0.27 * opening), pitch + bank * 0.35, false);
+      visitor(t, x, y - 22 * feet, scale * (0.52 + 0.27 * opening), pitch + bank * 0.35, false, specialized === msg.forms.glider);
       return;
     }
     // Project the curved membranes from the two shoulder joints.

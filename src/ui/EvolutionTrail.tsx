@@ -1,7 +1,7 @@
 import { total } from '../game/ecosystem';
 import { createSignal, For, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
-import { evolutionHistory, type Portrait } from '../game/evolutionHistory';
+import { evolutionHistory, growthPortraits, type Portrait } from '../game/evolutionHistory';
 import { evolvedForm, traitSummary } from '../game/formTraits';
 import { legacySummary } from '../game/formLegacy';
 import { neighbourFate, neighbourStage, neighbours } from '../game/neighbours';
@@ -14,7 +14,15 @@ import './evolutionTrail.css';
 
 export default function EvolutionTrail(props: { game: Game; compact?: boolean }) {
   const g = props.game, copy = msg.ancestry;
-  const frames = evolutionHistory(g.origin(), g.biologyRoute(), g.biologyChoices(), g.lineage(), props.compact);
+  const history = evolutionHistory(g.origin(), g.biologyRoute(), g.biologyChoices(), g.lineage(), props.compact);
+  const frames: Portrait[] = props.compact || g.biologyRoute()[0]?.chapter !== 2 ? history : history.flatMap(frame => {
+    const b = frame.biology;
+    if (frame.stage !== 6 || b[28] == null || b[29] != null) return growthPortraits(frame);
+    return [
+      ...msg.lineageView.adaptation.map((form, i) => ({ ...frame, form, adaptation: [.31, .49][i] })),
+      frame,
+    ];
+  });
   const last = frames.length - 1;
   const points = g.ecosystem()?.timeline;
   const contacts = g.neighbours();
@@ -24,7 +32,7 @@ export default function EvolutionTrail(props: { game: Game; compact?: boolean })
     neighbours(g.origin(), g.biology(), contacts.guide).filter(n => contacts.known.has(n.id)).map(n => {
       const { biology, title } = neighbourStage(g.origin(), n.path, g.biology());
       const extinct = points && g.ecosystem()?.species.find(s => s.id === evolvedForm(g.origin(), biology))?.extinct;
-      return { ...frames[last], biology, form: title, choice: n.name, event: msg.chronicle.neighbours,
+      return { ...frames[last], adaptation: undefined, biology, form: title, choice: n.name, event: msg.chronicle.neighbours,
         medium: '', learning: false, lost: n.id === lost || !!extinct };
     });
   const all = [...frames, ...branches];
@@ -33,7 +41,7 @@ export default function EvolutionTrail(props: { game: Game; compact?: boolean })
   const [left, setLeft] = createSignal(ancestor(last));
   const [right, setRight] = createSignal(last);
   const [highlight, setHighlight] = createSignal(true);
-  const ids = frames.map(f => !f.cell ? evolvedForm(g.origin(), f.biology) : undefined);
+  const ids = frames.map(f => !f.cell && !f.growth && !f.adaptation ? evolvedForm(g.origin(), f.biology) : undefined);
   const origins = frames.filter((_,i) => ids[i] && (ids[i] !== ids[i-1] || frames[i].heir));
   const modes = ['tree','compare','range','legacy'] as const;
   let section!: HTMLDivElement;

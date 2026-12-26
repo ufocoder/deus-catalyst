@@ -1,3 +1,7 @@
+import { drawMatureOrgans, drawMesh, drawTail } from './matureOrgans';
+import { drawRibbon } from './ribbon';
+import { drawWingMembranes } from './wingMembrane.ts';
+import { growOrgans, retainedAge } from './organGrowth.ts';
 import { msg } from '../locales/index.ts';
 import { drawShoreForm } from './shore';
 import { drawLocomotion } from './locomotion';
@@ -9,10 +13,14 @@ import { drawIceForm } from './iceForms';
 import { drawCloudForm } from './cloudForms';
 import { drawBraid } from './braid';
 import { drawSpiral } from './spiral';
+import { drawNautilus, drawYoungNautilus } from './lineageSprites.ts';
 import { drawOctopod } from './octopod';
 import { type SpecimenState, pixelBrush, deep, tau } from './specimen';
-import { bodyForm, iceForm, cloudForm, forms, gait, specialization } from '../morphology';
-import { appearance } from './appearance';
+import { bodyForm, creatureForm, iceForm, cloudForm, forms, gait, specialization } from '../morphology';
+import { appearance, type Appearance } from './appearance';
+import { maturation } from './maturation.ts';
+import { drawFolds, drawOrganBuds, juvenilePalette } from './adaptation';
+import { ease } from './hazardLight';
 import { silhouette } from './habitat';
 
 // Render scanlines at 1:1, then scale the finished sprite. Scaling each
@@ -39,7 +47,7 @@ function spriteFor(output: CanvasRenderingContext2D) {
   return sprite;
 }
 
-export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState, t: number) {
+export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState, t: number, inherited?: Appearance) {
   const c = spriteFor(output);
   const { sin, cos, round, PI } = Math;
   const { box, dot, oval } = pixelBrush(c);
@@ -48,11 +56,22 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
     b = p.biology;
   const gas = w.kind === 'giant',
     frozen = w.kind === 'icy';
-  const look = appearance(p);
+  // The niche and the specialization are consecutive decisions. Show an
+  // unspecialized juvenile first, then grow the selected organs over two turns.
+  const developing = p.stage === 6 && b[27] != null && b[29] == null;
+  const growth = developing ? (b[28] == null ? 0 : p.adaptation ?? .68) : 1;
+  const form = bodyForm(w, b);
+  const retained = b[28] != null && form !== msg.forms.webbedOctopus && creatureForm(w, b) === form;
+  const continuous = developing && retained;
+  const stageAge = p.maturity ?? maturation(p);
+  const age = retained ? retainedAge(growth, stageAge) : stageAge;
+  const unfold = retained ? ease(age / .46) : 0;
+  const organGrowth = Math.min(growth, .68 + .32 * stageAge) * (.52 + .48 * age);
+  const adultLook = inherited ?? appearance(p);
+  const look = growth < 1 ? juvenilePalette(p, adultLook, growth) : adultLook;
   const { env, colors: [shadow, base, skin, light, accent], pigment } = look;
   const land = env === 'land';
   const heavy = !gas && w.gravity >= 10;
-  const form = bodyForm(w, b);
   const mode = gait(w, b);
   const specialist = specialization(w, b);
   const ice = iceForm(w, b);
@@ -60,7 +79,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
   const radial = forms[1].some((name) => name === form),
     bilateral = forms[0].some((name) => name === form);
   const tissue = p.stage === 1,
-    adult = p.stage >= 4;
+    adult = stageAge >= .45;
   const nerve = p.stage >= 3 && b[11] >= 0,
     senses = nerve && b[12] >= 0;
   const hard = b[2] === 0,
@@ -68,7 +87,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
   const rim = mineral ? '#ffbf6a' : accent;
   const rays = 5 + (Math.floor(w.terrainSeed) % 3);
   const group = showsFamily(p);
-  const maturity = tissue ? 0 : p.stage === 2 ? 0.35 : p.stage === 3 ? 0.65 : 1;
+  const maturity = tissue ? 0 : p.stage === 2 ? 0.35 : p.stage === 3 ? 0.55 : .6 + .4 * age;
   const grounded = land && !mode;
   const polyp = grounded && form === msg.forms.polyp;
   const rooted = polyp || (grounded && (form === msg.forms.fan || form === msg.forms.network));
@@ -95,22 +114,22 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       c.translate(0, 9);
       c.scale(1.13, .85);
     }
-    layer((ctx, point) => drawHumanoid(ctx, t, look, heavy, torso, point, p.backView), reach);
+    layer((ctx, point) => drawHumanoid(ctx, t, look, heavy, torso, point, p.backView, age), reach);
   }
 
   function paintBody(reach: SpecimenState['reach']) {
     if (specialist) {
-      if (ice) drawIceForm(c, t, ice, look, p.grip);
-      else if (cloud) drawCloudForm(c, t, cloud, look, p.grip);
+      if (ice) drawIceForm(c, t, ice, look, p.grip, age, p.walking);
+      else if (cloud) drawCloudForm(c, t, cloud, look, p.grip, age);
       else if (specialist === msg.forms.yeti) {
         if (heavy) {
           c.translate(0, 9);
           c.scale(1.08, .85);
         }
-        layer((ctx, point) => drawYeti(ctx, t, look, point, p.backView), reach);
+        layer((ctx, point) => drawYeti(ctx, t, look, point, p.backView, age), reach);
       }
       else if (specialist === msg.forms.upright) humanoid(false, reach);
-      else drawSpecialist(c, t, specialist, look, p.grip);
+      else drawSpecialist(c, t, specialist, look, p.grip, organGrowth, age);
       return;
     }
     if (mode === 'climber') {
@@ -118,22 +137,30 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
         c.translate(0, 8);
         c.scale(1.07, .87);
       }
-      layer((ctx, point) => drawClimber(ctx, t, look, point), reach);
+      layer((ctx, point) => drawClimber(ctx, t, look, point, age), reach);
       return;
     }
     if (mode === 'bird' || mode === 'paws') {
       if (heavy) c.scale(1.04, .84);
-      layer(ctx => drawShoreForm(ctx, mode, t, look, p.grip));
+      layer(ctx => drawShoreForm(ctx, mode, t, look, p.grip, organGrowth, age));
       return;
     }
-    const octopod = form === msg.forms.octopus || form === msg.forms.webbedOctopus;
-    if (mode && !(octopod && mode === 'arms')) drawLocomotion(c, mode, t, look, heavy, rays);
+    if (form === msg.forms.webbedOctopus) {
+      const target = reach && c.getTransform().inverse().transformPoint(reach);
+      if (b[28] == null && age === 0) {
+        const phase = senses ? 4 : nerve ? 3 : b[7] != null ? 2 : b[5] != null ? 1 : 0;
+        drawYoungNautilus(c, t, phase, target);
+      } else drawNautilus(c, t, target, age);
+      return;
+    }
+    const octopod = form === msg.forms.octopus;
+    if (mode && !(octopod && mode === 'arms')) drawLocomotion(c, mode, t, look, heavy, rays, organGrowth);
     if (mode === 'spider' || mode === 'upright') {
       if (mode === 'upright') humanoid(true, reach);
       return;
     }
     if (octopod) {
-      drawOctopod(c, { ...p, reach }, t, form === msg.forms.webbedOctopus, look);
+      drawOctopod(c, { ...p, reach }, t, look, age, unfold);
       return;
     }
     if (rooted) {
@@ -194,7 +221,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
         c.scale(1, 1.52);
       }
       c.scale(width, height);
-      layer(ctx => drawSpiral(ctx, p, look, t, maturity));
+      layer(ctx => drawSpiral(ctx, p, look, t, maturity, unfold));
       return;
     }
     layer(ctx => torso(ctx, width, height));
@@ -202,8 +229,11 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
 
   function torso(c: CanvasRenderingContext2D, width: number, height: number) {
     const { box, dot, oval } = pixelBrush(c);
+    const ribbon = form === msg.forms.ribbon && !land && !gas;
     const rx = (bilateral ? 46 + 7 * maturity : radial ? 43 : 39) * width;
     const ry = (bilateral ? 29 - 6 * maturity : radial ? 43 : 36) * height;
+    const wing = form === msg.forms.wing;
+    if (wing && age > 0) drawWingMembranes(c, look, t, age);
     // The outline, cell layers, cilia and sensory organs share local coordinates.
     function point(a: number, r = 1) {
       const u = cos(a),
@@ -214,23 +244,23 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       let k = 1;
       switch (form) {
         case msg.forms.leaf:
-          return { x: 54 * x * width, y: height * (32 * y * (1 - 0.65 * Math.abs(x)) + 4 * sin(3 * x + t)) };
+          return { x: (42 + 12 * age) * x * width, y: height * (32 * y * (1 - 0.65 * Math.abs(x)) + 4 * sin(3 * x + t)) };
         case msg.forms.segmented:
-          return { x: 54 * x * width, y: height * (y * (21 + 4 * cos(20 * x)) + 7 * sin(4 * x + t)) };
+          return { x: 54 * x * width, y: height * (y * (21 + (2 + 5 * age) * cos(20 * x)) + 7 * sin(4 * x + t)) };
         case msg.forms.ribbon:
-          return { x: 56 * x * width, y: height * (13 * y + 16 * sin(5 * x + t * 2)) };
+          return { x: (43 + 17 * age) * x * width, y: height * (13 * y + (8 + 10 * age) * sin(5 * x + t * 2)) };
         case msg.forms.wing:
           return {
-            x: width * (34 * x - 15 * y * y),
-            y: height * y * (22 + 37 * Math.abs(x) * 2 + 3 * sin(t)),
+            x: width * ((34 + age * 7) * x - (15 - 10 * unfold) * y * y),
+            y: height * y * (22 - 4 * unfold + 35 * (1 - unfold) * Math.abs(x) + 3 * sin(t)),
           };
         case msg.forms.spindle:
-          return { x: rx * x, y: ry * y * (1 + 0.58 * x) + 3 * sin(5 * x + t) };
+          return { x: rx * x, y: ry * y * (1 + (.25 + .42 * age) * x) + 3 * sin(5 * x + t) };
         case msg.forms.crown:
-          k = 0.83 + (0.25 + 0.09 * sin(t * 2)) * cos(10 * a);
+          k = 0.83 + (0.11 + .08 * unfold + .11 * age + 0.07 * sin(t * 2)) * cos(10 * a);
           break;
         case msg.forms.star:
-          k = 0.8 + (0.28 + 0.1 * maturity) * cos(rays * a);
+          k = 0.8 + (0.15 + 0.09 * unfold + 0.16 * age) * cos(rays * a);
           break;
         case msg.forms.jellyfish:
           return {
@@ -241,19 +271,19 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
           k = 0.51 + 0.12 * cos(rays * a);
           break;
         case msg.forms.rosette:
-          k = 0.72 + 0.4 * Math.abs(cos((rays * a) / 2)) ** 0.45;
+          k = 0.72 + (.2 + .10 * unfold + .16 * age) * Math.abs(cos((rays * a) / 2)) ** 0.45;
           break;
         case msg.forms.rayDisc:
           k = 0.83 + 0.04 * cos(a * 18 + t);
           break;
         case msg.forms.amoeba:
-          k = 0.94 + 0.15 * wave + 0.15 * cos(5 * a - t * 1.4) + 0.04 * sin(8 * a + t);
+          k = 0.94 + (.065 + .11 * age) * wave + (.06 + .11 * age) * cos(5 * a - t * 1.4) + 0.04 * sin(8 * a + t);
           break;
         case msg.forms.bubbles:
           k = 0.66 + 0.09 * sin(5 * a + t);
           break;
         case msg.forms.fan:
-          return { x: width * 43 * x * (1 - 0.83 * y), y: height * (38 * y + 5 * cos(16 * x + t) * r) };
+          return { x: width * (34 + 11 * age) * x * (1 - (.45 + .38 * age) * y), y: height * (38 * y + 5 * cos(16 * x + t) * r) };
         case msg.forms.network:
           k = 0.56 + 0.12 * wave;
           break;
@@ -272,20 +302,28 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       c.fillStyle = color;
       c.fill();
     }
+    const network = form === msg.forms.network;
+    const finish = ease(stageAge);
+    const recede = ease((stageAge - .28) / .72);
+    if (network && stageAge > 0) drawMesh(c, look, t, stageAge);
+    if (stageAge && (form === msg.forms.spindle || form === msg.forms.segmented)) {
+      drawTail(c, look, point(PI, .8), t, stageAge, form === msg.forms.spindle);
+    }
     // Distinct growth patterns visible even before the nervous system evolves.
     if (form === msg.forms.jellyfish) {
       for (let j = -4; j <= 4; j++) {
-        const length = 53 - 6 * Math.abs(j) + 6 * sin(j * 4 + t);
+        const length = 33 + 33 * age - 5 * Math.abs(j) + 6 * sin(j * 4 + t);
         for (let i = 0; i < length; i++) {
           const curl = (p.grip ?? 0) * (i / length) ** 2;
           const x = j * 8 * (1 - .86 * curl) + sin(i * 0.15 + j + t * 2) * i * 0.12;
-          dot(x, i - 6 - 13 * curl, j % 2 === 0 ? 2 : 1, i % 12 === 0 ? accent : skin);
+          dot(x + j * 2 * unfold, i - 6 - 13 * curl, j % 2 === 0 ? 2 : 1, i % 12 === 0 ? accent : skin);
         }
       }
     }
-    if (form === msg.forms.polyp || form === msg.forms.network || form === msg.forms.rayDisc) {
+    if (form === msg.forms.polyp || form === msg.forms.rayDisc || (network && recede < 1)) {
       const disk = form === msg.forms.rayDisc,
-        n = disk ? 24 : radial ? rays : 9;
+        n = disk ? 24 : network ? 6 : rays;
+      const forks = radial ? ease((stageAge - .24) / .56) : 0;
       function branch(x: number, y: number, a: number, len: number, depth: number, phase: number) {
         for (let i = 0; i < len; i++) {
           const bend = a + 0.21 * sin(phase + i * 0.18 + t);
@@ -295,34 +333,47 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
           if (depth) box(x - 1, y - 1, 2, 2, light);
         }
         if (depth) {
-          for (const sign of [-1, 1]) branch(x, y, a + sign * 0.53, len * 0.57, depth - 1, phase + sign);
-        } else if (polyp) {
+          for (const sign of [-1, 1]) branch(x, y, a + sign * 0.53, len * .57 * (depth === 1 && forks > .05 ? forks : 1), depth - 1, phase + sign);
+        } else if (polyp || (!disk && !network && stageAge > 0)) {
           const spread = 1.5 + sin(t * 2 + phase);
-          dot(x, y, 3, pigment);
+          if (finish) dot(x, y, 3 + 2 * finish, shadow);
+          dot(x, y, 3 + finish, pigment);
           for (const sign of [-1, 1]) {
             dot(x + 2 * cos(a) - sign * spread * sin(a), y + 2 * sin(a) + sign * spread * cos(a), 1, accent);
           }
         } else dot(x, y, frozen ? 3 : 2, accent);
       }
       for (let i = 0; i < n; i++) {
+        // Secondary rays grow between fixed primary rays.
+        const secondary = disk && i % 2 === 1;
+        const extension = secondary ? ease((stageAge - .04 * (i % 5)) / .8) : 1;
+        if (extension < .08) continue;
+        // Keep the twelve original tips in phase while the new ones fill the gaps.
+        const longTip = i % 2 ? -1 : (i % 4 ? 2 * finish - 1 : 1);
         const a = polyp ? -PI * .5 + (i / (n - 1) - .5) * 3.6 : (tau * i) / n,
           base = point(a, 0.78);
         branch(
           base.x,
           base.y,
           a,
-          disk ? 13 + 6 * cos(i * PI) : radial ? 22 : 14 + 7 * sin(i * 7 + t),
-          disk ? 0 : radial ? 2 : 1,
-          i,
+          network ? (1 - recede) * (11 + 5 * unfold + age * (6 + 6 * sin(i * 7 + t)))
+            : extension * (disk ? 9 + 6 * unfold + age * (9 + 7 * longTip) : 16 + 5 * unfold + 3 * age),
+          disk ? 0 : forks > .05 ? 2 : 1,
+          disk && i % 2 === 0 ? i / 2 : i,
         );
       }
     }
     if (form === msg.forms.bubbles) {
-      for (let j = 0; j < 9; j++) {
-        const a = (tau * j) / 9 + 0.08 * sin(t + j);
-        const x = cos(a) * 32 * width,
-          y = sin(a) * 30 * height;
-        const r = 13 + 5 * sin(j * 7 + t * 0.7);
+      const chambers = 9;
+      for (let j = 0; j < chambers; j++) {
+        const phase = j % 2 ? j : j / 2 * (1 + finish);
+        const angle = j % 2 ? j / chambers : (1 - finish) * j / 10 + finish * j / chambers;
+        const a = tau * angle + 0.08 * sin(t + phase);
+        const x = cos(a) * (32 + 7 * unfold) * width,
+          y = sin(a) * (30 + 7 * unfold) * height;
+        const bud = j % 2 ? ease((stageAge - .05 * j) / .65) : 1;
+        if (bud < .12) continue;
+        const r = bud * (9 + 3 * unfold + 4 * age + 4 * sin(phase * 7 + t * 0.7));
         dot(x, y, r + 2, hard ? rim : skin);
         dot(x, y, r, shadow);
         dot(x - 2, y - 2, r * 0.65, skin);
@@ -336,11 +387,11 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       const base = point(a, 0.96);
       const long = radial ? i % 6 === 0 : i % 5 === 0;
       const length =
-        (frozen && long ? 10 : 4) +
+        (wing ? -9 * unfold : 0) + (frozen && long ? 10 : 4) +
         (b[0] === 1 ? 4 : 0) +
         maturity * (long ? 12 : 3) +
-        (gas && sin(a) > 0.6 ? 17 * maturity : 0);
-      for (let j = 0; j < length; j++) {
+        (gas && sin(a) > 0.6 ? (form === msg.forms.star ? 7 : 17) * maturity : 0);
+      for (let j = 0; j < length * (1 - recede * (long && !network && !ribbon ? .48 : 1)); j++) {
         const bend = sin(t * 3 + i + j * 0.15) * j * 0.24;
         const x = base.x + cos(a) * j - bend * sin(a),
           y = base.y + sin(a) * j + bend * cos(a);
@@ -354,7 +405,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       for (let i = 0; i < pairs; i++) {
         const a = radial ? (tau * i) / pairs : PI * (0.32 + 0.18 * (i % 3) + (i >= 3 ? 1 : 0));
         const base = point(a, 0.88);
-        const length = maturity * (frozen ? 28 : 21);
+        const length = (ribbon ? 1 - recede : 1) * maturity * (frozen ? 28 : 21) * (wing ? 1 - unfold : 1 + .55 * unfold);
         const sweep = sin(t * 2 + i) * 0.32;
         for (let j = 0; j < length; j++) {
           const u = j / length;
@@ -368,10 +419,27 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       }
     }
     if (gas) {
+      // Suspended filter lobes trail below the buoyancy chambers.
+      if (form === msg.forms.amoeba || form === msg.forms.leaf) {
+        const lobes = form === msg.forms.leaf ? 3 : 5;
+        for (let i = 0; i < lobes; i++) {
+          const side = i - (lobes - 1) / 2;
+          const root = point(PI / 2 - side * .43, .73);
+          const length = stageAge * (42 - 6 * Math.abs(side));
+          for (let pass = 0; pass < 3; pass++) for (let j = 0; j < length; j++) {
+            const u = j / length;
+            const x = root.x + u * (8 * side + 6 * sin(t * 2 - u * 4 + side));
+            const r = 1 + age * (form === msg.forms.leaf ? 4 * sin(PI * u) : 5 * u ** 3);
+            if (!pass) dot(x, root.y + j, r + 1, shadow);
+            else if (pass === 1) dot(x, root.y + j, r, u > .81 ? pigment : skin);
+            else dot(x - r * .5, root.y + j, 1, light);
+          }
+        }
+      }
       for (let i = -1; i <= 1; i++) {
         const x = i * rx * 0.49,
           y = -ry * (0.87 + 0.13 * cos(i * 2)) + sin(t + i) * 2;
-        const r = 10 + 8 * maturity;
+        const r = 10 + 8 * maturity + 3 * unfold;
         oval(x, y, r, r + 3, shadow);
         oval(x, y - 1, r - 2, r, skin);
         oval(x - 2, y - 5, r - 5, r - 6, light);
@@ -379,7 +447,11 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       }
     }
     if (form === msg.forms.braid) {
-      drawBraid(c, p, look, t, maturity);
+      drawBraid(c, p, look, t, maturity, unfold, stageAge);
+      return;
+    }
+    if (ribbon && recede > .98) {
+      drawRibbon(c, look, t, age, maturity, nerve, senses, b[12], finish);
       return;
     }
     layer(1.05, shadow, 2);
@@ -387,13 +459,15 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
     layer(hard ? 0.9 : 0.95, skin);
     layer(0.83, shadow, 2);
     // The early organism is a mosaic of cells, with no face or limbs.
-    const rings = tissue ? 2 : 3;
+    const rings = 2;
     for (let row = 1; row <= rings; row++) {
+      const scale = 1 - recede;
+      if (scale < .15) continue;
       const n = row * 6;
       for (let i = 0; i < n; i++) {
         const a = (tau * (i + 0.5 * (row % 2))) / n;
-        const { x, y } = point(a, (0.75 * row) / rings);
-        const r = (tissue ? 6 : adult ? 2.5 : 4) * (bilateral ? 0.77 : 1);
+        const { x, y } = point(a, 0.75 * row / rings);
+        const r = scale * (tissue ? 6 : 4) * (bilateral ? 0.77 : 1);
         const lit = sin(a) < -0.1;
         oval(x, y, r * (bilateral ? 1.65 : 1), r, lit ? light : skin);
         dot(x - 1, y - 1, tissue ? 2 : 1, (i + row) % (b[5] === 0 ? 2 : 3) === 0 ? pigment : accent);
@@ -424,19 +498,22 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
         }
       }
     }
-    if (nerve && !land) {
+    if (nerve && !land && recede < 1) {
       const branches = radial ? rays : 8;
       for (let j = 0; j < branches; j++) {
         const a = (j * tau) / branches;
-        for (let i = 0; i < 25; i++) {
+        for (let i = 0; i < 25 * (1 - recede); i++) {
           const { x, y } = point(a + 0.06 * sin(i * 0.5), i / 32);
           box(x, y, 2, 2, (i + round(t * 8)) % 10 < 2 ? accent : pigment);
         }
       }
     }
-    oval(0, 0, 10, 8, skin);
-    oval(0, -1, 7, 5, nerve ? pigment : light);
-    if (b[5] === 1) oval(0, -1, 4, 3, deep);
+    if (finish > 0) drawMatureOrgans(c, look, form, point, t, finish, rays);
+    if (recede < 1) {
+      oval(0, 0, 10 * (1 - recede), 8 * (1 - recede), skin);
+      oval(0, -1, 7 * (1 - recede), 5 * (1 - recede), nerve ? pigment : light);
+      if (b[5] === 1) oval(0, -1, 4 * (1 - recede), 3 * (1 - recede), deep);
+    }
     if (senses) {
       const organs = radial ? rays : 2;
       for (let j = 0; j < organs; j++) {
@@ -444,13 +521,19 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
         const { x, y } = point(a, 0.72);
         if (b[12] === 0) {
           // A patch of photosensitive cells surrounds each light receptor.
-          for (let k = -2; k <= 2; k++) {
+          for (let k = -2; k <= 2 && recede < 1; k++) {
             const spot = point(a + k * .105, .84);
-            dot(spot.x, spot.y, 3, shadow);
-            dot(spot.x, spot.y, 2, sin(t * 2 - k * .5) > .3 ? '#ffeb97' : pigment);
+            dot(spot.x, spot.y, 3 * (1 - recede), shadow);
+            dot(spot.x, spot.y, 2 * (1 - recede), sin(t * 2 - k * .5) > .3 ? '#ffeb97' : pigment);
           }
-          dot(x, y, adult ? 6 : 3, accent);
-          dot(x, y, adult ? 4 : 2, deep);
+          if (stageAge > 0 && (radial || network)) {
+            dot(x, y, 3 + finish, shadow);
+            dot(x, y, 2 + finish, sin(t * 3 + j) > .3 ? accent : pigment);
+            dot(x - 1, y - 1, 1, light);
+            continue;
+          }
+          dot(x, y, 3 + 3 * finish, accent);
+          dot(x, y, 2 + 2 * finish, deep);
           if (adult) dot(x + 1, y - 1, 1, '#ffffff');
         } else {
           for (let k = 0; k < 14; k++) dot(x + cos(a) * k, y + sin(a) * k + sin(t + k * 0.3) * 2, 1, light);
@@ -458,7 +541,8 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
         }
       }
     }
-    if (adult) {
+    if (ribbon && finish > 0) drawRibbon(c, look, t, age, maturity, nerve, senses, b[12], finish);
+    if (adult && radial && form !== msg.forms.jellyfish) {
       const nodes = 3 + Math.floor(p.intellect / 15);
       for (let i = 0; i < nodes; i++) {
         const a = (i * tau) / nodes;
@@ -468,12 +552,52 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
   }
   const drift = land ? 0 : sin(t * 1.5) * (env === 'air' ? 6 : 2);
   const adultY = (group ? 74 : 90) + drift;
-  const size = (b[24] === 0 ? .85 : 1) * (group && !land ? .85 : .96);
+  const size = (.81 + .19 * age) * (b[24] === 0 ? .85 : 1) * (group && !land ? .85 : .96);
   const matrix = output.getTransform();
   const target = p.reach && matrix.inverse().transformPoint(p.reach);
   c.save();
   c.translate(spriteRadius, spriteRadius);
-  paintBody(target && {
+  if (developing) {
+    const buds = () => drawOrganBuds(c, look, creatureForm(w, b), t, ease((growth - .14) / .32));
+    const radius = round(spriteRadius * (.96 + .04 * ease((growth - .49) / .19)));
+    c.imageSmoothingEnabled = false;
+    if (growth < .31) {
+      const parent = spriteFor(c);
+      const earlier = { ...p, biology: b.slice(0, 27), stage: 3, solitary: true };
+      drawCreature(parent, earlier, t, { ...look, env: appearance(earlier).env });
+      if (b[27] !== 0) drawFolds(c, look, t, 1 - ease(growth / .22));
+      c.drawImage(parent.canvas, 0, 0, 180, 180, -spriteRadius, -spriteRadius, spriteRadius * 2, spriteRadius * 2);
+      if (growth > .09) {
+        const previous = spriteFor(parent);
+        previous.drawImage(c.canvas, 0, 0);
+        c.clearRect(-spriteRadius, -spriteRadius, spriteRadius * 2, spriteRadius * 2);
+        if (continuous) paintBody(undefined);
+        else buds();
+        growOrgans(c, previous, 1 - (growth - .09) / .22);
+      }
+    } else if (continuous) {
+      paintBody(undefined);
+    } else if (growth === .31) {
+      buds();
+    } else {
+      c.save();
+      paintBody(undefined);
+      c.restore();
+      if (radius < spriteRadius) {
+        const next = spriteFor(c);
+        next.drawImage(c.canvas, 0, 0);
+        c.clearRect(-spriteRadius, -spriteRadius, spriteRadius * 2, spriteRadius * 2);
+        c.drawImage(next.canvas, -radius, -radius, radius * 2, radius * 2);
+      }
+      if (growth < .49) {
+        const young = spriteFor(c);
+        young.drawImage(c.canvas, 0, 0);
+        c.clearRect(-spriteRadius, -spriteRadius, spriteRadius * 2, spriteRadius * 2);
+        buds();
+        growOrgans(c, young, (growth - .31) / .18);
+      }
+    }
+  } else paintBody(target && {
     x: spriteRadius + (target.x - 90) / size,
     y: spriteRadius + (target.y - adultY) / size,
   });

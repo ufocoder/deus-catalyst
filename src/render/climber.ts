@@ -1,7 +1,7 @@
 import type { Appearance } from './appearance';
 import { pixelBrush } from './specimen';
 
-export function drawClimber(c: CanvasRenderingContext2D, t: number, look: Appearance, target?: DOMPointInit) {
+export function drawClimber(c: CanvasRenderingContext2D, t: number, look: Appearance, target?: DOMPointInit, age = 1) {
   const { colors: [ink, shade, fur, light, gold], pigment } = look;
   const { dot, oval, box } = pixelBrush(c);
   const { sin, cos, round } = Math;
@@ -24,8 +24,8 @@ export function drawClimber(c: CanvasRenderingContext2D, t: number, look: Appear
 
   // The tail counterbalances the torso. Its tip follows with a slight delay.
   for (let i = 0; i <= 88; i++) {
-    const f = i / 88, a = f * 2.4;
-    const x = 56 * sin(a) - lean*f + f*f*5*cos(t*1.6);
+    const f = i / 88, a = f * (1.2 + 1.2 * age);
+    const x = (32 + 24 * age) * sin(a) - lean*f + f*f*5*cos(t*1.6);
     const y = 12 + 29*sin(2*a) + 7*f*sin(t*1.6-f*3);
     const r = round(5 - 3*f);
     dot(x, y, r+1, ink);

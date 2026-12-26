@@ -9,7 +9,7 @@ export function pose(game: Game, f: Portrait): SpecimenState {
     home: game.origin(), chemistry: game.decisions(), biology: f.biology, title: f.form,
     kind: f.cell ? 'cell' : 'creature', cellTurn: f.cellTurn,
     stage: f.stage, phase: f.phase, intellect: f.intellect,
-    portrait: true, solitary: true, moment: 'portrait',
+    growth: f.growth, adaptation: f.adaptation, portrait: true, solitary: true, moment: 'portrait',
   };
 }
 

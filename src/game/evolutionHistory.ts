@@ -37,7 +37,7 @@ export function evolutionHistory(home: World, route: Step[], choices: number[], 
         turn: i + 1, lost: !!record.successor && original, heir: !!replaced,
         age: record.age, intellect: record.intellect, form, medium, biology, cell,
         learning: biologyStatsAt(route, i).some(stat => stat.id === 'intellect'),
-        stage: cell ? 1 : Math.max(2, step.stage ?? 2), phase: step.phase ?? 0,
+        stage: cell || (split && i === firstBody) ? 1 : Math.max(2, step.stage ?? 2), phase: step.phase ?? 0,
         cellTurn: cell && split ? i + 1 : undefined,
         event: replaced ? msg.succession.title : step.title,
         choice: replaced ? msg.species[replaced.id] : record.choice,
@@ -47,7 +47,16 @@ export function evolutionHistory(home: World, route: Step[], choices: number[], 
   });
 }
 
-export type Portrait = ReturnType<typeof evolutionHistory>[number];
+export type Portrait = ReturnType<typeof evolutionHistory>[number] & { growth?: number; adaptation?: number };
+
+// Visual subframes share the same age and choices. Never append them to the save or census.
+export function growthPortraits(frame: Portrait): Portrait[] {
+  if (frame.turn !== bodyTurn + 1 || frame.cell || frame.biology.length !== 4) return [frame];
+  const stages = msg.lineageView.growth.map((form, i) => ({
+    ...frame, form, growth: i + 1, medium: '', learning: false,
+  }));
+  return [...stages, frame];
+}
 
 
 // A change of form starts a different population series, never a false crash.

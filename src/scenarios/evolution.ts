@@ -1,3 +1,4 @@
+import { maturitySlots } from '../maturitySlots.ts';
 import { msg, type ChoiceText } from '../locales/index.ts';
 import type { Choice, Step, NeighbourPlan } from '../game/types.ts';
 import { biologyRoutes } from './biology.ts';
@@ -123,9 +124,7 @@ const bodySlots = [colonyTurn, 15, 19, bodyTurn];
 const creatureSlots = [
   4, 5, 8, 7, 9, 10,
   11, 12, 13, 14, 15, 16,
-  27, 28, 29, 38, 41, 37,
-  17, 19, 20, 44, 47,
-  48, 49, 50, 51, 52,
+  27, ...maturitySlots,
 ];
 export const creatureTurns = creatureSlots.length;
 export const sensesTurn = cellTurns + creatureSlots.indexOf(12);

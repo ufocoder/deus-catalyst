@@ -1,7 +1,7 @@
 import type { Appearance } from './appearance';
 import { pixelBrush } from './specimen';
 
-export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird', t: number, look: Appearance, peck = 0) {
+export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird', t: number, look: Appearance, peck = 0, growth = 1, age = 1) {
   const { oval, dot, box } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, tip], pigment } = look;
   const { sin, cos, round } = Math;
@@ -35,10 +35,10 @@ export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird'
       const hip = bird ? 0 : sign*23 - 7;
       // In the tracking view a planted foot travels left, then swings forward in the air.
       const lift = Math.max(0, sin(phase));
-      const x = hip + (near ? -3 : 3) - (bird ? 15 : 11)*cos(phase);
-      const y = (bird ? 57 : 32) - (bird ? 10 : 7)*lift;
+      const x = hip + (near ? -3 : 3) - (bird ? 6 + 9 * growth : 11)*cos(phase);
+      const y = (bird ? 24 + 33 * growth : 32) - (bird ? 10 : 7)*lift;
       const knee = hip + (x-hip)*.55 - (bird ? 11 : 9) - 3*lift;
-      const mid = bird ? 32 : 20;
+      const mid = bird ? 15 + 17 * growth : 20;
       const r = bird ? 3 : 5;
       const color = near ? skin : shade;
       stroke(hip, bob+4, knee, mid, r+2, r, color);
@@ -50,36 +50,38 @@ export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird'
   feet(false);
   c.translate(0, bob);
   if (bird) {
+    const neck = round(26 * (1 - growth));
+    const tail = round(28 * (1 - growth));
     for (let i = 0; i < 3; i++) {
       const y = -24 + i*14 + 4*sin(t+i);
-      stroke(-13, 1, -69+i*6, y, 9, 1, i === 1 ? pigment : shade);
-      dot(-65+i*6, y, 3, tip);
+      stroke(-13, 1, -69+tail+i*6, y, 9, 1, i === 1 ? pigment : shade);
+      dot(-65+tail+i*6, y, 3, tip);
     }
-    stroke(11, -6, 27 + 8 * peck, -39 + 20 * peck, 15, 9);
-    shell(0, -3, 32, 23);
+    stroke(11, -6, 27 + 8 * peck, -39 + neck + 20 * peck, 15, 9);
+    shell(0, -3, 32 + 8 * (1-growth), 23);
     for (let i = 0; i < 5; i++) {
       const y = -10+i*6+2*sin(t*2);
-      stroke(7, -9, -42+i*5, y, 10-i, 2, i%2 ? skin : shade);
-      dot(-36+i*5, y, 2, pigment);
+      stroke(7, -9, -42+tail*.6+i*5, y, 10-i, 2, i%2 ? skin : shade);
+      dot(-36+tail*.6+i*5, y, 2, pigment);
     }
     c.save();
-    c.translate(28 + peck * 8, -41 + peck * 20);
+    c.translate(28 + peck * 8, -41 + neck + peck * 20);
     c.rotate(peck * .62);
     c.translate(-28, 41);
-    for (let i = 0; i < 3; i++) stroke(27, -48, -4+i*8, -56-i*6, 5, 1, i===1 ? pigment : light);
-    stroke(36, -39, 66, -33, 9, 1, light);
-    stroke(39, -37, 61, -33, 2, 0, shade);
+    for (let i = 0; i < 3; i++) stroke(27, -48, -4+i*8+tail*.7, -56-i*6*growth, 5, 1, i===1 ? pigment : light);
+    stroke(36, -39, 66-tail*.7, -33, 9, 1, light);
+    stroke(39, -37, 61-tail*.7, -33, 2, 0, shade);
     shell(28, -41, 18, 15);
     eye(32, -43);
     c.restore();
   } else {
-    for (let i = 0; i <= 55; i++) {
+    for (let i = 0; i <= 29 + Math.round(26 * age); i++) {
       const y = 4+10*sin(i*.08)+i*.16*sin(t*3+i*.06);
-      dot(-26-i, y, round(13-i*.22), shade);
-      dot(-26-i, y-2, round(11-i*.2), i%10<3 ? light : skin);
+      dot(-26-i, y, round(13-i*12/(29+26*age)), shade);
+      dot(-26-i, y-2, round(11-i*11/(29+26*age)), i%10<3 ? light : skin);
     }
     for (let i = -4; i <= 4; i++) {
-      const x = i*8, y = -33+Math.abs(i)*4;
+      const x = i*8, y = -20-13*age+Math.abs(i)*3;
       stroke(x, -8, x-7, y, 6, 1, shade);
       dot(x-7, y, 2, pigment);
     }

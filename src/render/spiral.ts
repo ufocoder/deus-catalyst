@@ -3,7 +3,7 @@ import { deep, pixelBrush, tau, type SpecimenState } from './specimen';
 
 // A coiled body with a widening outer whorl. Every marking and filament
 // follows the same moving centreline, including the mature sensory tip.
-export function drawSpiral(c: CanvasRenderingContext2D, p: SpecimenState, look: Appearance, t: number, maturity: number) {
+export function drawSpiral(c: CanvasRenderingContext2D, p: SpecimenState, look: Appearance, t: number, maturity: number, unfold = 0) {
   const { sin, cos, round } = Math;
   const { dot, oval } = pixelBrush(c);
   const { colors: [shadow, base, skin, light, accent], pigment, env } = look;
@@ -12,8 +12,8 @@ export function drawSpiral(c: CanvasRenderingContext2D, p: SpecimenState, look: 
   const senses = nerve && p.biology[12] >= 0;
   const curl = .13 * sin(t * 1.55) + .28 * (p.grip ?? 0);
   function point(u: number, side = 0) {
-    const angle = .34 + (u - 1) * tau * 2.18 + curl * u * u;
-    const r = 3 + 19 * u + 25 * u * u - 5 * curl * u;
+    const angle = .34 + (u - 1) * tau * (1.05 + 1.13 * maturity) + curl * u * u;
+    const r = 3 + 19 * u + (25 + 6 * unfold) * u * u - 5 * curl * u;
     const thickness = 3 + 7.5 * u + .5 * u * sin(41 * u - t * 3);
     const radius = r + side * thickness;
     return { x: radius * cos(angle) - 4, y: radius * sin(angle) + 4 };
@@ -23,7 +23,7 @@ export function drawSpiral(c: CanvasRenderingContext2D, p: SpecimenState, look: 
     for (let i = 0; i < 32; i++) {
       const u = .56 + i * .013;
       const root = point(u, .7), edge = point(u, 1);
-      const length = (i % 5 ? 7 : 12 + maturity * 6) * (env === 'air' ? 1.3 : 1);
+      const length = (i % 5 ? 7 : 12 + maturity * 6 + 8 * unfold) * (env === 'air' ? 1.3 : 1);
       for (let j = 0; j <= length; j++) {
         const wave = j * .13 * sin(2.6 * t + i * .55 + j * .14);
         const x = root.x + (edge.x - root.x) * j * .36 - (edge.y - root.y) * wave;
@@ -77,7 +77,7 @@ export function drawSpiral(c: CanvasRenderingContext2D, p: SpecimenState, look: 
     const lift = sin(2.4 * t + side * .4) * 2;
     for (let j = 0; j < 17; j++) {
       const u = j / 16, x = side * (5 + j);
-      const y = 2 - 13 * u ** 2 + (lift + side * curl * 6) * u;
+      const y = 2 - (13 + 8 * unfold) * u ** 2 + (lift + side * curl * 6) * u;
       const h = round(8 * (1 - u ** 2));
       oval(x, y, 0, h + 1, shadow);
       oval(x, y, 0, h, skin);

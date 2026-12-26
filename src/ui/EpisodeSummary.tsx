@@ -94,7 +94,7 @@ export default function EpisodeSummary({ game }: { game: Game }) {
       <ChapterSummary game={game} label={msg.episodeSummary.cells.complete} title={msg.episodeSummary.cells.title}
         description={msg.episodeSummary.cells.description}
         artwork={<Specimen home={origin()} kind="creature" title={form} chemistry={decisions()}
-          biology={biology()} stage={1} phase={0} intellect={stats().intellect} />}
+          biology={biology()} moment="growth" stage={1} phase={0} intellect={stats().intellect} />}
         next={msg.episodeSummary.cells.next} advance={game.beginCreatures}>
         <p>{game.names().species} · {form}</p>
         <p>{{ water: msg.episodeSummary.water, air: msg.episodeSummary.clouds, land: msg.episodeSummary.land }[habitat]}</p>

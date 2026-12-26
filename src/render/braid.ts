@@ -1,23 +1,28 @@
+import { blade } from './ribbon';
 import type { Appearance } from './appearance';
 import { light } from './hazardLight';
 import { deep, pixelBrush, tau, type SpecimenState } from './specimen';
 
 // Three living strands wind around a common axis and merge at both poles.
-export function drawBraid(c: CanvasRenderingContext2D, p: SpecimenState, look: Appearance, t: number, maturity: number) {
+export function drawBraid(c: CanvasRenderingContext2D, p: SpecimenState, look: Appearance, t: number, maturity: number, unfold = 0, age = 0) {
   const { sin, cos, round, sqrt } = Math;
   const { dot, oval, box } = pixelBrush(c);
   const { colors: [shade, base, skin, glint, spot], pigment, env } = look;
   const nerve = p.stage >= 3 && p.biology[11] >= 0;
   const senses = nerve && p.biology[12] >= 0;
   const land = env === 'land';
-  const span = 54;
+  const span = 41 + 13 * maturity;
   const axis = (x: number) => (land ? 3 : 8) * sin(.079 * x + 1.65 * t);
   const phase = (x: number, strand: number) => .098 * x + strand * tau / 3 + t * 1.35;
-  const spread = (x: number) => 12 * (1 - (x / span) ** 4) * (1 + .09 * cos(x * .16 + t * 3));
+  const spread = (x: number) => (5 + 9 * maturity + 6 * unfold) * (1 - (x / span) ** 4) * (1 + .09 * cos(x * .16 + t * 3));
 
   // Short, paired filaments flex with the outermost coil.
   if (!land) {
     for (const side of [-1, 1]) {
+      if (age > 0) {
+        const lift = sin(2 * t + side * .4);
+        blade(c, look, 32, axis(32), -age * (27 + 6 * lift), side * age * (50 + 5 * lift), 12 * age, side * 7 * age);
+      }
       for (let x = -36; x <= 36; x += 12) {
         const a = phase(x, 0);
         const outer = Math.max(side * sin(a), side * sin(a + tau / 3), side * sin(a - tau / 3));
@@ -33,7 +38,7 @@ export function drawBraid(c: CanvasRenderingContext2D, p: SpecimenState, look: A
       for (let j = 0; j <= 32; j++) {
         const u = j / 32;
         const x = root + (16 + 6 * maturity) * (1 - (1 - u) ** 1.5);
-        const y = axis(root) + side * (11 * u * u + 3 * u) + 4 * u * sin(2 * t + side + u * 3);
+        const y = axis(root) + side * ((11 + 10 * unfold) * u * u + 3 * u) + 4 * u * sin(2 * t + side + u * 3);
         dot(x, y, u < .35 ? 2 : 1, u < .35 ? base : skin);
         dot(x, y - 1, 0, glint);
         if (j === 32) {
@@ -49,9 +54,9 @@ export function drawBraid(c: CanvasRenderingContext2D, p: SpecimenState, look: A
       for (let j = 0; j <= length; j++) {
         const u = j / length;
         const x = -span + 4 - j;
-        const sweep = ray * (14 + 3 * sin(2 * t)) * u ** 1.35;
+        const sweep = ray * (14 + 10 * unfold + 6 * age + 3 * sin(2 * t)) * u ** 1.35;
         const y = axis(-span) + sweep + 6 * u * sin(3 * u - 2 * t);
-        const r = round((ray ? 5 : 3) * sin(Math.PI * u));
+        const r = round((ray ? 5 + 4 * age : 3 + 2 * age) * sin(Math.PI * u));
         box(x, y - r - 1, 1, r * 2 + 3, shade);
         box(x, y - r, 1, r * 2 + 1, ray ? skin : base);
         dot(x, y - r, 0, glint);
@@ -70,7 +75,7 @@ export function drawBraid(c: CanvasRenderingContext2D, p: SpecimenState, look: A
     for (const strand of strands) {
       const angle = phase(x, strand), depth = cos(angle);
       const y = round(middle + amplitude * sin(angle));
-      const r = round((6.4 + depth + 1.4 * depth ** 2) * cap);
+      const r = round((6.4 + 2 * age + depth + 1.4 * depth ** 2) * cap);
       box(x, y - r - 1, 1, 2 * r + 4, shade);
       if (!r) continue;
       box(x, y - r, 1, 2 * r + 1, depth < -.6 ? shade : base);
@@ -107,9 +112,19 @@ export function drawBraid(c: CanvasRenderingContext2D, p: SpecimenState, look: A
       dot(10 * cos(a), core + 8 * sin(a), 1, i === Math.floor(t * 4) % count ? spot : pigment);
     }
   }
+  if (age > 0) {
+    const x = span - 9, y = axis(x);
+    oval(x, y, 17 * age, 18 * age, shade);
+    oval(x, y, 15 * age, 16 * age, base);
+    oval(x + age, y - age, 13 * age, 14 * age, skin);
+    for (const sign of [-1, 1]) {
+      blade(c, look, x - 5, y + sign * 9 * age, -17 * age, sign * 13 * age, 4 * age, sign * 3 * age);
+      oval(x + age, y + sign * 11 * age, 6 * age, 2 * age, glint);
+    }
+  }
   if (senses) {
     for (const sign of [-1, 1]) {
-      const x = 43, y = axis(x) + 5 * sign;
+      const x = 43 + 5 * age, y = axis(x) + (5 + age) * sign;
       if (p.biology[12] === 0) {
         dot(x, y, 5, shade);
         dot(x, y, 4, glint);

@@ -1,7 +1,7 @@
 import type { Appearance } from './appearance';
 import { pixelBrush } from './specimen';
 
-export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appearance, heavy: boolean, torsoOnly = false, reach?: DOMPointInit, backView = false) {
+export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appearance, heavy: boolean, torsoOnly = false, reach?: DOMPointInit, backView = false, age = 1) {
   const { oval, dot, box } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, gleam], pigment } = look;
   const breath = Math.round(Math.sin(t * 2));
@@ -24,16 +24,17 @@ export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appea
   }
 
   c.save();
-  if (!torsoOnly) oval(0, 60, 29, 4, '#03091988');
+  const kneeY = 22 + Math.round(9 * age), footY = 39 + Math.round(19 * age);
+  if (!torsoOnly) oval(0, footY + 2, 29, 4, '#03091988');
   for (const side of [-1, 1]) {
     if (!torsoOnly) {
       const knee = side * (heavy ? 16 : 12);
-      limb(side * 7, 7, knee, 31, 7, 4);
-      limb(knee, 31, side * 14, 56, 5, 3);
-      oval(knee, 31, 4, 4, skin);
-      oval(knee, 29, 3, 1, light);
-      oval(side * 17, 58, 7, 3, ink);
-      oval(side * 17, 57, 6, 2, skin);
+      limb(side * 7, 7, knee, kneeY, 7, 4);
+      limb(knee, kneeY, side * 14, footY - 2, 5, 3);
+      oval(knee, kneeY, 4, 4, skin);
+      oval(knee, kneeY - 2, 3, 1, light);
+      oval(side * 17, footY, 7, 3, ink);
+      oval(side * 17, footY - 1, 6, 2, skin);
     }
     if (reach && side > 0) {
       const { x, y } = c.getTransform().inverse().transformPoint(reach);
@@ -70,7 +71,7 @@ export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appea
 
   c.translate(gaze, 0);
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 5 + Math.round(9 * age); i++) {
       const y = -44 - i;
       box(side * (10 + i), y, 1, 15 - i, shade);
       box(side * (10 + i), y, 1, 2, pigment);

@@ -1,4 +1,5 @@
-import { Wildlife, type HabitatState } from '../game/wildlife';
+import { adaptationProgress } from './organGrowth.ts';
+import { Wildlife, wildlifeFPS, type HabitatState } from '../game/wildlife';
 import { settlementPlan } from '../game/settlements';
 import { drawCreature } from './creature';
 import { groupScale, pixelBrush, type SpecimenState } from './specimen';
@@ -20,7 +21,7 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
   const { dot, box, oval } = pixelBrush(c);
   const plan = settlementPlan(p.home, p.biology, env.habitat);
   const land = env.habitat === 'land', air = env.habitat === 'air';
-  const mirror = ['iceWalker','iceSeal','deepSinger','iceBorer'].includes(env.id);
+  const mirror = ['iceWalker','iceSeal','deepSinger','iceBorer','webbedOctopus','glider'].includes(env.id);
   const floor = 127;
   const ink = '#111531', amber = '#ffb44d', pearl = '#fff6b8', mint = '#81ffe4';
   const pose = { ...p, solitary: true };
@@ -73,7 +74,9 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
     dot(x - 3, y - 1, 1, ink);
     box(x - 4, y - 2, 1, 1, '#fff');
   }
-  return () => {
+  let development = 0;
+  let lastAdultX = patch.adult.x, lastKinX = patch.kin.x;
+  return (reduced = false) => {
     const { adult, kin: friend, time: t, action, young, nest, bite } = patch;
     c.save();
     c.setTransform(groupScale, 0, 0, groupScale, 0, 0);
@@ -92,8 +95,12 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
     }
     actor.clearRect(0, 0, 180, 180);
     kin.clearRect(0, 0, 180, 180);
-    drawCreature(actor, { ...pose, grip: bite }, t * 1.55);
-    drawCreature(kin, pose, t * 1.82 + 1.2);
+    const growing = p.stage === 6 && p.biology[28] !== undefined && p.biology[29] === undefined;
+    const adaptation = growing && !reduced ? adaptationProgress(development++ / wildlifeFPS) : undefined;
+    drawCreature(actor, { ...pose, adaptation, walking: !reduced && adult.x !== lastAdultX, grip: bite || undefined }, t * 1.55);
+    drawCreature(kin, { ...pose, adaptation, walking: !reduced && friend.x !== lastKinX }, t * 1.82 + 1.2);
+    lastAdultX = adult.x;
+    lastKinX = friend.x;
     const bottom = land ? silhouette(actor).bottom : 90;
     const foot = land ? silhouette(kin).bottom : 90;
     const ay = land ? floor - (bottom - 90) * .63 : adult.y;

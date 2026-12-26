@@ -9,7 +9,7 @@ export function filmCreature(ctx: CanvasRenderingContext2D, specimen: SpecimenSt
   const actor = { ...specimen, solitary: true };
   let lastTime = -1;
   let bottom = 0;
-  return (t: number, x: number, y: number, scale: number, angle: number, grounded: boolean) => {
+  return (t: number, x: number, y: number, scale: number, angle: number, grounded: boolean, mirror = false) => {
     if (t !== lastTime) {
       sprite.clearRect(0, 0, 180, 180);
       drawCreature(sprite, actor, t);
@@ -20,7 +20,7 @@ export function filmCreature(ctx: CanvasRenderingContext2D, specimen: SpecimenSt
     ctx.imageSmoothingEnabled = false;
     ctx.translate(Math.round(x), Math.round(y));
     ctx.rotate(angle);
-    ctx.scale(scale, scale);
+    ctx.scale(mirror ? -scale : scale, scale);
     ctx.drawImage(sprite.canvas, -90, grounded ? -bottom : -90);
     ctx.restore();
   };

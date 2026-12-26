@@ -3,7 +3,7 @@ import type { Appearance } from './appearance';
 import { pixelBrush, tau } from './specimen';
 
 // Draw behind the inherited body, then leave its pose in the local coordinate system.
-export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 'bird' | 'paws' | 'climber'>, t: number, look: Appearance, heavy: boolean, rays: number) {
+export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 'bird' | 'paws' | 'climber'>, t: number, look: Appearance, heavy: boolean, rays: number, growth = 1) {
   const { sin, cos, PI, max } = Math;
   const { dot, oval, box } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, tip], pigment } = look;
@@ -21,7 +21,7 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 
   if (mode === 'spider') {
     // Keep all eight feet planted while the abdomen breathes.
     const bob = sin(t * 1.6);
-    const belly = -19 + 2 * bob;
+    const belly = -6 - 13 * growth + 2 * bob;
     oval(0, belly, 29, 32, ink);
     oval(0, belly - 1, 26, 29, shade);
     oval(-2, belly - 5, 23, 24, skin);
@@ -32,10 +32,10 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 
         dot(side * (12 + i * 2), y, 2, pigment);
       }
       for (let i = 0; i < 4; i++) {
-        const knee = side * [39, 57, 55, 37][i];
-        const y = [-40, -25, -5, 9][i] + (heavy ? 8 : 0);
-        const foot = side * [64, 77, 61, 32][i];
-        const ground = floor - (3 - i) * 9;
+        const knee = side * (21 + ([39, 57, 55, 37][i] - 21) * growth);
+        const y = [-40, -25, -5, 9][i] * (.45 + .55 * growth) + (heavy ? 8 : 0);
+        const foot = side * (29 + ([64, 77, 61, 32][i] - 29) * growth);
+        const ground = 12 + (floor - 12) * growth - (3 - i) * 9;
         const ankle = foot - side * 6;
         bone(side * 13, bob - 8 + i * 7, knee, y, 5, 3);
         bone(knee, y, ankle, ground - 8, 3, 1);

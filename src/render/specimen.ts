@@ -13,9 +13,13 @@ export type SpecimenState = {
   intellect: number;
   solitary?: boolean;
   portrait?: boolean;
+  walking?: boolean;
   grip?: number; // Closing or dipping motion during the feeding demonstration.
   backView?: boolean;
   reach?: { x: number; y: number }; // Target in canvas coordinates.
+  growth?: number;
+  adaptation?: number;
+  maturity?: number; // Fractional age between two recorded portraits.
   moment?: string;
   onRuptureEnd?: () => void;
 };

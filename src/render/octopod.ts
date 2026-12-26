@@ -1,7 +1,7 @@
 import type { Appearance } from './appearance';
 import { pixelBrush, deep, type SpecimenState } from './specimen.ts';
 
-export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: number, webbed: boolean, look: Appearance) {
+export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: number, look: Appearance, age = 1, unfold = 0) {
   const { dot, oval, box } = pixelBrush(c);
   const { sin, cos } = Math;
   const gas = p.home.kind === 'giant',
@@ -9,7 +9,7 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
   const [shade, base, skin, glint, spot] = look.colors;
   const growth = p.stage === 1 ? 0.12 : p.stage === 2 ? 0.5 : p.stage === 3 ? 0.82 : 1;
   // Even the first body needs four free, separately visible tips on each side.
-  const armScale = 0.66 + 0.34 * growth;
+  const armScale = (0.66 + 0.34 * growth) * (.68 + .32 * age);
   const senses = p.biology[12] >= 0;
   const h = (gas ? 34 : ice ? 24 : 29) * (0.65 + growth * 0.35) + sin(t * 2) * 1.2;
   const r = (gas ? 24 : ice ? 31 : 28) + cos(t * 2);
@@ -29,8 +29,8 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
       };
     }
     const root = 4 + lane * 5.5;
-    const spread = 4 + lane * 11;
-    const length = 54 - lane * lane * 2 - lane;
+    const spread = 4 + lane * (11 + 3 * unfold);
+    const length = 54 + 8 * unfold - lane * lane * 2 - lane;
     const wave = 5.5 * u - a;
     const curl = u ** 4;
     return {
@@ -39,7 +39,7 @@ export function drawOctopod(c: CanvasRenderingContext2D, p: SpecimenState, t: nu
     };
   }
   // Draw the web behind all eight arms, leaving the tips free.
-  if (webbed || gas) {
+  if (gas) {
     for (let i = 0; i < 7; i++)
       for (let j = 0; j < 28; j++) {
         const u = j / 46,

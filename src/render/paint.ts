@@ -4,6 +4,8 @@ import { settlementPlan } from '../game/settlements';
 import { silhouette, backdrop, foothold } from './habitat';
 import { pixelBrush, type SpecimenState } from './specimen';
 import { drawMolecule } from './molecule';
+import { drawGrowth, growthProgress } from './growth';
+import { appearance } from './appearance';
 import { drawCell } from './cell';
 import { impulseSeconds, rhythmSeconds } from './cellSignal';
 import { drawAttack } from './cellAttack';
@@ -130,14 +132,30 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
   }
 
   if (p.kind === 'cell') return drawCell(c, p, t, 'isolated');
+  const progress = p.growth ?? (p.moment === 'growth' ? growthProgress(t) : 4);
   if (isolated) {
+    if (progress < 4) return drawGrowth(c, p, progress, t);
     drawCreature(c, p, t);
     return;
   }
   // Keep the landscape on its original grid, but rasterize small bodies at display resolution.
   c.save();
   c.scale(size / 180, size / 180);
-  const env = drawCreature(c, p, t);
+  const env = progress < 4 ? appearance(p).env : drawCreature(c, p, t);
+  if (progress < 4) {
+    drawGrowth(c, p, progress, t);
+    if (progress > 3) {
+      // Blend only the two foregrounds, leaving the habitat and pixel grid stationary.
+      c.save();
+      c.globalAlpha = ease(progress - 3);
+      c.globalCompositeOperation = 'destination-out';
+      c.fillStyle = '#000';
+      c.fillRect(0, 0, 180, 180);
+      c.globalCompositeOperation = 'lighter';
+      drawCreature(c, p, t);
+      c.restore();
+    }
+  }
   let layer = backgrounds.get(c);
   if (!layer) {
     const canvas = document.createElement('canvas');

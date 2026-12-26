@@ -125,12 +125,15 @@ test('Ледоход сохраняет опору и отличается от 
     } }, t, form, look);
     return { mask, bottom };
   }
-  const ground = silhouette('iceWalker', 0).bottom;
+  const standing = silhouette('iceWalker', 0);
+  const ground = standing.bottom;
+  const feet = mask => [...mask].filter(pixel => pixel >= 32 * 180 - 90).sort();
   for (let frame = 0; frame < 32; frame++) {
     const t = frame / 12;
     const walker = silhouette('iceWalker', t);
     const seal = silhouette('iceSeal', t);
     assert.equal(walker.bottom, ground);
+    assert.deepEqual(feet(walker.mask), feet(standing.mask));
     let common = 0;
     for (const pixel of walker.mask) if (seal.mask.has(pixel)) common++;
     const union = walker.mask.size + seal.mask.size - common;

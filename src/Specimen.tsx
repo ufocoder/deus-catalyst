@@ -16,6 +16,7 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean; 
     const ctx = canvas.getContext('2d', { willReadFrequently: props.kind === 'creature' })!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const state = { ...props };
+    const growing = state.moment === 'growth';
     const encounter = cellEncounter(state);
     const grouped = state.hazard === 'epidemic' || state.hazard === 'split';
     const habitat = !grouped && !state.hazard && state.kind === 'creature' && state.wildlife;
@@ -64,7 +65,7 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean; 
           for (let i = 0; i < wildlifeFPS; i++) scene.step();
         } else scene.step();
         painted = true;
-        draw();
+        draw(reduced);
         const text = msg.wildlife;
         const context = scene.visiting ? habitat.visitor?.name : habitat.weather === 'calm' ? '' : text[habitat.weather];
         describe([context, text[scene.action]].filter(Boolean).join(' · '));
@@ -80,7 +81,11 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean; 
     const start = performance.now();
     let frame = 0;
     const render = () => {
-      if (frame && (document.hidden || (encounter && canvas.closest('[inert]')))) return;
+      if (frame && (document.hidden || ((encounter || growing) && canvas.closest('[inert]')))) return;
+      if (growing) {
+        paint(ctx, state, reduced ? 6 : frame++ / 24);
+        return;
+      }
       const t = encounter
         ? reduced
           ? encounter.still
@@ -98,7 +103,7 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean; 
     if (!reduced) {
       const timer = window.setInterval(
         render,
-        encounter || group || family ? 1000 / 24 : state.moment ? 50 : state.hazard ? 80 : 160,
+        growing || encounter || group || family ? 1000 / 24 : state.moment ? 50 : state.hazard ? 80 : 160,
       );
       onCleanup(() => clearInterval(timer));
     }

@@ -32,7 +32,7 @@ test('Смена среды запускает сцену один раз и у�
 
 test('Названия из прилагательных согласуются со словом «вид»', () => {
   assert.equal(speciesName(creatureForm(world, [1, 1, 1, 0])), 'Восьмирукий вид');
-  assert.equal(speciesName(creatureForm(world, [0, 1, 1, 0])), 'Перепончатый восьмирукий вид');
+  assert.equal(speciesName(creatureForm(world, [0, 1, 1, 0])), 'Наутилус');
   for (const name of ['Ветвистый полип', 'Гребнехвост', 'Медуза', 'Веерокрыл']) {
     assert.equal(speciesName(name), name);
   }

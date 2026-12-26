@@ -4,7 +4,7 @@ import { pixelBrush } from './specimen';
 const ink = '#10162f', face = '#283354', shadow = '#465680', dusk = '#6884ac',
   blue = '#92b8d5', frost = '#c9e6ef', snow = '#fffbee';
 
-export function drawYeti(c: CanvasRenderingContext2D, t: number, look: Appearance, reach?: DOMPointInit, backView = false) {
+export function drawYeti(c: CanvasRenderingContext2D, t: number, look: Appearance, reach?: DOMPointInit, backView = false, age = 1) {
   const { oval, box, dot } = pixelBrush(c);
   const breath = Math.round(1.6 * Math.sin(2 * t));
   const gaze = Math.round(Math.sin(.9 * t) * 2);
@@ -13,6 +13,7 @@ export function drawYeti(c: CanvasRenderingContext2D, t: number, look: Appearanc
 
   // Overlapping tapered locks catch the light along their outer edge.
   function lock(x: number, y: number, width: number, length: number, curl: number, base: string, light: string) {
+    length *= .45 + .55 * age;
     for (let i = 0; i < length; i++) {
       const f = i / length, r = width * (1 - f * f);
       const left = x + curl * f * f - r;

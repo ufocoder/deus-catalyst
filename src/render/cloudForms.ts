@@ -5,7 +5,7 @@ import { pixelBrush, tau } from './specimen.ts';
 
 const { sin, cos, PI, sqrt, abs, round } = Math;
 
-export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: CloudForm, look: Appearance, grip = 0) {
+export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: CloudForm, look: Appearance, grip = 0, age = 1) {
   const { box, dot, oval } = pixelBrush(c);
   const { colors: [ink, shade, skin, sun, pearl], pigment } = look;
   const glow = '#96fff4';
@@ -17,7 +17,7 @@ export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: Clou
     for (const side of [-1, 1]) {
       // Walk destination rows so neither fluke skips a row at full extension.
       const root = round(tailY);
-      const tip = round(tailY + side * 30 * (.8 + .17 * cos(beat - 3)) + 6 * sin(beat - 4));
+      const tip = round(tailY + side * (14 + 16 * age) * (.8 + .17 * cos(beat - 3)) + 6 * sin(beat - 4));
       const rows = abs(tip - root);
       for (let i = 0; i <= rows; i++) {
         const f = i / rows;
@@ -49,7 +49,7 @@ export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: Clou
       if (x % 7 === 0 && x < 42) dot(x, y - .57 * r, 1, pigment);
     }
     for (let i = 0; i < 48; i++) {
-      const f = i / 48, x = 14 - i, y = 4 + 30 * f + (6 + 8 * sin(beat - f)) * f;
+      const f = i / 48, x = 14 - i, y = 4 + (12 + 18 * age) * f + (6 + 8 * sin(beat - f)) * f;
       const r = 2 + 9 * sin(PI * f ** .7);
       box(x, y - r, 1, r * 2 + 2, ink);
       box(x, y - r, 1, r * 1.55, shade);
@@ -67,7 +67,7 @@ export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: Clou
     // Pulses travel from the tips of the filaments to the central bell.
     for (let j = 0; j < 8; j++) {
       const offset = j - 3.5;
-      const length = 75 - round(4 * abs(offset)) + round(5 * sin(j * 3));
+      const length = 45 + round(30 * age) - round(4 * abs(offset)) + round(5 * sin(j * 3));
       const pulse = (t * .32 + j * .37) % 1;
       for (let i = length; i >= 0; i--) {
         const f = i / length;
@@ -111,11 +111,11 @@ export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: Clou
     const coral = '#ff9272';
     for (let j = -4; j <= 4; j++) {
       const x = j * 10, y = 11 - j * j * .63;
-      for (let i = 0; i < 49 - abs(j) * 5; i++) {
+      for (let i = 0; i < 26 + 23 * age - abs(j) * 5; i++) {
         const dx = i * .21 * sin(i * .16 - t * 1.3 + j);
         box(x + dx, y + i, 2, 1, i % 9 === 0 ? pigment : '#6ec6bd');
       }
-      const h = 47 - j * j * 1.65 + 6 * sin(j * 4);
+      const h = (47 - j * j * 1.65 + 6 * sin(j * 4)) * (.5 + .5 * age);
       for (let i = 0; i < h; i++) {
         const dx = x + j * i * .1 + sin(i * .18 + t * .9 + j) * i * .1;
         const r = 1 + 4 * (1 - i / h);
@@ -152,8 +152,8 @@ export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: Clou
     const layers = [[1.12, 0, ink], [.95, 0, shade], [.65, .24, skin], [.19, .65, sun]] as const;
     for (let arm = 0; arm < 6; arm++) {
       const curve = Array.from({ length: 49 }, (_, i) => {
-        const f = i / 48, r = 10 + 54 * f;
-        const a = arm * tau / 6 + t * .48 - 1.65 * f + .1 * sin(3 * f + t);
+        const f = i / 48, r = 10 + (34 + 20 * age) * f;
+        const a = arm * tau / 6 + t * .48 - (.74 + .91 * age) * f + .1 * sin(3 * f + t);
         const width = 1 + 10 * sin(PI * f ** .79);
         return { x: r * cos(a), y: r * sin(a) * .89, width, dx: width * cos(a + .7), dy: width * sin(a + .7) };
       });
@@ -181,11 +181,11 @@ export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: Clou
   // Each sail folds about the body. The ribs stay attached as its span changes.
   for (const side of [-1, 1]) {
     for (const lobe of [1, -1]) {
-      const span = round((lobe > 0 ? 49 : 68) * (.93 + .07 * sin(t * 1.25 + .2 * side)));
+      const span = round((lobe > 0 ? 19 + 30 * age : 49 + 19 * age) * (.93 + .07 * sin(t * 1.25 + .2 * side)));
       for (let i = 0; i <= span; i++) {
         const f = i / span;
         const x = i * side;
-        const y = lobe * ((lobe > 0 ? 44 : 52) * f ** 1.4 + 6 * f * sin(1.25 * t - f));
+        const y = lobe * ((lobe > 0 ? 14 + 30 * age : 29 + 23 * age) * f ** 1.4 + 6 * f * sin(1.25 * t - f));
         const r = (lobe > 0 ? 14 : 22) * sin(PI * f) ** .77;
         box(x, y - r - 2, 1, r * 2 + 5, ink);
         box(x, y - r, 1, r * 2 + 1, '#166660');
@@ -210,4 +210,43 @@ export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: Clou
     oval(-1, j * 7 - 2, r - 2, 2, sun);
   }
   dot(0, -15, 3, pearl);
+}
+
+// Three buoyancy chambers meet along a violet skirt before the bell closes.
+export function drawThunderBuds(c: CanvasRenderingContext2D, t: number, progress: number) {
+  const { dot, oval, box } = pixelBrush(c);
+  const ink = '#291538', coral = '#ea6549', gold = '#ffbf67', light = '#a4ffef';
+  for (let j = 0; j < 8; j++) {
+    const k = j - 3.5;
+    const length = round(24 + 14 * progress - abs(k) * 3);
+    for (let i = 0; i <= length; i++) {
+      const u = i / length;
+      const x = k * (6 + u * (10 - 8 * progress)) + (3 + 6 * u) * sin(t * 1.6 + j * .6 - i * .11);
+      const y = i - 6 + k * k * .5;
+      dot(x, y, 2, ink);
+      dot(x, y, 1, i < length * .35 ? coral : '#9588f2');
+      if (i === length) dot(x, y, 2, light);
+    }
+  }
+  for (let x = -49; x <= 49; x++) {
+    const u = x / 49, dome = sqrt(1 - u * u);
+    const y = 6 - (23 + 6 * progress) * dome;
+    const h = dome * (18 + 3 * cos(13 * u + t * 2));
+    box(x, y - 2, 1, h + 4, ink);
+    box(x, y, 1, h, '#503679');
+    box(x, y, 1, h * .65, '#9672ca');
+    box(x, y + h, 1, 1, light);
+  }
+  for (const j of [-1, 1, 0]) {
+    const x = j * (25 - progress * 3), y = -24 + j * j * 7 + sin(t * 2 + j);
+    oval(x, y, 16, 16, ink);
+    oval(x, y, 15, 15, coral);
+    oval(x, y - 4, 14, 11, gold);
+    oval(x - 4, y - 9, 6, 3, '#fff3b0');
+    oval(x, y + 9, 10, 5, '#a8689f');
+  }
+  oval(0, -7, 10, 9, ink);
+  oval(0, -8, 8, 7, '#9069c6');
+  dot(0, -9, 5, light);
+  dot(-1, -10, 2, '#ffffff');
 }
