@@ -62,7 +62,7 @@ test('symbionts spend one colony in a crisis, backups cover only the selected re
   const scores = [42,60,60,45];
   const saved = practiceTurn(seed('sym', 2), { danger: 'storm' }, 1, initial, scores);
   assert.equal(saved.practice.colonies, 1);
-  assert.deepEqual(scores, [50,60,60,45]);
+  assert.deepEqual(scores, [45,60,60,45]);
   const copy = seed('info', 2);
   assert.equal(practiceTurn(copy, {}, 0, initial, scores).practice, copy);
   scores[2] -= 14;
@@ -217,5 +217,16 @@ test('all five follow-ups agree with the forecast after restoring each civilizat
         }
       }
     }
+  }
+});
+
+test('Помощь симбионтов растёт при дефиците и расходует ровно одну колонию', () => {
+  for (const [low, gain] of [[10,8], [27,8], [28,7], [31,4], [32,3], [50,3]]) {
+    const scores = [60,low,60,60];
+    const state = practiceTurn(seed('sym', 2), { danger: 'storm' }, 1, initial, scores);
+    assert.deepEqual(scores, [60,low + gain,60,60]);
+    assert.equal(state.practice.colonies, 1);
+    practiceTurn({ kind: 'sym', colonies: 0 }, { danger: 'storm' }, 1, initial, scores);
+    assert.equal(scores[1], low + gain);
   }
 });

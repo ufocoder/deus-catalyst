@@ -14,9 +14,9 @@ export type Practice =
 const effects: Record<LivingWay, Dilemma['options'][number][1][]> = {
   bio: [[9,2,-7,0],[-8,10,0,2],[-6,0,9,3]],
   eco: [[12,-7,0,0],[-6,11,0,2],[-5,0,9,4]],
-  nomad: [[11,0,-8,2],[-7,10,0,2],[0,-7,11,2]],
-  sym: [[12,0,-8,0],[-8,11,0,2],[-7,0,8,6]],
-  info: [[10,2,-8,0],[-8,12,0,1],[0,-7,10,2]],
+  nomad: [[13,0,-8,2],[-5,12,0,2],[0,-6,11,2]],
+  sym: [[12,0,-8,0],[-8,11,0,2],[-8,0,8,6]],
+  info: [[12,2,-8,0],[-7,12,0,1],[0,-7,10,2]],
 };
 
 export function practiceStep(path: LivingWay, round: number): Dilemma {
@@ -115,7 +115,10 @@ export function practiceTurn(current: Practice | undefined, step: Dilemma, choic
   }
   if (current?.kind === 'sym' && current.colonies && step.danger) {
     const worst = scores.indexOf(Math.min(...scores));
-    scores[worst] += 8;
+    // Keep ordinary aid small. Below 32, cover up to five extra points
+    // without making a worse starting position more profitable.
+    const aid = 3 + Math.min(5, Math.max(0, 32 - scores[worst]));
+    scores[worst] += aid;
     practice = { ...current, colonies: current.colonies - 1 };
     notes.push(copy.sym.complete);
   }
