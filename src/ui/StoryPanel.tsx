@@ -1,5 +1,5 @@
 import { msg } from '../locales/index.ts';
-import { For, Show, type JSX } from 'solid-js';
+import { Show, type JSX } from 'solid-js';
 
 type Props = {
   title?: string;
@@ -15,26 +15,9 @@ type Props = {
   children: JSX.Element;
 };
 
-// Size the grid from complete prompts so a long intro and a long question
-// on different turns don't each contribute their maximum height.
 export default function StoryPanel(props: Props) {
   return (
     <section class="story-panel" tabIndex={-1} aria-labelledby="decision-prompt">
-      <div class="prompt-sizes" aria-hidden="true">
-        <For each={props.prompts}>
-          {prompt => (
-            <div>
-              <div class="prompt-title decision-heading">{prompt.title || msg.storyPanel.decide}</div>
-              <div class="decision-question">{prompt.question}</div>
-              {prompt.story && <p class="stage-copy">{prompt.story}</p>}
-              <Show when={typeof prompt.legacy === 'string' ? prompt.legacy : prompt.legacy?.note}>{legacy =>
-                <p class="past-effect"><b>{msg.past.heading}</b> · {legacy()}</p>
-              }</Show>
-              <Show when={prompt.protection}>{help => <p class="world-risk">{help().note}</p>}</Show>
-            </div>
-          )}
-        </For>
-      </div>
       <div class="active-prompt" aria-live="polite">
         <p class="prompt-title decision-heading">{props.title || msg.storyPanel.decide}</p>
         <h1 class="decision-question" id="decision-prompt">{props.question}</h1>

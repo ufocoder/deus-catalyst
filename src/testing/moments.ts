@@ -22,13 +22,14 @@ export type Moment = { kind: 'event' | 'mini'; label: string; turn: number; id: 
 
 // Stop before committing the selected decision. Encounters can share a turn
 // with both a trial and an ordinary question, in GameScreen's display order.
-export function walk(g: Game, scenario: Scenario, target?: Moment) {
+export function walk(g: Game, scenario: Scenario, target?: Moment, observe?: (moment: Moment) => void) {
   const { episode, route, way, project, branch } = scenario;
   const moments: Moment[] = [];
   let chapter = 1, turn = 0;
   function stop(id: string, label: string, kind: Moment['kind'] = 'event') {
     if (chapter !== episode) return false;
     moments.push({ id, label, turn, kind });
+    observe?.(moments[moments.length - 1]);
     return target?.id === id && target.turn === turn && target.label === label;
   }
   function interrupts() {

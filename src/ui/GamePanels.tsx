@@ -1,5 +1,6 @@
 import { msg } from '../locales/index.ts';
 import { createContext, createEffect, createSignal, on, onCleanup, onMount, type JSX } from 'solid-js';
+import { fitPanels } from './panelLayout';
 import { viewTransition } from './viewTransition';
 import type { Report } from '../game/turnReport';
 
@@ -18,6 +19,19 @@ export default function GamePanels(props: { turn?: Report; children: JSX.Element
   onMount(() => {
     transition = viewTransition(panels);
     onCleanup(transition.dispose);
+    const fit = () => fitPanels(panels);
+    const sizes = new ResizeObserver(fit);
+    sizes.observe(panels);
+    const changes = new MutationObserver(fit);
+    changes.observe(panels, { subtree: true, childList: true, characterData: true,
+      attributes: true, attributeFilter: ['open', 'aria-expanded'] });
+    createEffect(() => { deciding(); fit(); });
+    document.fonts.addEventListener('loadingdone', fit);
+    onCleanup(() => {
+      sizes.disconnect();
+      changes.disconnect();
+      document.fonts.removeEventListener('loadingdone', fit);
+    });
   });
 
   function switchPanel(showQuestion: boolean) {
