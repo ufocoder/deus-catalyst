@@ -12,6 +12,7 @@ import { drawHumanoid } from './humanoid';
 import { drawClimber } from './climber';
 import { drawSpecialist } from './winged';
 import { drawIceForm } from './iceForms';
+import { drawHalo } from './halo.ts';
 import { drawCloudForm } from './cloudForms';
 import { drawBraid } from './braid';
 import { drawSpiral } from './spiral';
@@ -121,8 +122,8 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
 
   function paintBody(reach: SpecimenState['reach']) {
     if (specialist) {
-      if (ice) drawIceForm(c, t, ice, look, p.grip, age, p.walking);
-      else if (cloud) drawCloudForm(c, t, cloud, look, p.grip, age);
+      if (ice) drawIceForm(c, t, ice, look, p.grip, age, p.walking, undefined, p.smallPortrait);
+      else if (cloud) drawCloudForm(c, t, cloud, look, p.grip, age, p.wind);
       else if (specialist === msg.forms.yeti) {
         if (heavy) {
           c.translate(0, 9);
@@ -612,6 +613,15 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
   } else if (b[27] == null && b[13] != null && (branch === 'flipper' || branch === 'armoured')) {
     const instar = b[16] != null ? 3 : b[15] != null ? 2 : b[14] != null ? 1 : 0;
     drawPlanktonLarva(c, look, t, branch === 'armoured', instar);
+  } else if (developing && branch === 'halo') {
+    if(growth >= .68) paintBody(undefined);
+    else drawHalo(c,t,growth < .2 ? 0 : growth < .42 ? 1 : 2,p.wind);
+  } else if (developing && branch === 'iceSeal') {
+    const phase = p.adaptation ?? growth;
+    const pup = phase < .07 && (ice || p.adaptation != null) ? -.5
+      : phase < .16 ? 0 : phase < .26 ? .5 : phase < .4 ? 1 : 2;
+    if (phase >= .68) paintBody(undefined);
+    else drawIceForm(c, t, 'iceSeal', look, p.grip, 0, false, pup);
   } else if (developing) {
     const buds = () => {
       const earlier = { ...p, stage: 3, biology: b.slice(0,27) };

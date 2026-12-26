@@ -13,6 +13,7 @@ const anatomy: Record<ReturnType<typeof creatureForm>, string> = {
   [msg.forms.iceBorer]: msg.iceLineage.iceBorer.body,
   [msg.forms.crystalCrab]: msg.iceLineage.crystalCrab.body,
   [msg.forms.lightWeaver]: msg.iceLineage.lightWeaver.body,
+  [msg.forms.halo]: msg.sceneText.forms.halo,
   [msg.forms.cloudWhale]: msg.sceneText.forms.cloudWhale,
   [msg.forms.thunder]: msg.sceneText.forms.thunder,
   [msg.forms.skyReef]: msg.sceneText.forms.skyReef,

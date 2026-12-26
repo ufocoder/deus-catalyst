@@ -1,3 +1,4 @@
+import { msg } from '../src/locales/index.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { anatomyPath, evolutionRoutes, cellTurns, creatureTurns } from '../src/scenarios/evolution.ts';
@@ -31,7 +32,10 @@ test('На разных высотах гиганта прежние ответ�
     ancestors.add(original);
     const step = movementStep(feeding, giant, path);
     assert.deepEqual(step.choices.slice(0, 3), feeding.choices);
-    assert.equal(step.choices.length, 4);
+    const ring = [msg.forms.star, msg.forms.rayDisc, msg.forms.spiral, msg.forms.crown].includes(original);
+    assert.equal(step.choices.length, ring ? 5 : 4);
+    assert.equal(cloudForm(giant, [...path, 4]), ring ? 'halo' : undefined);
+    if (ring) assert.equal(creatureForm(giant, [...path, 4]), msg.forms.halo);
     assert.ok(step.choices[3].why && step.choices[3].note);
     for (const option of [-1, 0, 1, 2]) assert.equal(creatureForm(giant, [...path, option]), original);
     const evolved = [...path, 3];

@@ -55,6 +55,7 @@ export const instincts: Record<FormId, Traits> = {
   iceWalker: ['pursuit','signal','live',23,10,3],
   iceBorer: ['dig','contest','egg',13,17,2.8],
   crystalCrab: ['ambush','contest','egg',17,17,3.1],
+  halo: ['filter','signal','bud',11,23,3.1],
   lightWeaver: ['lure','share','egg',12,21,2.5],
 };
 

@@ -14,7 +14,9 @@ export type SpecimenState = {
   intellect: number;
   solitary?: boolean;
   portrait?: boolean;
+  smallPortrait?: boolean; // Keep features legible when epilogues sample a small sprite.
   historyBranch?: FormId;
+  wind?: number;
   walking?: boolean;
   grip?: number; // Closing or dipping motion during the feeding demonstration.
   backView?: boolean;

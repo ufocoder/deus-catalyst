@@ -9,7 +9,7 @@ import { drawOrganBuds } from '../src/render/adaptation.ts';
 import { appearance } from '../src/render/appearance.ts';
 import { adaptationProgress, retainedAge } from '../src/render/organGrowth.ts';
 
-test('Взросление во всех 45 ветвях сохраняет порядок после сериализации истории', () => {
+test('Взросление во всех 46 ветвях сохраняет порядок после сериализации истории', () => {
   let branches = 0,
     retained = 0;
   const portraits = new Set();
@@ -66,7 +66,7 @@ test('Взросление во всех 45 ветвях сохраняет по
     assert.ok(!portraits.has(signature), 'Повторный портрет зачатков: ' + name);
     portraits.add(signature);
   }
-  assert.equal(branches, 27);
+  assert.equal(branches, 28);
   assert.equal(retained, 18);
 });
 

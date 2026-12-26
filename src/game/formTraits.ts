@@ -40,6 +40,7 @@ export const formRules: Record<FormId, [Trigger, Trigger]> = {
   spider: [[20, 1, 'ecosystem'], [17, 1, 'vitality']],
   combTail: [[19, 3, 'vitality'], [17, 1, 'ecosystem']],
   fanWing: [[16, 2, 'mutability'], [18, 1, 'ecosystem']],
+  halo: [[18, 1, 'ecosystem'], [16, 2, 'vitality']],
   cloudWhale: [[19, 1, 'ecosystem'], [16, 1, 'vitality']],
   thunder: [[17, 2, 'mutability'], [19, 1, 'ecosystem']],
   skyReef: [[19, 1, 'vitality'], [17, 1, 'mutability']],

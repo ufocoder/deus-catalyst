@@ -67,6 +67,7 @@ export function iceForm(home: World, path: readonly number[]): IceForm | undefin
 export const specializations = [
   ...iceForms.map(id => msg.forms[id]),
   ...movementForms,
+  msg.forms.halo,
   msg.forms.cloudWhale,
   msg.forms.thunder,
   msg.forms.skyReef,
@@ -124,10 +125,13 @@ export function cloudOption(home: World, path: readonly number[]) {
     case msg.forms.wing: return 'lightSail';
   }
 }
-export type CloudForm = NonNullable<ReturnType<typeof cloudOption>>;
+export type CloudForm = NonNullable<ReturnType<typeof cloudOption>> | 'halo';
 
 export function cloudForm(home: World, path: readonly number[]) {
-  return path[nicheIndex + 1] === 3 ? cloudOption(home, path) : undefined;
+  const option = cloudOption(home, path);
+  const pick = path[nicheIndex + 1];
+  if (pick === 4 && option === 'vortex') return 'halo';
+  return pick === 3 ? option : undefined;
 }
 
 export function hasPhotosynthesis(home: World, path: readonly number[]) {

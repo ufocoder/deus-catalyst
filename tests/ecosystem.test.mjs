@@ -8,7 +8,7 @@ import { canLaunch } from '../src/game/flightCheck.ts';
 import { readProgress, saveProgress } from '../src/game/progress.ts';
 import { systemAt } from '../src/world.ts';
 
-test('Все 45 форм доходят до запуска с переписью на каждом ходу', () => {
+test('Все 46 форм доходят до запуска с переписью на каждом ходу', () => {
   const available = new Set();
   for (const { id, home, cell, name, path } of samples) {
     let state;
@@ -39,7 +39,7 @@ test('Все 45 форм доходят до запуска с перепись�
     assert.ok(state.species.filter(s => !s.extinct).length >= state.species.length * .7);
     assert.ok(state.species.reduce((sum,s) => sum + total(s), 0) < 40000);
   }
-  assert.equal(available.size, 45);
+  assert.equal(available.size, 46);
 });
 
 const { home, cell } = samples.find(s => s.id === 'iceSeal');

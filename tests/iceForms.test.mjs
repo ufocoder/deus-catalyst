@@ -75,7 +75,7 @@ for (const id of iceForms) {
 }
 
 test('Старые ниши сохраняют индексы. Ледяные виды не появляются на других планетах', () => {
-  assert.equal(catalogue.forms.length, 45);
+  assert.equal(catalogue.forms.length, 46);
   for (const kind of ['icy', 'giant', 'rocky']) {
     const w = { ...home, kind };
     const base = evolutionRoutes[kind][37];
@@ -173,4 +173,15 @@ test('У Ледоласта видны оба глаза и нос от выбо
       assert.equal(features, 3);
     }
   }
+});
+
+test('На стоп-кадре первого пассажира при уменьшении сохраняются глаза Ледоласта', () => {
+  const look = { colors: ['outline','shade','skin','light','pearl'], pigment: 'mint' };
+  const eyes = new Set();
+  drawIceForm({
+    fillRect(x,y,w,h) {
+      if (this.fillStyle === '#060e27' && w >= 11 && h === 1) eyes.add(x < -43 ? 'left' : 'right');
+    },
+  }, 2, 'iceSeal', look, 0, 1, false, undefined, true);
+  assert.equal(eyes.size, 2);
 });

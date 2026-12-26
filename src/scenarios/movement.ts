@@ -8,6 +8,7 @@ import { orbitalClimate } from '../game/orbitalClimate.ts';
 import type { Choice, Step } from '../game/types.ts';
 
 const cloudEffects: Record<CloudForm, Choice['effect']> = {
+  halo: { ecosystem: 8, mutability: -5 },
   cloudWhale: { vitality: 9, ecosystem: -6 },
   thunder: { ecosystem: 8, vitality: -5 },
   skyReef: { vitality: 7, mutability: -4 },
@@ -86,8 +87,10 @@ export function movementStep(step: Step, home: World, path: readonly number[], w
   const cloud = cloudOption(home, path);
   if (step.phase === 1 && cloud) {
     const { story, ...choice } = msg.movement[cloud];
-    return { ...step, text: formatText(msg.movement.cloudFeeding, { story }),
-      choices: [...step.choices, { ...choice, effect: cloudEffects[cloud] }] };
+    const choices = [...step.choices, { ...choice, effect: cloudEffects[cloud] }];
+    // Append the ring filter after the original four choices to preserve saved routes.
+    if (cloud === 'vortex') choices.push({ ...msg.movement.halo, effect: cloudEffects.halo });
+    return { ...step, text: formatText(msg.movement.cloudFeeding, { story }), choices };
   }
   const modes = gaitOptions(home, path);
   if (step.phase === 1 && modes.length) {

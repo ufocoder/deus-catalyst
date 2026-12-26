@@ -34,6 +34,7 @@ const special: Partial<Record<FormId, System['kind'][]>> = {
   glider: ['rocky','giant'], flapper: ['rocky','giant'], fourWinged: ['rocky','giant'],
   sail: ['rocky'], upright: ['rocky'], climber: ['rocky'], spider: ['rocky'], combTail: ['rocky'],
   balloon: ['giant'], cloudWhale: ['giant'], thunder: ['giant'], skyReef: ['giant'],
+  halo: ['giant'],
   vortex: ['giant'], lightSail: ['giant'],
   flipper: ['icy'], lightTrap: ['icy'], iceSeal: ['icy'], deepSinger: ['icy'],
   iceWalker: ['icy'], iceBorer: ['icy'], crystalCrab: ['icy'], lightWeaver: ['icy'],

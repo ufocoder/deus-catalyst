@@ -1,3 +1,4 @@
+import { drawHalo } from './halo.ts';
 import type { CloudForm } from '../morphology';
 import type { Appearance } from './appearance';
 import { light } from './hazardLight.ts';
@@ -5,7 +6,8 @@ import { pixelBrush, tau } from './specimen.ts';
 
 const { sin, cos, PI, sqrt, abs, round } = Math;
 
-export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: CloudForm, look: Appearance, grip = 0, age = 1) {
+export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: CloudForm, look: Appearance, grip = 0, age = 1, wind = 1) {
+  if (form === 'halo') return drawHalo(c, t, age >= .8 ? 4 : 3, wind, age);
   const { box, dot, oval } = pixelBrush(c);
   const { colors: [ink, shade, skin, sun, pearl], pigment } = look;
   const glow = '#96fff4';

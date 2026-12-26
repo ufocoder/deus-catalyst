@@ -39,6 +39,7 @@ export const examples = {
   amoeba: [3, '212311'],
   skyReef: [3, '212314'],
   thunder: [3, '212414'],
+  halo: [3, '212215'],
   cloudWhale: [3, '233114'],
   flipper: [4, '212121'],
   lightTrap: [4, '212124'],

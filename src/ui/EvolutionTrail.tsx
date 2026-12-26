@@ -15,9 +15,17 @@ import './evolutionTrail.css';
 
 export default function EvolutionTrail(props: { game: Game; compact?: boolean }) {
   const g = props.game, copy = msg.ancestry;
-  const detailed = hasBranch(evolvedForm(g.origin(), g.biology()));
+  const currentForm = evolvedForm(g.origin(), g.biology());
+  const detailed = hasBranch(currentForm) || currentForm === 'halo' || currentForm === 'iceSeal';
   const history = evolutionHistory(g.origin(), g.biologyRoute(), g.biologyChoices(), g.lineage(), props.compact, detailed);
-  const frames: Portrait[] = props.compact || g.biologyRoute()[0]?.chapter !== 2 ? history : history.flatMap(trailPortraits);
+  const frames: Portrait[] = props.compact || g.biologyRoute()[0]?.chapter !== 2 ? history : history.flatMap(frame => {
+    if (currentForm === 'iceSeal' && !frame.lost && frame.stage === 6 &&
+        frame.biology[27] != null && frame.biology[28] == null) {
+      const [larva, tail] = msg.lineageView.sealGrowth;
+      return [{ ...frame, form: larva, adaptation: .01 }, frame, { ...frame, form: tail, adaptation: .20 }];
+    }
+    return trailPortraits(frame);
+  });
   const last = frames.length - 1;
   const points = g.ecosystem()?.timeline;
   const contacts = g.neighbours();

@@ -402,6 +402,7 @@
         "spider": "A species grew jointed legs around its central body.",
         "combTail": "You found a four-legged species with a crest on its tail.",
         "fanWing": "You found a long-necked species with six slender legs.",
+        "halo": "Hollow chambers formed a ring that catches droplets in the clouds.",
         "cloudWhale": "A species began gathering plankton across the cloud layers of a gas giant.",
         "thunder": "You found a species that feeds in a gas giant’s storm clouds.",
         "skyReef": "You found a floating colony whose members share their catch.",
@@ -4980,7 +4981,7 @@
         "note": "Iceflippers follow the ripples left by prey."
       },
       "body": "Two pairs of flippers lift the body onto the ice. Luminous whiskers on a silver muzzle sense ripples.",
-      "lesson": "An adult waits by an opening. Its whiskers twitch. One sweep of the tail brings the prey within reach.",
+      "lesson": "An adult waits by an opening. Its whiskers twitch. One stroke of the hind flippers brings the prey within reach.",
       "memory": "The pups feel every splash through their whiskers. Adults can tell a wake from a reflected wave.",
       "kin": "Families took turns clearing the last ice hole while the others hunted.",
       "discovery": "Small crustaceans can be raised in openings in the ice.",
@@ -5060,6 +5061,11 @@
   },
   "movement": {
     "cloudFeeding": "{story} How will the offspring get food?",
+    "halo": {
+      "label": "Close the body into a filtering ring",
+      "why": "Combs gather more food, but the ring resists changes in shape",
+      "note": "Halos turn across the current. Their inner combs trap nutrient droplets."
+    },
     "cloudWhale": {
       "story": "Between the layers of clouds are strips of air plankton, small organisms slip past the fishing folds.",
       "label": "Filter plankton with thick fringe",
@@ -5313,6 +5319,7 @@
     "spider": ["Protective cocoon", "Abandoned web"],
     "combTail": ["Crest strike", "Heavy tail"],
     "fanWing": ["Access to tall shoots", "Unsteady on scree"],
+    "halo": ["Droplet harvest", "Combs dry out"],
     "cloudWhale": ["Shared fat reserves", "Long gestation"],
     "thunder": ["Electroreception", "Electrical interference"],
     "skyReef": ["Shared scaffold", "Colony fragmentation"],
@@ -5367,6 +5374,7 @@
     "spider": "Arachnid",
     "combTail": "Combtail",
     "fanWing": "Stiltwalker",
+    "halo": "Halo",
     "cloudWhale": "Cloud whale",
     "thunder": "Stormrider",
     "skyReef": "Sky reef",
@@ -8836,6 +8844,7 @@
     "backup": "No planets are available in the backup system."
   },
   "lineageView": {
+    "sealGrowth": ["Larva", "Forked tail"],
     "adaptation": ["Developing organs", "Juvenile form"],
     "growth": ["Shared membrane", "Body outline", "Coordinated movement"],
     "water": "Water",
@@ -9498,6 +9507,7 @@
   },
   "sceneText": {
     "forms": {
+      "halo": "Eleven hollow chambers keep the Halo aloft. Combs inside the ring collect food from passing clouds.",
       "cloudWhale": "Gas chambers keep the whale aloft. Two flexible vanes steer it along the current while fine filaments sift plankton from the air.",
       "thunder": "The long strands are deposited by droplets of thunderclouds, and the microbes that live on the strands get their energy from the products of electrical discharges.",
       "skyReef": "Gas bubbles sway beneath the colony's branches, and the branches catch droplets and transmit nutrients through a network of channels.",

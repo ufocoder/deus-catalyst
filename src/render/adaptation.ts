@@ -1,3 +1,4 @@
+import { drawHalo } from './halo.ts';
 import { drawIceForm, drawWalkerEye } from './iceForms.ts';
 import { drawStonebloom } from './stonebloom.ts';
 import { drawCloudForm, drawThunderBuds } from './cloudForms.ts';
@@ -49,10 +50,8 @@ export function drawOrganBuds(
   const wing = among(f.flapper, f.fourWinged, f.flipper);
   const leg = among(f.spider, f.crystalCrab, f.armoured);
   const column = among(f.upright, f.yeti, f.climber);
-  if (name === f.iceSeal) {
-    drawIceForm(c, t, 'iceSeal', look, 0, 0, false, progress);
-    return;
-  }
+  if (name === f.iceSeal) return drawIceForm(c, t, 'iceSeal', look, 0, 0, false, progress);
+  if (name === f.halo) return drawHalo(c, t, progress < .5 ? 0 : 1);
   const left = among(f.glider, f.iceWalker, f.iceBorer, f.deepSinger);
   const cold = look.env === 'water' || among(f.iceWalker, f.yeti);
   // Keep cool outlines beneath the first warm scales and inherited signal spots.

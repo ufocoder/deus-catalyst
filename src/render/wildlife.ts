@@ -24,7 +24,7 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
   const mirror = ['iceWalker','iceSeal','fanWing','deepSinger','iceBorer','webbedOctopus','glider'].includes(env.id);
   const floor = 127;
   const ink = '#111531', amber = '#ffb44d', pearl = '#fff6b8', mint = '#81ffe4';
-  const pose = { ...p, solitary: true };
+  const pose = { ...p, solitary: true, wind: env.weather === 'storm' ? 2 : 1 };
   function ring(x: number, y: number, r: number, color: string) {
     for (let i = 0; i < 32; i++) box(x + r * cos(i * Math.PI / 16), y + r * sin(i * Math.PI / 16), 1, 1, color);
   }
@@ -48,6 +48,20 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
         dot(u, v, 1, j % 3 ? amber : mint);
         box(u, v - 1, 1, 1, pearl);
       }
+      return;
+    }
+    // Scene numbers are not chronological. Keep prey microscopic through specialization.
+    if (env.habitat === 'water' && p.biology[29] == null) {
+      const pulse = sin(3 * t);
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4 + .18 * pulse;
+        dot(x + 6 * cos(a), y + 6 * sin(a), 1, amber);
+      }
+      oval(x, y, 6, 6, ink);
+      oval(x, y, 5, 5, amber);
+      oval(x, y - 1, 4, 3, pearl);
+      dot(x + pulse, y, 2, '#d45349');
+      box(x - 3, y - 3, 2, 1, '#fff');
       return;
     }
     if (patch.hunt === 'dig') {

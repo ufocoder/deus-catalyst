@@ -22,7 +22,7 @@ export function feedingLesson(home: World, biology: readonly number[]): FeedingL
   if (shape === f.crystalCrab) return 'shell';
   if (shape === f.lightWeaver) return 'net';
   if (shape === f.deepSinger) return 'filter';
-  if (shape === f.cloudWhale) return 'filter';
+  if (shape === f.cloudWhale || shape === f.halo) return 'filter';
   if (env === 'water' && (shape === f.octopus || shape === f.webbedOctopus)) return 'shell';
   if (shape === f.upright || shape === f.yeti || mode === 'upright' || shape === f.climber) return 'stone';
   if (shape === f.fanWing) return 'peck';
