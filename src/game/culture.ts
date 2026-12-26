@@ -58,6 +58,7 @@ export function identity(m: Mind) {
 export function culturalLessons(base: Lesson[], m: Mind) {
   if (!m.habitat) return base;
   const steps = base.slice();
+  if (m.ice) steps[0] = { ...base[0], story: msg.iceLineage[m.ice].memory + ' ' + base[0].story };
   const available = channels(m.path, m.habitat, m.sense);
   const key = signalOf(m) ?? available[0];
   const signal = c.signals[key];

@@ -17,6 +17,7 @@ type Forecast = {
   early?: boolean;
   warning?: string;
   tactic?: string;
+  formNote?: string;
 };
 
 export default function DecisionControls(props: {
@@ -78,11 +79,16 @@ export default function DecisionControls(props: {
               {o.label}
               <Show when={warned(i())} fallback={
                 <Show when={explanation(i())}>
-                  {text => <small class="choice-why">{text()}<Show when={o.tactic}> <span class="inherited">{o.tactic}</span></Show></small>}
+                  {text => <small class="choice-why">
+                    {text()}
+                    <Show when={g.showForecasts && o.formNote}>{note => <span class="inherited">{note()}</span>}</Show>
+                    <Show when={o.tactic}> <span class="inherited">{o.tactic}</span></Show>
+                  </small>}
                 </Show>
               }>
                 <small class="choice-risk">
                   {defeatWarning(g.showForecasts, o.risks.map(j => props.labels[j]), timedOut(i()) ? msg.decisions.timeout : o.warning)}
+                  <Show when={g.showForecasts && !timedOut(i()) && o.formNote}>{note => ' · ' + note()}</Show>
                 </small>
               </Show>
             </span>

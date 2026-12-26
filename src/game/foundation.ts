@@ -1,3 +1,4 @@
+import { applyLegacy, type FormLegacy, freshLegacy, legacyNote } from './formLegacy.ts';
 import { practiceTurn, type Practice } from './practices.ts';
 import type { LivingWay, Way } from './civilizations.ts';
 import { msg, formatText } from '../locales/index.ts';
@@ -10,7 +11,9 @@ import type { SettlementPlan } from './settlements.ts';
 export const resources = [msg.foundation.resources.food, msg.foundation.resources.craft, msg.foundation.resources.trade, msg.foundation.resources.trust];
 export const foundationGoal = 50;
 export const foundationTime = { decision: 0.01, wait: 0.013 };
-export type Foundation = { way?: Way; practice?: Practice; retreated?: boolean; scores: number[]; choices: number[]; charter?: Charter };
+export type Foundation = {
+  formLegacy?: FormLegacy;
+  way?: Way; practice?: Practice; retreated?: boolean; scores: number[]; choices: number[]; charter?: Charter };
 type Option = [label: string, change: [number, number, number, number], outcome: string];
 export type Dilemma = {
   practice?: LivingWay;
@@ -38,10 +41,11 @@ export function communityBonuses(community: Community, pact: Charter) {
 export function firstSettlement(mind: Mind, community?: Community): Foundation {
   // Culture preserves food preparation, reasoning supports tools, language enables trade.
   const scores = [3, 0, 1, 2].map(i => 35 + Math.round((mind.scores[i] - 50) / 5));
-  if (!community) return { scores, choices: [] };
+  const lineage = freshLegacy(mind.formLegacy?.id);
+  if (!community) return { ...lineage, scores, choices: [] };
   const pact = charter(community, mind);
   communityBonuses(community, pact).forEach((bonus, i) => scores[i] += bonus);
-  return { scores, choices: [], charter: pact };
+  return { ...lineage, scores, choices: [], charter: pact };
 }
 
 export function tradition(mind: Mind, form?: string) {
@@ -52,7 +56,10 @@ export function tradition(mind: Mind, form?: string) {
 
 export function foundationStory(medium: SettlementPlan['medium'], mind: Mind, pact?: Charter, form?: string): Dilemma[] {
   const { craft, school } = msg.speciesTraditions[tradition(mind, form)] ?? msg.foundation;
-  const { discovery, harvest, disaster, rebuild } = msg.foundation.surroundings[medium];
+  const surroundings = msg.foundation.surroundings[medium];
+  const { disaster, rebuild } = surroundings;
+  const discovery = mind.ice ? msg.iceLineage[mind.ice].discovery : surroundings.discovery;
+  const harvest = mind.ice ? msg.iceLineage[mind.ice].harvest : surroundings.harvest;
   const arrival = pact?.home === 2 ? msg.foundation.arrival.nomads
     : pact?.way === 2 ? msg.foundation.arrival.solitary : '';
   const { allied: friends, friend } = diplomats(mind);
@@ -250,6 +257,9 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
   const scores = state.scores.map((n, i) => n + delta[i] + (help?.resource === i ? help.gain : 0));
   const { practice, notes, tactic } = practiceTurn(state.practice, step, choice, state.scores, scores);
   scores.forEach((value, i) => scores[i] = Math.min(100, value));
+  const stage = 'path' in state ? 7 : 6;
+  const legacy = applyLegacy(state, stage, state.scores, scores, waiting);
+  const formNote = legacyNote(state, legacy, stage, resources);
   // A community can retreat once per episode. It spends a real surplus,
   // never buys a treaty on the last turn or rescues two collapses at once.
   const weak = scores.flatMap((v, i) => v < 12 ? [i] : []);
@@ -271,7 +281,7 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
   const failure = last && waiting ? (final ? msg.culture.unfinished : msg.foundation.noTreaty)
     : risks.length ? (scores[risks[0]] === 0 ? losses[risks[0]] :
       formatText(msg.foundation.failure, { resources: risks.map(i => resources[i]).join('», «') })) : undefined;
-  const next = { ...state, ...(step.ways && { way: step.ways[choice] }), scores, choices: [...state.choices, choice] };
+  const next = { ...state, ...legacy, ...(step.ways && { way: step.ways[choice] }), scores, choices: [...state.choices, choice] };
   if (practice) next.practice = practice;
   else delete next.practice;
   if (retreat) next.retreated = true;
@@ -279,7 +289,7 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
     tactic, warning: failure ? undefined : warning,
     next,
     film: waiting || failure ? undefined : step.film,
-    label, note: [help?.note, outcome, ...notes].filter(Boolean).join(' '), failure, risks,
+    label, formNote, note: [help?.note, outcome, ...notes, formNote].filter(Boolean).join(' '), failure, risks,
     advice: final ? msg.culture.advice : last && waiting ? msg.foundation.advice : (organic ? msg.culture.tips : foundationAdvice)[risks[0]],
     duration: waiting ? foundationTime.wait : foundationTime.decision,
   };

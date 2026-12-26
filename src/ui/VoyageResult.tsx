@@ -1,3 +1,8 @@
+import { legacyNote } from '../game/formLegacy';
+import { faculties } from '../game/mind';
+import { traits } from '../game/community';
+import { resources } from '../game/foundation';
+import { domains } from '../society';
 import { ambition } from '../game/civilizations';
 import { discoveries, readCollection, replayTip } from '../game/collection';
 import { identity } from '../game/culture';
@@ -21,7 +26,7 @@ import Chronicle from './Chronicle';
 import Finale, { finaleReel } from './Finale';
 import EndingFilm from './EndingFilm';
 import ResultIcon from './ResultIcon';
-import { createSignal, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import { SummaryLayout } from './EpisodeSummary';
 
 export default function VoyageResult(props: { game: Game }) {
@@ -48,6 +53,19 @@ export default function VoyageResult(props: { game: Game }) {
           <dt>{msg.voyageResult.form}</dt>
           <dd>{g.names().species} · {species()}</dd>
         </div>
+        <Show when={g.screen() === 'flight' && g.heritage()?.formLegacy}>{origin => {
+          const last = fate?.formLegacy ?? g.city()?.society.formLegacy;
+          const state = { formLegacy: { id: origin().id } };
+          const effects = [
+            legacyNote(state, g.heritage()!, 4, faculties),
+            legacyNote(state, g.community() ?? {}, 5, traits),
+            legacyNote(state, g.foundation() ?? {}, 6, resources),
+            legacyNote(state, { formLegacy: last }, fate ? 7 : 'city', fate ? resources : domains),
+          ];
+          return <div><dt>{msg.formLegacy.title}</dt><dd>
+            <For each={effects}>{(line, i) => line && <div>{i() + 4} · {line}</div>}</For>
+          </dd></div>;
+        }}</Show>
         <Show when={g.foundation()?.charter}>{pact =>
           <div><dt>{msg.voyageResult.society}</dt><dd>{pact().name}</dd></div>
         }</Show>
@@ -122,6 +140,7 @@ export default function VoyageResult(props: { game: Game }) {
     }
     return variant?.text ?? (route === 'flight' ? endings[g.course() ?? 'union'] : projects[route].ending);
   }
+  const [shortFilm, setShortFilm] = createSignal(false);
   const [watching, setWatching] = createSignal(true);
   const title = variant?.title ?? projects[route].title;
   const ending = { game: g, future, destiny, scene: alternate ?? route, legacy: !alternate && !!variant };
@@ -147,7 +166,7 @@ export default function VoyageResult(props: { game: Game }) {
             <path d="M1 8h3v7H1zM6 1h3v14H6zM11 5h3v10h-3z" />
           </svg>{msg.voyageResult.show}</button>
         <dialog
-          ref={statistics}
+          ref={statistics} onClose={() => setOpened(false)}
           class="final-log voyage-dialog"
           aria-labelledby="statistics-title"
           onClick={e => { if (e.target === statistics) statistics.close(); }}
@@ -157,8 +176,8 @@ export default function VoyageResult(props: { game: Game }) {
             <button aria-label={msg.voyageResult.close} onClick={() => statistics.close()}>×</button>
           </header>
           <div class="journal-content">
-            <Show when={opened()}><Chronicle game={g} /></Show>
-            <Statistics />
+            <Show when={opened()}><Chronicle game={g} title={title} reel={reel} statistics={Statistics} showingFilm={shortFilm()} film={() => setShortFilm(true)} />
+              <Show when={shortFilm()}><EndingFilm short game={g} reel={reel} title={title} finish={() => setShortFilm(false)} /></Show></Show>
           </div>
         </dialog>
         <ResultActions game={g} hideNote>

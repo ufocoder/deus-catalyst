@@ -91,18 +91,19 @@ test('Среда зависит от планеты и освоенной ниш
   for (const kind of ['rocky', 'giant', 'icy'])
     for (const water of [0, 1, 2]) {
       const home = { ...w, kind, water };
-      for (let i = 0; i < 81 * 4 * 5; i++) {
+      for (let i = 0; i < 81 * 4 * 5 * 5; i++) {
         const b = Array(30).fill(0);
-        b[28] = Math.floor(i / 324);
+        b[28] = Math.floor(i / 324) % 5;
         b[3] = Math.floor(i / 81) % 4;
-        [0, 1, 2, 27].forEach((index, j) => (b[index] = Math.floor(i / 3 ** j) % 3));
+        [0, 1, 2].forEach((index, j) => (b[index] = Math.floor(i / 3 ** j) % 3));
+        b[27] = Math.floor(i / (324 * 5));
         const shape = bodyForm(home, b),
           movement = specialization(home, b),
           env = creatureHabitat(home, b);
         seen.add(shape);
         if (movement) variants.add(movement);
         if (kind === 'giant') assert.equal(env, 'air');
-        if (kind === 'icy') assert.equal(env, 'water');
+        if (kind === 'icy') assert.equal(env, movement === 'Ледоход' ? 'land' : 'water');
         if (kind === 'rocky' && movement)
           assert.equal(env, ['Шестиног', 'Панцирник', 'Прямоход', 'Снегоходец'].includes(movement) ? 'land' : 'air');
         const path = mindPath(home, b);

@@ -1,4 +1,4 @@
-import { msg } from '../locales/index.ts';
+import { msg, formatText } from '../locales/index.ts';
 import { tradition, type Foundation } from './foundation.ts';
 import type { Mind } from './mind.ts';
 import type { Horizon } from './horizons.ts';
@@ -51,6 +51,9 @@ export function legacyEnding(state: Foundation | undefined, route: Horizon) {
 export function epilogue(mind: Mind | undefined, state: Foundation | undefined, ending: string, form?: string) {
   const { origins, mentors, society } = msg.epilogue;
   const opening = state?.choices[2] === 0 ? mentors : origins;
-  return [mind && opening[tradition(mind, form)], state?.charter && society[state.charter.kind], ending]
+  const id = mind?.formLegacy?.id;
+  const memory = id && Object.hasOwn(msg.formTraits, id) && formatText(msg.formLegacy.ending,
+    { form: msg.forms[id], good: msg.formTraits[id][0], weak: msg.formTraits[id][1] });
+  return [memory, mind?.ice ? msg.iceLineage[mind.ice].legacy : mind && opening[tradition(mind, form)], state?.charter && society[state.charter.kind], ending]
     .filter(Boolean).join(' ');
 }

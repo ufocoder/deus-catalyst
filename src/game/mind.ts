@@ -1,8 +1,9 @@
+import { applyLegacy, type FormLegacy, legacyNote } from './formLegacy.ts';
 import type { People } from './neighbourWorld.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { applyMindEvents, type Contact, type MindEvent, type MindEvents } from './mindEvents.ts';
 import { expandLessons, firstContact } from './mindPeriods.ts';
-import { bodyForm, cloudForm, specialization, creatureHabitat, type Habitat } from '../morphology.ts';
+import { type IceForm, bodyForm, iceForm, cloudForm, specialization, creatureHabitat, type Habitat } from '../morphology.ts';
 import type { World } from '../world.ts';
 import { neighbourName } from './neighbours.ts';
 import type { Affinity, Population, Guide } from './types.ts';
@@ -67,6 +68,13 @@ export const paths = {
 } as const;
 export type MindPath = keyof typeof paths;
 export function mindPath(w: World, b: readonly number[]): MindPath {
+  const ice = iceForm(w, b);
+  if (ice) {
+    if (ice === 'iceWalker') return 'land';
+    if (ice === 'lightWeaver') return 'network';
+    if (ice === 'crystalCrab') return 'swarm';
+    return 'water';
+  }
   const cloud = cloudForm(w, b);
   if (cloud) return cloud === 'skyReef' ? 'network' : 'sky';
   const shape = bodyForm(w, b);
@@ -96,7 +104,9 @@ export type Lesson = {
   options: Option[];
 };
 // Existing saves without this flag finish their original ten lessons.
-export type Mind = { peoples?: People[]; regrouped?: boolean; sense?: 'light' | 'chemical' | 'wave'; habitat?: Habitat; displacedRivals?: boolean; photosynthesis?: boolean; shelters?: boolean; contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; guide?: Guide; guides?: number; path: MindPath; choices: number[] };
+export type Mind = {
+  formLegacy?: FormLegacy;
+  ice?: IceForm; peoples?: People[]; regrouped?: boolean; sense?: 'light' | 'chemical' | 'wave'; habitat?: Habitat; displacedRivals?: boolean; photosynthesis?: boolean; shelters?: boolean; contact?: Contact; expanded?: boolean; isolated?: boolean; scores: number[]; singers: number; weavers: number; guide?: Guide; guides?: number; path: MindPath; choices: number[] };
 export function awaken(stats: Population, path: MindPath, affinity: Affinity & { guide?: Guide } = {}): Mind {
   const scores = [
     22 + Math.round(stats.intellect / 8),
@@ -117,7 +127,7 @@ export function foragingMethod(path: MindPath, habitat: Habitat) {
 }
 
 export function curriculum(path: MindPath, kind: World['kind'], isolated = false, expanded = true, events?: MindEvents, habitat: Habitat = path === 'water' || path === 'arms' ? 'water' : path === 'sky' ? 'air' : 'land'): Lesson[] {
-  const env = kind === 'giant' ? 'air' : kind === 'icy' ? 'water' : habitat;
+  const env = kind === 'giant' ? 'air' : kind === 'icy' && path !== 'land' ? 'water' : habitat;
   const method = foragingMethod(path, env);
   const base = msg.mind.paths[path];
   const species = method === 'mesh' ? { ...base, ...msg.habitat.mesh }
@@ -357,8 +367,10 @@ export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
       m.guide && message && formatText(message, { species: msg.guides[m.guide].name })].filter(Boolean).join(' ');
   }
   const scores = m.scores.map((n, i) => Math.min(100, Math.max(0, n + delta[i])));
+  const legacy = applyLegacy(m, 4, m.scores, scores, choice === 3);
+  const formNote = legacyNote(m, legacy, 4, faculties);
   const next: Mind = {
-    ...m,
+    ...m, ...legacy,
     scores,
     singers: m.singers + singers,
     weavers: m.weavers + weavers,
@@ -393,7 +405,7 @@ export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
     failure,
     risks,
     extinct: costly || hungry || scores[0] === 0,
-    support,
+    formNote, support: [support, formNote].filter(Boolean).join(' '),
     outcome: lesson.outcomes[choice] ?? (lesson.event === 'visitors' ? msg.mind.visitorsMissed : undefined),
     duration: m.expanded ? (choice === 3 ? 0.052 : 0.04) : (choice === 3 ? 0.13 : 0.1),
   };

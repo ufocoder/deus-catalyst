@@ -1,3 +1,4 @@
+import { freshLegacy } from './formLegacy.ts';
 import { practiceStep } from './practices.ts';
 import { formatText, msg } from '../locales/index.ts';
 import { cognitionOf, signalOf } from './culture.ts';
@@ -69,7 +70,7 @@ function seasons(path: LivingWay, mind: Mind): Dilemma[] {
 
 const pathDeltas: Record<Way, Delta> = {
   eco: [12,-9,0,3], bio: [6,7,-9,0], nomad: [-9,0,11,4],
-  engineer: [6,7,-9,0], info: [-9,0,11,4], sym: [12,-9,0,3],
+  engineer: [7,6,-9,0], info: [-9,0,11,4], sym: [12,-9,0,3],
 };
 
 export function civilizationStory(original: Dilemma[], mind: Mind, state?: Foundation): Dilemma[] {
@@ -108,7 +109,7 @@ export function startFate(state: Foundation, path: LivingWay, mind: Mind): Fate 
   const scores = state.scores.map((value, i) => 38 + Math.floor((value - 50) / 4) + (i === specialty ? 6 : 0));
   const strength = cognitionOf(mind);
   if (strength) scores[({ individual: 1, collective: 3, distributed: 2, planetary: 0, symbiotic: 3, temporary: 2 })[strength]] += 3;
-  return { path, scores, choices: [], practice: state.practice };
+  return { ...freshLegacy(mind.formLegacy?.id), path, scores, choices: [], practice: state.practice };
 }
 
 export function ambition(fate: Fate) {

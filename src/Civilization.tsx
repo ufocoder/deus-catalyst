@@ -1,3 +1,4 @@
+import { legacyNote } from './game/formLegacy.ts';
 import { createStrategicWarning } from './ui/StrategicWarning';
 import { playEffect } from './soundEffects.ts';
 import Neighbours from './ui/Neighbours';
@@ -130,6 +131,12 @@ export default function Civilization({ game }: { game: Game }) {
       v - before.levels[j]);
   }
   function explanation(i: number) {
+    const why = context(i);
+    const next = forecasts()[i]?.next;
+    const note = game.showForecasts && step() && next && legacyNote(society(), next, 'city', domains);
+    return note ? [why, note].filter(Boolean).join(' · ') : why;
+  }
+  function context(i: number) {
     const decision = step();
     if (warning(i) || comparison().length) return;
     if (!decision) return missing().length ? choiceContext(7, deltas(i)) : undefined;

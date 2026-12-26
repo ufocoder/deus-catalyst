@@ -2,6 +2,7 @@ import { playEffect } from '../soundEffects.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { children, For, onMount, Show, type JSX } from 'solid-js';
 import type { Game } from '../game/createGame';
+import { bodySummary } from '../game/formTraits';
 import { traitEffects } from '../game/indicators';
 import { faculties, paths } from '../game/mind';
 import { formatAge } from '../presentation';
@@ -97,6 +98,7 @@ export default function EpisodeSummary({ game }: { game: Game }) {
         next={msg.episodeSummary.cells.next} advance={game.beginCreatures}>
         <p>{game.names().species} · {form}</p>
         <p>{{ water: msg.episodeSummary.water, air: msg.episodeSummary.clouds, land: msg.episodeSummary.land }[habitat]}</p>
+        <For each={game.showForecasts && bodySummary(origin(), biology())}>{line => <p>{line}</p>}</For>
       </ChapterSummary>
     );
   }

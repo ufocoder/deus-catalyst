@@ -1,3 +1,4 @@
+import { applyLegacy, type FormLegacy, freshLegacy } from './game/formLegacy.ts';
 import { machineDecision, type Mandate, type CouncilVote } from './game/machineCouncil.ts';
 import { msg, formatText } from './locales/index.ts';
 import { neighbourCampaign } from './game/neighbours.ts';
@@ -15,6 +16,7 @@ export const goals = [55, 55, 60, 65, 65];
 type Levels = [number, number, number, number, number];
 export type Crisis = 'disaster' | 'storm' | 'coalition' | 'council' | 'war' | 'shortage' | 'migration';
 export type Society = {
+  formLegacy?: FormLegacy;
   course?: Course;
   technology?: number;
   direction?: number;
@@ -56,6 +58,7 @@ export function founding(intellect: number, ecosystem: number, social: boolean, 
   const bonus = (i: number) => (heritage ? Math.round((heritage.scores[i] - 50) / 5) : 0);
   const inherited = foundation ? foundationBonuses(foundation) : [0, 0, 0, 0, 0];
   return {
+    ...freshLegacy(heritage?.formLegacy?.id),
     levels: [
       32 + bonus(0) + bonus(3) + (contact === 'observe' ? 3 : 0) + inherited[0],
       trust + bonus(2) + bonus(1) + inherited[1],
@@ -410,12 +413,13 @@ export function advance(s: Society, decision: Decision, index: number): Society 
   }
   const path = decision.event ? s.path : [...s.path, index];
   const events = decision.event ? { ...s.events, [decision.event]: index } : s.events;
+  const legacy = s.horizon ? applyLegacy(s, 'city', s.levels, levels) : {};
   const failure = levels[0] === 0 ? msg.cities.failure.research
     : levels[1] === 0 ? msg.cities.failure.unity
     : levels[4] === 0 ? msg.cities.failure.energy
     : undefined;
   return {
-    ...s,
+    ...s, ...legacy,
     // Older saves used the same option index for optical cables.
     ...(decision.beaconChoice === index && { beacons: true }),
     levels,

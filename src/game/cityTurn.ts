@@ -1,3 +1,4 @@
+import { legacyNote } from './formLegacy.ts';
 import { formatText, msg } from '../locales/index.ts';
 import { domains, repairs, type Decision, type Society, type LostCity } from '../society.ts';
 import type { Alternate } from './alternateEndings.ts';
@@ -107,7 +108,7 @@ export function resolveCityTurn(city: City, action: CityAction, duration: number
   let note = '';
   if (action.kind === 'decision') {
     const { step, index } = action;
-    note = step.options[index][2] ?? '';
+    note = [step.options[index][2], legacyNote(society, next, 'city', domains)].filter(Boolean).join(' ');
     const disaster = cityDisaster(step.event, step.blackout);
     record = {
       text: step.title + ' · ' + label + ' — ' + (note || impact(next.levels, society.levels)),

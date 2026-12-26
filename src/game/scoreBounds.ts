@@ -1,3 +1,4 @@
+import { legacyStrength } from './formLegacy.ts';
 import type { Foundation, Dilemma } from './foundation.ts';
 import { cooperationBonus, scarcityMinimum, type Mind } from './mind.ts';
 
@@ -59,7 +60,7 @@ export function scoreBounds(story: Question[], goal: number, wait: number[]) {
     const help = path === 'sym' ? 8 * Math.min(remaining.filter(q => q.danger).length,
       (p?.kind === 'sym' ? p.colonies : 0) + 2 * camps) : 0;
     for (const { group, need } of limits) {
-      let total = help + bonus;
+      let total = help + bonus + (state.formLegacy && !state.formLegacy.benefit ? legacyStrength : 0);
       for (const j of group) {
         total += state.scores[j];
         if (shared && ((j === 1 && ((state.singers ?? 0) + singers[i] >= 8)) ||

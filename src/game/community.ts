@@ -1,3 +1,4 @@
+import { applyLegacy, type FormLegacy, freshLegacy, legacyNote } from './formLegacy.ts';
 import { inheritedCulture, culturalMeetings } from './culture.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { diplomats, neighbourName } from './neighbours.ts';
@@ -13,7 +14,9 @@ export const leaders = [msg.community.leaders.chief, msg.community.leaders.elder
 export const succession = [msg.community.succession.inheritance, msg.community.succession.election, msg.community.succession.rotation, msg.community.succession.unchanged];
 export const values = [msg.community.values.unity, msg.community.values.freedom, msg.community.values.knowledge];
 export const homes = [msg.community.homes.common, msg.community.homes.independent, msg.community.homes.nomadic, msg.community.homes.seasonal];
-export type Community = { scores: number[]; choices: number[]; crisis: number };
+export type Community = {
+  formLegacy?: FormLegacy;
+  scores: number[]; choices: number[]; crisis: number };
 type Delta = [number, number, number, number];
 type Option = [string, Delta, string];
 export type Question = {
@@ -27,7 +30,7 @@ export type Question = {
 
 export function meet(mind: Mind, crisis: number): Community {
   const legacy = inheritedCulture(mind);
-  return { choices: [], crisis, scores: [2, 0, 1, 3].map((i, j) => legacy[j] + 35 + Math.round((mind.scores[i] - 50) / 5)) };
+  return { ...freshLegacy(mind.formLegacy?.id), choices: [], crisis, scores: [2, 0, 1, 3].map((i, j) => legacy[j] + 35 + Math.round((mind.scores[i] - 50) / 5)) };
 }
 
 // Each tradition helps a settlement and, later, one field of the space programme.
@@ -85,7 +88,7 @@ export function socialStory(state: Community, mind: Mind, habitat = mind.habitat
   const story: Question[] = [
     {
       title: msg.community.kinMeeting.title, why: msg.community.kinMeeting.why,
-      story: msg.community.kinMeeting.story,
+      story: mind.ice ? msg.iceLineage[mind.ice].kin : msg.community.kinMeeting.story,
       question: msg.community.kinMeeting.question,
       options: [
         [msg.community.kinMeeting.choice1.label, [12,-8,2,1], msg.community.kinMeeting.choice1.outcome],
@@ -302,13 +305,15 @@ export function organize(state: Community, story: Question[], choice: number) {
   const p = step.protection;
   const help = p && state.choices[p.turn] === p.choice ? p : undefined;
   const scores = state.scores.map((n,i) => Math.min(100, Math.max(0, n + delta[i] + (help?.resource === i ? help.gain : 0))));
+  const legacy = applyLegacy(state, 5, state.scores, scores, choice === 3);
+  const formNote = legacyNote(state, legacy, 5, traits);
   const last = turn === story.length - 1;
   const risks = scores.flatMap((n,i) => !n || (last && n < socialGoal) ? [i] : []);
   const failure = last && choice === 3 ? msg.community.undecided
     : risks.length ? formatText(msg.community.collapse, { traits: risks.map(i => traits[i]).join('», «') }) : undefined;
   return {
-    next: { ...state, choices: [...state.choices, choice], scores },
-    label, note: help ? help.note + ' ' + outcome : outcome,
+    next: { ...state, ...legacy, choices: [...state.choices, choice], scores },
+    label, formNote, note: [help?.note, outcome, formNote].filter(Boolean).join(' '),
     duration: choice === 3 ? socialTime.wait : socialTime.decision, risks, failure,
     advice: last && choice === 3 ? msg.community.chooseValue : socialAdvice[risks[0]],
   };
