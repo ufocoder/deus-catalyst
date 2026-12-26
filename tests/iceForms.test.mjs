@@ -111,3 +111,29 @@ test('Шесть разных анимированных силуэтов ост
   }
   assert.equal(sprites.size, 6);
 });
+
+test('Ледоход сохраняет опору и отличается от Ледоласта даже без цвета', () => {
+  const look = { colors: ['#142','#215','#367','#691','#fff'], pigment: '#fb2' };
+  function silhouette(form, t) {
+    const mask = new Set();
+    let bottom = -Infinity;
+    drawIceForm({ fillRect(x, y, w, h) {
+      if (w <= 0 || h <= 0) return;
+      bottom = Math.max(bottom, y + h);
+      for (let j = y; j < y + h; j++)
+        for (let i = x; i < x + w; i++) mask.add(j * 180 + i);
+    } }, t, form, look);
+    return { mask, bottom };
+  }
+  const ground = silhouette('iceWalker', 0).bottom;
+  for (let frame = 0; frame < 32; frame++) {
+    const t = frame / 12;
+    const walker = silhouette('iceWalker', t);
+    const seal = silhouette('iceSeal', t);
+    assert.equal(walker.bottom, ground);
+    let common = 0;
+    for (const pixel of walker.mask) if (seal.mask.has(pixel)) common++;
+    const union = walker.mask.size + seal.mask.size - common;
+    assert.ok(common / union < .8, 'frame ' + frame);
+  }
+});
