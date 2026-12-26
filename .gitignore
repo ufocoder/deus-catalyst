@@ -9,3 +9,4 @@ Demiurge.html
 !.env.example
 *.log
 .DS_Store
+/reports/
