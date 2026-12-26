@@ -43,8 +43,9 @@ export function drawMoons(ctx: CanvasRenderingContext2D, world: System, radius: 
   const scale = Math.min(width, height) / 160;
   const cx = Math.floor(width / 2), cy = Math.floor(height / 2);
   // Compress orbital distances into the available frame, preserving their order.
-  const outer = 72 * scale;
-  const inner = radius + 10 * scale;
+  const closeUp = radius > 62 * scale;
+  const outer = (closeUp ? 76 : 72) * scale;
+  const inner = radius + (closeUp ? 4 : 10) * scale;
   const gap = world.moons.length > 1 ? (outer - inner) / (world.moons.length - 1) : 0;
   const pull = (moon: System['moons'][number]) => moon.mass / moon.distance ** 3;
   const dominant = tides && world.moons.reduce<typeof world.moons[number] | undefined>(

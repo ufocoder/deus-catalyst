@@ -1,13 +1,16 @@
 import { msg, formatText } from '../locales/index.ts';
 import { swipe } from './swipe';
-import { difficulty, modelResults } from '../game/lifeChance';
+import { difficulty, difficultyBand } from '../game/lifeChance';
 import StableText from './StableText';
-import { type System } from '../world';
+import { systemAt, type System } from '../world';
+import { worldNames } from '../game/names';
+import { playEffect } from '../soundEffects';
+import { pickerRadius, planetRadius } from '../render/planet';
 import StarGuide, { SystemSummary } from './StarGuide';
 import { selectionClimateHint } from '../game/orbitalClimate';
 import type { Game } from '../game/createGame';
 import Planet from '../Planet';
-import { batch, createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { batch, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { planetNames } from '../game/indicators';
 import PlanetProfile from './PlanetProfile';
 
@@ -42,12 +45,24 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
     selection,
     setSelection,
   } = game;
-  const habitat = () => { const id = origin().biosphere; return id && msg.biospheres[id]; };
   const inhabited = () => candidates().find(body => body.inhabited);
   const forecast = () => origin().forecast;
   const chance = () => forecast().planets.get(origin().slot)!;
+  // Measure only this system's alternatives, using the same width and font as
+  // the active text. These previews do not run the simulation or consume RNG.
+  const previews = createMemo(() => candidates().map(body => systemAt({ ...origin(), ...body }, 0)));
+  const orbitLabel = (name: string, number: number) =>
+    name + ' · ' + formatText(msg.planetSelection.orbit, { number });
+  const title = (w: System) => w.inhabited
+    ? w.biosphere ? msg.biospheres[w.biosphere].title : msg.planetSelection.earthlike
+    : planetNames[w.kind];
+  const rating = (w: System) => w.inhabited
+    ? w.biosphere ? msg.biospheres[w.biosphere].hint : msg.planetSelection.chooseStage
+    : difficulty(forecast().planets.get(w.slot)!);
   const move = (delta: number) => {
     const worlds = candidates();
+    if (worlds.length < 2) return;
+    playEffect('orbitSwitch');
     const index = worlds.findIndex((body) => body.slot === origin().slot);
     selectOrbit(worlds[(index + delta + worlds.length) % worlds.length].slot);
   };
@@ -63,10 +78,13 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
   onCleanup(() => narrow.removeEventListener('change', updateLayout));
   const FullProfile = () => (
     <div class="profile-more">
-      <p>{climateDescription(planet())}</p>
-      <Show when={!game.isNova() && !origin().inhabited}>
-        <p>{modelResults(chance())}</p>
-      </Show>
+      <div class="picker-description">
+        <For each={mobile() ? [planet()] : previews()}>{world =>
+          <div aria-hidden={world.slot !== origin().slot ? 'true' : undefined}>
+            <p>{climateDescription(world)}</p>
+          </div>}
+        </For>
+      </div>
       <PlanetProfile game={game} />
     </div>
   );
@@ -101,13 +119,15 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
   function enterEpisode() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return beginChemistry();
     const from = document.querySelector('.planet-carousel canvas')?.getBoundingClientRect();
+    const world = planet();
+    const relativeSize = pickerRadius(world, 160, 160) / planetRadius(world, 160, 160, true, 'origins');
     batch(beginChemistry);
     const art = document.querySelector('.mission-art');
     const to = art?.querySelector('canvas')?.getBoundingClientRect();
     if (!art || !from?.width || !from.height || !to?.width || !to.height) return;
 
-    // Both canvases size the globe against their shorter side.
-    const scale = Math.min(from.width, from.height) / Math.min(to.width, to.height);
+    // Match the disc, not just the canvas, during the zoom into the episode.
+    const scale = relativeSize * Math.min(from.width, from.height) / Math.min(to.width, to.height);
     const dx = from.left - to.left + (from.width - to.width) / 2;
     const dy = from.top - to.top + (from.height - to.height) / 2;
     art.animate([
@@ -164,17 +184,15 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
     >
       <section class="planet-picker" aria-label={msg.planetSelection.choose}>
         <div class="picker-heading" aria-live="polite">
-          <div class="orbit-order">{game.names().planet} · {formatText(msg.planetSelection.orbit, { number: game.orbitNumber() })}</div>
-          <h1>
-            <Show when={origin().inhabited} fallback={<StableText variants={Object.values(planetNames)}>{planetNames[planet().kind]}</StableText>}>
-              {habitat()?.title ?? msg.planetSelection.earthlike}
-            </Show>
-          </h1>
-          <Show when={origin().inhabited}><div class="planet-chance">{habitat()?.hint ?? msg.planetSelection.chooseStage}</div></Show>
-          <Show when={!game.isNova() && !origin().inhabited}>
-            <div class="planet-chance">
-              {msg.planetSelection.conditions}
-              <span class="planet-difficulty">{difficulty(chance())}</span>
+          <div class="orbit-order">
+            <StableText variants={previews().map(w => orbitLabel(worldNames(w, []).planet, w.bodies.filter(b => b.slot < w.home).length+1))}>
+              {orbitLabel(game.names().planet,game.orbitNumber())}
+            </StableText>
+          </div>
+          <h1><StableText variants={previews().map(title)}>{title(planet())}</StableText></h1>
+          <Show when={!game.isNova() || origin().inhabited}>
+            <div class="planet-chance" data-rating={origin().inhabited ? 'favourable' : difficultyBand(chance())}>
+              <StableText variants={previews().map(rating)}>{rating(planet())}</StableText>
             </div>
           </Show>
         </div>
@@ -182,17 +200,17 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
           <button disabled={candidates().length < 2} aria-label={msg.planetSelection.previous} aria-keyshortcuts="ArrowLeft" onClick={() => move(-1)}>
             ←
           </button>
-          <Planet world={planet()} decisions={[]} stats={stats()} era={origin().inhabited ? "biosphere" : "origins"} live />
+          <Planet world={planet()} decisions={[]} stats={stats()} era={origin().inhabited ? "biosphere" : "origins"} picker live />
           <button disabled={candidates().length < 2} aria-label={msg.planetSelection.next} aria-keyshortcuts="ArrowRight" onClick={() => move(1)}>
             →
           </button>
         </div>
         <div class="planet-info">
           <ul class="conditions">
-            <li data-risk={planet().water === 0}>{[msg.planetSelection.water.low, msg.planetSelection.water.medium, msg.planetSelection.water.high][planet().water]}</li>
-            <li data-risk={planet().gravity < 6}>{planet().gravity < 6 ? msg.planetSelection.gravity.low : planet().gravity >= 10 ? msg.planetSelection.gravity.high : msg.planetSelection.gravity.medium}</li>
-            <li data-risk={planet().sunlight !== 1}>{[msg.planetSelection.heat.low, msg.planetSelection.heat.medium, msg.planetSelection.heat.high][planet().sunlight]}</li>
-            <li data-risk={planet().flares === 2}>{[msg.planetSelection.flares.rare, msg.planetSelection.flares.periodic, msg.planetSelection.flares.frequent][planet().flares]}</li>
+            <li data-risk={planet().water === 0}><StableText variants={Object.values(msg.planetSelection.water)}>{[msg.planetSelection.water.low, msg.planetSelection.water.medium, msg.planetSelection.water.high][planet().water]}</StableText></li>
+            <li data-risk={planet().gravity < 6}><StableText variants={Object.values(msg.planetSelection.gravity)}>{planet().gravity < 6 ? msg.planetSelection.gravity.low : planet().gravity >= 10 ? msg.planetSelection.gravity.high : msg.planetSelection.gravity.medium}</StableText></li>
+            <li data-risk={planet().sunlight !== 1}><StableText variants={Object.values(msg.planetSelection.heat)}>{[msg.planetSelection.heat.low, msg.planetSelection.heat.medium, msg.planetSelection.heat.high][planet().sunlight]}</StableText></li>
+            <li data-risk={planet().flares === 2}><StableText variants={Object.values(msg.planetSelection.flares)}>{[msg.planetSelection.flares.rare, msg.planetSelection.flares.periodic, msg.planetSelection.flares.frequent][planet().flares]}</StableText></li>
           </ul>
           <Show when={mobile()} fallback={<FullProfile />}>
             <dialog ref={profile} class="final-log" aria-labelledby="profile-title">
@@ -204,12 +222,15 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
             </dialog>
           </Show>
           <div class="cosmos-actions">
-            <Show when={origin().inhabited} fallback={
-              <button class="primary-action" onClick={enterEpisode}>{msg.planetSelection.select}</button>
-            }>
-              <button class="primary-action" onClick={() => game.beginInhabited(2)}>{msg.planetSelection.cells}</button>
-              <button class="primary-action" onClick={() => game.beginInhabited(3)}>{msg.planetSelection.creatures}</button>
-            </Show>
+            <div class="planet-start">
+              <button class="primary-action" hidden={origin().inhabited} onClick={enterEpisode}>{msg.planetSelection.select}</button>
+              <Show when={inhabited()}>
+                <div class="planet-stages" aria-hidden={origin().inhabited ? undefined : 'true'}>
+                  <button class="primary-action" onClick={() => game.beginInhabited(2)}>{msg.planetSelection.cells}</button>
+                  <button class="primary-action" onClick={() => game.beginInhabited(3)}>{msg.planetSelection.creatures}</button>
+                </div>
+              </Show>
+            </div>
             <Show when={mobile()}>
               <button class="primary-action secondary" aria-haspopup="dialog" onClick={() => profile?.showModal()}>{msg.planetSelection.details}</button>
             </Show>

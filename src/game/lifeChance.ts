@@ -1,4 +1,4 @@
-import { formatText, msg } from '../locales/index.ts';
+import { msg } from '../locales/index.ts';
 import { biospheres, biosphereIds, type Biosphere } from './biospheres.ts';
 import { canLaunch, type FirstCell } from './flightCheck.ts';
 import { generateWorld, systemAt, startingConditions, type World } from '../world.ts';
@@ -33,7 +33,7 @@ export function sampleRoute(random: () => number) {
   );
 }
 
-function simulateChemistry(home: World, choices: readonly number[]): FirstCell | undefined {
+export function simulateChemistry(home: World, choices: readonly number[]): FirstCell | undefined {
   let age = home.initialAge;
   let stats = startingConditions(systemAt(home, 0));
   let chemistry: number[] = [];
@@ -65,21 +65,19 @@ const routes = Array.from({ length: 1000 }, (_, index) => {
   return route;
 });
 
-export function modelResults(chance: number) {
-  return formatText(msg.planetSelection.modelResults, {
-    count: Math.round(chance * routes.length / 100), total: routes.length,
-  });
-}
-
 const minimumChance = 5;
 const startingChance = 20;
 
+export function difficultyBand(chance: number) {
+  if (chance < minimumChance) return 'watch';
+  if (chance < startingChance) return 'extreme';
+  if (chance < 40) return 'hard';
+  if (chance <= 60) return 'medium';
+  return 'favourable';
+}
+
 export function difficulty(chance: number) {
-  if (chance < minimumChance) return msg.lifeChance.watch;
-  if (chance < startingChance) return msg.lifeChance.extreme;
-  if (chance < 40) return msg.lifeChance.hard;
-  if (chance <= 60) return msg.lifeChance.medium;
-  return msg.lifeChance.favourable;
+  return msg.lifeChance[difficultyBand(chance)];
 }
 
 function evaluatePlanet(home: World, checkFlight: boolean) {

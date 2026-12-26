@@ -12,11 +12,12 @@ import { drawApproach, drawComet } from './render/comet';
 import { drawMoons } from './render/satellites';
 import { systemNotes, type System } from './world';
 import type { Era, Chemistry } from './game/types';
-import { draw, systemDiameter, planetRadius, planetSpin } from './render/planet';
+import { draw, systemDiameter, planetRadius, pickerRadius, planetSpin } from './render/planet';
 import { planetNames } from './game/indicators';
 import { Show, For, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 type PlanetProps = {
   live?: boolean;
+  picker?: boolean;
   effect?: 'debris' | 'escape' | 'tides';
   weather?: WeatherTransition;
   forming?: boolean;
@@ -157,7 +158,7 @@ export default function Planet(props: PlanetProps) {
       layer.height = h;
     }
     const surface = layer?.getContext('2d') ?? ctx;
-    const radius = planetRadius(world, w, h, !!props.live, era);
+    const radius = props.picker ? pickerRadius(world, w, h) : planetRadius(world, w, h, !!props.live, era);
     const composite = (time: number) => {
       if (giant) drawDebris(ctx, positions[giant.slot], positions[world.home], time);
       if (!layer) return;
@@ -201,6 +202,7 @@ export default function Planet(props: PlanetProps) {
         event === 'current' ? (moving ? time - started : 5) : undefined,
         event === 'vortex' ? (moving ? time - started : 5) : undefined,
         phase?.ash,
+        radius,
       );
     };
     const now = performance.now() / 1000;

@@ -469,7 +469,7 @@ export function score(profile: () => MusicProfile, discoverySound: string) {
         });
         return;
       }
-      if (kind !== 'tap' && kind !== 'choice') nextAccent = ctx.currentTime + 1.3;
+      if (kind !== 'tap' && kind !== 'choice' && kind !== 'orbitSwitch') nextAccent = ctx.currentTime + 1.3;
       synthesize(ctx, effects, kind);
     },
     suspended: () => ctx.state !== 'running',

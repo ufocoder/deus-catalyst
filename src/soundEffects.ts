@@ -1,4 +1,4 @@
-export type SoundEffect = 'tap' | 'choice' | 'system' | 'planet' | 'local'
+export type SoundEffect = 'orbitSwitch' | 'tap' | 'choice' | 'system' | 'planet' | 'local'
   | 'life' | 'mutation' | 'singers' | 'weavers' | 'guides' | 'contact' | 'collection'
   | 'collision' | 'eruption' | 'flood' | 'flare' | 'extinction' | 'critical'
   | 'division' | 'species' | 'discovery' | 'complete' | 'launch';
@@ -91,6 +91,10 @@ export function synthesize(ctx: BaseAudioContext, output: AudioNode, kind: Sound
     case 'flare':
       wash(1.38, .11, .13, 380, 3600);
       [0, .06, .17, .36].forEach((at, i) => tone(990 - i * 95, at, .085, .036, 240, 'triangle', .004));
+      break;
+    case 'orbitSwitch':
+      tone(330, 0, .18, .032, 392, 'sine', .018);
+      tone(587, .024, .17, .013, 659, 'sine', .022);
       break;
     case 'tap':
     case 'choice':

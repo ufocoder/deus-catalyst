@@ -19,11 +19,11 @@ export default function PlanetProfile({ game, initial }: { game: Game; initial?:
       }</Show>
       <div>
         <dt>{msg.planetProfile.water.label}</dt>
-        <dd>{[msg.planetProfile.water.low, msg.planetProfile.water.medium, msg.planetProfile.water.high][planet().water]}</dd>
+        <dd data-risk={planet().water === 0}>{[msg.planetProfile.water.low, msg.planetProfile.water.medium, msg.planetProfile.water.high][planet().water]}</dd>
       </div>
       <div>
         <dt>{msg.planetProfile.gravity.label}</dt>
-        <dd>{planet().gravity < 6 ? msg.planetProfile.gravity.low : planet().gravity >= 10 ? msg.planetProfile.gravity.high : msg.planetProfile.gravity.medium}</dd>
+        <dd data-risk={planet().gravity < 6}>{planet().gravity < 6 ? msg.planetProfile.gravity.low : planet().gravity >= 10 ? msg.planetProfile.gravity.high : msg.planetProfile.gravity.medium}</dd>
       </div>
       <Show when={game.isNova() && !initial} fallback={
         <>
@@ -37,7 +37,7 @@ export default function PlanetProfile({ game, initial }: { game: Game; initial?:
           </div>
           <div>
             <dt>{msg.planetProfile.light.label}</dt>
-            <dd>{[msg.planetProfile.light.low, msg.planetProfile.light.medium, msg.planetProfile.light.high][planet().sunlight]}</dd>
+            <dd data-risk={planet().sunlight !== 1}>{[msg.planetProfile.light.low, msg.planetProfile.light.medium, msg.planetProfile.light.high][planet().sunlight]}</dd>
           </div>
           <div>
             <dt>
@@ -68,7 +68,7 @@ export default function PlanetProfile({ game, initial }: { game: Game; initial?:
       </Show>
       <div>
         <dt>{msg.planetProfile.flares.label}</dt>
-        <dd>{[msg.planetProfile.flares.rare, msg.planetProfile.flares.periodic, msg.planetProfile.flares.frequent][planet().flares]}</dd>
+        <dd data-risk={planet().flares === 2}>{[msg.planetProfile.flares.rare, msg.planetProfile.flares.periodic, msg.planetProfile.flares.frequent][planet().flares]}</dd>
       </div>
       <div>
         <dt>{msg.planetProfile.moons}</dt>

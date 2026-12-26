@@ -60,6 +60,23 @@ function displayRadius(world: System) {
   return world.kind === 'giant' ? 34 : Math.round(23 + (world.radius - 4000) / 350);
 }
 
+type PlanetSize = Pick<System, 'kind' | 'radius' | 'rings'>;
+
+export function overviewRadius(world: PlanetSize) {
+  const radius = world.kind === 'giant'
+    ? (world.rings ? 41 : 46) + (world.radius - 45000) / 5000
+    : 20 + (world.radius - 4000) * 9 / 4000;
+  return Math.round(radius / 4);
+}
+
+// Close-up framing lets the rings extend beyond the edges of the viewport.
+export function pickerRadius(world: PlanetSize, width: number, height: number) {
+  const radius = world.kind === 'giant'
+    ? 65 + (world.radius - 45000) / 5000
+    : 38 + (world.radius - 4000) * 14 / 4000;
+  return Math.round(radius * Math.min(width, height) / 160);
+}
+
 export function planetRadius(world: System, width: number, height: number, large: boolean, era?: Era) {
   const scale = Math.min(width, height) >= 160 ? 2 : 1;
   // Leave room between the limb and the vignette for the approaching comet.
@@ -105,6 +122,7 @@ export function draw(
   currentTime?: number,
   vortexTime?: number,
   ash = era === 'eruption' ? 1 : 0,
+  radius = planetRadius(world, w, h, large, era),
 ) {
   const { floor, abs, sqrt, sin } = Math;
   const early = era === 'origins';
@@ -143,8 +161,7 @@ export function draw(
     : initialSea + (waterTarget - initialSea) * ease(progress);
   const scale = Math.min(w, h) >= 160 ? 2 : 1;
   const cx = floor(w / 2),
-    cy = floor(h * 0.5),
-    radius = planetRadius(world, w, h, large, era);
+    cy = floor(h * 0.5);
   function pixel(x: number, y: number, color: string, size = 1) {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, size, size);
@@ -520,6 +537,7 @@ function drawSystem(
   function neighbor(index: number, radius: number, palette: string[]) {
     const [px, py] = bodies[index];
     const planet = world.candidates.find(body => body.slot === index);
+    if (overview && planet) radius = overviewRadius(planet);
     const giant = planet?.kind === 'giant';
     const rings = planet?.rings;
     bodies[index][2] = rings ? Math.ceil(ringRadius(radius)) : radius;
