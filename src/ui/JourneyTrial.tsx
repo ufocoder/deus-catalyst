@@ -1,5 +1,5 @@
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
-import { crossingLength, crossingMove, lessonPath } from '../game/journeys';
+import { crossingLength, crossingMove, isPassage, lessonPath } from '../game/journeys';
 import { trialStat } from '../game/evolutionTrials';
 import { formatText, msg } from '../locales/index.ts';
 import { crossingPoint, journeyRenderer, landmarks } from '../render/journeys';
@@ -10,7 +10,7 @@ import StableText from './StableText';
 import './evolutionTrial.css';
 
 const { lesson, rescue } = msg.trials;
-const directions = [rescue.up, rescue.straight, rescue.down];
+const passages = [rescue.upper, rescue.middle, rescue.lower];
 const rows = [0, 1, 2];
 const place = ({ x, y }: { x: number; y: number }) => ({ left: x / 4.8 + '%', top: y / 3.2 + '%' });
 
@@ -142,7 +142,9 @@ export default function JourneyTrial(props: TrialProps) {
         <Show when={!teaching && !done()}>
           <For each={rows}>{row =>
             <button type="button" class="passage" style={place(crossingPoint(turn() + 1, row))}
-              aria-hidden="true" tabIndex={-1} disabled={Math.abs(row - lane()) > 1 || warning() === rescue.blocked}
+              aria-label={passages[row]}
+              aria-description={isPassage(turn(), row, turn(), mirror) ? rescue.ring : rescue.hazard}
+              disabled={Math.abs(row - lane()) > 1 || warning() === rescue.blocked}
               onClick={() => move(row)} />}
           </For>
         </Show>
@@ -162,15 +164,9 @@ export default function JourneyTrial(props: TrialProps) {
         <button class="primary-action" onClick={props.resume}>{msg.rare.continue}<ResultIcon name="next" /></button>
         <div class="trial-gain">{msg.indicators.stats[trialStat[kind]].short} · {gain() ? '+' + gain() : msg.rare.limit}</div>
       </>}>
-        <Show when={teaching} fallback={<>
-          <div class="trial-row">
-            <For each={directions}>{(name, i) =>
-              <button disabled={warning() === rescue.blocked || !rows.includes(lane() + i() - 1)}
-                onClick={() => move(lane() + i() - 1)}>{name}</button>}
-            </For>
-          </div>
+        <Show when={teaching} fallback={
           <button class="trial-undo" disabled={!turn()} onClick={undo}>← {rescue.undo}</button>
-        </>}>
+        }>
           <button class="primary-action" onClick={showPath}>{showLabel()}<ResultIcon name="next" /></button>
         </Show>
         <button class="trial-skip" onClick={() => game.finishTrial(0)}>{msg.trials.skip} · {msg.trials.safe}</button>

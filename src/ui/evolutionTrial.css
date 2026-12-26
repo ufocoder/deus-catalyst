@@ -138,3 +138,5 @@
 @media (max-width: 820px) {
   .journey-trial.discovery .cell-portrait { min-height: min(61vw, 224px); }
 }
+.colony-map canvas { image-rendering: pixelated; mask-image: radial-gradient(ellipse 74% 80%, black 65%, transparent 90%); }
+.colony-map button { width: 18%; }

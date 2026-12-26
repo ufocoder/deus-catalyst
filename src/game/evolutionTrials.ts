@@ -1,11 +1,12 @@
-import { disasterTurn, observationTurn, sensesTurn } from '../scenarios/evolution.ts';
+import { colonyTurn, disasterTurn, observationTurn, sensesTurn } from '../scenarios/evolution.ts';
 import type { JournalRecord } from './journal.ts';
 
-export const trialStat = { membrane: 'stability', senses: 'mutability', rescue: 'vitality', lesson: 'intellect' } as const;
+export const trialStat = { membrane: 'stability', colony: 'vitality', senses: 'mutability', rescue: 'vitality', lesson: 'intellect' } as const;
 export type Trial = keyof typeof trialStat;
 
 export function validTrialScore(kind: Trial, points: number) {
   if (points === 0) return true; // Skipped
+  if (kind === 'colony') return points === 3;
   return kind === 'membrane' ? [3, 4, 5].includes(points) : points === 4;
 }
 
@@ -14,6 +15,7 @@ export function trialAt(episode: 1 | 2, turn: number, split: boolean, chemistry:
   biology: readonly number[], history: readonly JournalRecord[]): Trial | undefined {
   let kind: Trial | undefined;
   if (episode === 1 && turn === 16 && [0, 1].includes(chemistry[15])) kind = 'membrane';
+  if (episode === 2 && split && turn === colonyTurn + 2 && biology[0] >= 0) kind = 'colony';
   if (episode === 2 && turn === (split ? sensesTurn + 1 : 13) && biology[12] >= 0) kind = 'senses';
   if (episode === 2 && turn === (split ? disasterTurn + 1 : 38)) kind = 'rescue';
   if (episode === 2 && turn === (split ? observationTurn + 1 : 51)) kind = 'lesson';
