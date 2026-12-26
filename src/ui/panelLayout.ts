@@ -25,7 +25,7 @@ export function fitPanels(panels: HTMLElement) {
     world.style.removeProperty('--notes-scale');
     // Keep an illustration even on the longest observations.
     if (world.scrollHeight > room+1) {
-      for (const scale of ['.94', '.88', '.82']) {
+      for (const scale of ['.94', '.88', '.82', '.78']) {
         world.style.setProperty('--notes-scale',scale);
         if (world.scrollHeight <= room+1) break;
       }
@@ -37,13 +37,27 @@ export function fitPanels(panels: HTMLElement) {
   const stats = controls.querySelector<HTMLElement>('.stats-row')!;
   const warning = controls.querySelector<HTMLElement>('.strategic-warning');
   const top = controls.getBoundingClientRect().top;
-  fit(prompt, top - prompt.getBoundingClientRect().top - 5);
+  // Spend unused room on spacing before considering any text scaling.
+  // Keep the prompt and the choices independent so a long story does not
+  // compress a short list of answers (or vice versa).
+  function space(el: HTMLElement, available: number, min: number) {
+    el.style.removeProperty('zoom');
+    if (mobile) {
+      for (const density of ['roomy', 'regular']) {
+        el.dataset.spacing = density;
+        if (el.getBoundingClientRect().height <= available) return;
+      }
+    }
+    delete el.dataset.spacing;
+    fit(el, available, min);
+  }
+  space(prompt, top - prompt.getBoundingClientRect().top - 5, mobile ? .76 : .8);
   const remaining = controls.clientHeight;
-  const meters = mobile ? 106 : panels.closest('.civilization') ? 144 : 110;
+  const meters = mobile ? Math.min(106, Math.max(96, height * .18)) : panels.closest('.civilization') ? 144 : 110;
   const reserve = Math.min(meters, remaining*.32);
   controls.style.setProperty('--meters',reserve+'px');
   if (warning) fit(warning, 46);
   const note = warning ? warning.getBoundingClientRect().height + 4 : 0;
-  fit(answers, remaining - reserve - note - 2, .76);
+  space(answers, remaining - reserve - note - 2, .76);
   fit(stats, reserve-2, .76);
 }

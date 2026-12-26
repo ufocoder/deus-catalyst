@@ -73,11 +73,11 @@
   .trial-row:not(.trial-modes) { gap: 5px; }
   .trial-row button, .evolution-trial .cell-summary p { font-size: 14px; }
 }
-@media (max-width: 680px) and (max-height: 700px) {
+@media (max-width: 680px) and (max-height: 780px) {
   .legacy-screen.first-cell.evolution-trial {
     gap: 6px;
     padding-block: 6px;
-    grid-template-rows: auto minmax(132px, 1fr) auto;
+    grid-template-rows: auto minmax(120px, 1fr) auto;
   }
   .evolution-trial .cell-portrait { max-height: 30svh; }
   .evolution-trial .cell-intro p { font-size: 14px; }
