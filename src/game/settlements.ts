@@ -36,7 +36,7 @@ export function settlementPlan(w: World, b: readonly number[], env: Habitat = cr
         : medium === 'air' && w.pressure > 2
           ? [0, 1, 1, 2, 3]
           : [0, 1, 2, 3];
-  const snowy = family === msg.forms.yeti;
+  const snowy = family === msg.forms.yeti || family === msg.forms.iceWalker;
   const region = snowy ? 0 : areas[Math.floor(terrain * areas.length)];
   const place = regions[medium][region],
     architecture = houses[medium][style];

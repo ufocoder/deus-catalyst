@@ -5,16 +5,20 @@ import { drawYeti } from './yeti';
 import { drawHumanoid } from './humanoid';
 import { drawClimber } from './climber';
 import { drawSpecialist } from './winged';
+import { drawIceForm } from './iceForms';
 import { drawCloudForm } from './cloudForms';
 import { drawBraid } from './braid';
 import { drawSpiral } from './spiral';
 import { drawOctopod } from './octopod';
 import { type SpecimenState, pixelBrush, deep, tau } from './specimen';
-import { bodyForm, cloudForm, forms, gait, specialization } from '../morphology';
+import { bodyForm, iceForm, cloudForm, forms, gait, specialization } from '../morphology';
 import { appearance } from './appearance';
 import { silhouette } from './habitat';
 
-const familySprites = new WeakMap<CanvasRenderingContext2D, CanvasRenderingContext2D>();
+// Render scanlines at 1:1, then scale the finished sprite. Scaling each
+// fillRect separately leaves translucent seams between neighbouring rows.
+const spriteRadius = 112;
+const sprites = new WeakMap<CanvasRenderingContext2D, CanvasRenderingContext2D>();
 export const familyGround = 130;
 
 export function showsFamily(p: SpecimenState) {
@@ -23,7 +27,20 @@ export function showsFamily(p: SpecimenState) {
     ((p.stage === 4 && grouping !== 2) || p.stage === 9 || grouping === 0);
 }
 
-export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: number) {
+function spriteFor(output: CanvasRenderingContext2D) {
+  let sprite = sprites.get(output);
+  if (!sprite) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = spriteRadius * 2;
+    sprite = canvas.getContext('2d', { willReadFrequently: true })!;
+    sprites.set(output, sprite);
+  }
+  sprite.clearRect(0, 0, sprite.canvas.width, sprite.canvas.height);
+  return sprite;
+}
+
+export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState, t: number) {
+  const c = spriteFor(output);
   const { sin, cos, round, PI } = Math;
   const { box, dot, oval } = pixelBrush(c);
   // Grow one body plan over time, including the choices before the first symmetry.
@@ -38,6 +55,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
   const form = bodyForm(w, b);
   const mode = gait(w, b);
   const specialist = specialization(w, b);
+  const ice = iceForm(w, b);
   const cloud = cloudForm(w, b);
   const radial = forms[1].some((name) => name === form),
     bilateral = forms[0].some((name) => name === form);
@@ -51,44 +69,73 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
   const rays = 5 + (Math.floor(w.terrainSeed) % 3);
   const group = showsFamily(p);
   const maturity = tissue ? 0 : p.stage === 2 ? 0.35 : p.stage === 3 ? 0.65 : 1;
-  function animal(cx: number, cy: number, scale: number, mirror = false) {
-    c.save();
-    c.translate(group ? cx : round(cx), group ? cy : round(cy));
-    const size = scale * (group ? 0.85 : 0.96);
-    c.scale(mirror ? -size : size, size);
+  const grounded = land && !mode;
+  const polyp = grounded && form === msg.forms.polyp;
+  const rooted = polyp || (grounded && (form === msg.forms.fan || form === msg.forms.network));
+
+  // Gaits and high gravity can squash just the torso while feet stay fixed.
+  // Composite that part separately when its local grid is transformed.
+  function layer(draw: (ctx: CanvasRenderingContext2D, point?: SpecimenState['reach']) => void,
+    reach?: SpecimenState['reach']) {
+    const m = c.getTransform();
+    if (m.a === 1 && m.d === 1 && !m.b && !m.c && Number.isInteger(m.e) && Number.isInteger(m.f))
+      return draw(c, reach);
+    const part = spriteFor(c);
+    const point = reach && m.inverse().transformPoint(reach);
+    part.save();
+    part.translate(spriteRadius, spriteRadius);
+    draw(part, point && { x: spriteRadius + point.x, y: spriteRadius + point.y });
+    part.restore();
+    c.imageSmoothingEnabled = false;
+    c.drawImage(part.canvas, -spriteRadius, -spriteRadius);
+  }
+
+  function humanoid(torso: boolean, reach: SpecimenState['reach']) {
+    if (heavy) {
+      c.translate(0, 9);
+      c.scale(1.13, .85);
+    }
+    layer((ctx, point) => drawHumanoid(ctx, t, look, heavy, torso, point, p.backView), reach);
+  }
+
+  function paintBody(reach: SpecimenState['reach']) {
     if (specialist) {
-      if (cloud) drawCloudForm(c, t, cloud, look, p.grip);
-      else if (specialist === msg.forms.yeti) drawYeti(c, t, look, heavy, p.reach, p.backView);
-      else if (specialist === msg.forms.upright) drawHumanoid(c, t, look, heavy, false, p.reach, p.backView);
+      if (ice) drawIceForm(c, t, ice, look, p.grip);
+      else if (cloud) drawCloudForm(c, t, cloud, look, p.grip);
+      else if (specialist === msg.forms.yeti) {
+        if (heavy) {
+          c.translate(0, 9);
+          c.scale(1.08, .85);
+        }
+        layer((ctx, point) => drawYeti(ctx, t, look, point, p.backView), reach);
+      }
+      else if (specialist === msg.forms.upright) humanoid(false, reach);
       else drawSpecialist(c, t, specialist, look, p.grip);
-      c.restore();
       return;
     }
     if (mode === 'climber') {
-      drawClimber(c, t, look, heavy, p.reach);
-      c.restore();
+      if (heavy) {
+        c.translate(0, 8);
+        c.scale(1.07, .87);
+      }
+      layer((ctx, point) => drawClimber(ctx, t, look, point), reach);
       return;
     }
     if (mode === 'bird' || mode === 'paws') {
-      drawShoreForm(c, mode, t, look, heavy, p.grip);
-      c.restore();
+      if (heavy) c.scale(1.04, .84);
+      layer(ctx => drawShoreForm(ctx, mode, t, look, p.grip));
       return;
     }
     const octopod = form === msg.forms.octopus || form === msg.forms.webbedOctopus;
     if (mode && !(octopod && mode === 'arms')) drawLocomotion(c, mode, t, look, heavy, rays);
     if (mode === 'spider' || mode === 'upright') {
-      if (mode === 'upright') drawHumanoid(c, t, look, heavy, true, p.reach);
-      c.restore();
+      if (mode === 'upright') humanoid(true, reach);
       return;
     }
     if (octopod) {
-      drawOctopod(c, p, t, form === msg.forms.webbedOctopus, look);
-      c.restore();
+      drawOctopod(c, { ...p, reach }, t, form === msg.forms.webbedOctopus, look);
       return;
     }
-    const grounded = land && !mode;
-    const polyp = grounded && form === msg.forms.polyp;
-    const rooted = polyp || (grounded && (form === msg.forms.fan || form === msg.forms.network));
     if (rooted) {
       // The crown sways above a fixed, spreading holdfast.
       const sway = 3 * sin(t * 1.3);
@@ -103,7 +150,7 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
           box(x - r + 2, y, 1, 1, light);
         }
       }
-      c.translate(sway, 0);
+      c.translate(round(sway), 0);
     } else if (grounded && form === msg.forms.segmented) {
       // Splayed legs share a ground line. Only the knees flex while at rest.
       for (const side of [-1, 1]) {
@@ -140,8 +187,6 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     }
     const width = heavy ? 1.06 : 1,
       height = heavy ? 0.79 : gas ? 1.09 : 1;
-    const rx = (bilateral ? 46 + 7 * maturity : radial ? 43 : 39) * width;
-    const ry = (bilateral ? 29 - 6 * maturity : radial ? 43 : 36) * height;
     if (form === msg.forms.spiral) {
       // Keep the coil round above the flat crawling foot.
       if (grounded) {
@@ -149,10 +194,16 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         c.scale(1, 1.52);
       }
       c.scale(width, height);
-      drawSpiral(c, p, look, t, maturity);
-      c.restore();
+      layer(ctx => drawSpiral(ctx, p, look, t, maturity));
       return;
     }
+    layer(ctx => torso(ctx, width, height));
+  }
+
+  function torso(c: CanvasRenderingContext2D, width: number, height: number) {
+    const { box, dot, oval } = pixelBrush(c);
+    const rx = (bilateral ? 46 + 7 * maturity : radial ? 43 : 39) * width;
+    const ry = (bilateral ? 29 - 6 * maturity : radial ? 43 : 36) * height;
     // The outline, cell layers, cilia and sensory organs share local coordinates.
     function point(a: number, r = 1) {
       const u = cos(a),
@@ -329,7 +380,6 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     }
     if (form === msg.forms.braid) {
       drawBraid(c, p, look, t, maturity);
-      c.restore();
       return;
     }
     layer(1.05, shadow, 2);
@@ -415,36 +465,44 @@ export function drawCreature(c: CanvasRenderingContext2D, p: SpecimenState, t: n
         dot(cos(a) * 12, sin(a) * 9, 2, i === Math.floor(t * 4) % nodes ? accent : pigment);
       }
     }
-    c.restore();
-  }
-  if (land && group) {
-    // All three share a body plan. Anchor its actual lowest pixel at every scale.
-    let sprite = familySprites.get(c);
-    if (!sprite) {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 180;
-      sprite = canvas.getContext('2d', { willReadFrequently: true })!;
-      familySprites.set(c, sprite);
-    }
-    sprite.clearRect(0, 0, 180, 180);
-    drawCreature(sprite, { ...p, solitary: true }, t);
-    const { bottom } = silhouette(sprite);
-    for (const [x, scale] of [[90, .75], [26, .29], [154, .27]]) {
-      c.save();
-      c.imageSmoothingEnabled = false;
-      c.translate(x, familyGround);
-      c.scale(x > 90 ? -scale : scale, scale);
-      c.drawImage(sprite.canvas, -90, -bottom - 1);
-      c.restore();
-    }
-    return env;
   }
   const drift = land ? 0 : sin(t * 1.5) * (env === 'air' ? 6 : 2);
-  animal(90, (group ? 74 : 90) + drift, b[24] === 0 ? 0.85 : 1);
-  if (group) {
-    const lift = env === 'air' ? 5 : 2;
-    animal(48 + 2 * cos(t), 141 + lift * sin(1.9 * t + 1), 0.39, mode !== 'paws' && mode !== 'bird');
-    animal(130 + 3 * sin(.8 * t), 143 + lift * sin(1.7 * t - 1), 0.35);
+  const adultY = (group ? 74 : 90) + drift;
+  const size = (b[24] === 0 ? .85 : 1) * (group && !land ? .85 : .96);
+  const matrix = output.getTransform();
+  const target = p.reach && matrix.inverse().transformPoint(p.reach);
+  c.save();
+  c.translate(spriteRadius, spriteRadius);
+  paintBody(target && {
+    x: spriteRadius + (target.x - 90) / size,
+    y: spriteRadius + (target.y - adultY) / size,
+  });
+  c.restore();
+
+  // Snap the origin in physical pixels so drifting doesn't change which
+  // columns the nearest-neighbour sampler picks on each successive frame.
+  function place(x: number, y: number, scale: number, mirror = false, anchor = spriteRadius) {
+    output.save();
+    output.imageSmoothingEnabled = false;
+    output.translate(x, y);
+    const m = output.getTransform();
+    output.setTransform(m.a, m.b, m.c, m.d, round(m.e), round(m.f));
+    output.scale(mirror ? -scale : scale, scale);
+    output.drawImage(c.canvas, -spriteRadius, -anchor);
+    output.restore();
+  }
+
+  if (land && group) {
+    const foot = silhouette(c).bottom + 1;
+    for (const [x, scale] of [[90, .75], [26, .29], [154, .27]])
+      place(x, familyGround, size * scale, x > 90, foot);
+  } else {
+    place(90, adultY, size);
+    if (group) {
+      const lift = env === 'air' ? 5 : 2;
+      place(48 + 2 * cos(t), 141 + lift * sin(1.9 * t + 1), .39 * .85, mode !== 'paws' && mode !== 'bird');
+      place(130 + 3 * sin(.8 * t), 143 + lift * sin(1.7 * t - 1), .35 * .85);
+    }
   }
   return env;
 }

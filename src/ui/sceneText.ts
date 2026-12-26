@@ -7,6 +7,12 @@ import type { Mind, MindPath } from '../game/mind';
 import type { SettlementPlan } from '../game/settlements';
 
 const anatomy: Record<ReturnType<typeof creatureForm>, string> = {
+  [msg.forms.iceSeal]: msg.iceLineage.iceSeal.body,
+  [msg.forms.deepSinger]: msg.iceLineage.deepSinger.body,
+  [msg.forms.iceWalker]: msg.iceLineage.iceWalker.body,
+  [msg.forms.iceBorer]: msg.iceLineage.iceBorer.body,
+  [msg.forms.crystalCrab]: msg.iceLineage.crystalCrab.body,
+  [msg.forms.lightWeaver]: msg.iceLineage.lightWeaver.body,
   [msg.forms.cloudWhale]: msg.sceneText.forms.cloudWhale,
   [msg.forms.thunder]: msg.sceneText.forms.thunder,
   [msg.forms.skyReef]: msg.sceneText.forms.skyReef,
@@ -52,7 +58,8 @@ const anatomy: Record<ReturnType<typeof creatureForm>, string> = {
 export function creatureText(world: World, choices: readonly number[], stage?: number) {
   const shape = creatureForm(world, choices);
   const habitat = creatureHabitat(world, choices, stage);
-  const niche = world.kind === 'icy' ? msg.sceneText.habitat.ice
+  const niche = shape === msg.forms.iceWalker ? msg.iceLineage.surface
+    : world.kind === 'icy' ? msg.sceneText.habitat.ice
     : habitat === 'water' ? msg.sceneText.habitat.water
     : habitat === 'air' ? msg.sceneText.habitat.air
     : world.water === 0 ? msg.sceneText.habitat.humid

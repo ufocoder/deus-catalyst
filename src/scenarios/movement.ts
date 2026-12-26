@@ -2,7 +2,7 @@ import { msg, formatText } from '../locales/index.ts';
 import { feedingExample } from '../game/feedingLesson.ts';
 import { foodWeb } from '../game/neighbours.ts';
 import { movementChoice } from '../game/locomotion.ts';
-import { gaitOptions, canSpecialize, cloudOption, movementOptions, type CloudForm, type Specialization } from '../morphology.ts';
+import { gaitOptions, canSpecialize, cloudOption, movementOptions, type CloudForm, iceOptions, iceNiche, type Specialization } from '../morphology.ts';
 import { systemAt, type World, type System } from '../world.ts';
 import { orbitalClimate } from '../game/orbitalClimate.ts';
 import type { Choice, Step } from '../game/types.ts';
@@ -75,6 +75,14 @@ export function movementStep(step: Step, home: World, path: readonly number[], w
   }
   if (step.stage !== 6) return step;
   if (step.phase === 0) return withNewNiche(step, home, path);
+  if (home.kind === 'icy' && path[27] === iceNiche && step.phase === 1) {
+    const ids = iceOptions(home, path);
+    const copy = msg.iceLineage;
+    // Keep the existing three feeding trade-offs, including the cost of each strategy.
+    return { ...step, view: 'creature', title: copy.title,
+      text: ids[0] === 'iceSeal' ? copy.swimmers : copy.reef,
+      choices: ids.map((id, i) => ({ ...step.choices[i], ...copy[id].choice })) };
+  }
   const cloud = cloudOption(home, path);
   if (step.phase === 1 && cloud) {
     const { story, ...choice } = msg.movement[cloud];
@@ -151,9 +159,13 @@ function withNewNiche(step: Step, home: World, path: readonly number[]): Step {
       })),
     };
   }
+  const lineage = ice && step.chapter === 3 ? [{
+    ...(iceOptions(home, path)[0] === 'iceSeal' ? msg.iceLineage.swim : msg.iceLineage.reefEntry),
+    effect: step.choices[0].effect,
+  }] : [];
   const label = ice ? msg.movement.explore : gas ? msg.movement.travel : msg.movement.cliffs;
   return { ...step, view: home.kind === 'rocky' ? 'creature' : step.view, choices: [...step.choices, {
     label, why: msg.movement.habitatCosts[3], effect: { mutability: 6, vitality: -4 },
     note: gas ? msg.movement.search : msg.movement.climb,
-  }] };
+  }, ...lineage] };
 }

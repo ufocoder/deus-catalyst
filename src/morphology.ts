@@ -47,7 +47,25 @@ export const movementForms = [
   msg.forms.balloon,
   msg.forms.yeti,
 ] as const;
+// Slot 27 previously used 0–3. Only the new niche can decode an ice lineage.
+export const iceNiche = 4;
+const swimmers = ['iceSeal', 'deepSinger', 'iceWalker'] as const;
+const reefAnimals = ['iceBorer', 'crystalCrab', 'lightWeaver'] as const;
+export const iceForms = [...swimmers, ...reefAnimals] as const;
+export type IceForm = typeof iceForms[number];
+
+export function iceOptions(home: World, path: readonly number[]) {
+  const shape = bodyForm(home, path);
+  return canSpecialize(home, path) && shape !== msg.forms.segmented ? swimmers : reefAnimals;
+}
+
+export function iceForm(home: World, path: readonly number[]): IceForm | undefined {
+  if (home.kind === 'icy' && path[nicheIndex] === iceNiche)
+    return iceOptions(home, path)[path[nicheIndex + 1]];
+}
+
 export const specializations = [
+  ...iceForms.map(id => msg.forms[id]),
   ...movementForms,
   msg.forms.cloudWhale,
   msg.forms.thunder,
@@ -117,6 +135,10 @@ export function hasPhotosynthesis(home: World, path: readonly number[]) {
 }
 
 export function specialization(home: World, path: readonly number[]): Specialization | undefined {
+  const ice = iceForm(home, path);
+  if (ice) return msg.forms[ice];
+  if (home.kind === 'icy' && path[nicheIndex] === iceNiche &&
+      iceOptions(home, path) === swimmers) return msg.forms.flipper;
   const cloud = cloudForm(home, path);
   if (cloud) return msg.forms[cloud];
   // Decode the full set of saved indices even if the star has since warmed up.
@@ -128,7 +150,7 @@ export function creatureHabitat(home: World, choices: readonly number[], stage =
   // The new habitat starts with the niche decision, not when its question opens.
   if (home.kind === 'rocky' && stage <= 6 && choices[nicheIndex] === undefined) return 'water';
   if (home.kind === 'giant') return 'air';
-  if (home.kind === 'icy') return 'water';
+  if (home.kind === 'icy') return iceForm(home, choices) === 'iceWalker' ? 'land' : 'water';
   if (choices[nicheIndex] === 0) return 'water';
   if (choices[27] === newNiche) {
     const mode = gait(home, choices);

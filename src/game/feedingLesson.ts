@@ -1,5 +1,5 @@
 import { msg } from '../locales/index.ts';
-import { creatureForm, creatureHabitat, gait } from '../morphology.ts';
+import { iceForm, creatureForm, creatureHabitat, gait } from '../morphology.ts';
 import type { World } from '../world.ts';
 
 export type FeedingLesson = keyof typeof msg.biology.observation.methods;
@@ -18,6 +18,10 @@ export function feedingLesson(home: World, biology: readonly number[]): FeedingL
     (env === 'air' && shape === f.wing)
   )
     return 'gust';
+  if (shape === f.iceWalker) return 'stone';
+  if (shape === f.crystalCrab) return 'shell';
+  if (shape === f.lightWeaver) return 'net';
+  if (shape === f.deepSinger) return 'filter';
   if (shape === f.cloudWhale) return 'filter';
   if (env === 'water' && (shape === f.octopus || shape === f.webbedOctopus)) return 'shell';
   if (shape === f.upright || shape === f.yeti || mode === 'upright' || shape === f.climber) return 'stone';
@@ -31,5 +35,7 @@ export function feedingLesson(home: World, biology: readonly number[]): FeedingL
 }
 
 export function feedingExample(home: World, biology: readonly number[]) {
+  const id = iceForm(home, biology);
+  if (id) return msg.iceLineage[id].lesson;
   return msg.biology.observation.methods[feedingLesson(home, biology)];
 }
