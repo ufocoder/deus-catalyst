@@ -1,3 +1,4 @@
+import { total, type CensusPoint } from './ecosystem.ts';
 import { msg } from '../locales/index.ts';
 import { creatureForm, creatureHabitat, speciesName } from '../morphology.ts';
 import { anatomyPath, bodyTurn, colonyTurn, survivorChoices } from '../scenarios/evolution.ts';
@@ -21,7 +22,8 @@ export function evolutionHistory(home: World, route: Step[], choices: number[], 
     const step = movementStep(route[i], home, traitsAt(i));
     const milestone = split ? step.period !== route[i - 1]?.period : step.phase === 0;
     const movement = step.stage === 6 && step.phase === 1;
-    const major = !i || i === firstBody || (split && i === colonyTurn) || movement ||
+    const changed = i > firstBody && creatureForm(home, traitsAt(i)) !== creatureForm(home, traitsAt(i+1));
+    const major = changed || !i || i === firstBody || (split && i === colonyTurn) || movement ||
       record.successor || i === records.length - 1;
     if (!major && (compact || step.era || !milestone)) return [];
     function frame(original: boolean) {
@@ -32,6 +34,7 @@ export function evolutionHistory(home: World, route: Step[], choices: number[], 
       const medium = cell ? '' : msg.lineageView[creatureHabitat(home, biology, step.stage)];
       const replaced = !original && record.successor;
       return {
+        turn: i + 1, lost: !!record.successor && original, heir: !!replaced,
         age: record.age, intellect: record.intellect, form, medium, biology, cell,
         learning: biologyStatsAt(route, i).some(stat => stat.id === 'intellect'),
         stage: cell ? 1 : Math.max(2, step.stage ?? 2), phase: step.phase ?? 0,
@@ -41,5 +44,32 @@ export function evolutionHistory(home: World, route: Step[], choices: number[], 
       };
     }
     return record.successor ? [frame(true), frame(false)] : [frame(false)];
+  });
+}
+
+export type Portrait = ReturnType<typeof evolutionHistory>[number];
+
+
+// A change of form starts a different population series, never a false crash.
+export function demographicEvents(points: CensusPoint[]) {
+  let peak = 0, recovering = false;
+  return points.map((point, i) => {
+    const n = total(point);
+    if (point.lost) return 'lost';
+    if (point.id !== points[i - 1]?.id || points[i - 1]?.lost) {
+      peak = n;
+      recovering = false;
+      return 'origin';
+    }
+    if (!recovering && n <= peak * .75) {
+      recovering = true;
+      return 'crisis';
+    }
+    if (recovering && n >= peak * .95) {
+      recovering = false;
+      peak = n;
+      return 'recovery';
+    }
+    peak = Math.max(peak, n);
   });
 }

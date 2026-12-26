@@ -1,0 +1,43 @@
+.ancestry { text-align:left; color:#c0d0df; font:14px/1.5 system-ui,sans-serif; margin:12px 0; overflow-wrap:anywhere; }
+.ancestry .tree-tools { display:flex; flex-wrap:wrap; gap:5px; margin:10px 0; }
+.ancestry .tree-tools button, .ancestry select {
+  color:#cee6f3; font:inherit; background:#0d1926; border:1px solid #335064; padding:6px 9px;
+  min-height:38px; cursor:pointer; border-radius:3px;
+}
+.ancestry .tree-tools button[aria-pressed=true], .ancestry .tree-tools button:hover {
+  border-color:var(--cyan); color:var(--cyan); background:#10303b;
+}
+.ancestry .evolution-trail .tree-portrait {
+  position:relative; z-index:1; cursor:pointer; display:block; padding:0; border:0; background:none; width:100%;
+}
+.ancestry canvas { display:block; width:100%; image-rendering:pixelated; }
+.ancestry .evolution-trail button:hover canvas { outline-color:var(--cyan); }
+.ancestry .evolution-trail li.extinct { margin-left:32px; }
+.ancestry li.extinct::before, .ancestry .offshoots li::before {
+  content:''; position:absolute; width:32px; height:50%; bottom:50%; left:-32px;
+  border-left:2px solid #42627b; border-bottom:2px solid #42627b;
+}
+.ancestry li.extinct::after, .ancestry .offshoots li::after { display:none; }
+.ancestry .extinct b { color:#ff948b; }
+.ancestry .extinct canvas { outline:1px solid #ff948b; }
+.ancestry .successor b { color:#84efab; }
+.ancestry .successor::before { content:''; position:absolute; left:calc(var(--portrait)/2); height:60%; bottom:50%; border-left:2px solid #84efab; }
+.ancestry .offshoots { padding-left:32px; }
+.ancestry .offshoots li.extinct { margin-left:0; }
+.ancestry .offshoots li:not(:last-child)::before { height:100%; bottom:0; border-bottom:0; }
+.ancestry .offshoots li:not(:last-child)::after { display:block; left:-32px; top:50%; width:32px; height:2px; }
+.ancestry .portrait-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.ancestry .portrait-pair select { width:100%; padding-inline:4px; }
+.ancestry .portrait-pair canvas { background:#081427; margin:8px 0; }
+.ancestry small { color:var(--cyan); display:block; font-size:13px; }
+.ancestry p { margin:7px 0; font-size:14px; color:#b6cadd; }
+.ancestry label, .ancestry summary { cursor:pointer; color:#fff; padding:10px 0; }
+.ancestry details { border-top:1px solid #264155; padding-bottom:6px; }
+.ancestry input { accent-color:var(--cyan); }
+.range-history svg { display:block; background:#081427; width:100%; margin-top:10px; }
+.range-history input { width:100%; margin:0; height:32px; }
+.belt-map { display:grid; grid-template-columns:minmax(0, 44%) 1fr; gap:12px; align-items:center; margin-bottom:8px; }
+.belt-map > div { display:grid; gap:8px; }
+
+.ancestry .tree-count { display:block; font:inherit; font-size:13px; color:#8cebc2; background:none; border:none; padding:5px 0; cursor:pointer; }
+.ancestry .tree-count:hover { text-decoration:underline; }
