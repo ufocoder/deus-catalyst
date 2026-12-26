@@ -364,16 +364,16 @@
     "reasons": {
       "forms": {
         "iceSeal": "Iceflippers follow the ripples left by prey.",
-        "deepSinger": "Beaconfish draw prey close with a flickering light.",
+        "deepSinger": "Tidewyrms lure prey with shimmering threads.",
         "iceWalker": "Icewalkers use their former flippers to walk on snow.",
         "iceBorer": "Ice scrapers strip algae from the ice.",
         "crystalCrab": "Mineral crests grow on the shells of Crystal Crabs.",
         "lightWeaver": "Lightweavers stretch shimmering nets between them.",
         "sixLegged": "You discovered stoneblooms. Their shells open like flower buds.",
         "armoured": "Clawhorns close their pincers over their eggs when threatened.",
-        "network": "You found a living network of branches that could change shape.",
+        "network": "You found a creature that traps prey in a net between two valves.",
         "bubbles": "You found a colony of interconnected bubbles.",
-        "polyp": "You discovered a polyp with branching arms.",
+        "polyp": "You found a polyp with tiers of feeding branches.",
         "leaf": "You found a flat, symmetrical body shaped like a leaf.",
         "segmented": "A species developed a body made of repeating segments.",
         "ribbon": "You discovered a species with a flexible, ribbon-like body.",
@@ -401,7 +401,7 @@
         "balloon": "You found a buoyant species that floats among the clouds.",
         "spider": "A species grew jointed legs around its central body.",
         "combTail": "You found a four-legged species with a crest on its tail.",
-        "fanWing": "You found a creature with fan-shaped wings and gripping feet.",
+        "fanWing": "You found a long-necked species with six slender legs.",
         "cloudWhale": "A species began gathering plankton across the cloud layers of a gas giant.",
         "thunder": "You found a species that feeds in a gas giant’s storm clouds.",
         "skyReef": "You found a floating colony whose members share their catch.",
@@ -4384,7 +4384,7 @@
         "shell": "An adult puts the edge of the shell with the tip of the tentacle and raises the leaf.",
         "stone": "An adult strikes a hard fruit with a stone. The shell cracks, revealing the kernel.",
         "bite": "An adult cuts through the fruit’s skin with its jaws to reach the flesh.",
-        "peck": "An adult pecks at the same spot on a fruit until the skin splits.",
+        "peck": "The adult reaches up and nips at the fruit until its skin splits.",
         "net": "The adult stretches thin threads between the processes, and grains of food settle on them.",
         "tendrils": "The adult lowers the tentacles around the prey and pulls it to the body.",
         "rays": "The adult embraces the prey with rays and shifts it to the center of the body.",
@@ -4991,14 +4991,14 @@
       "choice": {
         "label": "Lure prey with light beneath the ice",
         "why": "The glow attracts prey but draws on food reserves",
-        "note": "Beaconfish draw prey close with a flickering light."
+        "note": "Tidewyrms lure prey with shimmering threads."
       },
-      "body": "A glowing lure sways above the mouth. Sharp teeth hold the catch.",
-      "lesson": "An adult beaconfish holds still and sways its light. When prey draws close, its jaws snap shut.",
-      "memory": "In the darkness beneath the ice, a young beaconfish lit its lure for the first time.",
-      "kin": "The shoal encircled its prey with lights. After the hunt, the adults flashed to call their young.",
+      "body": "Four glowing threads hang beneath the jaw. A wave travels down the neck to the tail to propel a strike.",
+      "lesson": "An adult tidewyrm holds still and sways its luminous threads. When prey draws close, its jaws snap shut.",
+      "memory": "A young tidewyrm lit its threads for the first time beneath the ice.",
+      "kin": "The group encircled its prey with lights. After the hunt, the adults flashed to call their young.",
       "discovery": "Flashes of light draw plankton into sheltered pools.",
-      "legacy": "The lights of the beaconfish still trace the paths of ancient currents.",
+      "legacy": "The lights of the tidewyrms still trace the paths of ancient currents.",
       "harvest": "Draw plankton with lights"
     },
     "iceWalker": {
@@ -5064,7 +5064,7 @@
       "story": "Between the layers of clouds are strips of air plankton, small organisms slip past the fishing folds.",
       "label": "Filter plankton with thick fringe",
       "why": "More individuals survive, but the pack quickly eats out plankton",
-      "note": "Cloud whales traverse entire cloud belts with their mouths open, followed by a strip of clean air."
+      "note": "Cloud whales spread their feeding filaments as they cross cloud belts. A trail of clear air follows the pod."
     },
     "thunder": {
       "story": "After the lightning, new compounds appear in the droplets, and microbes live on the thin strands of some individuals that extract energy from them.",
@@ -5088,7 +5088,7 @@
       "story": "There are few feed droplets above the clouds, but there is plenty of light, and in the thin folds of the body, cells that are capable of photosynthesis have taken root.",
       "label": "Growing food in the light in wide webs",
       "why": "More food in the light, harder to move to life in the shadows",
-      "note": "Light sails rise above the clouds, and cells in the membranes make sugars and share them with the host."
+      "note": "Lightcups rise above the clouds. Cells in each membrane produce sugars and share them with the host."
     },
     "sail": {
       "label": "Unfurl wind membranes",
@@ -5297,7 +5297,7 @@
     "bubbles": ["Gas reserve", "Bubble rupture"],
     "spiral": ["Long gut", "Overloaded coils"],
     "fan": ["Dense fringe", "Particles wash away"],
-    "network": ["Redundant paths", "Central bottleneck"],
+    "network": ["Quick capture", "Fragile threads"],
     "braid": ["Strong fibres", "Signal delay"],
     "glider": ["Agile flight", "Needs space"],
     "flapper": ["Rapid dispersal", "Powerful wingbeats"],
@@ -5312,7 +5312,7 @@
     "balloon": ["Passive lift", "Slow altitude changes"],
     "spider": ["Protective cocoon", "Abandoned web"],
     "combTail": ["Crest strike", "Heavy tail"],
-    "fanWing": ["Precise turns", "Feather upkeep"],
+    "fanWing": ["Access to tall shoots", "Unsteady on scree"],
     "cloudWhale": ["Shared fat reserves", "Long gestation"],
     "thunder": ["Electroreception", "Electrical interference"],
     "skyReef": ["Shared scaffold", "Colony fragmentation"],
@@ -5328,16 +5328,16 @@
   },
   "forms": {
     "iceSeal": "Iceflipper",
-    "deepSinger": "Beaconfish",
+    "deepSinger": "Tidewyrm",
     "iceWalker": "Icewalker",
     "iceBorer": "Ice Scraper",
     "crystalCrab": "Crystal Crab",
     "lightWeaver": "Lightweaver",
     "sixLegged": "Stonebloom",
     "armoured": "Clawhorn",
-    "network": "Branching network",
+    "network": "Snarejaw",
     "bubbles": "Bubble colony",
-    "polyp": "Branching polyp",
+    "polyp": "Tierbloom",
     "leaf": "Leaflike body",
     "segmented": "Segmented body",
     "ribbon": "Ribbon body",
@@ -5366,12 +5366,12 @@
     "balloon": "Balloon",
     "spider": "Arachnid",
     "combTail": "Combtail",
-    "fanWing": "Fanwing",
+    "fanWing": "Stiltwalker",
     "cloudWhale": "Cloud whale",
     "thunder": "Stormrider",
     "skyReef": "Sky reef",
     "vortex": "Whirler",
-    "lightSail": "Lightsail",
+    "lightSail": "Lightcup",
     "yeti": "Frostwalker"
   },
   "traits": {
@@ -5404,7 +5404,7 @@
       "climber": "Chain fingers",
       "spider": "Eight legs",
       "paws": "Four legs",
-      "bird": "Clawed legs",
+      "bird": "Long legs",
       "yeti": "Thick fur"
     }
   },
@@ -8860,9 +8860,9 @@
       "why": "Resilience, less freedom for other movements"
     },
     "bird": {
-      "label": "Stand on two clawed legs",
-      "outcome": "The long fingers embrace the branch. The back claw holds the body even in sleep.",
-      "why": "It’s easier to change direction, harder to balance"
+      "label": "Rise on six slender legs",
+      "outcome": "Three legs support the body as the others step forward. A long neck reaches the highest shoots.",
+      "why": "Food is easier to reach, but loose rocks make footing uncertain"
     },
     "spider": {
       "label": "Grow eight jointed legs",
@@ -9498,13 +9498,13 @@
   },
   "sceneText": {
     "forms": {
-      "cloudWhale": "A flexible tail guides a huge body along bands of plankton, and air passes through the fringe at the mouth, and small prey gets stuck in it.",
+      "cloudWhale": "Gas chambers keep the whale aloft. Two flexible vanes steer it along the current while fine filaments sift plankton from the air.",
       "thunder": "The long strands are deposited by droplets of thunderclouds, and the microbes that live on the strands get their energy from the products of electrical discharges.",
       "skyReef": "Gas bubbles sway beneath the colony's branches, and the branches catch droplets and transmit nutrients through a network of channels.",
       "vortex": "Curved blades rotate the body in a stream, droplets of prey flow down the grooves to the center.",
-      "lightSail": "Thin membranes turn toward the star, and from the green cells through the veins to the body, sugars flow.",
+      "lightSail": "The lightcup turns its broad membrane toward the star. Sugars travel down the veins.",
       "combTail": "The flexible tail keeps the stones in balance, and along the back stretches a ridge with bright tips.",
-      "fanWing": "A long beak pulls food out of the crevices, and a fan of long feathers helps to keep your balance.",
+      "fanWing": "Six legs take turns supporting the body. A long neck reaches the tops of plants.",
       "spider": "A rounded abdomen with a bright pattern rises above the vertebrae, and the small lateral eyes notice movement along the edges of the field of view.",
       "embryo": "Cells stick together, and where they divide more quickly determines the future shape of the body.",
       "leaf": "The thin edges of the body collect nutrients, and by folding, they get to the cells in the center.",
@@ -9523,7 +9523,7 @@
       "bubbles": "Outer bubbles trap food. In the back of the colony, new cells grow, protected by neighbors.",
       "spiral": "When in danger, the body folds tightly, hiding delicate tissue inside the turns.",
       "fan": "Thin folds spread out in a fan, small particles of food linger between them.",
-      "network": "Thin processes are drawn to food sources, nutrients are dispersed along the lintels throughout the network.",
+      "network": "Two valves snap shut on contact. The threads draw prey toward the body.",
       "glider": "Two pairs of wings beat in turn. A flexible forked tail steers the dragonwing.",
       "flapper": "Frequent swings allow you to hover over the prey and rush down sharply.",
       "crown": "Around the mouth, a crown of ribbed plates opens, and at the slightest danger, they close into a solid dome.",
