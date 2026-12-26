@@ -29,4 +29,12 @@ if (resume) {
   url.searchParams.delete('resume');
   history.replaceState(history.state, '', url);
 }
-render(() => <App resumeOnLoad={resume} />, root);
+if (import.meta.env.DEV && import.meta.env.MODE === 'test' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  import('./testing/TestMenu').then(({ default: TestMenu }) => {
+    document.getElementById('startup')?.remove();
+    render(() => <TestMenu />, root);
+  });
+} else {
+  render(() => <App resumeOnLoad={resume} />, root);
+}

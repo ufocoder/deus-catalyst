@@ -10,12 +10,11 @@ export default function App(props: { resumeOnLoad?: boolean }) {
   const [failed, setFailed] = createSignal(false);
   const saved = readProgress();
   const [start, setStart] = createSignal<Difficulty | 'resume' | undefined>((props.resumeOnLoad || updated === 'resume') && saved ? 'resume' : undefined);
-  const mode = () => (game()?.preview.episode ? 'normal' : start());
 
   // Resolve the saved text before createGame starts its autosave effect.
   async function loadGame() {
     const module = await import('./GameScreen');
-    if (saved && !module.preview.episode && saved.language !== document.documentElement.lang) {
+    if (saved && saved.language !== document.documentElement.lang) {
       const { translateSavedGame } = await import('./game/localizeProgress');
       await translateSavedGame(saved);
     }
@@ -48,14 +47,14 @@ export default function App(props: { resumeOnLoad?: boolean }) {
         introText={game()?.introText}
         failed={failed()}
         resume={saved && (() => setStart('resume'))}
-        started={!!mode()}
+        started={!!start()}
         searching={searching()}
         onArrival={arrive}
       />
       <Show when={game()?.introText.update}>{text => <UpdateStatus text={text()} />}</Show>
       <Show when={game()} keyed>
         {(module) => (
-          <Show when={mode()} keyed>
+          <Show when={start()} keyed>
             {(mode) => (
               <module.GameScreen
                 saved={mode === 'resume' ? saved : undefined}

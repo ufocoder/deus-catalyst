@@ -8,7 +8,7 @@ import Discovery from './ui/Discovery';
 import Specimen from './Specimen';
 import { createSignal, lazy, Show, Switch, Match } from 'solid-js';
 import { createGame } from './game/createGame';
-import { debugEnabled, readPreview } from './game/preview';
+import type { Preview } from './game/preview';
 import { AudioMood, createAudioMood } from './ui/audioMood';
 import TopBar from './ui/TopBar';
 import Transitions from './ui/Transitions';
@@ -23,22 +23,26 @@ import './style.css';
 const SocialDevelopment = lazy(() => import('./ui/SocialDevelopment'));
 const TraditionScene = lazy(() => import('./ui/TraditionScene'));
 const EvolutionTrial = lazy(() => import('./ui/EvolutionTrial'));
+const ColonyTrial = lazy(() => import('./ui/ColonyTrial'));
 const JourneyTrial = lazy(() => import('./ui/JourneyTrial'));
 const Foundation = lazy(() => import('./ui/Foundation'));
 const Civilization = lazy(() => import('./Civilization'));
 
-const params = new URLSearchParams(location.search);
-export const preview = readPreview(params);
 export const introText = msg.prologue;
 
 export function GameScreen(props: {
+  scenario?: Preview;
+  prepare?: (game: ReturnType<typeof createGame>) => void;
+  backToTests?: () => void;
   difficulty?: Difficulty;
   saved?: Progress;
   searching: boolean;
   search: (next: () => void) => void;
 }) {
   const sound = createAudioMood();
-  const game = createGame(preview, props.saved, props.difficulty);
+  const game = createGame(props.scenario ?? {}, props.saved, props.difficulty, !!props.prepare);
+  props.prepare?.(game);
+  if (props.prepare) game.finishRehearsal();
   const [solved, setSolved] = createSignal<ReturnType<typeof game.trial>>();
   const [discovery, setDiscovery] = createSignal<ReturnType<typeof game.rare>>();
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
@@ -48,7 +52,7 @@ export function GameScreen(props: {
       <Transitions game={game} />
       <Show when={!game.rupture()}>
         <div inert={!!game.scene()}>
-          <TopBar game={game} debug={debugEnabled(params)} previewEpisode={preview.episode} />
+          <TopBar game={game} backToTests={props.backToTests} previewEpisode={props.scenario?.episode} />
           <Show when={game.saveError()}><p role="alert">{msg.gameScreen.saveError}</p></Show>
           <Switch>
             <Match when={game.selecting()}>
@@ -82,7 +86,7 @@ export function GameScreen(props: {
             }</Match>
             <Match when={solved() ?? game.trial()} keyed>
               {kind => {
-                const Trial = kind === 'rescue' || kind === 'lesson' ? JourneyTrial : EvolutionTrial;
+                const Trial = kind === 'colony' ? ColonyTrial : kind === 'rescue' || kind === 'lesson' ? JourneyTrial : EvolutionTrial;
                 return <Trial game={game} kind={kind}
                   solve={points => { setSolved(kind); return game.finishTrial(points); }}
                   resume={() => setSolved(undefined)} />;

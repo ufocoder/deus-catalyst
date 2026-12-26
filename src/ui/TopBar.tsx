@@ -1,16 +1,13 @@
-import { episodeNumbers, type EpisodeNumber } from '../game/types';
+import Census from './Census';
+import { type EpisodeNumber } from '../game/types';
 import InstallGame from './InstallGame';
 import { itchReturnLabel, returnToItch } from './itch';
 import ResultIcon from './ResultIcon';
 import { UpdateNotice, UpdateButton } from './GameUpdate';
 import { updateReady } from './updateService';
-import { futures, type Future } from '../game/heritage';
 import { formatText, msg } from '../locales/index.ts';
 import type { Game } from '../game/createGame';
 import { currentSave, saveProgress } from '../game/progress';
-import { alternates, type Alternate } from '../game/alternateEndings';
-import { projects, routes } from '../game/horizons';
-import { destinies, livingPaths, type Preview, type PreviewResult } from '../game/preview';
 import Journal from './Journal';
 import WorldNames from './WorldNames';
 import { AudioMood } from './audioMood';
@@ -19,15 +16,13 @@ import CollectionIcon from './CollectionIcon';
 import DiscoveryToasts from './DiscoveryToasts';
 import { createAudioControls } from '../Music';
 import DataSettings from './DataSettings';
-import { missions } from './EpisodeGoal';
 import { type DiscoveryNotice, newDiscoveries, groups, markDiscovery, previewCollection, readCollection, recordCollection, unreadDiscovery, visibleCatalogue } from '../game/collection';
-import { createEffect, createMemo, createSignal, For, lazy, Show, untrack, useContext } from 'solid-js';
+import { createEffect, createMemo, createSignal, lazy, Show, untrack, useContext } from 'solid-js';
 
 const Collection = lazy(() => import('./Collection'));
-const previewGroups = [msg.topBar.start, msg.topBar.completion, msg.topBar.victories] as const;
 const bugReport = msg.topBar.bugReport;
 
-export default function TopBar(props: { game: Game; debug: boolean; previewEpisode?: EpisodeNumber }) {
+export default function TopBar(props: { game: Game; backToTests?: () => void; previewEpisode?: EpisodeNumber }) {
   const { previewEpisode } = props;
   const testing = previewEpisode !== undefined;
   const itchLabel = itchReturnLabel(location.ancestorOrigins, document.documentElement.lang);
@@ -35,7 +30,6 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
   const sound = useContext(AudioMood)!;
   const musicTheme = createMemo(() => musicProfile(props.game, sound.mood()));
   const { QuickSound, Settings: AudioSettings } = createAudioControls(musicTheme);
-  const [revealPreviews, setRevealPreviews] = createSignal(false);
   const [languageError, setLanguageError] = createSignal(false);
   function switchLanguage(select: HTMLSelectElement) {
     const language = select.value;
@@ -98,26 +92,13 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
     setUnread(undefined);
   }
   const titles = {
-    names: msg.naming.title, privacy: msg.prologue.storage.title,
+    census: msg.census.title, names: msg.naming.title, privacy: msg.prologue.storage.title,
     collection: msg.collection.title, collectionIntro: intro.title, settings: msg.topBar.menu,
     restart: msg.topBar.restart, bugReport: bugReport.title, about: msg.topBar.about, testing: msg.topBar.testing,
   };
-  const [group, setGroup] = createSignal<typeof previewGroups[number]>(msg.topBar.start);
-  function navigate(episode?: EpisodeNumber, result?: PreviewResult | Future | Alternate | `nature-${typeof destinies[number]}`, way?: Preview['way']) {
-    const url = new URL(location.href);
-    if (way) url.searchParams.set('way', way);
-    else url.searchParams.delete('way');
-    if (episode) url.searchParams.set('episode', String(episode));
-    else url.searchParams.delete('episode');
-    if (result) url.searchParams.set('result', result);
-    else url.searchParams.delete('result');
-    if (itchLabel) location.replace(url.href);
-    else location.assign(url.href);
-  }
   function show(page: keyof typeof titles, entry?: string) {
     target = entry;
     setResetFailed(false);
-    if (page === 'testing') setRevealPreviews(testing);
     setPanel(page);
     dialog.scrollTop = 0;
     if (!dialog.open) dialog.showModal();
@@ -129,7 +110,7 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
     show('collectionIntro');
   });
   function restart() {
-    if (testing) return navigate();
+    if (testing) return props.backToTests?.();
     if (!saveProgress()) {
       setResetFailed(true);
       return;
@@ -181,6 +162,9 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
             </Show>
             <div class="menu-group">
               <button onClick={() => show('restart')}>{msg.actions.restart}</button>
+              <Show when={props.game.ecosystem()}>
+                <button onClick={() => show('census')}>{msg.census.title}</button>
+              </Show>
               <Show when={props.game.history().length}><Journal game={props.game} menu /></Show>
               <Show when={!props.game.selecting()}>
                 <button onClick={() => show('names')}>{msg.naming.title}</button>
@@ -204,13 +188,8 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
               <button onClick={() => show('bugReport')}>{bugReport.title}</button>
               <button onClick={() => show('about')}>{msg.topBar.about}</button>
             </div>
-            <Show when={props.debug}>
-              <div class="menu-group">
-                <button onClick={() => show('testing')}>{msg.topBar.testing}</button>
-                <Show when={testing}>
-                  <button onClick={() => navigate()}>{msg.topBar.exit}</button>
-                </Show>
-              </div>
+            <Show when={props.backToTests}>
+              <button onClick={props.backToTests}>{msg.topBar.testing}</button>
             </Show>
             <Show when={itchLabel}>
               <button type="button" class="itch-return" onClick={() => {
@@ -236,49 +215,8 @@ export default function TopBar(props: { game: Game; debug: boolean; previewEpiso
             <Collection catalogue={available()} items={collection()} testing={testing} failed={failed()}
               unread={unread()} target={target} onViewed={acknowledgeDiscovery} />
           </Show>
-          <Show when={props.debug && panel() === 'testing'}>
-            <p>{msg.topBar.notice}</p>
-            <Show when={revealPreviews()} fallback={
-              <button onClick={() => setRevealPreviews(true)}>{msg.topBar.reveal}</button>
-            }>
-              <div class="preview-groups" role="group" aria-label={msg.topBar.screens}>
-                <For each={previewGroups}>{name =>
-                  <button aria-pressed={group() === name} onClick={() => setGroup(name)}>{name}</button>
-                }</For>
-              </div>
-              <Show when={group() !== msg.topBar.victories} fallback={
-                <>
-                  <For each={routes.flat()}>{route =>
-                    <button onClick={() => navigate(7, route)}>{projects[route].title}</button>
-                  }</For>
-                  <For each={alternates}>{id =>
-                    <button onClick={() => navigate(7, id)}>{msg.alternate[id].title}</button>
-                  }</For>
-                  <For each={futures}>{id =>
-                    <button onClick={() => navigate(7, id)}>{msg.futures[id].title}</button>
-                  }</For>
-                  <For each={destinies}>{id =>
-                    <button onClick={() => navigate(7, `nature-${id}`)}>{msg.culture.destinies[id].title} · {msg.tabs.settlements}</button>
-                  }</For>
-                </>
-              }>
-                <Show when={group() === msg.topBar.start}>
-                  <For each={livingPaths}>{id =>
-                    <button onClick={() => navigate(7, undefined, id)}>7. {msg.culture.ways[id].name}</button>
-                  }</For>
-                </Show>
-                <For each={episodeNumbers}>{n =>
-                  <Show when={n !== 7 || group() === msg.topBar.start} fallback={
-                    <button onClick={() => setGroup(msg.topBar.victories)}>{msg.topBar.chooseVictory}</button>
-                  }>
-                    <button onClick={() => navigate(n, group() === msg.topBar.start ? undefined : 'complete')}>
-                      {n}. {missions[n].title}
-                    </button>
-                  </Show>
-                }</For>
-              </Show>
-            </Show>
-            <button onClick={() => show('settings')}>{msg.topBar.back}</button>
+          <Show when={panel() === 'census' && props.game.ecosystem()} keyed>
+            {state => <Census state={state} player={props.game.currentForm()} back={() => show('settings')} />}
           </Show>
           <Show when={panel() === 'names'}>
             <WorldNames game={props.game} back={() => show('settings')} />
