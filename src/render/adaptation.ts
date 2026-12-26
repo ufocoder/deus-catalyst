@@ -297,8 +297,17 @@ export function drawOrganBuds(
       else bulb(d * 11, -12 + d * d * 5, 7, 7);
     }
     if (spider) bulb(0, 11, 19, 14);
+    if (crab) {
+      for (let i = -2; i <= 2; i++) {
+        const x = i * 10, y = 1 + i * i, r = 5 - Math.abs(i);
+        dot(x, y, r, ink);
+        dot(x, y, r - 1, accent);
+        dot(x, y, r - 2, ink);
+        dot(x - 1, y - 1, 1, tip);
+      }
+    }
     for (const s of [-1, 1]) {
-      eye(s * (spider ? 8 : 13), spider ? 13 : 0);
+      if (!crab) eye(s * (spider ? 8 : 13), spider ? 13 : 0);
       if (spider) {
         dot(s * 15, 7, 2, tip);
         bud(s * 5, 20, s * 6, 28, 3, true);

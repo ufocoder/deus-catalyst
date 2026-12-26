@@ -134,8 +134,8 @@ export function drawIceForm(c: CanvasRenderingContext2D, t: number, form: IceFor
       }
     }
     plate(0, 3, 40, 23);
+    for (let k = -2; k <= 2; k++) eye(k * 12, -5 + k * k * 1.6, 6 - abs(k));
     for (const d of sides) {
-      eye(d * 19, -4, 7);
       const x = d * (48 - grip * 16), y = -13 + 4 * sin(beat + d) + grip * 27;
       line(d * 31, 12, x, y, 5, shade);
       plate(x, y, 14, 11);

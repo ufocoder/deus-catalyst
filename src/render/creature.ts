@@ -526,6 +526,18 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
         oval(x, y, 2 + finish, 2, base);
         oval(x, y, 1 + finish, 1, pulse > .45 ? accent : light);
       }
+    } else if (senses && b[12] === 0 && retained && form === msg.forms.spindle) {
+      // Only the unspecialized spindle keeps a single axial eye.
+      const { x, y } = point(0, .71);
+      const r = round(5 + 3 * finish);
+      const h = round(r * Math.min(1, 32 * (1 + cos(t * 1.52))));
+      oval(x, y, r + 1, h + 1, '#081931');
+      if (h) {
+        oval(x, y, r, h, accent);
+        oval(x, y, r - 2, Math.max(1, h - 1), '#041429');
+        if (h > 2) dot(x - 1, y - 2, 1, '#fff');
+        if (h > 4) dot(x + 2, y + 2, 0, '#fff');
+      }
     } else if (senses) {
       const organs = radial ? rays : 2;
       for (let j = 0; j < organs; j++) {
