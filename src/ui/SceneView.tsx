@@ -46,7 +46,12 @@ export function SceneView(props: {
       <Switch>
         <Match when={props.system || props.planet}>
           <div class="scene-time scene-caption">
-            <Show when={props.system} fallback={<>{props.game.names().planet} · <span class="planet-age-label">{msg.sceneView.age} </span><b>{formatAge(age())}</b></>}>
+            <Show when={props.system} fallback={
+              <div class="planet-caption">
+                <div><b>{props.game.names().planet}</b> · {planetNames[props.game.planet().kind]}</div>
+                <span><span class="planet-age-label">{msg.sceneView.age} </span>{formatAge(age())} · {formatText(msg.sceneView.moonCount, { count: props.game.planet().moons.length || msg.sceneView.none })}</span>
+              </div>
+            }>
               <span classList={{ urgent: props.game.planet().late }}>
                 {props.game.planet().late ? msg.sceneView.late : msg.sceneView.remaining}
                 {' '}<b>{starLifetime(props.game.planet())}</b>
@@ -220,7 +225,7 @@ export function SceneDetails(props: Details) {
             </p>
           </Show>
         </>}>
-          <Show when={slot?.()} fallback={<Facts />}>
+          <Show when={slot?.()} fallback={<Show when={props.system}><Facts /></Show>}>
             <Show when={!props.sceneStory}>
               <p class="scene-description">{props.system ? starText() : livingWorld() ?? planetText()}</p>
             </Show>
@@ -228,7 +233,7 @@ export function SceneDetails(props: Details) {
         </Show>
         <Show when={props.turn?.mode === props.mode && decisionText(props.turn)}>{text =>
           <p class="scene-decision" role="status">
-            <strong>{msg.sceneView.previousTurn}</strong> {text()}
+            <strong>{msg.sceneView.previousTurn}</strong><span>{text()}</span>
           </p>
         }</Show>
         <Show when={!inlineDescription() && props.infoTitle}>{label =>
@@ -239,23 +244,23 @@ export function SceneDetails(props: Details) {
         }</Show>
       </Show>
       <Show when={props.planet || props.system || props.cell}>
-        <Show when={slot?.()} keyed fallback={<Description />}>
-          {target => <>
-            <Portal mount={target}><DetailsButton /></Portal>
-            <dialog ref={dialog} class="final-log scene-dialog" aria-labelledby="scene-title"
-              onClick={event => { if (event.target === dialog) dialog.close(); }}>
-              <div>
-                <header>
-                  <h2 id="scene-title" tabIndex={-1} autofocus>{title()}</h2>
-                  <button aria-label={msg.sceneView.close} onClick={() => dialog.close()}>×</button>
-                </header>
-                <div class="journal-content">
-                  <Facts />
-                  <Description />
-                </div>
+        <Show when={props.cell || slot?.()} fallback={<Description />}>
+          <Show when={slot?.()} keyed fallback={<DetailsButton />}>
+            {target => <Portal mount={target}><DetailsButton /></Portal>}
+          </Show>
+          <dialog ref={dialog} class="final-log scene-dialog" aria-labelledby="scene-title"
+            onClick={event => { if (event.target === dialog) dialog.close(); }}>
+            <div>
+              <header>
+                <h2 id="scene-title" tabIndex={-1} autofocus>{title()}</h2>
+                <button aria-label={msg.sceneView.close} onClick={() => dialog.close()}>×</button>
+              </header>
+              <div class="journal-content">
+                <Facts />
+                <Description />
               </div>
-            </dialog>
-          </>}
+            </div>
+          </dialog>
         </Show>
       </Show>
     </>

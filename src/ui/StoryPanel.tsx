@@ -25,22 +25,22 @@ export default function StoryPanel(props: Props) {
           {prompt => (
             <div>
               <div class="prompt-title decision-heading">{prompt.title || msg.storyPanel.decide}</div>
+              <div class="decision-question">{prompt.question}</div>
               {prompt.story && <p class="stage-copy">{prompt.story}</p>}
               <Show when={typeof prompt.legacy === 'string' ? prompt.legacy : prompt.legacy?.note}>{legacy =>
                 <p class="past-effect"><b>{msg.past.heading}</b> · {legacy()}</p>
               }</Show>
               <Show when={prompt.protection}>{help => <p class="world-risk">{help().note}</p>}</Show>
-              <div class="decision-question">{prompt.question}</div>
             </div>
           )}
         </For>
       </div>
       <div class="active-prompt" aria-live="polite">
-        <h1 class="prompt-title decision-heading">{props.title || msg.storyPanel.decide}</h1>
+        <p class="prompt-title decision-heading">{props.title || msg.storyPanel.decide}</p>
+        <h1 class="decision-question" id="decision-prompt">{props.question}</h1>
         <div>{props.children}
           <Show when={props.legacy}>{text => <p class="past-effect"><b>{msg.past.heading}</b> · {text()}</p>}</Show>
         </div>
-        <p class="decision-question" id="decision-prompt">{props.question}</p>
       </div>
     </section>
   );
