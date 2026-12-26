@@ -3,11 +3,11 @@ import type { Appearance } from './appearance';
 import { pixelBrush, tau } from './specimen.ts';
 
 // Draw behind the inherited body, then leave its pose in the local coordinate system.
-export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 'bird' | 'paws' | 'climber'>, t: number, look: Appearance, heavy: boolean, rays: number, growth = 1) {
+export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 'bird' | 'paws' | 'climber'>, t: number, look: Appearance, heavy: boolean, rays: number, growth = 1, walking = false, braided = false) {
   const { sin, cos, PI, max } = Math;
   const { dot, oval, box } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, tip], pigment } = look;
-  const beat = t * (heavy ? 3.6 : 5);
+  const beat = (walking || look.env !== 'land' ? t : 0) * (heavy ? 3.6 : 5);
   const floor = heavy ? 39 : 51;
   function bone(x: number, y: number, u: number, v: number, r: number, end: number) {
     // Finish each layer along the entire limb before painting the next.
@@ -68,11 +68,14 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 
     return;
   }
   if (mode === 'roll') {
+    if (!walking) t = 0;
     const curl = (1 - cos(t * 2)) / 2;
     c.translate(13 * sin(t*2), 5 - 8 * curl);
     c.rotate(t - sin(t*2)/2);
+    dot(0,0,43,ink);
+    dot(0,0,41,shade);
     for (let i=0; i<16; i++) {
-      const a = i*tau/16, r = 30 + 15*curl;
+      const a = i*tau/16, r = 41 + 4*curl;
       dot(cos(a)*r, sin(a)*r, 9, ink);
       dot(cos(a)*r, sin(a)*r, 7, skin);
       dot(cos(a)*r-2, sin(a)*r-3, 3, pigment);
@@ -80,23 +83,43 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 
     c.scale(1-.27*curl,.7+.13*curl);
     return;
   }
-  if (mode === 'snake' || mode === 'sole') {
-    const snake = mode === 'snake';
+  if (mode === 'snake') {
+    // The undulating trunk is the animal itself. Give it one head and a tapering tail.
+    const length = Math.round(44 + 23 * growth);
+    const wave = (x: number) => 8 * sin(x * .085 - beat) + 1.5 * sin(t * 2) * max(0, x / length);
+    for (let x = -length; x <= length; x++) {
+      const u = (x + length) / (2 * length), y = wave(x);
+      const h = Math.round(1 + Math.min(1, u * 3) * (6 + 5 * growth * sin(PI*u)));
+      box(x,y-h-1,1,2*h+3,ink);
+      box(x,y-h,1,2*h+1,shade);
+      box(x,y-h,1,Math.round(h*1.35),skin);
+      box(x,y-h+1,1,2,light);
+      box(x,y+h-2,1,2,light);
+      if (braided) {
+        const offset = (h-3)*sin(x*.19);
+        box(x,y+offset-1,1,3,pigment);
+        box(x,y-offset-1,1,3,cos(x*.19)>0 ? light : shade);
+      } else if (x%9===0) dot(x,y-h*.45,1,pigment);
+    }
+    const y = wave(length);
+    oval(length,y,13,10,ink);
+    oval(length,y-1,12,8,skin);
+    oval(length-2,y-6,7,2,light);
+    dot(length+3,y-2,4,ink);
+    dot(length+4,y-3,1,tip);
+    box(length+4,y+4,8,1,ink);
+    return;
+  }
+  if (mode === 'sole') {
     for (let i=-66; i<=66; i++) {
-      const y = snake ? 14*sin(i*.08-beat) : 22+3*sin(i*.22-beat);
-      const h = Math.sqrt(1-(i/66)**2)*(snake ? 10 : 9);
+      const y = 22+2*sin(i*.22-beat);
+      const h = Math.sqrt(1-(i/66)**2)*9;
       box(i,y-h,1,2*h+2,ink);
       box(i,y-h+1,1,2*h,skin);
       box(i,y+h-2,1,2,light);
       if (i%6===0) box(i,y-h,1,h,pigment);
     }
-    if (snake) {
-      oval(63,14*sin(63*.08-beat),9,7,skin);
-      dot(65,14*sin(63*.08-beat)-2,2,tip);
-      c.translate(0,-14*sin(beat));
-      c.rotate(.58*cos(beat));
-      c.scale(.56,.32);
-    } else c.scale(1,.58);
+    c.scale(1,.58);
     return;
   }
   if (mode === 'jet') {
@@ -127,20 +150,27 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 
     if (mode==='sail') { c.scale(.7,.82); return; }
   }
   if (mode==='rays' || mode==='arms') {
+    // Both sets of supports grow from the underside and meet the same ground plane.
     const count = mode==='arms' ? 8 : rays;
     for (let i=0;i<count;i++) {
-      const a=i*tau/count, phase=beat+i*2.4;
-      for (let j=0;j<=32;j++) {
-        const f=j/32, r=18+f*(48+5*sin(phase));
-        const bend=a+f*(mode==='arms' ? .34*sin(f*6+phase) : .13*cos(phase));
-        const x=cos(bend)*r, y=sin(bend)*r*.75;
-        dot(x,y,7-4*f,shade);
-        dot(x,y-1,6-4*f,skin);
-        if (j%4===0) dot(x,y-2,2,light);
-        if (j===32) oval(x,y,5,3,pigment);
+      const side = i%2 ? 1 : -1;
+      const lane = Math.floor(i/2);
+      const phase = beat + i*2.4;
+      const foot = side*(15+lane*15) + (walking ? 6*cos(phase) : 0);
+      const end = floor - lane*3 - (walking ? 9*max(0,sin(phase)) : 0);
+      for (let pass=0; pass<3; pass++) for(let j=0;j<=32;j++) {
+        const f=j/32;
+        const u=side*(4+lane*4)*(1-f)+foot*f+side*(mode==='arms'?6*sin(f*PI*2):10*sin(f*PI));
+        const v=4+(end-4)*f-3*sin(f*PI);
+        const r=Math.round(7-4*f);
+        if (pass===0) dot(u,v,r+1,ink);
+        else if (pass===1) dot(u,v,r,shade);
+        else dot(u-1,v-1,r-1,skin);
       }
+      oval(foot,end,5,3,pigment);
     }
-    c.scale(.79,.65);
+    c.translate(0,-8);
+    c.scale(.79,.74);
     return;
   }
   const many = mode==='many' || mode==='winged';
@@ -151,10 +181,10 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 
   for (const side of [-1,1]) {
     for (let i=0;i<pairs;i++) {
       const phase = beat + (many ? i*.65 : i*PI) + (side<0 ? PI : 0);
-      const lift = max(0,sin(phase));
+      const lift = walking ? max(0,sin(phase)) : 0;
       const x = many ? (i/(pairs-1)-.5)*88 : side*(6+i*5);
       const reach = many ? x+side*7 : side*(15+i*13);
-      const foot = reach+cos(phase)*(many?3:6);
+      const foot = reach + (walking ? cos(phase)*(many?3:6) : 0);
       const y = (many ? 33 + side*5 : floor) - lift*(many?5:9) - jump*10;
       const knee = many ? x+side*4 : reach+side*(mode==='jump'?18:9);
       const ky = mode==='crab' ? 3+i*2

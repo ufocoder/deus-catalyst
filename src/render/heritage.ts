@@ -52,6 +52,7 @@ function creatureState(g: Game, body: readonly number[]) {
     stage: body.length === 4 ? 1 : 10,
     phase: 0,
     solitary: true,
+    smallPortrait: true,
     intellect: g.stats().intellect,
     title: '',
     kind: 'creature' as const,

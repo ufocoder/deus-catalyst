@@ -1,12 +1,12 @@
 import type { Appearance } from './appearance';
 import { pixelBrush } from './specimen';
 
-export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appearance, heavy: boolean, torsoOnly = false, reach?: DOMPointInit, backView = false, age = 1) {
+export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appearance, heavy: boolean, torsoOnly = false, reach?: DOMPointInit, backView = false, age = 1, portrait = false) {
   const { oval, dot, box } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, gleam], pigment } = look;
   const breath = Math.round(Math.sin(t * 2));
   const gaze = Math.round(Math.sin(t * 0.9) * 2);
-  const blink = Math.cos(t * 1.65) > 0.993;
+  const blink = !portrait && Math.cos(t * 1.65) > 0.993;
 
   // Taper each limb between its joints, keeping the feet planted.
   function limb(x: number, y: number, u: number, v: number, start: number, end: number) {

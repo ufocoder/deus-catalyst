@@ -117,7 +117,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       c.translate(0, 9);
       c.scale(1.13, .85);
     }
-    layer((ctx, point) => drawHumanoid(ctx, t, look, heavy, torso, point, p.backView, age), reach);
+    layer((ctx, point) => drawHumanoid(ctx, t, look, heavy, torso, point, p.backView, age, p.smallPortrait), reach);
   }
 
   function paintBody(reach: SpecimenState['reach']) {
@@ -132,7 +132,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
         layer((ctx, point) => drawYeti(ctx, t, look, point, p.backView, age), reach);
       }
       else if (specialist === msg.forms.upright) humanoid(false, reach);
-      else drawSpecialist(c, t, specialist, look, p.grip, organGrowth, age);
+      else drawSpecialist(c, t, specialist, look, p.grip, organGrowth, age, p.walking);
       return;
     }
     if (mode === 'climber') {
@@ -145,7 +145,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
     }
     if (mode === 'bird' || mode === 'paws') {
       if (heavy) c.scale(1.04, .84);
-      layer(ctx => drawShoreForm(ctx, mode, t, look, p.grip, organGrowth, age));
+      layer(ctx => drawShoreForm(ctx, mode, t, look, p.grip, organGrowth, age, p.walking));
       return;
     }
     if (form === msg.forms.webbedOctopus) {
@@ -160,8 +160,9 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
     if (mode && !(octopod && mode === 'arms')) {
       // The four pairs already extend beyond the abdomen at the bud stage.
       const stride = mode === 'spider' ? .48 + .52 * organGrowth : organGrowth;
-      drawLocomotion(c, mode, t, look, heavy, rays, stride);
+      drawLocomotion(c, mode, t, look, heavy, rays, stride, p.walking, form === msg.forms.braid);
     }
+    if (mode === 'snake') return;
     if (mode === 'spider' || mode === 'upright') {
       if (mode === 'upright') humanoid(true, reach);
       return;
@@ -214,7 +215,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       oval(0, 12, 41, 15, shadow);
       oval(0, 12, 38, 13, base);
       oval(0, 13, 33, 10, skin);
-      drawLocomotion(c, 'sole', t, look, heavy, rays);
+      drawLocomotion(c, 'sole', t, look, heavy, rays, 1, p.walking);
     } else if (grounded) {
       const pulse = .035 * sin(t * 2);
       c.scale(1 + pulse, .86 - pulse);
@@ -605,7 +606,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       palette = [...pigments, colors[5]];
     }
     c.save();
-    drawBranch(c, branch, t, progress, { grip: p.grip, backView: p.backView, heavy, palette }, target && {
+    drawBranch(c, branch, t, progress, { grip: p.grip, backView: p.backView, walking: p.walking, portrait: p.smallPortrait, heavy, palette }, target && {
       x: spriteRadius + (target.x - 90) / size,
       y: spriteRadius + (target.y - adultY) / size,
     });

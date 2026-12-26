@@ -14,10 +14,11 @@ export function drawSpecialist(
   grip?: number,
   growth = 1,
   age = 1,
+  walking = false,
 ) {
   const { sin, PI } = Math;
   const { box, oval, dot } = pixelBrush(c);
-  if (form === msg.forms.armoured) return drawClawhorn(c, t, grip, age);
+  if (form === msg.forms.armoured) return drawClawhorn(c, t, grip, age, walking);
   if (form === msg.forms.glider) return drawDragonfly(c, t, age);
   const dragon = form === msg.forms.fourWinged;
   if (form === msg.forms.sixLegged) return drawStonebloom(c, look, t, .36 + .64 * age, grip);

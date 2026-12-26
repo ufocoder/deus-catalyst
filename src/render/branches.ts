@@ -37,7 +37,7 @@ export function drawBranch(
   id: Branch,
   t: number,
   g: number,
-  p: { grip?: number; backView?: boolean; heavy?: boolean; palette?: string[]; emergence?: number } = {},
+  p: { walking?: boolean; portrait?: boolean; grip?: number; backView?: boolean; heavy?: boolean; palette?: string[]; emergence?: number } = {},
   reach?: SpecimenState['reach'],
 ) {
   const bud = 0.25 + 0.75 * g,
@@ -163,7 +163,7 @@ export function drawBranch(
       for (const d of sides)
         for (let i = 0; i < (tall ? 3 : 1); i++) {
           const x = d * (span - 10 * i),
-            k = x + d * ((tall ? 13 : 5) + 3 * sin(t * 3 + i + d));
+            k = x + d * ((tall ? 13 : 5) + (p.walking ? 3 * sin(t * 3 + i + d) : 0));
           arc(x, 0, k, 3, k, 16, 6, 4);
           arc(k, 16, k, foot, k - d * 6, foot, 4, 2);
           pod(k - d * 6, foot, 5, 2);
@@ -380,7 +380,7 @@ export function drawBranch(
     oval(-31, 5, 6, 5, base);
     oval(-32, 4, 2, 1, ink);
     for (let j = 0; j < 3; j++) oval(-27 + 6 * j, 11 - j, 1, 2, tip);
-    const blink = Math.min(1, Math.abs(((t + 0.2) % 4) - 2) * 9);
+    const blink = p.portrait ? 1 : Math.min(1, Math.abs(((t + 0.2) % 4) - 2) * 9);
     oval(-5, -3, 10, 7 * blink, ink);
     if (blink > 0.2) {
       oval(-7, -3, 6, 5 * blink, gem);
@@ -418,7 +418,7 @@ export function drawBranch(
     }
     for (const near of [false, true])
       for (const j of [-1, 0, 1]) {
-        const cycle = (phase + ((j === 0) === near ? 0 : 0.5) + 1) % 1;
+        const cycle = !p.walking ? .31 : (phase + ((j === 0) === near ? 0 : 0.5) + 1) % 1;
         const u = Math.max(0, (cycle - 0.62) / 0.38),
           lift = sin(PI * u) ** 2;
         const stride = cycle < 0.62 ? 1 - (2 * cycle) / 0.62 : -cos(PI * u);
@@ -677,7 +677,7 @@ export function drawBranch(
     };
     const breath = Math.round(Math.sin(t * 2));
     const gaze = Math.round(Math.sin(t * 0.9) * 2);
-    const blink = Math.cos(t * 1.65) > 0.993;
+    const blink = !p.portrait && Math.cos(t * 1.65) > 0.993;
 
     // Taper each limb between its joints, keeping the feet planted.
     function limb(x: number, y: number, u: number, v: number, start: number, end: number) {

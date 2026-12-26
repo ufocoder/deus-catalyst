@@ -176,13 +176,13 @@ function drawShell(c: CanvasRenderingContext2D) {
   for (let i = 0; i < 6; i++) dot(-13 + i * 8, 27 + 5 * sin(i * 0.54), 2, 4);
 }
 
-export function drawClawhorn(c: CanvasRenderingContext2D, t: number, grip?: number, age = 1) {
+export function drawClawhorn(c: CanvasRenderingContext2D, t: number, grip?: number, age = 1, walking = false) {
   const { dot, line, poly, ball, eye } = brush(c, soil);
-  const gap = round(16 * (grip === undefined ? 0.5 + 0.5 * sin(t * 2.7) : 1 - grip));
   for (const s of sides) {
+    const gap = round(16 * (grip === undefined ? 0.5 + 0.5 * sin(t * (2.4 + s * .23) + s * .55) : 1 - grip));
     for (let j = 0; j < 3; j++) {
       // Stagger the three feet so that a lowered claw cannot mask a whole side.
-      const y = 31 + j * 8 + round(4 * sin(4 * t + j * 2 + s));
+      const y = 31 + j * 8 + (walking ? round(4 * sin(4 * t + j * 2 + s)) : 0);
       const knee = s * (48 - j * 6), foot = s * (70 - j * 13);
       line(s * 11, j * 9, knee, 7 + j * 9, 3, 2);
       line(knee, 7 + j * 9, foot, y, 2, 3);

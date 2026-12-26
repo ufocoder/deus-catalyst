@@ -281,7 +281,7 @@ export function drawOrganBuds(
         const x = s * (spider ? 36 - Math.abs(y) * .3 + 5 * k : 42 - i * 6 + 4 * k);
         const foot = x + s * (spider ? 9 : 12 - i * 4);
         bud(s * 12, y * .5, x, y, 4);
-        bud(x, y, foot, y + 13 + sin(t * 3 + i) * 2, 4, true);
+        bud(x, y, foot, y + 13, 4, true);
         dot(x, y, 3, lit);
       }
       if (!spider) {
@@ -400,7 +400,6 @@ export function drawOrganBuds(
     oval(4, -2, 9, 3, lit);
   } else if (name === f.combTail) {
     // The crest grows from the back. Keep the flank clear between the two leg pairs.
-    const stride = sin(3 * t);
     const crest = 5 + round(2 * progress);
     const tailLength = round(31 + 12 * progress);
     for (let i = tailLength; i >= 0; i--) {
@@ -414,7 +413,7 @@ export function drawOrganBuds(
     function legs(front: boolean) {
       for (const d of [-1, 1]) {
         const hip = 19*d - 4;
-        const foot = hip + (front ? 1 : -1) * (9 + stride * d * 4);
+        const foot = hip + (front ? 1 : -1) * 9;
         const knee = (hip + foot)/2 - 7;
         const y = front ? 30 : 26;
         bud(hip, 5, knee, 19, 7);
@@ -455,7 +454,7 @@ export function drawOrganBuds(
         bud(-19, 0, -53, 16 * s + beat * 5, 9, true);
         if (singer) bud(5 * s, 5, 17 * s - 12, 31 + beat * s * 4, 8, true);
         else {
-          const foot = s * 17 + beat * 4;
+          const foot = s * 17;
           bud(13 * s, 9, foot, 30, 7);
           bud(foot, 30, foot + 9, 31, 4, true);
         }

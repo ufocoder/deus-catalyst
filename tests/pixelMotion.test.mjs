@@ -59,3 +59,25 @@ test('На голенях паука нет внутренних полос ко
     }
   }
 });
+
+test('Гребнехвост в покое стоит на задних лапах и хвосте во время дыхания', async () => {
+  const { drawShoreForm } = await import('../src/render/shore.ts');
+  const look = { colors: ['outline','shade','skin','light','tip'], pigment: 'pink' };
+  const frame = (t, age, walk) => {
+    let dy = 0, top = 100;
+    const floor = new Set();
+    drawShoreForm({
+      translate(_, y) { dy += y },
+      fillRect(x,y,w,h) {
+        top = Math.min(top,y+dy);
+        if (y+dy <= 35 && y+dy+h > 35) for (let i=0;i<w;i++) floor.add(x+i);
+      },
+    }, 'paws', t, look, 0, 1, age, walk);
+    return { floor, top };
+  };
+  const adult = frame(0,1,false);
+  assert.ok(adult.top < frame(0,0,false).top - 30);
+  for (const x of [-65,-24,12]) assert.ok(adult.floor.has(x), String(x));
+  for (let i=1;i<30;i++) assert.deepEqual(frame(i/5,1,false).floor, adult.floor);
+  assert.notDeepEqual(frame(.3,1,true).floor, adult.floor);
+});

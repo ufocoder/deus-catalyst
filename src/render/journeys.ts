@@ -187,7 +187,7 @@ export function journeyRenderer(c: Context, specimen: SpecimenState) {
   const sprite = buffer.getContext('2d')!;
   const actor = { ...specimen, kind: 'creature', solitary: true } as const;
   const { dot } = pixelBrush(c);
-  function paint(t: number) {
+  function paint(t: number, walking = false) {
     c.imageSmoothingEnabled = false;
     c.fillStyle = '#09132c';
     c.fillRect(0, 0, 480, 320);
@@ -199,7 +199,7 @@ export function journeyRenderer(c: Context, specimen: SpecimenState) {
     c.fillRect(0, 0, 480, 320);
     for (let i = 0; i < 80; i++) dot((hash(i, 2) * 480 + t * 5) % 480, hash(i, 4) * 320, i % 2, '#fff9dd67');
     sprite.clearRect(0, 0, 180, 180);
-    drawCreature(sprite, actor, t);
+    drawCreature(sprite, { ...actor, walking }, t);
   }
   function animal(x: number, y: number, size: number) {
     c.drawImage(buffer, round(x - size / 2), round(y - size / 2), size, size);
@@ -223,7 +223,7 @@ export function journeyRenderer(c: Context, specimen: SpecimenState) {
   }
 
   function rescue(t: number, route: readonly number[], mirror: boolean, progress: number) {
-    paint(t);
+    paint(t, progress > 0 && progress < 1);
     const turn = route.length - 1;
     const pos = (i: number) => crossingPoint(i, route[i]);
     const lead = turn ? along(pos(turn - 1), pos(turn), progress) : pos(0);
