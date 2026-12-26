@@ -21,7 +21,7 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
   const { dot, box, oval } = pixelBrush(c);
   const plan = settlementPlan(p.home, p.biology, env.habitat);
   const land = env.habitat === 'land', air = env.habitat === 'air';
-  const mirror = ['iceWalker','iceSeal','deepSinger','iceBorer','webbedOctopus','glider'].includes(env.id);
+  const mirror = ['iceWalker','iceSeal','fanWing','deepSinger','iceBorer','webbedOctopus','glider'].includes(env.id);
   const floor = 127;
   const ink = '#111531', amber = '#ffb44d', pearl = '#fff6b8', mint = '#81ffe4';
   const pose = { ...p, solitary: true };

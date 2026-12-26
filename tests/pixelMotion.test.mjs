@@ -1,3 +1,4 @@
+import { drawLocomotion } from '../src/render/locomotion.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pixelBrush } from '../src/render/specimen.ts';
@@ -22,14 +23,15 @@ test('Обе лопасти хвоста облачного кита остаю�
     const pixels = new Map();
     const c = { fillRect(x, y, w, h) {
       // Only the tail extends left of the body.
-      if (x >= -48) return;
+      if (x >= -60) return;
       for (let v = y; v < y + h; v++) {
         if (!pixels.has(v)) pixels.set(v, new Map());
-        for (let u = x; u < Math.min(-48, x + w); u++) pixels.get(v).set(u, this.fillStyle);
+        for (let u = x; u < Math.min(-60, x + w); u++) pixels.get(v).set(u, this.fillStyle);
       }
     }};
     drawCloudForm(c, frame * 2 * Math.PI / (96 * 1.65), 'cloudWhale', look);
     const top = Math.min(...pixels.keys()), bottom = Math.max(...pixels.keys());
+    assert.ok(top <= -13 && bottom >= 25, "Both steering vanes must be visible");
     for (const side of [-1, 1]) {
       const tip = side < 0 ? top : bottom;
       for (let i = 0; i < (bottom - top) / 2; i++) {
@@ -37,6 +39,23 @@ test('Обе лопасти хвоста облачного кита остаю�
         if (i >= 8 && (!row || row.size < 4)) break; // The body covers the base of the fluke.
         assert.ok(row && [...row.values()].some(tone => tone === 'skin' || tone === 'shade'), 'frame ' + frame + ', row ' + (tip - side * i));
       }
+    }
+  }
+});
+
+test('На голенях паука нет внутренних полос контура', () => {
+  const look = { colors: ['ink', 'shade', 'skin', 'light', 'tip'], pigment: 'spot' };
+  for (const t of [0, 1, 3]) {
+    const pixels = new Map();
+    const c = { fillRect(x, y, w, h) {
+      for (let i = x; i < x + w; i++) {
+        for (let j = y; j < y + h; j++) pixels.set(i + ',' + j, this.fillStyle);
+      }
+    }};
+    drawLocomotion(c, 'spider', t, look, false, 8);
+    // Third pair seen head-on, between knee and ankle.
+    for (const x of [-55, 55]) for (let y = 2; y <= 28; y++) {
+      assert.ok(['skin', 'light'].includes(pixels.get(x + ',' + y)), [x, y].join(','));
     }
   }
 });

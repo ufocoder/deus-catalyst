@@ -1,5 +1,6 @@
+import { drawIceForm, drawWalkerEye } from './iceForms.ts';
 import { drawStonebloom } from './stonebloom.ts';
-import { drawThunderBuds } from './cloudForms.ts';
+import { drawCloudForm, drawThunderBuds } from './cloudForms.ts';
 import { drawYoungNautilus } from './lineageSprites.ts';
 import { msg } from '../locales/index.ts';
 import { appearance, type Appearance } from './appearance.ts';
@@ -10,48 +11,26 @@ import { pixelBrush, type SpecimenState } from './specimen.ts';
 export function juvenilePalette(p: SpecimenState, look: Appearance, progress: number) {
   const parent = appearance({ ...p, stage: 3, biology: p.biology.slice(0, 27) });
   const amount = 0.24 + 0.76 * ease(progress / 0.48);
+  const colors = mixPigments(parent.colors, look.colors, amount);
+  return { ...look, colors };
+}
+
+export function mixPigments(from: Appearance['colors'], to: readonly string[], amount: number): Appearance['colors'] {
   const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
   function colour(j: number) {
     return (
       '#' +
       [1, 3, 5]
         .map((i) => {
-          const start = channel(parent.colors[j], i);
-          return Math.round(start + amount * (channel(look.colors[j], i) - start))
+          const start = channel(from[j], i);
+          return Math.round(start + amount * (channel(to[j], i) - start))
             .toString(16)
             .padStart(2, '0');
         })
         .join('')
     );
   }
-  const colors: Appearance['colors'] = [colour(0), colour(1), colour(2), colour(3), colour(4)];
-  return { ...look, colors };
-}
-
-// These paired folds depend only on the chosen environment. No future gait is assumed.
-export function drawFolds(c: CanvasRenderingContext2D, look: Appearance, t: number, length: number) {
-  const { dot } = pixelBrush(c);
-  const {
-    colors: [ink, , skin, light],
-    pigment,
-    env,
-  } = look;
-  for (const s of [-1, 1]) {
-    for (let j = 0; j < 2; j++) {
-      for (let i = 0; i <= 24 * length; i++) {
-        const f = i / 24;
-        const x = s * (10 + j * 9 + f * (env === 'land' ? 12 : 33));
-        const y =
-          env === 'land'
-            ? 8 + j * 4 + f * (33 + 3 * Math.sin(t * 4 + s + j))
-            : (j ? 1 : -1) * (6 + f * (24 + 4 * Math.sin(t * 3 + s)));
-        const r = Math.round(7 - 4 * f);
-        dot(x, y, r + 1, ink);
-        dot(x, y, r, skin);
-        dot(x - 1, y - 2, r - 2, i === 24 ? pigment : light);
-      }
-    }
-  }
+  return [colour(0), colour(1), colour(2), colour(3), colour(4)];
 }
 
 // One opaque sprite per frame. Keep the limb roots behind the mantle and the eyes in front.
@@ -61,6 +40,7 @@ export function drawOrganBuds(
   name: string,
   t: number,
   progress: number,
+  pigments?: Appearance['colors'],
 ) {
   const { dot, oval } = pixelBrush(c);
   const { sin, cos, round, PI } = Math;
@@ -69,12 +49,18 @@ export function drawOrganBuds(
   const wing = among(f.flapper, f.fourWinged, f.flipper);
   const leg = among(f.spider, f.crystalCrab, f.armoured);
   const column = among(f.upright, f.yeti, f.climber);
-  const left = among(f.glider, f.iceSeal, f.iceWalker, f.iceBorer, f.deepSinger);
+  if (name === f.iceSeal) {
+    drawIceForm(c, t, 'iceSeal', look, 0, 0, false, progress);
+    return;
+  }
+  const left = among(f.glider, f.iceWalker, f.iceBorer, f.deepSinger);
   const cold = look.env === 'water' || among(f.iceWalker, f.yeti);
   // Keep cool outlines beneath the first warm scales and inherited signal spots.
-  const [ink, shade, base, lit, tip] = cold
-    ? ['#101d44', '#254579', '#438dba', '#89def0', '#edffff']
-    : [look.colors[0], '#663657', '#c45840', '#ffac57', look.colors[4]];
+  const [ink, shade, base, lit, tip] =
+    (name === f.yeti ? ['#10162f', '#465680', '#92b8d5', '#c9e6ef', '#fffbee'] : pigments) ??
+    (cold
+      ? ['#101d44', '#254579', '#438dba', '#89def0', '#edffff']
+      : [look.colors[0], '#663657', '#c45840', '#ffac57', look.colors[4]]);
   const accent = cold ? '#62ffe2' : look.pigment;
   const k = 0.48 + 0.52 * progress,
     beat = sin(t * 3);
@@ -103,14 +89,6 @@ export function drawOrganBuds(
           [ink, base, lit][pass],
         );
       }
-  }
-  function cells(x: number, y: number, count: number) {
-    for (let i = 0; i < count; i++) {
-      const u = i - (count - 1) / 2;
-      const cy = y + 2 * sin(t * 2 + u);
-      oval(x + u * 7, cy, 3, 3, shade);
-      dot(x + u * 7, cy - 1, 2, i % 2 ? accent : tip);
-    }
   }
   function eye(x: number, y: number) {
     dot(x, y, 6, ink);
@@ -157,6 +135,8 @@ export function drawOrganBuds(
       dot(0, y - 2, 2, accent);
     }
     bulb(0, -21, 10, 9);
+  } else if (name === f.cloudWhale) {
+    drawCloudForm(c, t, 'cloudWhale', look, 0, -1 + progress * 0.95);
   } else if (name === f.thunder) {
     drawThunderBuds(c, t, progress);
   } else if (name === f.webbedOctopus) {
@@ -230,15 +210,20 @@ export function drawOrganBuds(
     }
   } else if (name === f.sail) {
     for (const d of [-1, 0, 1]) {
-      const x = d * 38 * k + beat * 4,
-        y = (d ? -28 : -46) * k;
-      bud(0, 4, x, y, 13);
+      const x = d * (18 + 22 * k) + beat * 4,
+        y = (d ? -30 : -49) * (0.5 + 0.5 * k);
+      bud(0, 4, x, y, 9);
       for (let i = 1; i <= 5; i++) dot((x * i) / 6, 4 + ((y - 4) * i) / 6, 2, i % 2 ? shade : tip);
-      bud(9 * d, 9, 26 * d * k + beat * 4, (d ? 34 : 45) * k, 4, true);
-      dot(26 * d * k + beat * 4, (d ? 34 : 45) * k, 2, accent);
+      bud(9 * d, 9, 26 * d * k + beat * 4, (d ? 32 : 43) + 6 * progress, 4, true);
+      dot(26 * d * k + beat * 4, (d ? 32 : 43) + 6 * progress, 2, accent);
     }
-    bulb(0, 7, 29, 14);
-    for (let i = -2; i <= 2; i++) oval(i * 9, 7 + i * i, 3, 5, i ? accent : tip);
+    bulb(0, 7, 23, 12);
+    eye(0, 6);
+    for (const d of [-1, 1]) {
+      dot(d * 12, 9, 4, ink);
+      dot(d * 12, 9, 3, '#74f6d2');
+      dot(d * 12, 9, 1 + progress, ink);
+    }
   } else if (wing || name === f.lightTrap) {
     const sieve = name === f.lightTrap;
     for (const s of [-1, 1]) {
@@ -253,20 +238,26 @@ export function drawOrganBuds(
       } else {
         const four = name === f.fourWinged,
           flipper = name === f.flipper;
+        if (four) for (let i = -1; i <= 1; i++) {
+          const knee = s * (i ? 23 : 31);
+          const y = i * 23;
+          bud(8 * s, i * 7, knee, y, 2);
+          bud(knee, y, knee + s * 9, y + (i < 0 ? -12 : 12) + 2 * beat, 2, true);
+        }
+        else bud(4 * s, 12, 19 * s, 34 + 9 * progress, 5, true);
         for (let i = 0; i < (four ? 2 : 1); i++) {
-          const x = s * (31 + 12 * k),
-            y = (i ? 21 : flipper ? 16 : -19) + beat * 4;
-          bud(8 * s, i ? 8 : -5, x, y, i ? 5 : 9);
+          const x = s * (flipper ? 48 + 6 * k : 31 + 12 * k),
+            y = (i ? 21 : flipper ? 3 + progress * 14 : -19) + beat * 4;
+          bud(8 * s, i ? 8 : -5, x, y, flipper ? 14 : i ? 5 : 9);
           for (let j = 1; j <= 4; j++) {
             const u = j / 5;
             const px = s * 8 + (x - s * 8) * u,
               py = (i ? 8 : -5) * (1 - u) + y * u;
-            oval(px, py, 1, 6, shade);
-            dot(px, py - 5, 1, accent);
+            oval(px, py, 1, flipper ? 9 : 6, shade);
+            dot(px, py - (flipper ? 8 : 5), 1, accent);
+            if (flipper) dot(px, py + 6, 2, tip);
           }
         }
-        if (four) for (let i = -1; i <= 1; i++) bud(8 * s, i * 7, 30 * s, 12 + i * 14, 3, true);
-        else bud(4 * s, 10, 14 * s, 34 * k, 5, true);
         bud(s * 6, -15, s * 16, -34 + beat, 3, true);
         dot(s * 16, -34 + beat, 3, accent);
       }
@@ -279,23 +270,25 @@ export function drawOrganBuds(
       oval(0, -15, 14, 7, ink);
       for (let j = -2; j <= 2; j++) oval(j * 5, -15, 1, 4, '#ffd77c');
     } else for (const s of [-1, 1]) eye(s * 11, -17);
-    cells(0, 3, 3);
+    oval(-2, -2, 4, 3, tip);
   } else if (leg) {
     const spider = name === f.spider,
       crab = name === f.crystalCrab;
     const n = spider ? 4 : 3;
     for (const s of [-1, 1]) {
       for (let i = 0; i < n; i++) {
-        const y = (i - (n - 1) / 2) * 10;
-        const x = s * (36 - Math.abs(y) * 0.4 + 5 * k);
-        bud(s * 12, y * 0.6, x, y * 1.35, 5);
-        bud(x, y * 1.35, x + s * 9, y * 1.6 + 12 + sin(t * 3 + i) * 3, 4, true);
-        dot(x, y * 1.35, 3, lit);
+        // Fan the walking legs out below the claws instead of hiding the first pair behind them.
+        const y = spider ? (i - 1.5) * 13.5 : 2 + i * 8;
+        const x = s * (spider ? 36 - Math.abs(y) * .3 + 5 * k : 42 - i * 6 + 4 * k);
+        const foot = x + s * (spider ? 9 : 12 - i * 4);
+        bud(s * 12, y * .5, x, y, 4);
+        bud(x, y, foot, y + 13 + sin(t * 3 + i) * 2, 4, true);
+        dot(x, y, 3, lit);
       }
       if (!spider) {
-        const x = s * 33;
+        const x = s * (28 + 7 * progress);
         bud(s * 16, 1, x, -17, 9);
-        for (const d of [-1, 1]) bud(x, -16, x + d * 8, -33 + beat, 6, true);
+        for (const d of [-1, 1]) bud(x, -16, x + d * (4 + 5 * progress), -24 - 10 * progress + beat, 6, true);
       }
     }
     bulb(0, spider ? -9 : 0, spider ? 23 : 30, spider ? 22 : 17);
@@ -316,52 +309,148 @@ export function drawOrganBuds(
       climb = name === f.climber;
     if (climb) {
       bud(0, 10, 32, 24 + beat * 6, 6);
-      bud(32, 24 + beat * 6, 43, 6, 4, true);
+      bud(32, 24 + beat * 6, 47, 1, 4, true);
     }
     for (const s of [-1, 1]) {
-      bud(s * 8, 6, s * 14, 35 * k, 8);
-      oval(s * 14, 35 * k, 9, 4, lit);
+      bud(s * 8, 6, s * 14, 29 + 10 * progress, 8);
+      oval(s * 14, 29 + 10 * progress, 9, 4, lit);
       const hand = s * (fur ? 33 : climb ? 31 : 26);
       bud(s * 12, -8, hand, 17 + beat * s * 3, fur ? 10 : 7);
       bulb(hand, 19 + beat * s * 3, 6, 6);
       bulb(s * 17, -7, 8, 9);
-      if (fur) for (let j = 0; j < 3; j++) bud(19 * s, -7 + j * 7, (31 + j * 4) * s, 4 + j * 9, 5, true);
+      if (fur) {
+        for (let j = 0; j < 3; j++) {
+          const x = s * (18 + 5 * j);
+          oval(x, j * 5 - 3, 6, 9, lit);
+          oval(x - 1, j * 5 - 6, 4, 5, tip);
+        }
+      }
       if (climb) for (let j = -1; j <= 1; j++) bud(hand, 19 + beat * s * 3, hand + 5 * j, 28 + beat * s * 3, 2, true);
     }
     bulb(0, 1, 18, 20);
-    for (let j = -1; j <= 1; j++) oval(0, 4 + j * 6, 10 - j, 2, j ? shade : accent);
-    cells(0, 4, 3);
+    if (fur) {
+      // A soft ruff meets the shoulder fur and tapers down the chest.
+      for (let j = -14; j <= 14; j++) {
+        const d = Math.abs(j);
+        const hem = round(13 - .63 * d + 2 * cos(j * 1.25) + beat);
+        for (let y = -8; y <= hem; y++) {
+          const edge = hem - y;
+          dot(j, y, 0, edge < 2 ? base : edge < 5 || d > 11 ? lit : tip);
+        }
+      }
+    } else {
+      oval(0, 4, 11, 12, base);
+      oval(0, 2, 9, 9, lit);
+    }
     bulb(0, -20, 17, 15);
-    if (fur) for (let j = -2; j <= 2; j++) bud(j * 6, -26, j * 8, -39 + 2 * j * j, 5, true);
-    oval(0, -18, 14, 8, ink);
-    for (const s of [-1, 1]) oval(s * 6, -19, 3, 2, accent);
+    if (fur) {
+      for (let j = -2; j <= 2; j++) {
+        oval(j * 6, -32 + j * j * 2, 6, 5 + progress * 3, lit);
+        oval(j * 6 - 1, -34 + j * j * 2, 4, 3, tip);
+      }
+    }
+    oval(0, -18, 15, 11, fur ? '#283354' : lit);
+    for (const s of [-1, 1]) {
+      const x = s * 7;
+      dot(x, -21, 4, ink);
+      dot(x, -21, 2, fur ? '#ffbe66' : '#522437');
+      dot(x - 1, -22, 1, tip);
+      if (climb) bulb(s * 17, -19, 4, 5);
+    }
+    oval(0, -15, 6, 4, fur ? shade : base);
+    oval(0, -16, 3, 2, ink);
+  } else if (name === f.glider) {
+    // Young dragonflies have two independent wing pairs and a forked tail.
+    const sway = sin(t * 2.5);
+    for (const side of [-1, 1]) {
+      for (let pair = 0; pair < 2; pair++) {
+        const flap = sin(t * 5.1 - pair * 1.65);
+        const length = round((pair ? 23 : 30) + 10 * progress + 4 * flap);
+        for (let j = 0; j <= length; j++) {
+          const u = j / length;
+          const x = 12 - pair * 17 - (10 + 16 * pair) * u;
+          const y = side * (4 + j);
+          const r = 1 + 8 * sin(PI * u) ** .7;
+          oval(x, y, r + 1, 1, '#13566a');
+          oval(x, y, r, 1, pair ? '#199e93' : '#68e7bd');
+          dot(x + r * .4, y, 1, '#d3ffe2');
+          if (j % 6 === 1) oval(x - r * .36, y, r * .6, 0, '#13566a');
+        }
+      }
+      bud(-41 - 10 * progress, sway * 5, -56 - 10 * progress, side * 9 + sway * 5, 5, true);
+      bud(26 + side * 6, -8, 18 + side * 6, -25 - progress * 5 + beat, 3, true);
+    }
+    for (let i = 5; i > 0; i--) {
+      const u = i / 5;
+      bulb(-u * (41 + 10 * progress), u * (sway * 5 + 6 * sin(PI*u)), 7, 11 - i);
+    }
+    for (let i = 0; i < 3; i++) bud(3 + 7*i, 9, 8 + 7*i, 21 + 2*sin(5*t+i), 3, true);
+    bulb(5, 0, 20, 15);
+    bulb(28, -3, 16, 13);
+    bulb(41, 2, 8, 5);
+    eye(32, -5);
+    oval(4, -2, 9, 3, lit);
+  } else if (name === f.combTail) {
+    // The crest grows from the back. Keep the flank clear between the two leg pairs.
+    const stride = sin(3 * t);
+    const crest = 5 + round(2 * progress);
+    const tailLength = round(31 + 12 * progress);
+    for (let i = tailLength; i >= 0; i--) {
+      const u = i / tailLength;
+      const y = 3 + 9 * sin(PI * u) + 6 * u * sin(3*t + u * 2);
+      const r = round(10 - 8 * u);
+      oval(-23-i, y, 2, r + 2, ink);
+      oval(-23-i, y, 2, r, base);
+      dot(-23-i, y-r+1, 1, lit);
+    }
+    function legs(front: boolean) {
+      for (const d of [-1, 1]) {
+        const hip = 19*d - 4;
+        const foot = hip + (front ? 1 : -1) * (9 + stride * d * 4);
+        const knee = (hip + foot)/2 - 7;
+        const y = front ? 30 : 26;
+        bud(hip, 5, knee, 19, 7);
+        bud(knee, 19, foot, y, 5);
+        oval(foot + 3, y, 8, 3, ink);
+        oval(foot + 3, y - 1, 7, 2, front ? lit : shade);
+      }
+    }
+    legs(false);
+    for (let i = 0; i < crest; i++) {
+      const u = i / (crest - 1);
+      const x = -26 + u * 46;
+      const y = -14 - (10 + 3 * progress) * sin(PI * u);
+      bud(x, -6, x - 5, y, 5, true);
+      dot(x-5, y, 2, accent);
+    }
+    bulb(-3, 0, 35, 16);
+    oval(-3, 7, 25, 4, lit);
+    legs(true);
+    bulb(32, -6, 17, 13);
+    bud(39, -5, 50 + 6 * progress, -3, 7);
+    oval(45 + 3 * progress, 0, 9 + 3 * progress, 1, ink);
+    dot(49 + 6 * progress, -5, 1, shade);
+    eye(34, -9);
   } else {
-    const whale = name === f.cloudWhale,
-      seal = name === f.iceSeal,
-      singer = name === f.deepSinger;
+    const singer = name === f.deepSinger;
     const walker = name === f.iceWalker,
-      scraper = name === f.iceBorer,
-      dragon = name === f.glider;
+      scraper = name === f.iceBorer;
     const bird = name === f.fanWing;
     if (walker) {
       for (const i of [-1, 0, 1]) {
-        bud(i * 19, 3, i * 20, 24, 8);
-        oval(i * 20, 24, 10, 3, lit);
+        bud(i * 19, 3, i * 22, 30, 8);
+        oval(i * 22, 30, 10, 3, lit);
         bud(i * 13, -5, i * 13 - 4, -28 * k, 5, true);
       }
     } else if (!scraper) {
       for (const s of [-1, 1]) {
         bud(-19, 0, -53, 16 * s + beat * 5, 9, true);
-        if (dragon) {
-          bud(4, 0, -14, 40 * s * k + beat * 4, 10);
-          bud(-12, 0, -35, 31 * s * k + beat * 3, 7);
-          for (let j = 0; j < 20; j++) {
-            const u = j / 20;
-            dot(-5 - 9 * u, (16 + 24 * u) * s * k + beat * 4, 2, '#4bd8bc');
-            dot(-25 - 10 * u, (16 + 15 * u) * s * k + beat * 3, 1, '#91f4d0');
-          }
-        } else if (seal || whale || singer) bud(5 * s, 5, 17 * s - 12, 31 + beat * s * 4, 8, true);
-        else bud(13 * s, 9, s * 17 + beat * 4, 30, 7);
+        if (singer) bud(5 * s, 5, 17 * s - 12, 31 + beat * s * 4, 8, true);
+        else {
+          const foot = s * 17 + beat * 4;
+          bud(13 * s, 9, foot, 30, 7);
+          bud(foot, 30, foot + 9, 31, 4, true);
+        }
       }
     }
     if (scraper)
@@ -383,11 +472,10 @@ export function drawOrganBuds(
         for (const i of [-1, 0, 1]) oval(42 + i * 4, d * 19, 1, 4, tip);
       }
     bulb(0, 0, 37, walker ? 21 : 18);
-    if (whale) for (const j of [-1, 0, 1]) bulb(-8 + j * 14, -13 + j * j * 2, 9, 7);
-    if (bird || name === f.combTail) {
+    if (bird) {
       for (let j = 0; j < 3; j++) bud(1, 1, -29 - j * 4, 4 + j * 4, 5, true);
     }
-    if (walker || scraper || dragon) {
+    if (walker || scraper) {
       for (let i = -2; i <= 1; i++) {
         const y = walker ? -5 + i * i * 2 + round(beat) : 0;
         bulb(i * 12, y, 10, (walker ? 16 : 14) - Math.abs(i) * 2);
@@ -396,23 +484,84 @@ export function drawOrganBuds(
     }
     if (walker) {
       bulb(25, 1, 15, 11);
-      oval(28, 0, 13, 6, ink);
-      for (let i = -1; i <= 1; i++) oval(28 + i * 6, 0, 2, 3, accent);
+      drawWalkerEye(c, t, 28, 0, true);
     } else {
       if (bird) {
         bud(33, -10, 49, -6, 6, true);
         for (const i of [-1, 0, 1]) bud(17, -16, 8 + i * 7, -31 + i * 2, 3, true);
       }
-      if (!whale) bulb(25, bird ? -13 : -3, seal ? 17 : 14, seal ? 16 : 13);
-      if (whale || singer) {
+      bulb(25, bird ? -13 : -3, 14, 13);
+      if (singer) {
         oval(21, 5, 15, 6, ink);
         for (let j = 0; j < 7; j++) oval(9 + j * 4, 5, 1, 4, '#95ffed');
       }
-      eye(25, bird ? -14 : whale || singer ? -7 : -4);
-      if (seal) for (let i = -1; i <= 1; i++) bud(33, 2 + i * 3, 49, 2 + i * 6, 1, true);
-      if (name === f.combTail) for (let i = -2; i <= 1; i++) bud(i * 9, -11, i * 10 - 4, -24 + beat, 4, true);
-      if (!scraper && !dragon) cells(-10, 1, 5);
+      eye(25, bird ? -14 : singer ? -7 : -4);
     }
   }
   c.restore();
+}
+
+// Free-swimming stage with jointed feeding limbs or paired swimming fans.
+export function drawPlanktonLarva(
+  c: CanvasRenderingContext2D,
+  look: Appearance,
+  t: number,
+  crab: boolean,
+  instar: number,
+) {
+  const { dot, oval } = pixelBrush(c);
+  const [ink, shade, skin, light, tip] = look.colors;
+  const { sin, PI } = Math;
+  const rim = crab && instar >= 2 ? '#ffb55e' : light;
+  const signal = crab ? '#ddff89' : '#89fff8';
+  for (const side of [-1, 1]) {
+    // Three walking legs and one pincer, or a broad paddle and a steering fin.
+    for (let j = 0; j < (crab ? 4 : 2); j++) {
+      const beat = sin(3 * t + j + side * .3);
+      const root = crab ? j * 7 - 11 : j ? 12 : -5;
+      const length = crab ? 24 + instar * 3 : j ? 10 : 38;
+      for (let i = 0; i <= length; i++) {
+        const f = i / length;
+        const x = side * ((crab || !j ? 15 : 9) + i);
+        const sweep = crab ? (j ? (j - 1) * 5 + 6 : -14) : j ? 21 : 4;
+        const y = root + f * (beat * 4 + sweep);
+        const h = crab ? 3 - f : j ? 6 - 3 * f : 3 + 9 * sin(PI * f);
+        oval(x, y, 1, h + 1, ink);
+        oval(x, y, 1, h, skin);
+        dot(x, y - h + 1, 1, rim);
+        if (!crab && !j && i % 8 === 4) oval(x, y, 1, h * .75, shade);
+        if (i % 8 === 4) dot(x, y, 1, signal);
+        if (i === length) {
+          dot(x, y, 3, rim);
+          if (crab && !j && instar)
+            for (const d of [-1, 1]) for (let n = 0; n < instar * 3; n++) dot(x + n * d * .6, y - n, 2, rim);
+        }
+      }
+    }
+    const a = side * (14 + instar * 2 + sin(t) * 3);
+    for (let i = 0; i < 20; i++) dot((a * i) / 20, -11 - i, 1, skin);
+    dot(a, -31, 3, signal);
+  }
+  for (let i = 0; i < instar + 1; i++) {
+    const y = 15 + i * 5,
+      w = 13 - i * 2;
+    oval(0, y, w + 1, 6, ink);
+    oval(0, y, w, 4, skin);
+    oval(0, y, w - 2, 1, light);
+  }
+  const w = crab ? 30 : 24 - instar * 2;
+  oval(0, 0, w + 2, 20, ink);
+  oval(0, 0, w, 18, rim);
+  oval(0, 0, w - 2, 16, shade);
+  oval(0, -3, w - 4, 12, skin);
+  for (const d of [-1, 1]) {
+    const x = d * (w - 9);
+    dot(x, -6, 5 + instar, ink);
+    dot(x, -6, 3 + instar, signal);
+    dot(x, -6, 2 + instar, ink);
+    dot(x - 1, -8, 1, tip);
+    for (let i = 0; i < 3; i++) dot(d * (7 + i * 4), 5 + i, 1, rim);
+  }
+  oval(0, 5, 6, 5, light);
+  dot(0, 4, 3, signal);
 }

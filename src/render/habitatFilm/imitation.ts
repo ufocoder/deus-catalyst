@@ -13,7 +13,7 @@ export function imitationFilm(output: CanvasRenderingContext2D, p: SpecimenState
   const { c, rotate, start, finish, smooth, alpha, oval, line, glow, pixel, rand, mix, look, land } = filmStage(output, p);
   const method = feedingLesson(p.home, p.biology);
   const form = creatureForm(p.home, p.biology);
-  const facing = [msg.forms.webbedOctopus, msg.forms.deepSinger, msg.forms.glider].includes(form) ? -1 : 1;
+  const facing = [msg.forms.webbedOctopus, msg.forms.fanWing, msg.forms.deepSinger, msg.forms.glider].includes(form) ? -1 : 1;
   const sprite = layer(180, 180);
   const actor = { ...p, solitary: true };
 
@@ -194,7 +194,7 @@ export function imitationFilm(output: CanvasRenderingContext2D, p: SpecimenState
     const x = young ? 260 : clawhorn ? 180 : 148;
     // Place the fruit between the tips of the raised pincer.
     const jawScale = actor.biology[24] === 0 ? 0.85 : 1;
-    const distance = clawhorn ? 45 * jawScale : stone ? 42 : peck ? 66 : bite ? 0 : edge.x - 90;
+    const distance = clawhorn ? 45 * jawScale : stone ? 42 : peck ? 49 : bite ? 0 : edge.x - 90;
     const push = method === 'nudge' ? smooth(0.95, 1.45, u) * 16 : 0;
     const cx =
       x - sign * (distance * size + (1 - lean) * (stone ? 0 : 26) + (method === 'nudge' ? 12 - push : 0));
@@ -211,7 +211,7 @@ export function imitationFilm(output: CanvasRenderingContext2D, p: SpecimenState
       oval(sx - 2, sy - 3, 6, 3, '#a097a9');
       line(sx - 6, sy - 4, sx, sy - 6, '#ffdbab');
     } else if (peck || bite) {
-      const fy = clawhorn ? y - 38 * jawScale * size : Math.min(172, 193 - (peck ? 48 : 54) * size);
+      const fy = clawhorn ? y - 38 * jawScale * size : peck ? y - 56 * size : Math.min(172, 193 - 54 * size);
       for (let i = 0; i < 184 - fy; i++) {
         const sx = x + sign * 10 * sin(i * 0.055);
         oval(sx, fy + i, 2, 1, '#214339');

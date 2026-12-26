@@ -159,7 +159,7 @@ export function drawGrowth(c: CanvasRenderingContext2D, row: SpecimenState, z: n
     if (buds > 0) {
       const branched = a === 'network' || a === 'polyp';
       const arms = ['jellyfish', 'octopus', 'webbedOctopus'].includes(a);
-      const count = branched ? n : arms ? 8 : 32;
+      const count = a === 'network' ? 6 : branched ? n : arms ? 8 : 32;
       for (let i = 0; i < count; i++) {
         const ang = (TAU * i) / count;
         let [x, y] = point(ang, 0.92),
@@ -182,7 +182,7 @@ export function drawGrowth(c: CanvasRenderingContext2D, row: SpecimenState, z: n
             len = 52 - 13 * u * u;
           }
         }
-        if (branched) len = 37;
+        if (branched) len = a === 'network' ? 19 : 23;
         for (let pass = 0; pass < (arms || branched ? 2 : 1); pass++) {
           for (let j = 0; j <= len * buds; j++) {
             const bend = sin(t * 3 + i + j * 0.15) * j * 0.16;
@@ -204,14 +204,6 @@ export function drawGrowth(c: CanvasRenderingContext2D, row: SpecimenState, z: n
           }
         }
       }
-      if (gas)
-        for (let j = -1; j <= 1; j++) {
-          const x = 90 + 20 * j,
-            y = 58 + j * j * 7 + sin(t + j) * 2;
-          oval(x, y, 16 * buds, 19 * buds, shade);
-          oval(x, y - 2, 14 * buds, 16 * buds, skin);
-          dot(x - 4, y - 8, 6 * buds, light);
-        }
       if (a === 'bubbles')
         for (let j = 0; j < 9; j++) {
           const ang = (j * TAU) / 9 + 0.08 * sin(t + j),
@@ -284,7 +276,7 @@ export function drawGrowth(c: CanvasRenderingContext2D, row: SpecimenState, z: n
           dot(90 + x, y, 3, skin);
           dot(90 + x, y - 1, 1, light);
         }
-    if (['spindle', 'segmented', 'ribbon', 'star', 'leaf'].includes(a) && !gas)
+    if (['spindle', 'segmented', 'ribbon'].includes(a) && !gas)
       for (let i = 0; i < 6; i++) {
         const theta = PI * (0.32 + 0.18 * (i % 3) + (i >= 3 ? 1 : 0)),
           [x, y] = point(theta, 0.94);

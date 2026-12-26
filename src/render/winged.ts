@@ -34,7 +34,7 @@ export function drawSpecialist(
   c.translate(0, Math.round(sin(t * (dragon ? 3 : 2)) * (dragon ? 5 : dragon ? 1 : 4)));
   if (form === msg.forms.balloon) {
     for (let j = -4; j <= 4; j++) {
-      const length = 33 + 29 * age - Math.abs(j) * 5;
+      const length = Math.round(44 + 18 * age - Math.abs(j) * (3 + 2 * age));
       for (let i = 0; i < length; i++) {
         const x = j * 7 + sin(t * 2 + i * 0.13 + j) * i * 0.17;
         const curl = (grip ?? 0) * (i / length) ** 2;
@@ -98,13 +98,13 @@ export function drawSpecialist(
     // Three hollow lobes unfurl from a suspended keel at different angles.
     for (let j = 0; j < 3; j++) {
       const angle = -2.57 + j * .97 + .18 * sin(t * 1.8 + j);
-      const length = (j===1?73:64) * (.52 + .48 * growth);
+      const length = (j===1?79:72) * (.52 + .48 * growth);
       const dx = Math.cos(angle), dy = sin(angle);
       for(let pass=0;pass<3;pass++) for (let i = 0; i <= length; i++) {
         const u = i/length;
         const arch = 12 * sin(u*PI) + 5*u*sin(t+j);
         const x = dx*i - dy*arch, y = 9+dy*i+dx*arch;
-        const r = 2 + 11 * sin(PI*u)**.7;
+        const r = 1 + 8 * sin(PI*u)**.7;
         if(pass===0)dot(x,y,r+2,shade);
         else if(pass===1)dot(x,y,r,base);
         else dot(x-dy*r*.5,y+dx*r*.5,r*.45,light);
@@ -112,8 +112,8 @@ export function drawSpecialist(
       for (let k = 1; k < 6 && age > 0; k++) {
         const u = k / 7, v = 12 * sin(u * PI) + 5 * u * sin(t + j);
         const x = dx * length * u - dy * v, y = 9 + dy * length * u + dx * v;
-        const h = 9 * age * sin(PI * u);
-        line(x + dy * h, y - dx * h, x - dy * h, y + dx * h, 0, shade);
+        const h = 8 * age * sin(PI * u);
+        line(x + dy * h, y - dx * h, x - dy * h, y + dx * h - 4, 0, tip);
       }
       for(let i=8;i<length-3;i++){
         const u=i/length, v=12*sin(u*PI)+5*u*sin(t+j);
@@ -124,15 +124,23 @@ export function drawSpecialist(
       const len=(s?47:66)*(.5+.5*growth);
       for(let i=0;i<len;i++){
         const x=s*(10+i*.6)+sin(i*.1-t*3+s)*i*.16;
-        dot(x,11+i,1+3*(1-i/len),s?base:light);
+        dot(x,11+i,2-i/len,s?light:tip);
         if(i+1>=len)dot(x,11+i,3,accent);
       }
     }
     for (const side of [-1, 1]) {
       if (age) blade(c, look, side * 16, 9, side * 29 * age, (14 + 5 * sin(t * 2)) * age, 7 * age, 4 * age);
     }
-    oval(0,11,27,17,ink);oval(0,9,25,14,shade);oval(0,6,22,10,base);
-    for(let i=-2;i<=2;i++)oval(i*8,6+i*i,3,5,i?accent:tip);
+    oval(0, 10, 23, 13, ink);
+    oval(0, 8, 21, 11, base);
+    oval(0, 6, 18, 8, light);
+    for (const side of [-1, 0, 1]) {
+      const x = side * 13, y = side ? 10 : 6, r = side ? 4 : 7;
+      dot(x, y, r + 1, ink);
+      dot(x, y, r, '#74f6d2');
+      oval(x, y, side ? 2 : 4, r - 1, ink);
+      dot(x - 1, y - 2, 1, '#ffffff');
+    }
     return;
   }
   for (const side of [-1, 1]) {

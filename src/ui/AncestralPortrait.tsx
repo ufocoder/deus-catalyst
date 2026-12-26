@@ -1,3 +1,4 @@
+import { evolvedForm } from '../game/formTraits.ts';
 import { createEffect, onCleanup } from 'solid-js';
 import type { Game } from '../game/createGame';
 import type { Portrait } from '../game/evolutionHistory';
@@ -5,7 +6,11 @@ import { paint } from '../render/paint';
 import type { SpecimenState } from '../render/specimen';
 
 export function pose(game: Game, f: Portrait): SpecimenState {
+  const path = game.biology();
+  const sameLineage = !f.lost && !f.cell && path[28] != null && f.biology[28] == null &&
+    f.biology.every((choice, slot) => choice == null || choice === path[slot]);
   return {
+    historyBranch: sameLineage ? evolvedForm(game.origin(), path) : undefined,
     home: game.origin(), chemistry: game.decisions(), biology: f.biology, title: f.form,
     kind: f.cell ? 'cell' : 'creature', cellTurn: f.cellTurn,
     stage: f.stage, phase: f.phase, intellect: f.intellect,

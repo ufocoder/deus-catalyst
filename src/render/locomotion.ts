@@ -1,6 +1,6 @@
 import type { Gait } from '../game/locomotion';
 import type { Appearance } from './appearance';
-import { pixelBrush, tau } from './specimen';
+import { pixelBrush, tau } from './specimen.ts';
 
 // Draw behind the inherited body, then leave its pose in the local coordinate system.
 export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 'bird' | 'paws' | 'climber'>, t: number, look: Appearance, heavy: boolean, rays: number, growth = 1) {
@@ -10,12 +10,18 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 
   const beat = t * (heavy ? 3.6 : 5);
   const floor = heavy ? 39 : 51;
   function bone(x: number, y: number, u: number, v: number, r: number, end: number) {
-    const n = Math.max(1, Math.ceil(Math.hypot(u-x,v-y) / 2));
-    for (let i = 0; i <= n; i++) {
-      const f = i/n, px = x+(u-x)*f, py = y+(v-y)*f, width = Math.round(r+(end-r)*f);
-      dot(px, py, width+1, ink);
-      dot(px, py, width, skin);
-      dot(px-1, py-1, Math.max(0,width-2), light);
+    // Finish each layer along the entire limb before painting the next.
+    // Interleaving outlines and fills leaves dark rings inside the segment.
+    const n = Math.max(1, Math.ceil(Math.hypot(u - x, v - y)));
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 0; i <= n; i++) {
+        const f = i / n;
+        const px = x + (u - x) * f, py = y + (v - y) * f;
+        const width = Math.round(r + (end - r) * f);
+        if (pass === 0) dot(px, py, width + 1, ink);
+        else if (pass === 1) dot(px, py, width, skin);
+        else if (width >= 3) dot(px - 1, py - 1, Math.floor(width / 3), light);
+      }
     }
   }
   if (mode === 'spider') {

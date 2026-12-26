@@ -1,3 +1,5 @@
+import { evolvedForm } from '../game/formTraits.ts';
+import { branchGrowth, branchPalette, drawBranch, hasBranch } from './branches.ts';
 import { drawMatureOrgans, drawMesh, drawTail } from './matureOrgans';
 import { drawRibbon } from './ribbon';
 import { drawWingMembranes } from './wingMembrane.ts';
@@ -19,7 +21,7 @@ import { type SpecimenState, pixelBrush, deep, tau } from './specimen';
 import { bodyForm, creatureForm, iceForm, cloudForm, forms, gait, specialization } from '../morphology';
 import { appearance, type Appearance } from './appearance';
 import { maturation } from './maturation.ts';
-import { drawFolds, drawOrganBuds, juvenilePalette } from './adaptation';
+import { drawOrganBuds, drawPlanktonLarva, juvenilePalette, mixPigments } from './adaptation';
 import { ease } from './hazardLight';
 import { silhouette } from './habitat';
 
@@ -99,7 +101,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
     const m = c.getTransform();
     if (m.a === 1 && m.d === 1 && !m.b && !m.c && Number.isInteger(m.e) && Number.isInteger(m.f))
       return draw(c, reach);
-    const part = spriteFor(c);
+    const part = spriteFor(spriteFor(c));
     const point = reach && m.inverse().transformPoint(reach);
     part.save();
     part.translate(spriteRadius, spriteRadius);
@@ -154,7 +156,11 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       return;
     }
     const octopod = form === msg.forms.octopus;
-    if (mode && !(octopod && mode === 'arms')) drawLocomotion(c, mode, t, look, heavy, rays, organGrowth);
+    if (mode && !(octopod && mode === 'arms')) {
+      // The four pairs already extend beyond the abdomen at the bud stage.
+      const stride = mode === 'spider' ? .48 + .52 * organGrowth : organGrowth;
+      drawLocomotion(c, mode, t, look, heavy, rays, stride);
+    }
     if (mode === 'spider' || mode === 'upright') {
       if (mode === 'upright') humanoid(true, reach);
       return;
@@ -356,7 +362,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
           base.x,
           base.y,
           a,
-          network ? (1 - recede) * (11 + 5 * unfold + age * (6 + 6 * sin(i * 7 + t)))
+          network ? (1 - recede) * (18 + 5 * unfold + age * (6 + 6 * sin(i * 7 + t)))
             : extension * (disk ? 9 + 6 * unfold + age * (9 + 7 * longTip) : 16 + 5 * unfold + 3 * age),
           disk ? 0 : forks > .05 ? 2 : 1,
           disk && i % 2 === 0 ? i / 2 : i,
@@ -395,24 +401,25 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
         const bend = sin(t * 3 + i + j * 0.15) * j * 0.24;
         const x = base.x + cos(a) * j - bend * sin(a),
           y = base.y + sin(a) * j + bend * cos(a);
-        box(x, y, long ? 2 : 1, 2, j < length * 0.6 ? skin : light);
+        box(x, y, long || j < length * .75 ? 2 : 1, 2, j < length * 0.6 ? skin : light);
         if (frozen && long && j + 1 >= length) dot(x, y, 2, accent);
       }
     }
     // Paired swimming lobes, short supports or trailing luminous ribbons.
-    if (!mode && !land && !gas && maturity > 0 && (bilateral || form === msg.forms.amoeba || form === msg.forms.star)) {
+    const lobeAge = Math.max(maturity, form === msg.forms.spindle || form === msg.forms.segmented || ribbon ? .33 : 0);
+    if (!mode && !land && !gas && lobeAge > 0 && (bilateral || form === msg.forms.amoeba || form === msg.forms.star)) {
       const pairs = radial ? rays : 6;
       for (let i = 0; i < pairs; i++) {
         const a = radial ? (tau * i) / pairs : PI * (0.32 + 0.18 * (i % 3) + (i >= 3 ? 1 : 0));
         const base = point(a, 0.88);
-        const length = (ribbon ? 1 - recede : 1) * maturity * (frozen ? 28 : 21) * (wing ? 1 - unfold : 1 + .55 * unfold);
+        const length = (ribbon ? 1 - recede : 1) * lobeAge * (frozen ? 28 : 21) * (wing ? 1 - unfold : 1 + .55 * unfold);
         const sweep = sin(t * 2 + i) * 0.32;
         for (let j = 0; j < length; j++) {
           const u = j / length;
           const bend = radial ? sweep * u : cos(a) * 0.35 + sin(a) * (0.44 + sweep * u);
           const x = base.x + cos(a + bend) * j,
             y = base.y + sin(a + bend) * j;
-          const width = 1 + maturity * (frozen ? 2 + sin(PI * u) * 2 : 7 * sin(PI * u));
+          const width = 1 + lobeAge * (frozen ? 2 + sin(PI * u) * 2 : 7 * sin(PI * u));
           dot(x, y, width, u > 0.85 ? accent : skin);
           dot(x - 1, y - 1, width * 0.55, frozen ? accent : light);
         }
@@ -435,15 +442,6 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
             else dot(x - r * .5, root.y + j, 1, light);
           }
         }
-      }
-      for (let i = -1; i <= 1; i++) {
-        const x = i * rx * 0.49,
-          y = -ry * (0.87 + 0.13 * cos(i * 2)) + sin(t + i) * 2;
-        const r = 10 + 8 * maturity + 3 * unfold;
-        oval(x, y, r, r + 3, shadow);
-        oval(x, y - 1, r - 2, r, skin);
-        oval(x - 2, y - 5, r - 5, r - 6, light);
-        dot(x - 4, y - r + 2, 2, accent);
       }
     }
     if (form === msg.forms.braid) {
@@ -514,7 +512,21 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       oval(0, -1, 7 * (1 - recede), 5 * (1 - recede), nerve ? pigment : light);
       if (b[5] === 1) oval(0, -1, 4 * (1 - recede), 3 * (1 - recede), deep);
     }
-    if (senses) {
+    if (senses && gas && form === msg.forms.amoeba && b[12] === 0) {
+      for (let i = 0; i < 5; i++) {
+        const { x, y } = point(i * tau / 5, .76);
+        dot(x, y, 3, shadow);
+        dot(x, y, 2, sin(t * 2 - i) > .3 ? accent : pigment);
+      }
+    } else if (senses && (form === msg.forms.fan || form === msg.forms.leaf) && b[12] === 0) {
+      // The light receptors follow the moving ends of the fan's seven inner ribs.
+      for (let i = -3; i <= 3; i++) {
+        const { x, y } = point(-PI / 2 + i * .35, .9);
+        const pulse = sin(2 * t - i * .6);
+        oval(x, y, 2 + finish, 2, base);
+        oval(x, y, 1 + finish, 1, pulse > .45 ? accent : light);
+      }
+    } else if (senses) {
       const organs = radial ? rays : 2;
       for (let j = 0; j < organs; j++) {
         const a = radial ? (j * tau) / rays : j === 0 ? -0.44 : 0.44;
@@ -552,20 +564,73 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
   }
   const drift = land ? 0 : sin(t * 1.5) * (env === 'air' ? 6 : 2);
   const adultY = (group ? 74 : 90) + drift;
-  const size = (.81 + .19 * age) * (b[24] === 0 ? .85 : 1) * (group && !land ? .85 : .96);
+  const branch = b[28] != null ? evolvedForm(w, b) : p.historyBranch;
+  const progress = hasBranch(branch) ? branchGrowth(b, growth, stageAge) : undefined;
+  const birthSize = branch === 'upright' ? .82 : branch === 'fanWing' || branch === 'lightTrap' ? .77 : .68;
+  const stageSize = birthSize + (1 - birthSize) * Math.max(0, progress ?? 0);
+  const size = progress !== undefined
+    ? stageSize * (group && !land ? .85 : 1)
+    : (.81 + .19 * age) * (b[24] === 0 ? .85 : 1) * (group && !land ? .85 : .96);
+
+  // The chosen specialization can be previewed only in a reconstructed history.
+  const nextForm = branch && msg.forms[branch];
+  const newPlan = nextForm && nextForm !== form && nextForm !== msg.forms.webbedOctopus;
   const matrix = output.getTransform();
   const target = p.reach && matrix.inverse().transformPoint(p.reach);
   c.save();
   c.translate(spriteRadius, spriteRadius);
-  if (developing) {
-    const buds = () => drawOrganBuds(c, look, creatureForm(w, b), t, ease((growth - .14) / .32));
+  if (progress !== undefined && hasBranch(branch)) {
+    let palette;
+    if (progress < 0) {
+      const colors = branchPalette(branch);
+      // Retain the cool sensory markings beneath the first warm scales.
+      const pigments = [...mixPigments(look.colors, colors, .35 + .6 * (1 + progress))];
+      if (branch === 'fanWing' || branch === 'upright') {
+        pigments[3] = colors[3];
+        pigments[2] = progress < -.5 ? look.colors[2] : colors[2];
+      }
+      palette = [...pigments, colors[5]];
+    }
+    c.save();
+    drawBranch(c, branch, t, progress, { grip: p.grip, backView: p.backView, heavy, palette }, target && {
+      x: spriteRadius + (target.x - 90) / size,
+      y: spriteRadius + (target.y - adultY) / size,
+    });
+    c.restore();
+  } else if (b[27] == null && b[13] != null && (branch === 'flipper' || branch === 'armoured')) {
+    const instar = b[16] != null ? 3 : b[15] != null ? 2 : b[14] != null ? 1 : 0;
+    drawPlanktonLarva(c, look, t, branch === 'armoured', instar);
+  } else if (developing) {
+    const buds = () => {
+      const earlier = { ...p, stage: 3, biology: b.slice(0,27) };
+      const source = appearance(earlier);
+      const pigments: [string, string, string, string, string] = [...mixPigments(source.colors, adultLook.colors, .55 + .45 * ease(growth / .49))];
+      const name = nextForm ?? creatureForm(w,b);
+      if (name === msg.forms.armoured || name === msg.forms.sail) {
+        pigments[2] = growth < .15 ? source.colors[2] : adultLook.colors[2];
+        pigments[3] = adultLook.colors[3];
+      }
+      const advance = ease((growth + .04) / .37);
+      const stocky = name === msg.forms.iceWalker || name === msg.forms.yeti;
+      const broad = name === msg.forms.armoured || name === msg.forms.crystalCrab || name === msg.forms.iceBorer;
+      if (stocky || broad) {
+        const part = spriteFor(spriteFor(c));
+        part.save();
+        part.translate(spriteRadius, spriteRadius);
+        drawOrganBuds(part, look, name, t, advance, pigments);
+        part.restore();
+        const width = round(spriteRadius * (1 + (stocky ? .31 : .15) * (.5 + advance * .5)));
+        c.drawImage(part.canvas, -width, -width, width * 2, width * 2);
+      } else drawOrganBuds(c, look, name, t, advance, pigments);
+    };
     const radius = round(spriteRadius * (.96 + .04 * ease((growth - .49) / .19)));
     c.imageSmoothingEnabled = false;
-    if (growth < .31) {
+    if (growth < .31 && newPlan) {
+      buds();
+    } else if (growth < .31) {
       const parent = spriteFor(c);
-      const earlier = { ...p, biology: b.slice(0, 27), stage: 3, solitary: true };
+      const earlier = { ...p, historyBranch: undefined, biology: b.slice(0, 27), stage: 3, solitary: true };
       drawCreature(parent, earlier, t, { ...look, env: appearance(earlier).env });
-      if (b[27] !== 0) drawFolds(c, look, t, 1 - ease(growth / .22));
       c.drawImage(parent.canvas, 0, 0, 180, 180, -spriteRadius, -spriteRadius, spriteRadius * 2, spriteRadius * 2);
       if (growth > .09) {
         const previous = spriteFor(parent);

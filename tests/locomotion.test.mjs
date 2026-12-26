@@ -33,7 +33,7 @@ test('Смена среды запускает сцену один раз и у�
 test('Названия из прилагательных согласуются со словом «вид»', () => {
   assert.equal(speciesName(creatureForm(world, [1, 1, 1, 0])), 'Восьмирукий вид');
   assert.equal(speciesName(creatureForm(world, [0, 1, 1, 0])), 'Наутилус');
-  for (const name of ['Ветвистый полип', 'Гребнехвост', 'Медуза', 'Веерокрыл']) {
+  for (const name of ['Ярусник', 'Гребнехвост', 'Медуза', 'Ходульник']) {
     assert.equal(speciesName(name), name);
   }
 });
@@ -42,7 +42,7 @@ test('на скалистом берегу разные способы ходь�
   const home = { ...world, kind: 'rocky', gravity: 8, water: 1 };
   const path = [...Array(27).fill(0), 3];
   const options = gaitOptions(home, path);
-  for (const [mode, form] of [['paws', 'Гребнехвост'], ['bird', 'Веерокрыл'], ['hoof', creatureForm(home, path)]]) {
+  for (const [mode, form] of [['paws', 'Гребнехвост'], ['bird', 'Ходульник'], ['hoof', creatureForm(home, path)]]) {
     const selected = [...path, options.indexOf(mode)];
     assert.equal(creatureForm(home, selected), form);
     assert.equal(creatureHabitat(home, selected), 'land');
@@ -52,7 +52,7 @@ test('на скалистом берегу разные способы ходь�
 test('паучья походка меняет форму и сохраняется у потомков', () => {
   const home = { ...world, kind: 'rocky', gravity: 8, water: 1 };
   const path = [1, 0, 0, 1, ...Array(23).fill(1), 3];
-  assert.equal(creatureForm(home, path), 'Ветвистый полип');
+  assert.equal(creatureForm(home, path), 'Ярусник');
   const step = movementStep(biologyRoutes.rocky[28], home, path);
   const index = step.choices.findIndex(choice => choice.label.includes('восемь суставчатых ног'));
   assert.ok(index >= 0);

@@ -11,55 +11,61 @@ export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: Clou
   const glow = '#96fff4';
 
   if (form === 'cloudWhale') {
-    // The tail follows the wave passing down the spine, with two independently flexing flukes.
+    // The streamer pair steers the animal. Each row is filled exactly once.
     const beat = t * 1.65;
-    const tailY = 13 * sin(beat - 3) - 6;
+    const juvenile = age < 0;
+    const size = juvenile ? .65 + .13 * (1 + age) : .83 + .17 * age;
+    const span = round(60 * size);
     for (const side of [-1, 1]) {
-      // Walk destination rows so neither fluke skips a row at full extension.
-      const root = round(tailY);
-      const tip = round(tailY + side * (14 + 16 * age) * (.8 + .17 * cos(beat - 3)) + 6 * sin(beat - 4));
-      const rows = abs(tip - root);
-      for (let i = 0; i <= rows; i++) {
-        const f = i / rows;
-        const x = -44 - 24 * f + 6 * sin(PI * f);
-        const y = root + side * i;
-        const r = 2 + 6 * sin(PI * f);
-        box(x - r, y, 2 * r + 2, 1, ink);
-        box(x - r + 1, y, 2 * r, 1, shade);
-        box(x - r * .3, y, r, 1, skin);
-        box(x + r, y, 2, 1, sun);
+      const length = round((25 + 6 * sin(beat + side)) * size);
+      for (let i = 0; i <= length; i++) {
+        const f = i / length;
+        const x = -span + 14 - 34 * size * f + 6 * sin(f * PI) * sin(beat - f * 3);
+        const y = 6 + side * i;
+        const r = 2 + 5 * sin(PI * f);
+        box(x - r, y, 2*r+2, 1, shade);
+        box(x - r + 1, y, r, 1, skin);
+        box(x + r, y, 1, 1, glow);
       }
     }
-    for (let x = -48; x <= 62; x++) {
-      const f = (x + 48) / 110;
-      const y = (13 * sin(beat - 3 + f * 4) - 6) * (1 - f) ** 2;
-      const r = 3 + 40 * f * sqrt(1 - f * f) + 2 * sin(beat) * f;
-      const top = y - r, bottom = y + .84 * r;
-      box(x, top - 1, 1, bottom - top + 3, ink);
-      box(x, top, 1, bottom - top, shade);
-      box(x, top, 1, r * (.82 + .11 * sin(f * 14)), skin);
-      box(x, top, 1, r * .24, sun);
-      box(x, top, 1, 1, pearl);
-      if (x > 18) {
-        const mouth = y + .1 * r + 2 * sin(f * 12);
-        box(x, mouth, 1, (bottom - mouth) * .68, ink);
-        if (x % 3 === 0) box(x, mouth + 1, 1, (bottom - mouth) * .52, glow);
-        box(x, bottom - .22 * r, 1, .2 * r, sun);
+    // A row of hanging filter combs streams aft in the wind.
+    const count = juvenile ? 5 : 9;
+    for (let j = 0; j < count; j++) {
+      const x = span * (1.45 * j / (count-1) - .55);
+      const length = round(size * (28 + 12 * cos(j * .85) + 4 * sin(beat + j)));
+      for(let i=0;i<length;i++){
+        const f=i/length, drift=f*(8*sin(beat-j*.5-f*3)-18+grip*10);
+        box(x+drift,6+i,3,2,shade);
+        box(x+drift+1,6+i,1,1,glow);
+        if(i===length-1)dot(x+drift+1,6+i,2,pearl);
       }
-      if (x % 7 === 0 && x < 42) dot(x, y - .57 * r, 1, pigment);
     }
-    for (let i = 0; i < 48; i++) {
-      const f = i / 48, x = 14 - i, y = 4 + (12 + 18 * age) * f + (6 + 8 * sin(beat - f)) * f;
-      const r = 2 + 9 * sin(PI * f ** .7);
-      box(x, y - r, 1, r * 2 + 2, ink);
-      box(x, y - r, 1, r * 1.55, shade);
-      box(x, y - r, 1, r * .55, skin);
-      box(x, y - r, 1, 1, sun);
+    // Ribbed gas chambers share a narrow luminous keel.
+    const chambers = juvenile ? (age < -.5 ? 3 : 5) : 7;
+    for(let x=-span;x<=span;x++){
+      const u=x/span, arch=sqrt(1-u*u);
+      const rib=(u+1)*chambers*.5;
+      const h=arch*(34+5*sin(beat-u*2)+7*abs(sin(PI*rib)))*size;
+      const y=round(6+3*sin(beat-u*3)-4*arch);
+      const top=y-round(h);
+      box(x,top,1,y-top+5,shade);
+      box(x,top,1,round(h*.84)+1,'#995779');
+      box(x,top,1,round(h*.55)+1,'#ed906f');
+      box(x,top,1,round(h*.23)+1,'#ffd991');
+      box(x,top,1,2,pearl);
+      if(abs(rib-round(rib))<.035)box(x,top+1,1,h,sun);
+      if(x%6===0)dot(x,y-h*.28,1,glow);
+      box(x,y,1,4+arch*7,ink);
+      box(x,y,1,2,skin);
+      if(x>0 && x%4===0)box(x,y+3,1,arch*6,glow);
+      box(x,y+4+arch*7,1,2,sun);
     }
-    dot(31, -5, 5, ink);
-    dot(32, -6, 3, glow);
-    dot(33, -6, 2, ink);
-    dot(31, -8, 1, '#ffffff');
+    for(let j=0;j<3;j++){
+      const x=span-10-j*9,y=1-j*2+3*sin(beat-2);
+      dot(x,y,5-j,ink);
+      dot(x,y,3-j,glow);
+      dot(x+1,y-1,1,pearl);
+    }
     return;
   }
 
@@ -111,7 +117,7 @@ export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: Clou
     const coral = '#ff9272';
     for (let j = -4; j <= 4; j++) {
       const x = j * 10, y = 11 - j * j * .63;
-      for (let i = 0; i < 26 + 23 * age - abs(j) * 5; i++) {
+      for (let i = 0; i < 42 + 7 * age - abs(j) * (3 + 2 * age); i++) {
         const dx = i * .21 * sin(i * .16 - t * 1.3 + j);
         box(x + dx, y + i, 2, 1, i % 9 === 0 ? pigment : '#6ec6bd');
       }

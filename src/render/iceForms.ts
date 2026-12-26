@@ -1,4 +1,4 @@
-import { drawBeaconfish } from './lineageSprites.ts';
+import { drawBranch } from './branches.ts';
 import type { IceForm } from '../morphology';
 import type { Appearance } from './appearance';
 import { pixelBrush } from './specimen.ts';
@@ -6,9 +6,28 @@ import { pixelBrush } from './specimen.ts';
 const { sin, cos, PI, round, sqrt, abs } = Math;
 const sides = [-1, 1];
 
+// The young sprite faces right before its canvas is mirrored.
+export function drawWalkerEye(c: CanvasRenderingContext2D, t: number, x: number, y: number, young = false) {
+  const { oval, dot, box } = pixelBrush(c);
+  const front = young ? 1 : -1;
+  const r = young ? 6 : 8;
+  const lid = Math.min(1, (1 + cos(t * 1.45)) * 30);
+  const h = round(r * lid);
+  oval(x, y, r + 3, h + 1, '#283363');
+  if (h < 2) return;
+  oval(x, y, r + 1, h, '#07182f');
+  oval(x + front, y, r - 2, h - 1, '#1cbec3');
+  oval(x + front, y + round(h * .3), r - 3, round(h * .5), '#76ffe3');
+  oval(x + front * 2, y, young ? 2 : 3, h - 1, '#07182f');
+  if (h >= 4) {
+    dot(x + front * 4, y - 2, 1, '#ffffff');
+    box(x - front, y + 2, 1, 1, '#b9fff4');
+  }
+}
+
 // Draw in the same 180px specimen space as the other specialists. Juveniles
 // inherit the parent's colours and scale, including the little signal spots.
-export function drawIceForm(c: CanvasRenderingContext2D, t: number, form: IceForm, look: Appearance, grip = 0, age = 1, walking = false) {
+export function drawIceForm(c: CanvasRenderingContext2D, t: number, form: IceForm, look: Appearance, grip = 0, age = 1, walking = false, pup?: number) {
   const { dot, box, oval } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, pearl], pigment } = look;
   const dark = '#060e27', glow = '#73fff5', blue = '#1984bf';
@@ -208,14 +227,19 @@ export function drawIceForm(c: CanvasRenderingContext2D, t: number, form: IceFor
     feet(false);
     const y = back + 2 + round(grip * 6);
     plate(-46, y, 22, 16);
-    oval(-52, y, 17, 7, dark);
-    for (let i = 0; i < 4; i++) oval(-64 + 7 * i, y, 2, 3 + sin(beat + i), glow);
+    drawWalkerEye(c, t, -52, y - 2);
+    line(-65, y + 6, -57, y + 8, 1, shade);
+    for (let i = 0; i < 3; i++) dot(-40 + i * 3, y + 2 - i * 2, 1, pearl);
     return;
   }
 
-  if (form === 'deepSinger') return drawBeaconfish(c, t, grip, age);
+  if (form === 'deepSinger') return drawBranch(c, 'deepSinger', t, age, { grip });
   const wave = sin(beat);
-  const headY = -12 + 2 * wave + grip * 10;
+  // A pup has a round chest, short paired paddles and a broad face from birth.
+  const young = pup !== undefined;
+  const length = young ? 29 + 10 * pup : 50;
+  const headX = young ? -20 - 8 * pup : -37;
+  const headY = (young ? -5 - 4 * pup : -12) + 2 * wave + grip * 10;
   // Taper the fins along a curved stroke. The far pair passes behind the body.
   function fin(x: number, y: number, dx: number, dy: number, width: number, far = false) {
     const n = Math.ceil(Math.hypot(dx, dy) * 1.5);
@@ -230,18 +254,22 @@ export function drawIceForm(c: CanvasRenderingContext2D, t: number, form: IceFor
       }
     }
   }
-  const tail = 3 + 10 * sin(beat - 2);
-  for (const d of sides) fin(46, tail, 16 + 13 * age, d * (8 + 11 * age + wave * 4), 6);
+  const tail = 3 + (young ? 5 : 10) * sin(beat - 2);
+  for (const d of sides) fin(length - 4, tail, young ? 11 + 4 * pup : 16 + 13 * age, d * (8 + 11 * age + wave * 4), 6);
   function limbs(far: boolean) {
     for (let j = 0; j < 2; j++) {
-      const x = -23 + j * 47 + (far ? -10 : 4), a = beat + j * PI + (far ? PI : 0);
+      const x = (-23 + j * 47 + (far ? -10 : 4)) * length / 50, a = beat + j * PI + (far ? PI : 0);
+      if (young) {
+        fin(x, 9, (far ? -18 : 12) + 6 * sin(a), 19 + 3 * pup - j * 6 + 4 * cos(a), 7 - j, far);
+        continue;
+      }
       fin(x, 7, (far ? -22 : 14) + 10 * sin(a) - grip * 14, 19 + 11 * age - j * 8 + 6 * cos(a), 7 - j, far);
     }
   }
   limbs(true);
-  for (let i = 0; i <= 100; i++) {
-    const f = i / 100, x = i - 50;
-    const r = 4 + 23 * sqrt(4 * f * (1 - f)) * (1.4 - f);
+  for (let i = 0; i <= 2 * length; i++) {
+    const f = i / (2 * length), x = i - length;
+    const r = 4 + (young ? 19 + pup * 2 : 23) * sqrt(4 * f * (1 - f)) * (1.4 - f);
     const y = headY * (1 - f) ** 3 + tail * f ** 3;
     const top = y - r, belly = y + r;
     box(x, top - 1, 1, 2 * r + 3, ink);
@@ -251,9 +279,24 @@ export function drawIceForm(c: CanvasRenderingContext2D, t: number, form: IceFor
     const cut = y + r * (.12 + .1 * sin(f * 14));
     box(x, cut, 1, belly - cut, light);
     box(x, cut + 1, 1, (belly - cut) * .38, pearl);
-    if (i % 4 === 0) dot(x, y - r * (.48 + .27 * sin(i * 5)), i % 3 ? 1 : 0, i % 12 ? glow : pigment);
+    if (i % (young ? 8 : 4) === 0) dot(x, y - r * (.48 + .27 * sin(i * 5)), i % 3 ? 1 : 0, i % 12 ? glow : pigment);
   }
   limbs(false);
+  if (young) {
+    plate(headX, headY, 21 + 2 * pup, 19 + 2 * pup);
+    for (const d of sides) {
+      eye(headX - 3 + d * 10, headY - 2, 5);
+      oval(headX - 3 + d * 5, headY + 8, 8, 5, pearl);
+      for (let j = 0; j < 2; j++) {
+        const x = headX - 3 + d * 10, y = headY + 7 + j * 3;
+        line(x, y, x + d * (8 + 5 * pup), y + j * 3 - 1 + wave, 0, glow);
+      }
+    }
+    oval(headX - 3, headY + 5, 3, 2, dark);
+    box(headX - 4, headY + 7, 2, 3, ink);
+    if (pup > .5) for (const d of sides) dot(headX + d * 4, headY - 12, 1, glow);
+    return;
+  }
   plate(-37, headY, 25, 23);
   for (const d of sides) {
     eye(-42 + d * 12, headY - 3, 6);

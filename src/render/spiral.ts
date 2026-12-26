@@ -28,7 +28,7 @@ export function drawSpiral(c: CanvasRenderingContext2D, p: SpecimenState, look: 
         const wave = j * .13 * sin(2.6 * t + i * .55 + j * .14);
         const x = root.x + (edge.x - root.x) * j * .36 - (edge.y - root.y) * wave;
         const y = root.y + (edge.y - root.y) * j * .36 + (edge.x - root.x) * wave;
-        dot(x, y, j < 5 ? 1 : 0, j < 5 ? skin : light);
+        dot(x, y, j < 5 || i % 5 === 0 ? 1 : 0, j < 5 ? skin : light);
         if (i % 5 === 0 && j + 1 > length) dot(x, y, 1, rim);
       }
     }

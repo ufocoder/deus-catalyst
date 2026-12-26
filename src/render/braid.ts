@@ -34,10 +34,10 @@ export function drawBraid(c: CanvasRenderingContext2D, p: SpecimenState, look: A
           dot(x + bend, y + j * side, j < 6 ? 1 : 0, u > .82 ? spot : glint);
         }
       }
-      const root = span - 5;
+      const root = span - 1;
       for (let j = 0; j <= 32; j++) {
         const u = j / 32;
-        const x = root + (16 + 6 * maturity) * (1 - (1 - u) ** 1.5);
+        const x = root + (12 + 6 * maturity) * (1 - (1 - u) ** 1.5);
         const y = axis(root) + side * ((11 + 10 * unfold) * u * u + 3 * u) + 4 * u * sin(2 * t + side + u * 3);
         dot(x, y, u < .35 ? 2 : 1, u < .35 ? base : skin);
         dot(x, y - 1, 0, glint);

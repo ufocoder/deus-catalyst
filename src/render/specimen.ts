@@ -1,3 +1,4 @@
+import type { FormId } from '../game/formTraits.ts';
 import type { World } from '../world';
 export type SpecimenState = {
   home: World;
@@ -13,6 +14,7 @@ export type SpecimenState = {
   intellect: number;
   solitary?: boolean;
   portrait?: boolean;
+  historyBranch?: FormId;
   walking?: boolean;
   grip?: number; // Closing or dipping motion during the feeding demonstration.
   backView?: boolean;

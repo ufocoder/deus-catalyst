@@ -1,6 +1,5 @@
 import { pixelBrush } from './specimen.ts';
 
-const ice = ['#111d44', '#284377', '#4669a7', '#749fd4', '#b7edff', '#f4ffff', '#73fff5', '#ffbd68'];
 const sea = ['#06152c', '#10375e', '#15688a', '#16aaa8', '#62e6cb', '#dffff1', '#ffbc65', '#fa7977'];
 const soil = ['#28132b', '#602440', '#a44032', '#d76a36', '#ffaf52', '#fff1ac', '#c3e66e', '#56b797'];
 const sky = ['#261631', '#672544', '#b7473b', '#ec7545', '#ffb954', '#ffefad', '#b9ed84', '#55dcb5'];
@@ -68,54 +67,6 @@ function brush(c: CanvasRenderingContext2D, p: string[]) {
 }
 const { sin, cos, PI, round, abs } = Math;
 const sides = [-1, 1];
-
-export function drawBeaconfish(c: CanvasRenderingContext2D, t: number, grip = 0, age = 1) {
-  const { dot, line, poly, ball, eye, tube } = brush(c, ice);
-  const a = sin(t * 2),
-    wave = sin(t * 3),
-    pulse = 0.5 + 0.5 * sin(t * 2.7),
-    hit = Math.max(grip, Math.max(0, cos(t * 1.95)) ** 8);
-  function orb(x: number, y: number, r: number) {
-    dot(x, y, r + 5, '#73fff51b');
-    dot(x, y, r + 2, '#73fff54a');
-    dot(x, y, r, 6);
-    dot(x - 1, y - 1, r * 0.56, 5);
-  }
-
-  const j = round(hit * 12),
-    tip = 13 * a;
-  poly(0, 20, 0, 69, -23 + tip, 64, tip, 73, 23 + tip, 21, 13);
-  poly(3, 24, 3, 66, -19 + tip, 59, tip, 68, 19 + tip, 23, 11);
-  for (let i = -2; i <= 2; i++) line(32, 7, 60, tip + 7 * i, 0, 4);
-  for (let i = 0; i < 6; i++) poly(2, -24 + i * 10, -19, 1 + i * 8, -37 + 2 * i + 3 * wave, -12 + i * 9, -14);
-  ball(-7, 4, 46, 34, 2);
-  for (let i = 0; i < 8; i++) {
-    let x = -4 + i * 5,
-      y = -14 + i * i * 0.46;
-    dot(x, y, 2, 1);
-    dot(x, y, 1, i % 3 ? 4 : 6);
-  }
-  poly(1, -57, -5, -49, 39 + j, -18, 28, -34, 2);
-  poly(0, -53, -6, -5, 9, -14, 23, -49, 39 + j, -38, 15);
-  poly('#401c48', -49, -3, -9, 10, -16, 20, -45, 35 + j, -36, 14);
-  for (let i = 0; i < 6; i++) {
-    let x = -47 + i * 6,
-      y = -3 + i * 2;
-    poly(5, x, y, x + 4, y + 1, x + 6, y + 9 - i * 0.65);
-    y = 34 + j - i * (3 + j / 6);
-    poly(4, x, y, x + 5, y - 1, x + 4, y - 10 + i * 0.7);
-  }
-  tube((f) => [-49 + 36 * f, 38 + j - (16 + j) * f, 3 + 2 * sin(f * PI), 3]);
-  eye(-26, -10, 8, t, 6);
-  const tx = -39 - 26 * age + a * 6,
-    ty = -24 + 4 * wave;
-  tube((f) => [-8 + (tx + 8) * f, -25 - (17 + 18 * age) * sin(PI * f) + (ty + 25) * f, 1.4, 3]);
-  orb(tx, ty, 3 + 3 * age + pulse);
-  poly(0, 2, 9, 25, 11, 29, 39 + wave * 5, 10, 30);
-  poly(3, 4, 10, 23, 13, 26, 35 + wave * 5, 11, 28);
-  for (let i = 0; i < 3; i++) line(9 + i * 5, 14, 14 + i * 5, 26 + i * 2 + wave * 4, 0, 4);
-  for (let i = 0; i < 5; i++) dot(-2 + i * 8, 3 + sin(i) * 3, 2, cos(t * 4 - i) > 0.2 ? 6 : 3);
-}
 
 // Keep motion deterministic when the same animal appears in several portraits.
 const armRates = [1.32, 1.57, 1.19, 1.46, 1.25, 1.64, 1.39, 1.51];
@@ -230,12 +181,14 @@ export function drawClawhorn(c: CanvasRenderingContext2D, t: number, grip?: numb
   const gap = round(16 * (grip === undefined ? 0.5 + 0.5 * sin(t * 2.7) : 1 - grip));
   for (const s of sides) {
     for (let j = 0; j < 3; j++) {
-      const y = 24 + j * 9 + round(6 * sin(4 * t + j * 2 + s));
-      line(s * 11, j * 9, s * (34 + j * 3), 3 + j * 9, 3, 2);
-      line(s * (34 + j * 3), 3 + j * 9, s * (53 + j * 4), y, 2, 3);
-      dot(s * (53 + j * 4), y, 2, 5);
+      // Stagger the three feet so that a lowered claw cannot mask a whole side.
+      const y = 31 + j * 8 + round(4 * sin(4 * t + j * 2 + s));
+      const knee = s * (48 - j * 6), foot = s * (70 - j * 13);
+      line(s * 11, j * 9, knee, 7 + j * 9, 3, 2);
+      line(knee, 7 + j * 9, foot, y, 2, 3);
+      dot(foot, y, 2, 5);
     }
-    const lift = round((1 - age) * 23);
+    const lift = round((1 - age) * 13);
     line(s * 18, 9, s * 51, -13 + lift, 6, 1);
     c.save();
     c.translate(0, lift);

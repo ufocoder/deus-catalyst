@@ -1,7 +1,8 @@
+import { hasBranch } from '../render/branches';
 import { total } from '../game/ecosystem';
 import { createSignal, For, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
-import { evolutionHistory, growthPortraits, type Portrait } from '../game/evolutionHistory';
+import { evolutionHistory, trailPortraits, type Portrait } from '../game/evolutionHistory';
 import { evolvedForm, traitSummary } from '../game/formTraits';
 import { legacySummary } from '../game/formLegacy';
 import { neighbourFate, neighbourStage, neighbours } from '../game/neighbours';
@@ -14,15 +15,9 @@ import './evolutionTrail.css';
 
 export default function EvolutionTrail(props: { game: Game; compact?: boolean }) {
   const g = props.game, copy = msg.ancestry;
-  const history = evolutionHistory(g.origin(), g.biologyRoute(), g.biologyChoices(), g.lineage(), props.compact);
-  const frames: Portrait[] = props.compact || g.biologyRoute()[0]?.chapter !== 2 ? history : history.flatMap(frame => {
-    const b = frame.biology;
-    if (frame.stage !== 6 || b[28] == null || b[29] != null) return growthPortraits(frame);
-    return [
-      ...msg.lineageView.adaptation.map((form, i) => ({ ...frame, form, adaptation: [.31, .49][i] })),
-      frame,
-    ];
-  });
+  const detailed = hasBranch(evolvedForm(g.origin(), g.biology()));
+  const history = evolutionHistory(g.origin(), g.biologyRoute(), g.biologyChoices(), g.lineage(), props.compact, detailed);
+  const frames: Portrait[] = props.compact || g.biologyRoute()[0]?.chapter !== 2 ? history : history.flatMap(trailPortraits);
   const last = frames.length - 1;
   const points = g.ecosystem()?.timeline;
   const contacts = g.neighbours();

@@ -10,7 +10,7 @@ import type { Step } from './types.ts';
 
 // Reconstruct each portrait from the traits known at that age. A replacement
 // lineage starts a separate branch, leaving all earlier portraits intact.
-export function evolutionHistory(home: World, route: Step[], choices: number[], records: Progress['lineage'], compact = false) {
+export function evolutionHistory(home: World, route: Step[], choices: number[], records: Progress['lineage'], compact = false, detailed = false) {
   const split = route[0]?.chapter === 2;
   const firstBody = split ? bodyTurn : 3;
   const survivor = records.find(r => r.successor)?.successor;
@@ -25,7 +25,8 @@ export function evolutionHistory(home: World, route: Step[], choices: number[], 
     const changed = i > firstBody && creatureForm(home, traitsAt(i)) !== creatureForm(home, traitsAt(i+1));
     const major = changed || !i || i === firstBody || (split && i === colonyTurn) || movement ||
       record.successor || i === records.length - 1;
-    if (!major && (compact || step.era || !milestone)) return [];
+    const showTurn = detailed && !compact && split && i > firstBody;
+    if (!showTurn && !major && (compact || step.era || !milestone)) return [];
     function frame(original: boolean) {
       const biology = traitsAt(i + 1, original);
       const cell = i < firstBody;
@@ -58,6 +59,15 @@ export function growthPortraits(frame: Portrait): Portrait[] {
   return [...stages, frame];
 }
 
+
+export function trailPortraits(frame: Portrait): Portrait[] {
+  const b = frame.biology;
+  if (frame.stage !== 6 || b[28] == null || b[29] != null) return growthPortraits(frame);
+  return [
+    ...msg.lineageView.adaptation.map((form, i) => ({ ...frame, form, adaptation: [.31, .49][i] })),
+    frame,
+  ];
+}
 
 // A change of form starts a different population series, never a false crash.
 export function demographicEvents(points: CensusPoint[]) {

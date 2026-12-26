@@ -97,7 +97,15 @@ test('Шесть разных анимированных силуэтов ост
     const frames = new Set();
     for (let t = 0; t < 6; t += .5) {
       const pixels = new Map();
-      const c = { fillRect(x,y,w,h) {
+      const stack = [];
+      let dx = 0, dy = 0;
+      const c = {
+        save() { stack.push([dx,dy]); },
+        restore() { [dx,dy] = stack.pop(); },
+        translate(x,y) { dx += x; dy += y; },
+        fillRect(x,y,w,h) {
+        x += dx;
+        y += dy;
         assert.ok(x >= -90 && y >= -90 && x + w <= 90 && y + h <= 90, id);
         for (let a = x; a < x + w; a++) for (let b = y; b < y + h; b++)
           pixels.set(a * 180 + b, this.fillStyle);
@@ -138,5 +146,31 @@ test('Ледоход сохраняет опору и отличается от 
     for (const pixel of walker.mask) if (seal.mask.has(pixel)) common++;
     const union = walker.mask.size + seal.mask.size - common;
     assert.ok(common / union < .8, 'frame ' + frame);
+  }
+});
+
+test('У Ледоласта видны оба глаза и нос от выбора среды до взрослой формы', () => {
+  const look = { colors: ['#1b2250', '#415e9e', '#749fd4', '#b7edff', '#f4ffff'], pigment: '#78eaff' };
+  for (const [pup, age] of [[0, 0], [0.5, 0], [1, 0], [undefined, 0], [undefined, 1]]) {
+    for (const t of [0, 1.1, 2.4, 3.2]) {
+      const face = new Set();
+      drawIceForm({
+        fillRect(x, y, w, h) {
+          if (this.fillStyle !== '#060e27') return;
+          for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) face.add(j * 180 + i);
+        },
+      }, t, 'iceSeal', look, 0, age, false, pup);
+      let features = 0;
+      for (const pixel of face) {
+        features++;
+        const stack = [pixel];
+        face.delete(pixel);
+        while (stack.length) {
+          const p = stack.pop();
+          for (const d of [-1, 1, -180, 180]) if (face.delete(p + d)) stack.push(p + d);
+        }
+      }
+      assert.equal(features, 3);
+    }
   }
 });

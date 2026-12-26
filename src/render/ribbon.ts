@@ -53,17 +53,56 @@ export function drawRibbon(c: CanvasRenderingContext2D, look: Appearance, t: num
     box(x, y + 3, 1, 2, nerve ? pigment : light);
     if (x % 9 === 0 && progress > .36) dot(x, y - r * .5, 2, tip);
   }
+  // Follow the last bend of the neck. The jaw pivots below the eye socket.
   const x = span - 3, y = axis(span);
   const head = Math.min(1, progress * 1.4);
-  oval(x, y, head * (13 + 5 * age), head * (13 + 3 * age), shade);
-  oval(x, y - 1, head * (12 + 5 * age), head * (11 + 3 * age), skin);
+  const tilt = (axis(span) - axis(span - 10)) * .026;
+  const length = Math.max(1, round((15 + 8 * age) * head));
+  const height = round((12 + 4 * age) * head);
+  const breath = .5 + .5 * sin(t * 2.8);
+  const level = (i: number) => {
+    const neck = Math.max(0, -i / length);
+    return round((y + tilt * i) * (1 - neck) + axis(x + i) * neck);
+  };
+  for (let i = -length; i <= length; i++) {
+    const u = i / length;
+    const curve = Math.sqrt(Math.max(0, 1 - u * u));
+    const top = level(i) - round(height * (u < 0 ? 1 - .15 * u * u : curve * (1 - .35 * u)));
+    const chin = level(i) + round(height * (u < 0 ? .86 : curve * (.86 + .07 * u)));
+    const jaw = level(i) + round((.39 - .26 * u) * height);
+    const gap = u > .25 ? round(breath * 2 * u) : 0;
+    box(x + i, top - 1, 1, chin - top + 3 + gap, shade);
+    box(x + i, top, 1, chin - top + 1 + gap, base);
+    box(x + i, top, 1, Math.min(jaw, chin) - top + 1, skin);
+    box(x + i, top, 1, u < 0 ? 2 : Math.max(1, round(3 * curve)), light);
+    if (u > .08 && chin > jaw) {
+      box(x + i, jaw, 1, 1 + gap, deep);
+      box(x + i, jaw + 1 + gap, 1, Math.min(2, chin - jaw), light);
+    }
+    if (u < -.42 && nerve) box(x + i, level(i) + 3, 1, 2, pigment);
+  }
   if (head < .55) return;
-  oval(x - 2, y - 7 - 3 * age, 8, 2, light);
-  oval(x + 7, y + 6, 6 + 4 * age, 1, shade);
+  for (let j = 0; j < 2; j++) {
+    const root = -round(length * (.64 - .2 * j));
+    for (let n = -5; n <= 6; n++) {
+      const i = root + round(n * n * .07 + n * .23 + breath);
+      box(x + i, level(i) + n, 2, 1, base);
+      box(x + i - 1, level(i) + n, 1, 1, light);
+    }
+  }
   if (senses) {
-    dot(x + 2, y - 1, 5 + 2 * age, pigment);
-    dot(x + 2, y - 1, 4 + 2 * age, sense === 0 ? deep : base);
-    dot(x + 3, y - 3, 2, tip);
+    const ex = x + 2, ey = level(2) - 4;
+    const r = round(head * (4 + 2 * age));
+    const h = Math.max(1, round(r * Math.min(1, (1 + cos(1.7 * t)) * 30)));
+    oval(ex, ey, r + 2, h + 1, shade);
+    oval(ex, ey, r + 1, h, pigment);
+    oval(ex + 1, ey, r - 1, h, sense === 0 ? deep : base);
+    if (h > 2) {
+      dot(ex + 2, ey - 2, 1, tip);
+      dot(ex - 1, ey + 2, 0, light);
+    }
+    const nose = round(length * .77);
+    oval(x + nose, level(nose) - 2, 1, 1, shade);
     if (sense !== 0) blade(c, look, x, y - 9, -15, -12 * maturity, 2, -3);
   }
 }

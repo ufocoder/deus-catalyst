@@ -1,6 +1,7 @@
+import { drawBranch } from '../src/render/branches.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawBeaconfish, drawDragonfly, drawNautilus, drawYoungNautilus, drawClawhorn } from '../src/render/lineageSprites.ts';
+import { drawDragonfly, drawNautilus, drawYoungNautilus, drawClawhorn } from '../src/render/lineageSprites.ts';
 import { instincts } from '../src/game/wildlife.ts';
 import { msg } from '../src/locales/index.ts';
 import { samples } from '../scripts/form-samples.mjs';
@@ -8,7 +9,7 @@ import { anatomyPath } from '../src/scenarios/evolution.ts';
 import { creatureForm, speciesName } from '../src/morphology.ts';
 
 const forms = [
-  ['deepSinger', 'Маячник', drawBeaconfish],
+  ['deepSinger', 'Переливник', (ctx,t) => drawBranch(ctx, 'deepSinger', t, 1)],
   ['webbedOctopus', 'Наутилус', drawNautilus],
   ['armoured', 'Клешнерог', drawClawhorn],
   ['glider', 'Стрекозмей', drawDragonfly],
