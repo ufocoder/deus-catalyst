@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Атлас городов · DEUS: Catalyst</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#73ead9;--line:#284057;--sub:#adc0d3}
+body{margin:auto;max-width:1280px;padding:0 3vw 60px;background:#060d16;color:#edf6ff;font:15px/1.45 system-ui}
+header,nav,.line,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{height:56px;border-bottom:1px solid var(--line);font:bold 13px monospace;letter-spacing:2px}
+a,small,output{color:var(--a);text-decoration:none}
+small,output{font:bold 13px/1.5 monospace;letter-spacing:1px;text-transform:uppercase}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-1px}
+nav{padding:18px 0}
+button,select{background:#0d1927;color:inherit;font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:6px;min-height:38px;padding:6px 12px}
+button:hover,select:hover,:focus-visible,[aria-pressed=true]{border-color:var(--a);color:var(--a);background:#102a31}
+select{max-width:55vw}#species{width:242px;font-weight:bold}
+main{display:grid;grid-template-columns:1.55fr 1fr;gap:clamp(18px,3vw,42px);align-items:center}
+figure{margin:0;position:relative;background:#081021;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+canvas{display:block;width:100%;image-rendering:pixelated;object-fit:contain}
+#scene{height:min(58vh,48vw,560px)}
+#play{position:absolute;bottom:12px;right:12px;background:#030a16db;font-size:14px}
+section{min-width:0}h2{font-size:23px;margin:6px 0}p{color:var(--sub)}
+#caption{min-height:3em}#modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0}
+#way{width:100%;max-width:none}
+#variants{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+#variants button,#gallery button{padding:0;overflow:hidden;font-size:14px}
+#variants canvas{height:clamp(76px,13vh,130px);background:#040916;object-fit:cover}
+#variants span,#gallery span{display:block;padding:6px}
+#steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 32px}
+#steps button{font-size:14px}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:14px}
+#gallery canvas{aspect-ratio:16/13;background:#040916}#gallery em{display:block;color:var(--sub);font-style:normal;font-size:12px}
+.line{border-top:1px solid var(--line);padding-top:14px}
+[hidden]{display:none!important}
+@media(max-width:780px){main{grid-template-columns:1fr;gap:12px}#scene{height:auto;max-height:47vh}#steps{grid-template-columns:1fr 1fr}#gallery{grid-template-columns:repeat(2,1fr)}header{letter-spacing:0}#modes{margin:8px 0}#variants canvas{height:86px}#steps button{padding:4px}nav{padding:12px 0}.actions{display:grid;width:100%;grid-template-columns:auto minmax(0,1fr) auto auto;gap:5px}.actions #species{width:100%;max-width:none}output{font-size:11px;letter-spacing:0}}
+</style>
+<header>DEUS · CATALYST<a href="all-stages.html">Эволюция видов ↗</a></header>
+<nav><h1>Атлас городов</h1><div class="actions"><button id="prev" aria-label="Предыдущий вид">←</button><select aria-label="Вид" id="species"></select><button id="next" aria-label="Следующий вид">→</button><output></output></div></nav>
+<main>
+<figure><canvas id="scene"></canvas><button id="play"></button></figure>
+<section>
+<small></small><h2 id="title"></h2><p id="caption"></p>
+<div id="modes"><button id="city">Панорамы</button><button id="history">История поселений</button></div>
+<select id="way" aria-label="Путь цивилизации" hidden></select>
+<div id="variants"></div>
+</section>
+</main>
+<div id="steps"></div>
+<div class="line"><h2>Города по видам</h2><select id="filter" aria-label="Среда обитания"><option value="">Все среды</option></select></div>
+<p id="info"></p>
+<div id="gallery"></div>
+<p style="margin-top:24px">Для каждого вида показано одно прохождение до основания поселения. Варианты застройки относятся к инженерному пути. История поселений показывает четыре этапа для каждого из шести путей.</p>
+<script>/* ART */</script>
+<script>
+const rows=/* DATA */;
+const q=s=>document.querySelector(s), names={land:'Суша',mountain:'Горы',water:'Океан',ice:'Подо льдом',air:'Облака'};
+const ways={engineer:'Инженерный',bio:'Биологический',eco:'Экологический',nomad:'Кочевой',sym:'Симбиотический',info:'Информационный'};
+const variants=['Кварталы','Промышленность','Общины','Хай-тек'];
+const habitat=r=>r.plan.medium==='ice'?'ice':r.plan.site;
+let index=0,era=3,variant=1,way='engineer',historyView=false,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,t=2,paint;
+const active=(b,on)=>b.setAttribute('aria-pressed',String(on));
+function painter(canvas,r,stage,v) {
+  canvas.width=historyView?400:320;canvas.height=historyView?180:260;
+  const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
+  if(historyView){
+    const h=r.histories[way];
+    const g={origin:()=>r.home,decisions:()=>r.chemistry,biology:()=>r.body,stats:()=>({intellect:r.intellect})};
+    return art.renderPixels(c,art.settlementScene(h,h.eras[stage].scene,art.finaleCast(g,h.neighbour)));
+  }
+  const state=r.cities[v].stages[stage];
+  return art.cityscape(c,r.world,state.path,state.levels,r.body,undefined,false,0,r.style);
+}
+function button(label,fn,selected,canvas) {
+  const b=document.createElement('button'),s=document.createElement('span');
+  s.textContent=label;if(canvas)b.append(canvas);b.append(s);b.onclick=fn;active(b,selected);return b;
+}
+function show(i){
+  index=(i+rows.length)%rows.length;
+  const r=rows[index],h=r.histories[way],city=r.cities[variant],stage=h.eras[era];
+  q('#species').value=r.id;q('output').textContent=(index+1)+' / '+rows.length;
+  q('small').textContent=names[habitat(r)]+' · '+r.plan.place;
+  q('#title').textContent=historyView?stage.title:city.title;
+  q('#caption').textContent=historyView?stage.caption:city.label;
+  active(q('#city'),!historyView);active(q('#history'),historyView);
+  q('#way').hidden=!historyView;q('#variants').hidden=historyView;
+  q('#variants').replaceChildren();q('#steps').replaceChildren();
+  paint=painter(q('#scene'),r,era,variant);paint(t);
+  q('#scene').setAttribute('aria-label',r.name+' · '+q('#title').textContent);
+  for(let k=0;k<4;k++){
+    if(!historyView){
+      const v=document.createElement('canvas');painter(v,r,era,k)(t);
+      q('#variants').append(button(variants[k],()=>{variant=k;refresh()},k===variant,v));
+    }
+    const label=historyView?h.eras[k].title:'Ход '+city.stages[k].path.length;
+    q('#steps').append(button(label,()=>{era=k;refresh()},era===k));
+  }
+  for(const b of q('#gallery').children)active(b,b.dataset.id===r.id);
+  history.replaceState(null,'','#'+[r.id,historyView?way:variant,era].join('/'));
+}
+const lazy=new IntersectionObserver(entries=>{
+  for(const {target:v,isIntersecting} of entries)if(isIntersecting&&v.isConnected){
+    lazy.unobserve(v);painter(v,rows[+v.dataset.index],era,variant)(2);
+  }
+},{rootMargin:'120px'});
+function gallery(){
+  lazy.disconnect();q('#gallery').replaceChildren();
+  rows.forEach((r,i)=>{
+    const site=habitat(r);
+    if(q('#filter').value&&q('#filter').value!==site)return;
+    const v=document.createElement('canvas');v.dataset.index=i;
+    const b=button(r.name,()=>{show(i);window.scrollTo(0,0)},i===index,v);
+    const sub=document.createElement('em');sub.textContent=names[site];b.lastChild.append(sub);
+    b.dataset.id=r.id;q('#gallery').append(b);lazy.observe(v);
+  });
+  q('#info').textContent=(historyView?'Хроника поселений · '+ways[way]+' путь':'Инженерный путь · '+variants[variant])+' · '+q('#gallery').childElementCount+' из '+rows.length;
+}
+function refresh(){show(index);gallery()}
+rows.forEach(r=>q('#species').add(new Option(r.name,r.id)));
+for(const [id,title] of Object.entries(names))q('#filter').add(new Option(title,id));
+for(const [id,title] of Object.entries(ways))q('#way').add(new Option(title+' путь',id));
+q('#species').onchange=e=>show(e.target.selectedIndex);
+q('#prev').onclick=()=>show(index-1);q('#next').onclick=()=>show(index+1);
+q('#filter').onchange=gallery;
+q('#city').onclick=()=>{historyView=false;refresh()};
+q('#history').onclick=()=>{historyView=true;refresh()};
+q('#way').onchange=e=>{way=e.target.value;refresh()};
+function playback(){q('#play').textContent=playing?'Ⅱ Пауза':'▶ Оживить'}
+q('#play').onclick=()=>{playing=!playing;playback()};
+onkeydown=e=>{
+  if(e.target.tagName==='SELECT'||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(index+(e.key==='ArrowRight'?1:-1))}
+};
+const [id,mode,step]=location.hash.slice(1).split('/');
+index=Math.max(0,rows.findIndex(r=>r.id===(id||'combTail')));
+if(Object.hasOwn(ways,mode)){way=mode;historyView=true;q('#way').value=mode}
+else if(/^[0-3]$/.test(mode))variant=+mode;
+if(/^[0-3]$/.test(step))era=+step;
+refresh();playback();
+setInterval(()=>{if(playing&&!document.hidden&&q('figure').getBoundingClientRect().bottom>0)paint(t+=.1)},100);
+</script></html>
