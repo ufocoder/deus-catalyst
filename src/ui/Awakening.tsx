@@ -1,3 +1,4 @@
+import { observedHabitat } from '../game/observedHabitat';
 import { culturalLessons, identity } from '../game/culture';
 import { msg, formatText } from '../locales/index.ts';
 import { firstContact } from '../game/mindPeriods';
@@ -86,6 +87,7 @@ export default function Awakening({ game: g }: { game: Game }) {
                 <Specimen
                   home={g.origin()}
                   kind="creature"
+                  wildlife={observedHabitat(g, 10, step().event ?? (step().scarcity ? 'hunger' : undefined), mind())}
                   solitary
                   title={paths[path][0]}
                   chemistry={g.decisions()}

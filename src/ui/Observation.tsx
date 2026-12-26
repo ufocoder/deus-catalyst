@@ -1,3 +1,4 @@
+import { observedHabitat } from '../game/observedHabitat';
 import { formatText, msg } from '../locales/index.ts';
 import Neighbours from './Neighbours';
 import { neighbourSighting } from '../game/neighbours';
@@ -102,6 +103,7 @@ export default function Observation(props: { game: Game }) {
               home={origin()}
               kind={lifeView()}
               hazard={specimenHazard()}
+              wildlife={current().chapter === 3 ? observedHabitat(props.game, stage(), current().era ?? current().hazard) : undefined}
               title={current().era ? msg.observationView.species : current().title}
               chemistry={decisions()}
               biology={biology()}

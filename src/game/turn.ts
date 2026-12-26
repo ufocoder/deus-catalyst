@@ -1,3 +1,4 @@
+import { habitatState, breedingSeason } from './wildlife.ts';
 import { adaptationFor, adaptationGain } from './adaptations.ts';
 import { biospheres, type Biosphere } from './biospheres.ts';
 import { msg, formatText } from '../locales/index.ts';
@@ -6,7 +7,8 @@ import { depletionScene, loss } from './aftermath.ts';
 import { coldStress, stellarStress } from './orbitalClimate.ts';
 import { turnDuration } from './stars.ts';
 import type { Stats, Stat, Effect, Step, Choice } from './types.ts';
-import { anatomyPath, evolutionRoutes } from '../scenarios/evolution.ts';
+import { formEffect } from './formTraits.ts';
+import { anatomyPath, cellTurns, evolutionRoutes } from '../scenarios/evolution.ts';
 import { biologyRoutes } from '../scenarios/biology.ts';
 import { chemistryStats, biologyStats, biologyStatsAt } from './indicators.ts';
 import { atmosphere, orbitalEvent, type System } from '../world.ts';
@@ -227,9 +229,29 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
     next[link.stat] = clamp(next[link.stat] + adaptationGain);
     legacy = link.note;
   }
+  // The form at the start of the decision applies. Waiting never triggers a trait.
+  const modifier = episode === 2 && step.chapter === 3 && option >= 0
+    ? formEffect(world, anatomyPath(biology), index - cellTurns + 1, option) : undefined;
+  let formNote: string | undefined;
+  if (modifier && next[modifier.stat] > 0) {
+    const before = next[modifier.stat];
+    next[modifier.stat] = clamp(before + modifier.delta);
+    const applied = next[modifier.stat] - before;
+    if (applied) formNote = modifier.describe(applied);
+  }
+  const traits = step.chapter ? anatomyPath(population) : population;
+  let ecologyNote: string | undefined;
+  if (episode === 2 && step.chapter === 3 && step.stage === 4 && step.phase === 2 && option >= 0 && next.vitality > 0) {
+    const env = habitatState(world, traits, chemistry, next, step.stage);
+    const change = env && breedingSeason(env);
+    if (change && next.vitality + change <= 100) {
+      next.vitality += change;
+      ecologyNote = (change > 0 ? msg.wildlife.born : msg.wildlife.low) + ' · ' +
+        msg.indicators.stats.vitality.short + (change > 0 ? ' +1' : ' −1');
+    }
+  }
   const dead = activeStats.find(({ id }) => next[id] <= 0);
 
-  const traits = step.chapter ? anatomyPath(population) : population;
   const failure = dead
     ? loss(depletionScene(dead.id, step, !!stress), choice.effect[dead.id] === -100
       ? choice.note
@@ -251,9 +273,11 @@ export function resolveTurn({ episode, world, step, stats, chemistry, biology }:
     episode === 2 && step.stage === 1 && step.phase === 3 && !reason
       ? formatText(msg.turn.shape, { form: speciesName(bodyForm(world, traits)) })
       : '';
-  const entry = `${step.title} · ${choice.label} — ${reason ?? choice.note}${stress}${impact}${shape}`;
+  const entry = `${step.title} · ${choice.label} — ${reason ?? choice.note}${stress}${impact}${shape}${formNote ? ' · ' + formNote : ''}${ecologyNote ? ' · ' + ecologyNote : ''}`;
   return {
     legacy,
+    formNote,
+    ecologyNote,
     survived: !!ending,
     art: failure?.art,
     critical: failure?.critical ?? [],

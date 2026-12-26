@@ -7,6 +7,7 @@ import { biologyTargets, chemistryTargets } from '../survival';
 import type { Stat } from '../game/types';
 import { strategicRisk, turnWarning } from '../game/warnings';
 import { turnContext } from '../game/choiceContext';
+import { specializationHint } from '../game/formTraits';
 import { choiceEffect } from '../game/turn';
 import StatMeter from './StatMeter';
 import type { Game } from '../game/createGame';
@@ -28,6 +29,14 @@ export default function Decisions(props: { game: Game }) {
   const labels = () => activeStats().map(stat => stat.short);
   const highlighted = () => activeStats().findIndex(stat => stat.id === props.game.hint());
   const inherited = (i: number) => !props.game.isNova() && props.game.forecasts()[i]?.legacy;
+  function formHint(i: number) {
+    if (!props.game.showForecasts) return;
+    const step = current();
+    if (step.chapter === 3 && step.stage === 6 && step.phase === 1)
+      return specializationHint(props.game.origin(), props.game.biology(), i);
+    const next = props.game.forecasts()[i];
+    return [next?.formNote, next?.ecologyNote].filter(Boolean).join(' · ');
+  }
   function explanation(i: number) {
     const choice = current().choices[i];
     if (!choice) return;
@@ -58,7 +67,7 @@ export default function Decisions(props: { game: Game }) {
     <aside class="control-panel">
       <Warning />
       <section class="decision-area" aria-labelledby="decision-prompt">
-        <div class="choices">
+        <div class="choices" classList={{ "cell-stage": current().chapter === 2 }}>
           <For each={current().choices}>
             {(choice, i) => (
               <button class="choice" classList={{ selected: props.game.motion.pending()?.index === i(), hazardous: !!warning(i()) }} aria-keyshortcuts={String(i() + 1)} onClick={() => choose(choice)}>
@@ -68,11 +77,16 @@ export default function Decisions(props: { game: Game }) {
                   <Show when={warning(i())} fallback={
                     <small class="choice-why">
                       {explanation(i())}
+                      <Show when={formHint(i())}>
+                        {note => <span class="inherited">{note()}</span>}
+                      </Show>
                       <Show when={inherited(i())}>
                         {note => <span class="inherited">{msg.past.heading} · {note()}</span>}
                       </Show>
                     </small>
-                  }>{risk => <small class="choice-risk">{risk()}</small>}</Show>
+                  }>{risk => <small class="choice-risk">{risk()}
+                    <Show when={formHint(i())}>{note => ' · ' + note()}</Show>
+                  </small>}</Show>
                 </span>
                 <Show when={props.game.showForecasts}><ChoiceEffects icons={icons()} labels={labels()} highlighted={highlighted()} deltas={props.game.choiceDeltas(i())} hazardous={!!warning(i())} /></Show>
               </button>

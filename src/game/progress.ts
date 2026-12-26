@@ -17,6 +17,7 @@ const savedScreens = [
 ] as const;
 
 type Checkpoint = {
+  ecosystem?: import('./ecosystem.ts').Ecosystem;
   number: EpisodeNumber;
   stats: Stats;
   age: number;

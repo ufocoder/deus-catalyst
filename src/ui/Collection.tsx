@@ -1,7 +1,18 @@
+import { instincts } from '../game/wildlife';
+import type { FormId } from '../game/formTraits';
+import { legacySummary } from '../game/formLegacy.ts';
 import { For, Show, createSignal, onMount } from 'solid-js';
 import { collectionIcon } from './collectionIcons';
 import { groups, type Group, type visibleCatalogue } from '../game/collection';
 import { formatText, msg } from '../locales/index.ts';
+import { traitSummary } from '../game/formTraits';
+
+function behaviour(key: string) {
+  if (!Object.hasOwn(instincts, key)) return;
+  const [hunt, social, brood] = instincts[key as FormId];
+  const copy = msg.wildlife;
+  return [copy.title, copy[hunt], copy[social], copy[brood]].join(' · ');
+}
 
 const collectionHints = import.meta.glob<Record<Group, Record<string, string>>>(
   '../locales/hints/*.json', { eager: true, import: 'default' }
@@ -59,6 +70,12 @@ export default function Collection(p: {
               <span>
                 <Show when={unlocked()}><strong>{label}</strong></Show>
                 {unlocked() ? reasons[tab()][id] : collectionHints[tab()][id]}
+                <Show when={unlocked() && tab() === 'forms'}>
+                  <strong>{behaviour(id)}</strong>
+                  <For each={traitSummary(id)}>{line => <span style={{ display: 'block' }}>{line}</span>}</For>
+                  <strong>{msg.formLegacy.rule}</strong>
+                  <For each={legacySummary(id)}>{line => <span style={{ display: 'block' }}>{line}</span>}</For>
+                </Show>
               </span>
             </li>
           </Show>
