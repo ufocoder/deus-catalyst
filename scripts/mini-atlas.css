@@ -1,0 +1,23 @@
+.arcade,.recap,.demo nav {font:15px/1.4 system-ui;color:#b5c5d6}
+.arcade{max-width:1080px;padding:clamp(14px,3vw,34px);margin:auto}
+.arcade header,.filters,.demo nav,.arcade small{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.arcade header,.demo nav{border-bottom:1px solid #293847;padding-bottom:12px}
+.arcade b{font:15px Silkscreen;color:white}
+.filters{margin:clamp(16px,4vh,44px) 0;flex-wrap:wrap}
+.filters h1{margin:0 auto 0 0;font-size:clamp(28px,4vw,48px);letter-spacing:-.04em;color:white}
+.filters label,.arcade small,.recap small{font-size:13px;color:var(--cyan)}
+.filters select{display:block;width:100%;background:#0d1926;color:white;font:15px system-ui;padding:9px;border:1px solid #354d62;margin-top:5px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.shelf button,.demo nav button{border:1px solid #29415a;background:#091624;color:inherit;text-align:left;padding:clamp(12px,2.4vh,26px);font:inherit}
+.shelf strong{display:block;color:white;margin:14px 0 4px;font-size:19px}
+.arcade small{letter-spacing:.1em}
+.arcade small span{font:22px VT323;color:var(--action)}
+.arcade footer{margin-top:20px;font-size:14px}
+.demo nav{gap:6px;min-height:44px;padding:2px 0}
+.demo nav button{padding:7px 10px;color:var(--cyan)}
+.demo nav span{margin-right:auto}
+.shelf button:is(:hover,:focus-visible),.demo nav button:is(:hover,:focus-visible){background:#112e34;border-color:var(--cyan)}
+.recap{margin:18svh auto 0;max-width:420px}
+.recap h1{color:white}
+@media(max-width:660px){.demo nav span{display:none}.filters label{flex:1;min-width:145px}.filters h1{width:100%}.filters select{max-width:100%}.demo nav button{font-size:14px}.arcade b{font-size:12px}}
+@media(min-width:821px){.demo.game-shell{padding-block:14px}}
