@@ -164,6 +164,39 @@ export function settlementScene(h: CivilHistory, scene: EraScene, cast: Cast): P
           b.box(x+(next.x-x)*f-3,y+(next.y-y)*f-7,6,3,gold);
         }
       }
+      // A small signal at the workshop keeps the ancestral sense recognizable.
+      if (mature && h.workshop != null && h.workshop < 3) {
+        const site = sites[3];
+        const x = site.x, y = site.y - site.height - 4;
+        if (!site.ruined && h.workshop === 1) {
+          const cycle = (t*.55) % 1;
+          if (h.sense === 'light') lamp(b,x,y,aqua,.7+.3*sin(t*4));
+          else if (h.sense === 'chemical') {
+            for (let i=0;i<5;i++) {
+              const u = (cycle+i/5)%1;
+              b.oval(x+sin(i+5*u)*5,y-12*u,1,1,jade,1-u);
+            }
+          } else for (const s of [-1,1]) {
+            for (let j=-4;j<=4;j++) b.dot(x+s*(3+cycle*9-j*j*.14),y+j,cool,1-cycle);
+          }
+        }
+        // Shared feeding grounds sustain a small tame brood beside the settlement.
+        if (h.workshop === 0 && !h.shortage) for (let i=0;i<2;i++) {
+          const px = 124+i*13, py = 145-(sky || frozen || plan.medium==='water' ? 8+3*sin(t+i) : 0);
+          const wing = 2+sin(t*5+i);
+          b.oval(px,py,6,4,dark);
+          b.oval(px,py-1,5,3,gold);
+          b.dot(px+3,py-2,dark);
+          if (sky) b.oval(px-2,py-wing,3,2,white);
+          else if (frozen || plan.medium==='water') b.line(px-4,py,px-8,py-wing,warm);
+          else b.oval(px-2,py+3,3,1,warm);
+        }
+        if (h.workshop === 2) for (const dx of [-5,5]) {
+          b.box(x+dx-4,site.y-9,8,9,dark);
+          b.box(x+dx-3,site.y-8,6,7,blend(tint,dark,.58));
+          b.line(x+dx-3,site.y-7,x+dx+2,site.y-7,gold);
+        }
+      }
       const moving = way === 'nomad' && !camp;
       const offset = moving ? 28*sin(.5*t+choice) : 0;
       const lead = 167 + offset;

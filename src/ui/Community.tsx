@@ -1,3 +1,4 @@
+import { workshop } from '../render/workshop';
 import { signalOf } from '../game/culture';
 import type { Question } from '../game/community';
 import { neighbours, neighbourStage } from '../game/neighbours';
@@ -67,6 +68,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     const social = p.social;
     const signal = signalOf(m);
     const path = p.path, level = (p.development ?? 0) + (p.final ? 16 : 0);
+    const craft = path ? p.game.foundation()?.workshop : undefined;
     const call = p.call;
     const showing = !call && (!signal || stage === tool + 1) && !social && !scarcity && stage > tool && m.choices[tool] <= 1;
     const moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -129,6 +131,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       habitat(c, sea, clouds, t);
       drawBiome(c, plan, groupScale);
       if (path) communityLandscape(c, t, path, level);
+      workshop(c, 120, 151, t, craft, m.sense, plan.medium);
       paint(creature, state, t, true);
       const hunger = scarcity ? drawScarcity(c, env, t) : 0;
       const alert = predator ? drawPredator(c, env, t) : 0;

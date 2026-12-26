@@ -42,7 +42,7 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
   function prey(x: number, y: number, t: number) {
     const beat = sin(11 * t);
     if (patch.hunt === 'filter') {
-      for (let j = 0; j < 11; j++) {
+      for (let j = 0; j < Math.min(11, 2 + patch.availableFood/5); j++) {
         const a = j * 2.4 + t;
         const u = x + cos(a) * j, v = y + sin(a) * j;
         dot(u, v, 1, j % 3 ? amber : mint);
@@ -98,6 +98,20 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
     backdrop(c, env.habitat, p.home.kind === 'icy', t);
     drawBiome(c, plan, groupScale);
     if (land) foothold(c, 'land', 90, floor, 82, plan.snowy);
+    // Stable plant locations. Food availability controls growth, not animation time.
+    const harsh = env.weather === 'cold' || env.weather === 'heat' || env.weather === 'hunger';
+    const growth = Math.min(1, patch.availableFood / 65) * (harsh ? .55 : 1);
+    if (!air) for (const side of [-1, 1]) {
+      for (let j = 0; j < 5; j++) {
+        const root = 90 + side * (55 + 3*j), base = land ? floor : 144 - j;
+        const height = round((5 + 13*hash(j,side)) * growth);
+        for (let k = 0; k < height; k++) {
+          const x = root + round(k*.19*sin(t+j+k*.12));
+          box(x,base-k,1,1,harsh ? '#a47a5f' : '#2d827c');
+          if (k%4 === 2) box(x+(k%8===2 ? -2 : 1),base-k,2,1,harsh ? '#cb995d' : '#75cba1');
+        }
+      }
+    }
     if (env.weather === 'flare' || env.weather === 'heat') light(c, 118, 36, 90, '#ff9143', .35);
     if (env.weather === 'storm' || env.weather === 'cold' || plan.snowy) {
       const wind = env.weather === 'storm';
@@ -113,6 +127,18 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
     const adaptation = growing && !reduced ? adaptationProgress(development++ / wildlifeFPS) : undefined;
     drawCreature(actor, { ...pose, adaptation, walking: !reduced && adult.x !== lastAdultX, grip: bite || undefined }, t * 1.55);
     drawCreature(kin, { ...pose, adaptation, walking: !reduced && friend.x !== lastKinX }, t * 1.82 + 1.2);
+    if (env.migration && !land && p.biology[29] != null) {
+      // Distant members of the same population follow the seasonal current.
+      const count = Math.min(3, Math.ceil(env.migration/4));
+      for (let j=0; j<count; j++) {
+        const x = round((t*8 + 30*j + 55)%210)-15;
+        const y = round(38+4*j+2*sin(t+j));
+        c.save();
+        c.globalAlpha = .42;
+        c.drawImage(actor.canvas,x-12,y-12,24,24);
+        c.restore();
+      }
+    }
     lastAdultX = adult.x;
     lastKinX = friend.x;
     const bottom = land ? silhouette(actor).bottom : 90;

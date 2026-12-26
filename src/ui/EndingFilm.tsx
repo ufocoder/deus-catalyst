@@ -1,5 +1,8 @@
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { formatText, msg } from '../locales/index.ts';
+import { rememberedTurns, memoryNotes } from '../game/retrospective';
+import { systemAt, startingConditions } from '../world';
+import { draw } from '../render/planet';
 import { evolutionHistory } from '../game/evolutionHistory';
 import { pose } from './AncestralPortrait';
 import { playedHistory } from '../game/civilHistory';
@@ -22,7 +25,7 @@ type Clip = {
   start: (c: CanvasRenderingContext2D) => (time: number) => void;
 };
 
-function memories(g: Game): Clip[] {
+function memories(g: Game, short = false): Clip[] {
   const home = g.origin(), chemistry = g.decisions(), biology = g.biology(), stats = g.stats();
   const names = g.names(), history = playedHistory(g,'','');
   const frames = evolutionHistory(home, g.biologyRoute(), g.biologyChoices(), g.lineage(), true);
@@ -35,6 +38,31 @@ function memories(g: Game): Clip[] {
       return t => paint(c, specimen, t);
     },
   }));
+  if (short) {
+    const initial = systemAt(home,0);
+    const young = startingConditions(initial);
+    const planet: Clip = {
+      ...shared, label: text.beginning, caption: names.planet, size: [200,200],
+      start: c => t => draw(c,200,200,[],young,'origins',initial,false,[],t*.16,1,true,true),
+    };
+    const colony = g.history().some(e => e.trial === 'colony' && e.trialWon);
+    const saved = g.history().some(e => e.trial === 'rescue' && e.trialWon);
+    const selected = rememberedTurns(frames).map(i => {
+      const frame = frames[i], clip = ancestors[i];
+      if (frame.heir) return { ...clip, caption: msg.pioneers.survivor };
+      if (i === frames.length-1 && !frame.cell) return { ...clip, label: names.species, caption: saved ? msg.pioneers.guide : clip.caption };
+      if (!frame.cell && colony) return { ...clip, caption: msg.pioneers.rescue };
+      return clip;
+    });
+    const cities = history.eras.filter(item => item.scene === 'settlement' || item.scene === 'growth');
+    const workshop = history.workshop;
+    return [planet, ...selected, ...cities.map((item): Clip => ({
+      ...shared, label: item.scene === 'growth' && workshop === 1 ? msg.pioneers.scout : item.title,
+      caption: item.scene === 'growth' && workshop != null && workshop < 3
+        ? [msg.pioneers.shared, item.caption, msg.pioneers.kept][workshop] : item.caption,
+      start: c => civilPainter(c,g,history,item.scene),
+    }))];
+  }
   return [
     ...ancestors,
     { ...shared, label: text.mind, caption: names.species, size: [260, 180],
@@ -52,23 +80,26 @@ export default function EndingFilm(props: {
   title: string;
   finish: () => void;
   short?: boolean;
+  passenger?: boolean;
 }) {
   const { game, reel } = props;
   const clips: Clip[] = [
-    ...memories(game).map(clip => props.short ? { ...clip, duration: 2 } : clip),
+    ...memories(game, props.short),
     ...(props.short ? reel.shots.slice(-1) : reel.shots).map(shot => ({
-      label: props.title, caption: shot.caption, duration: props.short ? 4 : shot.duration, stillTime: shot.stillTime,
+      label: props.title, caption: props.passenger && shot === reel.shots.at(-1)
+        ? formatText(msg.pioneers.traveller, game.names()) : shot.caption, duration: props.short ? 4 : shot.duration, stillTime: shot.stillTime,
       start: (c: CanvasRenderingContext2D) => {
         const draw = reel.painter(c, shot);
         return props.short ? (t: number) => draw(Math.min(shot.duration, t + Math.max(0, shot.stillTime - 2))) : draw;
       },
     })),
-    { label: text.beginning, caption: formatText(text.star, game.names()),
-      duration: props.short ? 5 : 11, stillTime: 8, start: c => {
-        const pullback = homecoming(c.canvas, game);
-        return props.short ? t => pullback(Math.min(10, t * 2)) : pullback;
-      } },
+    ...(props.short ? [] : [{ label: text.beginning, caption: formatText(text.star, game.names()),
+      duration: 11, stillTime: 8, start: (c: CanvasRenderingContext2D) => homecoming(c.canvas, game) }]),
   ];
+  if (props.short) {
+    // When joining an inhabited planet the missing portraits leave more time for each real scene.
+    for (const clip of clips.slice(0,-1)) clip.duration = 12.6 / (clips.length - 1);
+  }
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const [still, setStill] = createSignal(motion.matches);
   const [paused, setPaused] = createSignal(false);
@@ -85,7 +116,12 @@ export default function EndingFilm(props: {
   }
 
   function start(reset = true) {
-    if (reset) elapsed = 0;
+    if (reset) {
+      elapsed = 0;
+      const town = game.foundation();
+      document.dispatchEvent(new CustomEvent('deus-memory', { detail:
+        memoryNotes(town?.way ?? 'engineer', game.biology(), town?.choices ?? [], index()) }));
+    }
     previous = performance.now();
     const clip = clips[index()];
     [canvas.width, canvas.height] = clip.size ?? [400, 180];
@@ -143,7 +179,7 @@ export default function EndingFilm(props: {
     onKeyDown={e => {
       if (e.key === 'ArrowRight' && !e.repeat) { e.preventDefault(); next(); }
     }}>
-    <div class="film-frame" ref={frame} classList={{ 'film-sky': last() }}>
+    <div class="film-frame" ref={frame} classList={{ 'film-sky': last() && !props.short }}>
       <canvas ref={canvas} aria-hidden="true" />
       <div class="film-caption" aria-live="polite">
         <div>{clips[index()].label}</div>

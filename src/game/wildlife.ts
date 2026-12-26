@@ -62,6 +62,8 @@ export const instincts: Record<FormId, Traits> = {
 export type Weather = 'calm' | 'cold' | 'heat' | 'storm' | 'flare' | 'hunger';
 export type HabitatState = {
   id: FormId; habitat: Habitat; weather: Weather; seed: number; food: number;
+  migration?: number;
+  competitors?: number;
   visitor?: { biology: readonly number[]; name: string; trust: number };
   resilience: number; social: Social; vitality: number;
 };
@@ -134,6 +136,7 @@ export class Wildlife {
     this.prey.y += hash(env.seed, 7) * 20 - 10;
     this.supply = env.food;
   }
+  get availableFood() { return this.supply; }
   get hunt() { return instincts[this.env.id][0]; }
   get brood() { return instincts[this.env.id][2]; }
   get growth() { return this.broodAge - instincts[this.env.id][5]; }
@@ -152,7 +155,7 @@ export class Wildlife {
     // A companion grazes independently when food is abundant.
     this.partnerEnergy = limit(this.partnerEnergy + dt * (env.food / 60 - 1.6), 0, 85);
     this.bite = Math.max(0, this.bite - dt * 2);
-    this.supply = Math.min(env.food, this.supply + dt * (env.weather === 'hunger' ? .5 : 2));
+    this.supply = Math.min(env.food, this.supply + dt * (env.weather === 'hunger' ? .5 : 2) / (1 + .12 * Math.min(4, env.competitors ?? 0)));
     this.cooldown = Math.max(0, this.cooldown - dt);
     this.fatigue = Math.max(0, this.fatigue - dt);
     const visitor = env.visitor;

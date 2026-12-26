@@ -1,4 +1,4 @@
-import { applyLegacy, type FormLegacy, freshLegacy, legacyNote } from './formLegacy.ts';
+import { applyLegacy, profiles, type FormLegacy, freshLegacy, legacyNote } from './formLegacy.ts';
 import { practiceTurn, type Practice } from './practices.ts';
 import type { LivingWay, Way } from './civilizations.ts';
 import { msg, formatText } from '../locales/index.ts';
@@ -12,10 +12,12 @@ export const resources = [msg.foundation.resources.food, msg.foundation.resource
 export const foundationGoal = 50;
 export const foundationTime = { decision: 0.01, wait: 0.013 };
 export type Foundation = {
+  workshop?: number;
   formLegacy?: FormLegacy;
   way?: Way; practice?: Practice; retreated?: boolean; scores: number[]; choices: number[]; charter?: Charter };
 type Option = [label: string, change: [number, number, number, number], outcome: string];
 export type Dilemma = {
+  workshop?: boolean;
   practice?: LivingWay;
   usePractice?: LivingWay;
   why?: string[];
@@ -256,6 +258,15 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
   const help = p && state.choices[p.turn] === p.choice ? p : undefined;
   const scores = state.scores.map((n, i) => n + delta[i] + (help?.resource === i ? help.gain : 0));
   const { practice, notes, tactic } = practiceTurn(state.practice, step, choice, state.scores, scores);
+  // Pooled tools, teaching or private stores support different resources later.
+  const workshop = state.workshop;
+  const resource = workshop === 1 && state.formLegacy ? profiles[state.formLegacy.id][2][0]
+    : [3, 1, 0][workshop ?? -1];
+  if (workshop != null && !('path' in state) && index === 13 && !waiting &&
+      scores[resource] > 0 && scores[resource] < 100) {
+    scores[resource]++;
+    notes.push(msg.pioneers.legacy[workshop] + ' · ' + resources[resource] + ' +1');
+  }
   scores.forEach((value, i) => scores[i] = Math.min(100, value));
   const stage = 'path' in state ? 7 : 6;
   const legacy = applyLegacy(state, stage, state.scores, scores, waiting);
@@ -282,6 +293,7 @@ export function settle(state: Foundation, story: Dilemma[], choice: number) {
     : risks.length ? (scores[risks[0]] === 0 ? losses[risks[0]] :
       formatText(msg.foundation.failure, { resources: risks.map(i => resources[i]).join('», «') })) : undefined;
   const next = { ...state, ...legacy, ...(step.ways && { way: step.ways[choice] }), scores, choices: [...state.choices, choice] };
+  if (step.workshop && !waiting) next.workshop = choice;
   if (practice) next.practice = practice;
   else delete next.practice;
   if (retreat) next.retreated = true;
@@ -303,6 +315,9 @@ export function foundationBonuses(state: Foundation) {
   const treaty = state.choices.at(-1);
   const bonuses = [craft + (treaty === 1 ? 4 : 0), trust + (treaty === 0 ? 4 : 0),
     food, trade + (treaty === 2 ? 4 : 0), Math.floor((food + craft) / 2)];
+  const domain = state.workshop === 1 && state.formLegacy ? profiles[state.formLegacy.id][4][0]
+    : [1, 0, 4][state.workshop ?? -1];
+  if (state.formLegacy && domain != null) bonuses[domain]++;
   if (state.charter) bonuses[state.charter.domain] += 4;
   return bonuses;
 }

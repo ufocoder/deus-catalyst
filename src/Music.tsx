@@ -79,6 +79,9 @@ export function createAudioControls(theme: () => MusicProfile) {
     }
     apply();
   }
+  function memory(e: Event) {
+    if (music.enabled() && !document.hidden) player?.memory((e as CustomEvent<number[]>).detail);
+  }
   function sound(e: Event) {
     if (effects.enabled() && !document.hidden) player?.effect((e as CustomEvent<SoundEffect>).detail);
   }
@@ -123,12 +126,14 @@ export function createAudioControls(theme: () => MusicProfile) {
     else frame = requestAnimationFrame(reveal);
     onCleanup(() => cancelAnimationFrame(frame));
     document.addEventListener('deus-sound', sound);
+    document.addEventListener('deus-memory', memory);
     document.addEventListener('click', tap, true);
     document.addEventListener('keydown', shortcut, true);
     document.addEventListener('visibilitychange', visibility);
   });
   onCleanup(() => {
     document.removeEventListener('deus-sound', sound);
+    document.removeEventListener('deus-memory', memory);
     document.removeEventListener('click', tap, true);
     document.removeEventListener('keydown', shortcut, true);
     document.removeEventListener('visibilitychange', visibility);

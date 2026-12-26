@@ -456,6 +456,21 @@ export function score(profile: () => MusicProfile, discoverySound: string) {
         effects.connect(ctx.destination);
       } else effects.gain.setTargetAtTime(value, ctx.currentTime, .025);
     },
+    memory(notes: number[]) {
+      if (timer === undefined || !Array.isArray(notes)) return;
+      notes.slice(0,3).forEach((hz,i) => {
+        if (!Number.isFinite(hz) || hz < 80 || hz > 1000) return;
+        const at = ctx.currentTime + i*.16;
+        const tone = ctx.createOscillator(), envelope = ctx.createGain();
+        tone.frequency.value = hz;
+        envelope.gain.setValueAtTime(0,at);
+        envelope.gain.linearRampToValueAtTime(.047,at+.05);
+        envelope.gain.exponentialRampToValueAtTime(.0001,at+1.35);
+        tone.connect(envelope).connect(master);
+        tone.start(at);
+        tone.stop(at+1.4);
+      });
+    },
     effect(kind: SoundEffect) {
       if (!effects) return;
       // A warning or story cue in the same turn takes priority over a small UI accent.

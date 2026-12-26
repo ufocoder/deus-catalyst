@@ -8,12 +8,14 @@ type Match = [response: number, stat: Stat];
 type Link = { from: number; notes: (string | null)[]; matches: [Match, Match | null, Match]; chemical?: boolean };
 const a = msg.adaptations;
 const chemistryLinks: Record<number, Link> = {
+  14: { from: 6, notes: msg.pioneers.chem, matches: [[0,'complexity'], [1,'stability'], [2,'energy']] },
   20: { from: 13, notes: a.peptides, matches: [[0,'complexity'], [1,'stability'], [2,'complexity']] },
   23: { from: 19, notes: a.copy, matches: [[1,'stability'], [0,'complexity'], [2,'complexity']] },
 };
 const livingLinks: Record<number, Link> = {
   2: { from: 17, chemical: true, notes: a.pores, matches: [[2,'vitality'], null, [1,'mutability']] },
   5: { from: 1, notes: a.division, matches: [[1,'vitality'], [0,'ecosystem'], [2,'ecosystem']] },
+  12: { from: 8, notes: msg.pioneers.cell, matches: [[1,'ecosystem'], [0,'vitality'], [2,'ecosystem']] },
   10: { from: 9, notes: a.kin, matches: [[0,'vitality'], [1,'mutability'], [1,'ecosystem']] },
   16: { from: 11, notes: a.delivery, matches: [[0,'ecosystem'], [1,'vitality'], [2,'mutability']] },
   [impulseTurn]: { from: 14, notes: a.motion, matches: [[0,'ecosystem'], [1,'vitality'], [2,'ecosystem']] },
@@ -22,6 +24,7 @@ const livingLinks: Record<number, Link> = {
   28: { from: heartbeatTurn, notes: a.rhythm, matches: [[0,'ecosystem'], [1,'mutability'], [2,'vitality']] },
   31: { from: impulseTurn, notes: a.nerves, matches: [[1,'vitality'], [0,'mutability'], [2,'vitality']] },
   35: { from: 33, notes: a.nodes, matches: [[1,'intellect'], [0,'mutability'], [2,'vitality']] },
+  44: { from: 40, notes: msg.pioneers.migration, matches: [[0,'vitality'], [1,'ecosystem'], [0,'vitality']] },
   50: { from: 44, notes: a.care, matches: [[1,'ecosystem'], [1,'intellect'], [0,'vitality']] },
   51: { from: 32, notes: a.senses, matches: [[1,'vitality'], [0,'intellect'], [1,'ecosystem']] },
 };

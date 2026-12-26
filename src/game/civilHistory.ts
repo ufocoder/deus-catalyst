@@ -52,15 +52,17 @@ export function civilHistory(home: World, body: readonly number[], history: read
   const trade = way === 'engineer' && peer === contact?.friend && town?.choices[6] === 1;
   const relation = !visitor || !neighbour ? 'alone' : partner || contact?.allied || trade ? 'ally'
     : (mind?.[visitor.id] ?? 0) < 0 ? 'rival' : 'neutral';
+  const workshop = town?.workshop;
+  const discovery = form && workshop === 1 ? msg.pioneers.inventions[form] : undefined;
   const eras: Era[] = [
     { scene:'community', title:copy.first, caption:town?.charter?.name ?? copy.beginnings, record:founding },
     { scene:'settlement', title:words.start, caption:msg.culture.ways[way].label, record:turns[1] },
     { scene:'trial', title:crisis ? copy.crisis : copy.towns, caption:trial ? journalEntry(trial.text).event : plan.place, record:trial },
-    { scene:'growth', title:words.peak, caption:words.growth, record:growth },
+    { scene:'growth', title:words.peak, caption:discovery ?? words.growth, record:growth },
     { scene:'orbit', title:copy.orbit, caption:words.world, record:project.find(decision) },
     { scene:'ending', title:ending, caption, record:project.at(-1) },
   ];
-  return { way, eras, plan, form, style, choice, neighbour, relation, lost, shortage, damage, crisis, peer,
+  return { workshop, sense: mind?.sense, way, eras, plan, form, style, choice, neighbour, relation, lost, shortage, damage, crisis, peer,
     scale: Math.max(0, Math.min(1, (town?.scores[1] ?? 50) / 100)),
     seed: home.terrainSeed + style * 13 + choice * 5 };
 }

@@ -178,7 +178,7 @@ export function natureShots(id: Destiny, medium: Medium = 'land'): Shot[] {
 
 export function shotsFor(scene: Ending, world: System, legacy = false, biology: readonly number[] = []): Shot[] {
   if (scene === 'flight') {
-    const shots = flightShots(world, sceneMedium(world, biology));
+    const shots = flightShots(world, sceneMedium(world, biology), biology[12]);
     return legacy ? closeWith(shots, names.orbitalCity, cityInOrbit, 12, 9) : shots;
   }
   if (scene === 'contact') return legacy ? closeWith(contactShots, names.echo, commonWord, 14, 11) : contactShots;

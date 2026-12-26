@@ -1268,7 +1268,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     const text = points ? formatText(copy.journal, { bonus: gain }) : copy.skipped;
     batch(() => {
       if (gain) setStats(s => ({ ...s, [key]: s[key] + gain }));
-      setHistory(items => [...items, { text, trial: kind, age: age(), milestone: 'decision' }]);
+      setHistory(items => [...items, { text, trial: kind, trialWon: points > 0, age: age(), milestone: 'decision' }]);
     });
     return gain;
   }

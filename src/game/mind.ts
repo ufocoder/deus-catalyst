@@ -367,6 +367,11 @@ export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
       m.guide && message && formatText(message, { species: msg.guides[m.guide].name })].filter(Boolean).join(' ');
   }
   const scores = m.scores.map((n, i) => Math.min(100, Math.max(0, n + delta[i])));
+  // The next generation can reproduce a method its teachers used.
+  if (m.formLegacy && m.choices.length === 18 && choice === [2, 0, 1][m.choices[9]] && scores[3] > 0 && scores[3] < 100) {
+    scores[3]++;
+    support = [support, msg.pioneers.mentor].filter(Boolean).join(' ');
+  }
   const legacy = applyLegacy(m, 4, m.scores, scores, choice === 3);
   const formNote = legacyNote(m, legacy, 4, faculties);
   const next: Mind = {

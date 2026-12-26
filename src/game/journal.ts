@@ -16,6 +16,7 @@ export type JournalRecord = {
   milestone?: Milestone;
   legacy?: string;
   encounter?: Encounter;
+  trialWon?: boolean;
   trial?: import('./evolutionTrials.ts').Trial;
   tradition?: import('./tradition.ts').Tradition;
   skippedTradition?: boolean;

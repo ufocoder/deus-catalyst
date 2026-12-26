@@ -196,7 +196,7 @@ const separation: PixelScene = ({ space, globe, sun, glow, dot, line }) => {
   };
 };
 const orbit =
-  (world: FlightSky): PixelScene =>
+  (world: FlightSky, sense?: number): PixelScene =>
   ({ space, globe, glint, pebble, dot, line, glow, sun }) => {
     space(6, [29, 42, 85]);
     const radius = 335;
@@ -261,6 +261,12 @@ const orbit =
           const shine = exp(-(((v + 0.22 * u - sweep) / 7) ** 2));
           const blue = blend([18, 30, 75], [57, 110, 178], 0.32 + 0.46 * dawn + 0.2 * (v / 56));
           const glass = blend(blue, [255, 235, 182], shine * (0.69 + u * 0.015));
+          // The ancestral sensory channel determines how the array transmits.
+          if (sense != null && abs(u) < 14 && frame > 2 && frame < 4) {
+            const pulse = .5 + .5*cos(t*2.7 + (sense === 0 ? 0 : v*.16));
+            dot(px, py, blend(glass, sense === 0 ? [107,255,234] : sense === 1 ? [162,241,129] : cool, .2+.55*pulse));
+            continue;
+          }
           dot(px, py, frame < 0.85 || u > 15 ? rim : cell < 0.95 || frame > 9 ? dark : glass);
         }
       }
@@ -270,7 +276,7 @@ const orbit =
     };
   };
 
-export function flightShots(world: FlightSky, medium: Medium = 'land') {
+export function flightShots(world: FlightSky, medium: Medium = 'land', sense?: number) {
   const opening = medium === 'land' ? { name: msg.flightShots.bay, caption: projects.flight.caption } : msg.habitat[medium];
   const count = world.moons.length;
   const mountainView =
@@ -292,7 +298,7 @@ export function flightShots(world: FlightSky, medium: Medium = 'land') {
       name: msg.flightShots.orbit,
       caption: msg.flightShots.planet,
       duration: 12, stillTime: 8,
-      paint: orbit(world),
+      paint: orbit(world,sense),
     },
   ];
 }

@@ -1,4 +1,4 @@
-import { freshLegacy } from './formLegacy.ts';
+import { freshLegacy, profiles } from './formLegacy.ts';
 import { practiceStep } from './practices.ts';
 import { formatText, msg } from '../locales/index.ts';
 import { cognitionOf, signalOf } from './culture.ts';
@@ -101,6 +101,18 @@ export function civilizationStory(original: Dilemma[], mind: Mind, state?: Found
     }
     rest[12] = { ...border, story: border.story + ' ' + help, options };
   }
+  // Both versions of public works have the same prices. Preserve practice,
+  // choice indices and the resource vectors for old replays and forecasts.
+  const id = state.formLegacy?.id;
+  if (id) {
+    const p = msg.pioneers;
+    const idea = p.inventions[id];
+    const proposal = formatText(p.story, { idea: idea[0].toLowerCase()+idea.slice(1) });
+    const works = rest[7];
+    const [share, teach, keep] = works.options;
+    rest[7] = { ...works, workshop: true, title: msg.forms[id] + ' · ' + p.title, story: proposal, question: p.question, why: p.why,
+      options: [[p.share, share[1], p.shared], [p.teach, teach[1], p.taught], [p.keep, keep[1], p.kept]] };
+  }
   return [start, choose, ...rest];
 }
 
@@ -109,6 +121,9 @@ export function startFate(state: Foundation, path: LivingWay, mind: Mind): Fate 
   const scores = state.scores.map((value, i) => 38 + Math.floor((value - 50) / 4) + (i === specialty ? 6 : 0));
   const strength = cognitionOf(mind);
   if (strength) scores[({ individual: 1, collective: 3, distributed: 2, planetary: 0, symbiotic: 3, temporary: 2 })[strength]] += 3;
+  const resource = state.workshop === 1 && state.formLegacy ? profiles[state.formLegacy.id][3][0]
+    : [3, 1, 0][state.workshop ?? -1];
+  if (state.formLegacy && resource != null) scores[resource]++;
   return { ...freshLegacy(mind.formLegacy?.id), path, scores, choices: [], practice: state.practice };
 }
 

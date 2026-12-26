@@ -61,6 +61,11 @@ export function scoreBounds(story: Question[], goal: number, wait: number[]) {
       (p?.kind === 'sym' ? p.colonies : 0) + 2 * camps) : 0;
     for (const { group, need } of limits) {
       let total = help + bonus + (state.formLegacy && !state.formLegacy.benefit ? legacyStrength : 0);
+      // Include the single remaining mentor, council or workshop reward.
+      if (state.formLegacy && !('path' in state)) {
+        const deadline = 'singers' in state ? 18 : 'crisis' in state ? 9 : 13;
+        if (i <= deadline && deadline < story.length) total++;
+      }
       for (const j of group) {
         total += state.scores[j];
         if (shared && ((j === 1 && ((state.singers ?? 0) + singers[i] >= 8)) ||

@@ -141,13 +141,14 @@ export default function VoyageResult(props: { game: Game }) {
     return variant?.text ?? (route === 'flight' ? endings[g.course() ?? 'union'] : projects[route].ending);
   }
   const [shortFilm, setShortFilm] = createSignal(false);
+  const [premiere, setPremiere] = createSignal(true);
   const [watching, setWatching] = createSignal(true);
   const title = variant?.title ?? projects[route].title;
   const ending = { game: g, future, destiny, scene: alternate ?? route, legacy: !alternate && !!variant };
   const reel = finaleReel(ending);
   return (
     <Show when={!watching()} fallback={
-      <EndingFilm game={g} reel={reel} title={title} finish={() => { setWatching(false); window.scrollTo(0, 0); }} />
+      <EndingFilm short={premiere()} passenger={premiere() && route === 'flight' && !alternate && !future && !destiny} game={g} reel={reel} title={title} finish={() => { setWatching(false); window.scrollTo(0, 0); }} />
     }>
       <SummaryLayout label={msg.voyageResult.congratulations} title={title}
         elapsed={elapsed()}
@@ -158,7 +159,7 @@ export default function VoyageResult(props: { game: Game }) {
           closingMemory(history(), !!fate), description()].filter(Boolean).join(' ')}
         artwork={<Finale {...ending} onReady={(canvas) => (artwork = canvas)} />}>
         <div class="voyage-time replay-tip"><span>{msg.voyageResult.tip}</span> · {tip}</div>
-        <button class="voyage-summary" onClick={() => setWatching(true)}>
+        <button class="voyage-summary" onClick={() => { setPremiere(false); setWatching(true); }}>
           <ResultIcon name="replay" />{msg.cinema.replay}
         </button>
         <button class="voyage-summary" aria-haspopup="dialog" onClick={() => { setOpened(true); statistics.showModal(); }}>

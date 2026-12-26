@@ -305,6 +305,8 @@ export function organize(state: Community, story: Question[], choice: number) {
   const p = step.protection;
   const help = p && state.choices[p.turn] === p.choice ? p : undefined;
   const scores = state.scores.map((n,i) => Math.min(100, Math.max(0, n + delta[i] + (help?.resource === i ? help.gain : 0))));
+  const council = state.formLegacy && turn === 9 && choice === 1 && state.choices[8] < 2 && scores[0] > 0 && scores[0] < 100;
+  if (council) scores[0]++;
   const legacy = applyLegacy(state, 5, state.scores, scores, choice === 3);
   const formNote = legacyNote(state, legacy, 5, traits);
   const last = turn === story.length - 1;
@@ -313,7 +315,7 @@ export function organize(state: Community, story: Question[], choice: number) {
     : risks.length ? formatText(msg.community.collapse, { traits: risks.map(i => traits[i]).join('», «') }) : undefined;
   return {
     next: { ...state, ...legacy, choices: [...state.choices, choice], scores },
-    label, formNote, note: [help?.note, outcome, formNote].filter(Boolean).join(' '),
+    label, formNote, note: [help?.note, outcome, council && msg.pioneers.council, formNote].filter(Boolean).join(' '),
     duration: choice === 3 ? socialTime.wait : socialTime.decision, risks, failure,
     advice: last && choice === 3 ? msg.community.chooseValue : socialAdvice[risks[0]],
   };

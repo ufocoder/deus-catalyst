@@ -1,3 +1,4 @@
+import { workshop } from '../render/workshop';
 import { msg } from '../locales/index.ts';
 import { createEffect, onCleanup } from 'solid-js';
 import type { Game } from '../game/createGame';
@@ -36,6 +37,7 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
     }
     const choices = props.game.community()?.choices;
     const foundation = props.game.foundation();
+    const sense = props.game.heritage()?.sense;
     const government = foundation?.charter?.kind;
     const style = civicStyle(government);
     const power = government === 'crown' || government === 'presidency' ? 0 : choices?.[12];
@@ -121,6 +123,7 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
           }
         });
       }
+      workshop(c, 130, 139, t, foundation?.workshop, sense, plan.medium);
       if (danger) halo(130, 88, 84, '#fe371c' + Math.round(54 + 18 * Math.sin(t * 2)).toString(16));
     }
     frame(0);

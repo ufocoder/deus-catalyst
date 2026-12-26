@@ -36,11 +36,11 @@ test('Прогноз привязан к орбите выбранной пла�
 
 test('Границы сложности относятся к зарождению жизни', () => {
   assert.equal(difficulty(4.9), 'Только наблюдение');
-  assert.equal(difficulty(5), 'Экстремальная сложность');
-  assert.equal(difficulty(20), 'Высокая сложность');
-  assert.equal(difficulty(40), 'Средняя сложность');
-  assert.equal(difficulty(60), 'Средняя сложность');
-  assert.equal(difficulty(60.1), 'Благоприятные условия');
+  assert.equal(difficulty(5), 'Экстремальный старт');
+  assert.equal(difficulty(20), 'Сложный старт');
+  assert.equal(difficulty(40), 'Умеренные условия');
+  assert.equal(difficulty(60), 'Умеренные условия');
+  assert.equal(difficulty(60.1), 'Благоприятный старт');
 });
 
 test('Мир с шансом 5% доступен для полёта, а стартовая планета имеет минимум 20%', () => {
