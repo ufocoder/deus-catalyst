@@ -1,5 +1,11 @@
 {
   "forms": {
+    "iceSeal": "Guide a spindle body under the ice. What could sense the wake of prey?",
+    "deepSinger": "Follow echoes into the depths with a swimmer from beneath the ice.",
+    "iceWalker": "Find food above the water for a swimmer from beneath the ice.",
+    "iceBorer": "Take a segmented body to the reef and drill through the ice.",
+    "crystalCrab": "Bring a ray disc to an icy reef. How will it open shells?",
+    "lightWeaver": "Take jellyfish to an icy reef and hunt with light.",
     "sixLegged": "How many pairs of legs will be useful in narrow crevices?",
     "armoured": "In ice cracks, hard plates can protect the body.",
     "network": "Try to change the shape of the body where the attraction is strong.",

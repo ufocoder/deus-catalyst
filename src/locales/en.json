@@ -31,6 +31,18 @@
       "journal": "The first membrane · The bubble trapped nutrients. Stability +{bonus}.",
       "skipped": "The first membrane · The bubble sealed on its own."
     },
+    "colony": {
+      "title": "Cell connections",
+      "task": "Carry the pulse from the golden cell to the star. Visit all nine cells exactly once.",
+      "hint": "Select a neighbouring cell horizontally or vertically.",
+      "early": "Leave the star for last. Connect the other cells first.",
+      "blocked": "No way forward. Go back one step and try a different path.",
+      "success": "The pulse reached the entire colony. The cells now act together.",
+      "cell": "Row {row}, column {col}",
+      "star": "Star",
+      "journal": "Cell connections · The colony relayed the pulse. Resilience +{bonus}.",
+      "skipped": "Cell connections · The colony kept growing without a shared signal."
+    },
     "senses": {
       "title": "First glimpse",
       "task": "Learn to recognize food, a predator and one of your own. Switch senses to look for another clue.",
@@ -55,11 +67,13 @@
     "rescue": {
       "title": "Rescue the group",
       "task": "After the disaster the path changes with every step. Guide the group through five gaps to shelter.",
-      "up": "Up",
-      "straight": "Straight",
-      "down": "Down",
+      "upper": "Upper passage",
+      "middle": "Middle passage",
+      "lower": "Lower passage",
       "undo": "Undo step",
-      "hint": "Aim for a bright ring in the nearest column. You can shift one level per step.",
+      "ring": "Bright ring",
+      "hazard": "Hazard",
+      "hint": "Select a bright ring in the nearest column on the map. You can shift one level per step.",
       "blocked": "A dead end. Go back one step and take the other path.",
       "danger": "Danger ahead. Your group has stopped. Try another direction.",
       "success": "All three made it to shelter.",
@@ -74,7 +88,7 @@
       "step": "Next step",
       "start": "Guide the young",
       "watch": "Follow the glowing trail the adult leaves behind.",
-      "follow": "Tap the landmarks in order. You can watch the route again.",
+      "follow": "Select the landmarks in order on the map. You can watch the route again.",
       "mistake": "The adult went another way. Try a different landmark.",
       "success": "The youngster found food and learned the route.",
       "journal": "Teach the young · The youngster followed the adult’s route. Learning +{bonus}.",
@@ -349,6 +363,12 @@
     "error": "Could not save your collection. It will be available until you close this page.",
     "reasons": {
       "forms": {
+        "iceSeal": "Iceflippers follow the ripples left by prey.",
+        "deepSinger": "Deep Singers call across the trench.",
+        "iceWalker": "Icewalkers use their former flippers to walk on snow.",
+        "iceBorer": "Ice Borers connect pockets of water with tunnels.",
+        "crystalCrab": "Mineral crests grow on the shells of Crystal Crabs.",
+        "lightWeaver": "Lightweavers stretch shimmering nets between them.",
         "sixLegged": "A species evolved three pairs of legs.",
         "armoured": "You discovered a species with protective plates covering its body.",
         "network": "You found a living network of branches that could change shape.",
@@ -510,6 +530,58 @@
     "city": "township",
     "orbit": "satellite",
     "fleet": "ships"
+  },
+  "civilHistory": {
+    "species": "Species",
+    "civilization": "Civilization",
+    "results": "Results",
+    "effects": "Consequences",
+    "prev": "Previous era",
+    "next": "Next era",
+    "watch": "Watch history",
+    "era": "Era",
+    "first": "First communities",
+    "orbit": "From orbit",
+    "towns": "Settlements",
+    "beginnings": "The first families learned to live together.",
+    "crisis": "Crisis survived",
+    "path": "Civilization path",
+    "bio": {
+      "start": "Living vaults",
+      "peak": "A city of shoots",
+      "growth": "New generations grow beneath one living roof.",
+      "world": "Living colonies form belts across the planet."
+    },
+    "eco": {
+      "start": "First refuges",
+      "peak": "Wildlife corridors",
+      "growth": "Refuges link distant feeding grounds.",
+      "world": "Restored habitats are visible from space."
+    },
+    "nomad": {
+      "start": "Seasonal camps",
+      "peak": "Great migrations",
+      "growth": "Families follow the food and return to old camps.",
+      "world": "Routes circle the planet."
+    },
+    "sym": {
+      "start": "First partners",
+      "peak": "A shared home",
+      "growth": "Families feed and shelter tiny cleaners.",
+      "world": "Settlements of different organisms grow in pairs."
+    },
+    "info": {
+      "start": "Memory nodes",
+      "peak": "A network of knowledge",
+      "growth": "Families share fragments of their collective memory.",
+      "world": "Signals pass between distant nodes."
+    },
+    "engineer": {
+      "start": "First workshops",
+      "peak": "Cities",
+      "growth": "Supply lines link workshops and stores.",
+      "world": "City lights appear on the night side."
+    }
   },
   "chronicle": {
     "origins": "From the first cell to civilization",
@@ -4886,6 +4958,106 @@
       }
     }
   },
+  "iceLineage": {
+    "title": "Beneath the ice",
+    "swimmers": "The depths hum below an opening. Tracks lead onto a ledge. Where will the swimmers feed?",
+    "reef": "The reef holds frozen food, shellfish and plankton. How will the colony feed?",
+    "surface": "Tracks cross snowy ridges between openings in the ice.",
+    "swim": {
+      "label": "Swim along the ice ceiling",
+      "note": "Flippers carry the swimmers to openings in the ice.",
+      "why": "Varied conditions favor change, but the journey is tiring"
+    },
+    "reefEntry": {
+      "label": "Settle on an icy reef",
+      "note": "The colony found several sources of food on the reef.",
+      "why": "Varied conditions favor change, but the journey is tiring"
+    },
+    "iceSeal": {
+      "choice": {
+        "label": "Track prey with whiskers near ice holes",
+        "why": "Hunting in darkness is possible, but patrolling the holes takes energy",
+        "note": "Iceflippers follow the ripples left by prey."
+      },
+      "body": "Two pairs of flippers lift the body onto the ice. Luminous whiskers on a silver muzzle sense ripples.",
+      "lesson": "An adult waits by an opening. Its whiskers twitch. One sweep of the tail brings the prey within reach.",
+      "memory": "The pups feel every splash through their whiskers. Adults can tell a wake from a reflected wave.",
+      "kin": "Families took turns clearing the last ice hole while the others hunted.",
+      "discovery": "Small crustaceans can be raised in openings in the ice.",
+      "legacy": "Even distant settlements taught their young to listen to water with their whiskers.",
+      "harvest": "Raise crustaceans near ice holes"
+    },
+    "deepSinger": {
+      "choice": {
+        "label": "Locate shoals by their echoes",
+        "why": "The group learns to read echoes, but long dives are tiring",
+        "note": "Deep Singers call across the trench."
+      },
+      "body": "Throat chambers amplify low calls. A forked tail drives the massive body through currents.",
+      "lesson": "An adult sends a low call into the dark. An echo reveals a shoal. Bristles strain the catch from the water.",
+      "memory": "The young swimmer heard its first low call return in two voices.",
+      "kin": "The pod herded fish with song. Long after the hunt, voices still crossed the trench.",
+      "discovery": "A warm current brings plankton into quiet pools.",
+      "legacy": "The songs of the deep kept a map of ancient currents alive.",
+      "harvest": "Channel water into pools"
+    },
+    "iceWalker": {
+      "choice": {
+        "label": "Climb onto the ice to feed",
+        "why": "Fewer predators reach the ice, but colonies near cracks soon thin out",
+        "note": "Icewalkers use their former flippers to walk on snow."
+      },
+      "body": "Long fur holds in warmth. Hooked claws on four feet grip the ice.",
+      "lesson": "An adult pins a shell under a paw and cracks it with a stone.",
+      "memory": "At the ice edge, the young first compare their tracks to those of strangers.",
+      "kin": "After hunting, the families shared a snow shelter. No one hurried away.",
+      "discovery": "Edible moss grows on the sunny side of ice ridges.",
+      "legacy": "Even those who never walked on ice remembered the first snow trail.",
+      "harvest": "Grow moss near the shelters"
+    },
+    "iceBorer": {
+      "choice": {
+        "label": "Bore tunnels through the ice",
+        "why": "New layers open up, but drilling is exhausting",
+        "note": "Ice Borers connect pockets of water with tunnels."
+      },
+      "body": "Segments contract in waves. A spiral horn scrapes the ice while bristles brace the body.",
+      "lesson": "An adult braces against the tunnel and flushes tiny crustaceans out with a jet of water.",
+      "memory": "The bristles go still. Something taps back through the thin wall.",
+      "kin": "Two tunnels met at a warm spring. Strangers flushed prey out of the cracks together.",
+      "discovery": "An edible film covers the tunnel walls near a spring.",
+      "legacy": "The roofs of the first tunnels still bore the grooves left by ancestral horns.",
+      "harvest": "Widen tunnels at the spring"
+    },
+    "crystalCrab": {
+      "choice": {
+        "label": "Pry shells apart with paired claws",
+        "why": "Young learn from adults, but heavy armor slows them down",
+        "note": "Mineral crests grow on the shells of Crystal Crabs."
+      },
+      "body": "Facets refract light. Six legs grip the seabed, leaving the claws free.",
+      "lesson": "An adult holds a shell in one claw and pries it open with the other.",
+      "memory": "After molting, the young follow the marks of their elders back to the reef.",
+      "kin": "After hunting, families piled shed shells into a shelter. There is room under the crystals for everyone.",
+      "discovery": "Edible shellfish grow between crystals on the supports.",
+      "legacy": "Each generation passed down crystals from the first shared arch.",
+      "harvest": "Farm shellfish on supports"
+    },
+    "lightWeaver": {
+      "choice": {
+        "label": "Lure plankton with luminous threads",
+        "why": "Nets feed the colony but deplete the plankton",
+        "note": "Lightweavers stretch shimmering nets between them."
+      },
+      "body": "Waves of color pass along rows of cilia. Two trailing threads flash when prey touches them.",
+      "lesson": "An adult stretches threads across the current and reels in the catch.",
+      "memory": "A thread at the edge flashed first. The signal has yet to reach the center.",
+      "kin": "Families joined their threads to catch a whole shoal. The threads still shine after the hunt.",
+      "discovery": "Plankton collects inside luminous nets.",
+      "legacy": "The pattern of the first shared net shone above every doorway.",
+      "harvest": "Weave luminous pens"
+    }
+  },
   "movement": {
     "cloudFeeding": "{story} How will the offspring get food?",
     "cloudWhale": {
@@ -5025,7 +5197,142 @@
       "why": "Thick fur protects against cold but traps heat in summer"
     }
   },
+  "ancestry": {
+    "tree": "Tree",
+    "compare": "Compare",
+    "range": "Range",
+    "legacy": "Legacy",
+    "film": "Film",
+    "lost": "Lost branch",
+    "heir": "Successor",
+    "left": "Generation A",
+    "right": "Generation B",
+    "highlight": "Highlight changes",
+    "gold": "Gold marks silhouette differences at the same instant of motion.",
+    "crisis": "Decline",
+    "recovery": "Recovery",
+    "threshold": "Decline marks a loss of 25% from peak population. Recovery marks a return to 95% of that peak.",
+    "hint": "Choose a portrait to compare it with its ancestor.",
+    "effects": "Form effects",
+    "first": "First appearance",
+    "jump": "Go to event",
+    "migration": "Migration direction"
+  },
+  "census": {
+    "title": "Planetary ecosystem",
+    "turn": "Generation",
+    "living": "Species",
+    "population": "Individuals",
+    "hint": "Each turn advances one generation. Bars show the share in each zone. Migration leaves the total unchanged.",
+    "belts": [
+      "Equator",
+      "Midlatitudes",
+      "Poles"
+    ],
+    "player": "Your species",
+    "extinct": "Extinct in generation",
+    "born": "Born",
+    "died": "Died",
+    "moved": "Migrated"
+  },
+  "wildlife": {
+    "title": "Behaviour",
+    "egg": "Egg laying",
+    "bud": "Budding",
+    "live": "Live birth",
+    "search": "Seeking new feeding grounds",
+    "pursuit": "Chasing prey",
+    "ambush": "Ambush",
+    "filter": "Filtering particles",
+    "lure": "Glowing lure",
+    "dig": "Digging for food",
+    "sweep": "Sweeping up prey",
+    "sonar": "Echolocation",
+    "share": "Sharing food",
+    "signal": "Trading signals",
+    "contest": "Competing for prey",
+    "shelter": "Seeking shelter",
+    "nest": "Tending the brood",
+    "feed": "Feeding the young",
+    "rest": "Resting after a hunt",
+    "grow": "Young growing",
+    "migrate": "Young dispersing",
+    "calm": "Calm",
+    "cold": "Cold",
+    "heat": "Heat",
+    "storm": "Storm",
+    "flare": "Flare",
+    "hunger": "Scarcity",
+    "born": "Brood thriving",
+    "low": "Brood short of food"
+  },
+  "formLegacy": {
+    "rule": "Each episode rewards the first gain in your strong field and amplifies the first loss in your vulnerable one. Waiting uses neither trait.",
+    "stages": [
+      "4 · Mind · {good} +{amount} / {weak} −{amount}",
+      "5 · Society · {good} +{amount} / {weak} −{amount}",
+      "6 · Settlements · {good} +{amount} / {weak} −{amount}",
+      "7 · Living path · {good} +{amount} / {weak} −{amount}",
+      "7 · City project · {good} +{amount} / {weak} −{amount}"
+    ],
+    "ending": "The legacy of {form} endured. Strength — {good}. Vulnerability — {weak}.",
+    "title": "Species legacy"
+  },
+  "formTrigger": "Episode 3, turn {turn}, choice {choice}",
+  "formTraits": {
+    "leaf": ["Broad surface", "Fragile edges"],
+    "segmented": ["Flexible joints", "Long nerve paths"],
+    "ribbon": ["Current riding", "Narrow throat"],
+    "wing": ["Mobile fins", "Needs a current"],
+    "spindle": ["Burst speed", "Small filter area"],
+    "octopus": ["Gripping arms", "Costly coordination"],
+    "webbedOctopus": ["Trapping web", "Membrane strain"],
+    "star": ["Independent arms", "Slow travel"],
+    "jellyfish": ["Feeding drift", "Tiring pulses"],
+    "polyp": ["Feeding folds", "Fixed anchor"],
+    "rosette": ["Radial network", "Small mouths"],
+    "rayDisc": ["Sensitive rim", "Prone to drift"],
+    "crown": ["Grasping crown", "Costly regrowth"],
+    "amoeba": ["Flexible shape", "No rigid support"],
+    "bubbles": ["Gas reserve", "Bubble rupture"],
+    "spiral": ["Long gut", "Overloaded coils"],
+    "fan": ["Dense fringe", "Particles wash away"],
+    "network": ["Redundant paths", "Central bottleneck"],
+    "braid": ["Strong fibres", "Signal delay"],
+    "glider": ["Efficient gliding", "Needs space"],
+    "flapper": ["Rapid dispersal", "Powerful wingbeats"],
+    "sixLegged": ["Steady gait", "Costly nest patrol"],
+    "armoured": ["Clutch defence", "Heavy plates"],
+    "fourWinged": ["Formation flight", "Lengthy flight training"],
+    "flipper": ["Long swims", "Wide turning circle"],
+    "upright": ["Free hands", "Helpless young"],
+    "climber": ["Cliff shelters", "Difficult descent"],
+    "sail": ["Tailwind travel", "Exposed sail"],
+    "lightTrap": ["Glowing lure", "Visible glow"],
+    "balloon": ["Passive lift", "Slow altitude changes"],
+    "spider": ["Protective cocoon", "Abandoned web"],
+    "combTail": ["Crest strike", "Heavy tail"],
+    "fanWing": ["Precise turns", "Feather upkeep"],
+    "cloudWhale": ["Shared fat reserves", "Long gestation"],
+    "thunder": ["Electroreception", "Electrical interference"],
+    "skyReef": ["Shared scaffold", "Colony fragmentation"],
+    "vortex": ["Droplet capture", "Dangerous turbulence"],
+    "lightSail": ["Solar metabolism", "Shading"],
+    "yeti": ["Thick fur", "Overheating"],
+    "iceSeal": ["Ice-hole hunting", "Needs breathing holes"],
+    "deepSinger": ["Echolocation", "Slow reproduction"],
+    "iceWalker": ["Surface access", "Costly walking"],
+    "iceBorer": ["Hidden food access", "Slow drilling"],
+    "crystalCrab": ["Crystal armour", "Mineral demand"],
+    "lightWeaver": ["Light signals", "Attracts predators"]
+  },
   "forms": {
+    "iceSeal": "Iceflipper",
+    "deepSinger": "Deep Singer",
+    "iceWalker": "Icewalker",
+    "iceBorer": "Ice Borer",
+    "crystalCrab": "Crystal Crab",
+    "lightWeaver": "Lightweaver",
     "sixLegged": "Hexapod",
     "armoured": "Shellback",
     "network": "Branching network",
@@ -9128,9 +9435,7 @@
     "close": "Hide details",
     "select": "Choose planet",
     "details": "All properties",
-    "back": "Back to star system",
-    "conditions": "Origin of life",
-    "modelResults": "The first cell emerged in {count} of {total} simulations. The game tests the same strategies on every planet."
+    "back": "Back to star system"
   },
   "presentation": {
     "question": "What will you do?"
@@ -9274,7 +9579,7 @@
     }
   },
   "sceneView": {
-    "previousTurn": "Last turn ·",
+    "previousTurn": "Last turn",
     "billions": "about {count} billion years",
     "age": "Planet age ·",
     "late": "The star is heating the planet faster. Time left",
@@ -11319,7 +11624,7 @@
         "The craftsmen adapted the nests for the cleaners.",
         "Neighbors opened their shelters."
       ],
-      "status": "Colonies · {count} of 3 · one helps in a crisis",
+      "status": "Colonies · {count} of 3 · one helps in a crisis Shortages raise aid from 3 to 8 points.",
       "empty": "The next crisis will have to be handled by ourselves",
       "depart": "Stocks will grow, one colony will go, exchange will weaken",
       "full": "All the nests are occupied. The rations will go to the colonies",
