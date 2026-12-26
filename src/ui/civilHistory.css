@@ -1,0 +1,30 @@
+.voyage-dialog:has(.civil-tabs) { width:min(94vw,540px); }
+.voyage-dialog:has(.civil-tabs) .journal-content { padding-top:0; }
+.civil-tabs { display:grid; grid-template-columns:1fr 1.65fr 1fr; position:sticky; top:0; z-index:3; background:#090e18; margin-bottom:12px; }
+.civil-tabs button, .civil-eras button {
+  background:transparent; color:var(--muted); font:inherit; border:0; padding:0; min-height:44px; cursor:pointer;
+}
+.civil-tabs button { font-size:clamp(12px,3.8vw,15px); border-bottom:2px solid #203448; }
+.civil-tabs button[aria-pressed=true] { border-color:var(--cyan); color:var(--cyan); }
+.era-label { display:flex; justify-content:space-between; color:var(--cyan); margin-bottom:8px; font-size:14px; }
+.era-label span { color:var(--muted); font-variant-numeric:tabular-nums; }
+.civil-eras canvas { display:block; width:100%; aspect-ratio:400/180; image-rendering:pixelated; touch-action:pan-y pinch-zoom; }
+.era-controls { display:grid; grid-template-columns:44px repeat(6,minmax(0,1fr)) 44px; }
+.era-controls button { display:grid; place-items:center; color:var(--cyan); font-size:26px; }
+.era-controls button:disabled { opacity:.24; cursor:default; }
+.era-controls i { width:7px; height:7px; background:#3a586f; }
+.era-controls [aria-current] i { background:var(--cyan); box-shadow:0 0 0 3px #1c424b; }
+.era-controls button:hover i { background:#fff; }
+.civil-eras strong { display:block; font-size:17px; margin-bottom:3px; }
+.civil-eras [aria-live] { min-height:5.2em; }
+.chronicle > details, .civil-eras details { border-top:1px solid #283749; }
+.chronicle summary { padding:11px 0; color:#d5e7ee; cursor:pointer; }
+.civil-eras small { color:var(--cyan); }
+.civil-eras .era-film { width:100%; margin-top:6px; color:var(--cyan); border:1px solid #365566; background:#0b1c29; border-radius:4px; }
+.ancestry .trail-view { width:100%; margin-bottom:10px; }
+@media(max-width:395px) {
+  .voyage-dialog:has(.civil-tabs) .journal-content { padding-inline:12px; }
+  .voyage-dialog:has(.civil-tabs) header { padding:5px 12px; }
+  .voyage-dialog:has(.civil-tabs) h2 { font-size:18px; }
+  .civil-eras { font-size:14px; }
+}

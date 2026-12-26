@@ -1,14 +1,15 @@
 import EvolutionTrail from './EvolutionTrail';
 import { identity } from '../game/culture';
-import { For, Show } from 'solid-js';
-import type { Game } from '../game/createGame';
+import { createSignal, For, Show, type JSX } from 'solid-js';
+import CivilHistory, { type CivilProps } from './CivilHistory';
+import './civilHistory.css';
 import { cellProfile } from '../game/cellProfile';
 import { chronicle, journalEntry, type JournalRecord } from '../game/journal';
 import { neighbourFate, neighbourProgress } from '../game/neighbours';
 import { creatureForm, speciesName } from '../morphology';
 import { msg } from '../locales/index.ts';
 
-export default function Chronicle(props: { game: Game }) {
+export default function Chronicle(props: CivilProps & { statistics: () => JSX.Element }) {
   const g = props.game;
   const copy = msg.chronicle;
   const { highlights, crisis } = chronicle(g.history());
@@ -30,9 +31,19 @@ export default function Chronicle(props: { game: Game }) {
     const { event, action } = journalEntry(record.text);
     return <><strong>{event}</strong><Show when={action}> · {action}</Show></>;
   }
+  const [tab, choose] = createSignal('civilization');
+  const pages = ['species','civilization','results'] as const;
   return <section class="chronicle">
+    <div class="civil-tabs"><For each={pages}>{page =>
+      <button aria-pressed={tab() === page} onClick={() => choose(page)}>{msg.civilHistory[page]}</button>
+    }</For></div>
+    <Show when={tab() === 'civilization'}><CivilHistory {...props} /></Show>
+    <Show when={tab() === 'species'}>
     <h3>{copy.origins}</h3>
     <Show when={g.lineage().length}><EvolutionTrail game={g} compact /></Show>
+    </Show>
+    <Show when={tab() === 'results'}>
+    <h3>{g.names().civilization}</h3>
     <p>{roots().join(' → ')}</p>
     <Show when={highlights.length}>
       <h3>{copy.choices}</h3>
@@ -43,13 +54,15 @@ export default function Chronicle(props: { game: Game }) {
       <p>{entry(item())}</p>
     </>}</Show>
     <Show when={mind && (mind.isolated || g.surface().settlements.length)}>
-      <h3>{copy.neighbours}</h3>
+      <details><summary>{copy.neighbours}</summary>
       <Show when={mind?.isolated}>{isolatedStory} {msg.mind.onlySpecies}</Show>
       <For each={g.surface().settlements}>{site =>
         <p><strong style={{ color: site.color }}>{site.name}</strong> · {msg.colonies[site.stage]}<br />
           {neighbourProgress(mind!, site.id, g.community()?.choices, g.foundation(), g.city()?.society, g.fate()?.choices.length)}</p>
       }</For>
+      </details>
     </Show>
-    <h3>{msg.voyageResult.statistics}</h3>
+    <details><summary>{msg.voyageResult.statistics}</summary>{props.statistics()}</details>
+    </Show>
   </section>;
 }
