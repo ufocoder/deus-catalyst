@@ -1,0 +1,248 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Обитатели облаков · DEUS</title>
+<style>
+*{box-sizing:border-box}body{max-width:1160px;margin:auto;padding:22px 4vw;background:#060d16;color:#ebf6ff;font:16px/1.48 system-ui}
+header,nav,section{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+b,small{font:700 13px monospace;letter-spacing:1px;color:#75efda}
+a{color:#93dce8}button{background:#0d1927;border:1px solid #354c62;color:inherit;font:inherit;border-radius:7px;cursor:pointer;padding:7px 14px}
+button:hover,button[aria-pressed=true]{color:#8bf9e6;background:#10292f;border-color:#76edda}
+h1{font-size:clamp(23px,3vw,34px);margin:7px 0 16px}h2{font-size:29px;margin:2px 0 6px}
+aside,footer{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+aside button,footer button{padding:0 2px 10px;font-weight:600;min-width:0}
+canvas{display:block;width:100%;image-rendering:pixelated;margin:auto}aside canvas{max-width:154px}
+main{display:grid;grid-template-columns:43% 1fr;gap:4%;align-items:center;margin:20px 0}
+#hero{background:radial-gradient(ellipse,#44233e,#15172c 63%,#0a1422);border:1px solid #2e445a;border-radius:10px;max-width:440px}
+nav{justify-content:flex-start}p{margin:4px 0 16px;color:#c5d5e4}
+#effect{margin-top:11px;min-height:3em}#cost{border-left:3px solid #ffbd87;padding-left:13px;color:#f3dcc9;margin-bottom:0}
+footer{margin-top:12px}footer canvas{max-width:110px}footer button{font-size:14px}
+#growth{margin:12px 0}section a{font-size:14px}
+@media(max-width:760px){body{padding:14px;font-size:15px}main{grid-template-columns:1fr;gap:10px}#hero{max-width:300px}aside,footer{gap:4px;grid-template-columns:repeat(3,1fr)}aside button,footer button{font-size:13px}aside canvas,footer canvas{max-width:88px}button{padding:6px 9px}}
+</style>
+<header><b>DEUS · ЭСКИЗЫ ВИДОВ</b><button id="pause">Пауза</button></header>
+<h1>Кто живёт в облаках газового гиганта?</h1>
+<aside aria-label="Выбор существа"></aside>
+<main><canvas id="hero" width="180" height="180"></canvas><div>
+<small></small><h2></h2><p id="life"></p><nav aria-label="Сила ветра"></nav><p id="effect"></p><p id="cost"></p>
+</div></main>
+<section><b>СТАДИИ РОСТА</b><a href="wind-spinner.html">Сравнить с девятью видами в игре ↗</a></section>
+<footer></footer><p id="growth">Выберите стадию, чтобы рассмотреть её крупнее. Стрелки ← → переключают виды.</p>
+<script>
+const q=s=>document.querySelector(s),{sin,cos,PI,round,sqrt,abs}=Math;
+const designs=[
+['Ореол','Фильтратор','Одиннадцать полых камер удерживают Ореол в облаках. Парные гребни внутри кольца ловят питательные капли. По ободу пробегает световая волна, и гребни по очереди передают улов в камеры.','Сжимает кольцо и прокачивает воздух короткими толчками.','Разворачивает кольцо поперёк потока и расправляет гребни.','Поворачивается ребром и пропускает большую часть пищи мимо.','Богатый улов в ровном потоке. В сухом слое гребни быстро пересыхают.',['Зачаток','Полумесяц','Смыкание','Ловчий венец','Ореол']],
+['Росовес','Сборщик влаги','Гроздь лёгких камер держит в воздухе длинный киль. На его холодных рёбрах оседает роса с растворённой органикой. Тяжёлая капля на конце служит запасом воды.','Зависает в тумане. Нижняя капля постепенно растёт.','Киль отклоняется, и капли стекают к его концу.','Поджимает киль и сбрасывает часть воды, чтобы не потерять высоту.','Пережидает засуху за счёт запаса воды. Полный резервуар мешает быстро подниматься.',['Пузырёк','Киль','Двойная камера','Водосбор','Росовес']],
+['Искроскат','Охотник грозового фронта','Под широкими перепонками спрятаны электрочувствительные органы. Искроскат находит стаи мелких парящих организмов по возмущениям поля и оглушает их коротким разрядом.','Складывает края перепонок и медленно снижается.','Планирует на восходящем потоке. Два хвоста помогают удерживать курс.','Накапливает заряд. Между кончиками хвостов проскакивает искра.','Гроза усиливает охоту. После разряда существо остаётся без защиты, пока снова не накопит заряд.',['Луч','Боковые доли','Перепонка','Два проводника','Искроскат']],
+['Струйник','Кочующий охотник','Цепочка камер поочерёдно сжимается и выбрасывает газ через заднее сопло. Струйник догоняет облачную мелочь и захватывает её двумя гибкими челюстями.','Движется короткими рывками за счёт газа из камер.','Экономит газ, чередуя толчки с дрейфом.','Учащает толчки, чтобы удержаться в кормовом слое.','Может охотиться даже в штиль. Длинная погоня истощает запас газа и заставляет опускаться.',['Мешочек','Сопло','Цепочка','Ловчая пасть','Струйник']],
+['Ветропряд','Первый эскиз','Две полые дуги натягивают липкие нити. На них оседают питательные частицы, которые ветер приносит из соседних слоёв.','Дуги раскрыты широко, но капель мало.','Капли скользят по нитям к их основаниям.','Сближает дуги и втягивает нити.','Может кормиться без активного движения. Сильные порывы рвут сеть.',['Поплавок','Развилка','Первая нить','Ловчая дуга','Ветропряд']]
+];
+let drift=5,t=1,selected=0,stage=4,wind=1,power=1,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function art(v,n,time,w,air){
+ const c=v.getContext('2d'),ink='#2e1639',red='#8f3447',orange='#ea6836',gold='#ffb958',cream='#ffed96',mint='#99ffe3';
+ const storm=Math.max(0,w-1),age=n/4;
+ const dot=(x,y,r,col)=>{c.fillStyle=col;for(let i=-r;i<=r;i++){let d=Math.floor(Math.sqrt(r*r-i*i));c.fillRect(round(x)-d,round(y)+i,d*2+1,1)}};
+ c.resetTransform();c.clearRect(0,0,180,180);
+ if(air)for(let j=0;j<48;j++){
+ const x=(j*31+drift*(7+2*j%9))%180,y=(j*47+time*11)%180+sin(j+time)*4;
+ c.fillStyle=j%3?'#ac719253':'#ffc99a99';c.fillRect(round(x),round(y),1+round(storm*5),1)
+ }
+ c.translate(90+round(2*sin(time*1.1)),90+round(3*sin(time*1.7)+4*(1-w)));
+ const H=16+age*38,W=(13+age*43)*(1-.43*storm)+sin(time*2)*2;
+ function arc(s,u){
+ const a=u*1.95;
+ return [s*W*sin(a)+storm*22*(u-.5),-H*.8+H*(1-cos(a))+s*(3*sin(time*1.6)+storm*11)*u]
+ }
+ const threads=[0,0,1,3,5][n];
+ for(let j=0;j<round(threads*(1-.83*storm));j++){
+ const a=.46+(.49*j/Math.max(1,threads-1)),[x,y]=arc(-1,a),[X,Y]=arc(1,a);
+ const pt=u=>[x+(X-x)*u,y+(Y-y)*u+sin(PI*u)*(4+j*1.5+w*4+sin(time*3-j)*2)];
+ for(let k=0;k<=130;k++){const u=k/130;dot(...pt(u),0,storm>.6?'#885573':j%2?'#75bdd2':'#c3fff4')}
+ if(storm<.65){
+ const f=(time*.34+j*.39)%1;
+ for(const d of [-1,1]){const p=pt(.5+d*.47*f);dot(...p,2,'#275884');dot(...p,1,mint)}
+ }
+ }
+ for(const s of [-1,1]){
+ const [x,y]=arc(s,1);
+ for(let j=0;j<(n>2?2:1);j++){
+ const l=10+age*(j?13:29);
+ for(let k=0;k<=l;k++){
+ const u=k/l;
+ const X=x+u*(s*(j?-16:7)+20*storm)+sin(u*6-time*2+s)*u*6,Y=y+u*l*.85;
+ dot(X,Y,u<.28?2:1,j?gold:orange);
+ if(k+1>l)dot(X,Y,2,mint)
+ }}
+ for(let layer=0;layer<4;layer++)for(let j=0;j<=140;j++){
+ const u=j/140,[x,y]=arc(s,u),r=round(4+age*2+(6+age*5)*sin(PI*u)**.8*(1-.5*u));
+ if(!layer)dot(x,y,r+2,ink);
+ if(layer===1)dot(x,y,r,red);
+ if(layer===2)dot(x+s*2,y-2,r-2,orange);
+ if(layer===3)dot(x+s*r*.47,y-r*.38,round(r*.34),gold);
+ }
+ for(let j=0;j<2+n;j++){
+ const u=.18+j*.72/(1+n),[x,y]=arc(s,u);
+ dot(x,y,3,red);dot(x,y,2,sin(time*3-j)>.45?mint:cream);dot(x-1,y-1,0,'#fff')
+ }
+ dot(x,y,6,ink);dot(x,y,4,orange);dot(x,y,2,mint)
+ }
+ const x=-11*storm,y=-H*.8;
+ dot(x,y,14,ink);dot(x,y,12,red);dot(x,y-2,10,orange);dot(x,y-4,7,gold);
+ dot(x,y+3,8,ink);dot(x,y+3,5,mint);dot(x,y+3,3,'#212344');dot(x-2,y+1,1,'#fff');
+}
+function newCanvas(){const v=document.createElement('canvas');v.width=v.height=180;return v}
+function paint(v,id,n,time,w,air=false){
+ if(id===4)return art(v,n,time,w,air)
+ const c=v.getContext('2d'),a=n/4,T=time,storm=Math.max(0,w-1),ink='#231738',pearl='#fff6bc',aqua='#8dffed';
+ c.resetTransform();c.clearRect(0,0,180,180);
+ function box(x,y,l,h,col){c.fillStyle=col;c.fillRect(round(x),round(y),round(l),round(h))}
+ function oval(x,y,r,h,col){
+ h=Math.max(1,round(h));for(let j=-h;j<=h;j++){const k=round(r*sqrt(1-j*j/(h*h)));box(x-k,y+j,2*k+1,1,col)}
+ }
+ function dot(x,y,r,col){if(r<.6)box(x,y,1,1,col);else oval(x,y,r,r,col)}
+ function stroke(fn,len,r,col){for(let j=0;j<=len;j++)dot(...fn(j/len),r,col)}
+ function gem(x,y,r,color){dot(x,y,r+1,ink);dot(x,y,r,color);dot(x-1,y-1,r*.48,pearl)}
+ const [dark,mid,base,lit]=[['#923450','#d85643','#ff9842','#ffdc78'],['#453370','#8063bd','#db87b4','#ffc486'],['#322453','#613798','#aa68ee','#ffb79b'],['#8e2c43','#d94a31','#ff8952','#ffda7e']][id];
+ function sac(x,y,r,h){
+ oval(x,y,r+1,h+1,ink);oval(x,y,r,h,dark);oval(x,y-h*.16,r-1,h*.81,mid);
+ oval(x-1,y-h*.32,r*.85,h*.58,base);oval(x-r*.16,y-h*.52,r*.54,h*.31,lit);
+ oval(x-r*.31,y-h*.62,r*.21,h*.1,pearl)
+ }
+ if(air)for(let i=0;i<55;i++)box((31*i+drift*(4+i%8))%180,(47*i+T*7)%180,1+storm*6,1,i%4?'#d590933a':'#ffe6c07a')
+ c.translate(90,round(90+3*sin(T*1.6)+4*(1-w)));
+ if(id===0){
+ const tau=2*PI,beat=T*1.7,turn=.06*sin(beat*.63),pulse=cos(beat);
+ const gap=[2.5,.92,0,0,0][n],span=tau-2*gap,wide=1-.52*storm;
+ const R=[15,27,34,41,46][n]+(3-1.6*w)*pulse;
+ const r=[11,10,10,12,13][n],count=[3,5,7,9,11][n];
+ function ring(u,d=0){
+  const angle=u+turn,rad=R+d+1.6*sin(3*u-beat);
+  return [wide*rad*cos(angle)+.14*rad*sin(angle),rad*sin(angle)]
+ }
+ function path(f){return PI/2+gap+span*f}
+ const cells=Array.from({length:count},(_,i)=>path((i+.5)/count));
+ // Hollow outer lobes carry the colony. Their membranes fold in a gust.
+ for(const [i,u] of cells.entries()){
+  const lift=sin(beat-u*2),length=(n===4?25:n===3?17:11)*(1-.42*storm);
+  const blade=k=>ring(u+k*(.22+.07*lift),5+k*length);
+  for(let pass=0;pass<4;pass++)for(let j=0;j<=32;j++){
+   const k=j/32,[x,y]=blade(k),radius=(3+1.45*n)*sin(PI*k)**.65*(1.4-.85*k);
+   const v=round(radius)+1-pass;
+   if(v>=0)dot(x-pass*.6,y-pass*.6,v,[ink,dark,mid,base][pass])
+  }
+  if(n>1){
+   stroke(k=>blade(.3+.59*k),18,0,lit);
+   dot(...blade(.85),2,cos(u-beat)>.45?aqua:pearl);
+  }
+ }
+ if(n>=3)for(const u of cells){
+  for(const d of [-1,1]){
+   const tooth=k=>ring(u+.043*d+k*(.24+.09*sin(beat+u)),-r+1-k*(7+5*a+3*sin(u*3+beat))*(1-.82*storm));
+   stroke(tooth,30,2,ink);stroke(tooth,30,1,d===1?base:mid);
+   dot(...tooth(1),1,pearl);
+   if(w>.2&&storm<.6)dot(...tooth(1-(T*.65+u*2)%1),1,aqua)
+  }
+ }
+ // The central tube grows from a crescent into a continuous ring.
+ for(let layer=0;layer<5;layer++)for(let j=0;j<=360;j++){
+  const u=path(j/360),l=round(r+1.3*cos(count*(u-PI/2-gap)*tau/span+PI));
+  const [x,y]=ring(u,[0,0,1,3,5][layer]);
+  dot(x,y-layer*.6,l-[0,2,4,7,10][layer],[ink,dark,mid,base,lit][layer])
+ }
+ for(const u of cells){
+  const [x,y]=ring(u,0),litUp=cos(u-beat)>.72;
+  dot(x,y,6,dark);dot(x,y,5,ink);dot(x,y,4,litUp?aqua:'#168a9d');
+  dot(x-1,y-1,2,litUp?'#ffffff':aqua);
+  if(n>=2)for(const d of [-1,1])dot(...ring(u+.135*d,0),1,litUp?aqua:lit)
+ }
+ if(gap)for(const side of [0,1]){
+  const [x,y]=ring(path(side));sac(x,y,8,7);
+  for(const d of [-1,1]){
+   const f=k=>[x+(side?1:-1)*k*(7+3*n)+d*4*k,y+10*k+2*sin(beat+d)*k];
+   stroke(f,20,1,base);dot(...f(1),1,aqua)
+  }
+ }
+ }else if(id===1){
+ const len=21+45*a-18*storm, keel=u=>[w*11*u+u*5*sin(3*u+T*2),-14+len*u];
+ for(let i=0;i<n+2;i++){
+ const u=.1+i*.7/(n+2),[x,y]=keel(u);
+ for(let d of [-1,1]){
+ const f=k=>[x+d*(12+21*a)*(1-u*.6)*k,y-10*k+6*sin(PI*k)+2*k*sin(T+i)];
+ stroke(f,42,2,dark);stroke(f,42,1,lit);gem(...f(1),2,aqua);
+ dot(...f(1-((T*.45+i*.31)%1)),2,aqua)
+ }}
+ stroke(keel,82,3,ink);stroke(keel,82,2,mid);stroke(keel,82,0,lit);
+ for(let i=n;i>=1;i--)for(let d of [-1,1]){
+ const x=d*(11+7*i),y=-23+6*i+3*cos(T+i+d);
+ stroke(k=>[x*k,-9+(y+9)*k],45,2,mid);
+ sac(x,y,12+2*cos(T+i),14+3*sin(T+i))
+ }
+ sac(0,-25,17+6*a,21+9*a);gem(0,-10,5,aqua);
+ const [x,y]=keel(1),r=4+7*a-4*storm+sin(T);
+ oval(x,y,r+1,r*1.2,ink);oval(x,y,r,r*1.2,'#238cae');oval(x-1,y+1,r*.78,r*.88,aqua);dot(x-2,y-2,2,pearl)
+ }else if(id===2){
+ const ends=[];
+ for(const d of [-1,1]){
+ const f=u=>[d*(5+14*u)+u*9*sin(u*5-T*2+d),-3+u*(34+40*a)];
+ if(d===1||n>=3){stroke(f,100,2,dark);stroke(f,100,0,aqua);gem(...f(1),2,aqua);ends.push(f(1))}
+ const width=15+55*a-10*(1-w);
+ for(let i=0;i<=width;i++){
+ const u=i/width,x=d*i,top=-40+39*u*u+u*10*sin(T*2+d*.5),h=(43+16*a)*(1-u)**.75+5*sin(PI*u*3)*(1-u);
+ box(x,top-1,1,h+3,ink);box(x,top,1,h,dark);box(x,top,1,h*.72,mid);
+ box(x,top,1,h*.36,base);box(x,top,1,3,lit);
+ if(i%11===5&&u<.9)dot(x,top+h*.39,1,aqua)
+ }
+ }
+ if(ends.length===2&&storm>.5&&sin(T*5)>.15){
+ const [[x,y],[X]]=ends;
+ stroke(u=>[x+(X-x)*u,y-abs(sin(u*11))*7],60,1,aqua)
+ }
+ for(let i=4;i>=0;i--)sac(0,-35+10*i,14-2*i,11);
+ for(let d of [-1,1])gem(7*d,-34,4,aqua)
+ }else{
+ const count=n+2,pulse=T*(3+2*w),start=-10-9*n+4*sin(pulse);
+ for(let j=0;j<3;j++){
+ const f=u=>[start+count*17+u*24,(j-1)*(5+u*10)+3*sin(7*u-pulse)];
+ stroke(f,30,1,j===1?pearl:'#ff9753')
+ }
+ for(let i=count-1;i>=0;i--){
+ const x=start+i*17,y=4*sin(pulse*.5-i*.6),h=12+4*(count-i)*a+3*sin(pulse-i);
+ for(let d of [-1,1])if(i%2===1){
+ const f=u=>[x+u*13,y+d*(h-5+u*19)+3*u*sin(T*2+i)];
+ stroke(f,30,3,dark);stroke(f,30,1,lit);gem(...f(1),2,aqua)
+ }
+ sac(x,y,15,h);gem(x,y,2,sin(pulse-i)>.3?aqua:base)
+ }
+ for(let d of [-1,1]){
+ const f=u=>[start-8-24*u,d*(9+14*sin(PI*u)-5*u+6*u*cos(pulse*.5))];
+ stroke(f,50,5,ink);stroke(f,50,4,mid);stroke(f,50,2,lit);gem(...f(1),3,pearl)
+ }
+ sac(start-6,0,14,17);gem(start-9,-2,7,aqua);dot(start-10,-2,4,ink);dot(start-11,-4,1,pearl)
+ }
+}
+function tile(parent,fn){
+ const v=newCanvas(),b=document.createElement('button'),s=document.createElement('span');
+ b.append(v,s);b.onclick=fn;q(parent).append(b);return {v,b,s}
+}
+const cards=designs.map((d,i)=>{const tileView=tile('aside',()=>choose(i));tileView.s.textContent=d[0];paint(tileView.v,i,4,1,1);return tileView});
+const steps=designs.map((_,i)=>tile('footer',()=>{stage=i;refresh()}));
+const modes=['Штиль','Поток','Буря'].map((f,i)=>{const b=document.createElement('button');b.textContent=f;b.onclick=()=>{wind=i;if(paused)power=i;refresh()};q('nav').append(b);return b});
+function draw(){paint(q('#hero'),selected,stage,t,power,true)}
+const phases=['Три мягкие камеры уже держатся вместе. Два пучка усиков чувствуют поток.','На концах цепочки вырастают новые камеры. У округлого полумесяца ещё есть свободные концы.','Концы срастаются. Теперь поток проходит сквозь центр, и существо может менять высоту, наклоняя кольцо.','На внутреннем ободе отрастают первые пары ловчих гребней. Наружные камеры вытягиваются.','Одиннадцать камер образуют подвижный венец. Переключите ветер, чтобы увидеть, как Ореол складывает его в бурю.'];
+function refresh(){
+ q('#growth').textContent=selected===0?phases[stage]:'Выберите стадию, чтобы рассмотреть её крупнее. Стрелки ← → переключают виды.';
+ const d=designs[selected];
+ q('small').textContent=d[1].toUpperCase();q('h2').textContent=d[0];q('#life').textContent=d[2];
+ q('#effect').textContent=stage===4?d[3+wind]:'Стадия '+(stage+1)+' из 5 · '+d[7][stage]+'. Выберите взрослую форму, чтобы сравнить поведение в разных потоках.';
+ q('#cost').textContent=d[6];
+ modes.forEach((b,j)=>b.setAttribute('aria-pressed',j===wind));
+ cards.forEach(({b},j)=>b.setAttribute('aria-pressed',j===selected));
+ steps.forEach(({v,b,s},j)=>{s.textContent=d[7][j];b.setAttribute('aria-pressed',j===stage);paint(v,selected,j,1,1)});
+ draw()
+}
+function choose(i){selected=(i+5)%5;stage=4;refresh();history.replaceState(null,'','#'+selected)}
+onkeydown=e=>{if(e.key==='ArrowRight')choose(selected+1);if(e.key==='ArrowLeft')choose(selected-1)};
+function label(){q('#pause').textContent=paused?'Продолжить':'Пауза'}
+q('#pause').onclick=()=>{paused=!paused;label()};label();choose(/^[0-4]$/.test(location.hash.slice(1))?Number(location.hash.slice(1)):0)
+let last=0;
+function tick(now){if(now-last>65){if(!paused){power+=(wind-power)*.18;const dt=Math.min(.1,(now-last)/1000);t+=dt;drift+=dt*(1+power*4);draw()}last=now}requestAnimationFrame(tick)}
+requestAnimationFrame(tick)
+</script></html>
