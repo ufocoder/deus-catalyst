@@ -174,7 +174,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
           : cy + Math.sin(t + i) * (clouds ? 4 : 2);
         if (grounded) foothold(c, env, x, floor, Math.round(size * 0.34));
         c.save();
-        c.translate(x, y);
+        c.translate(Math.round(x * groupScale) / groupScale, Math.round(y * groupScale) / groupScale);
         if (x > 120) c.scale(-1, 1);
         if (reach && i < 2) {
           c.scale(scale, scale);

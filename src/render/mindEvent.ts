@@ -9,12 +9,11 @@ export function drawMindEvent(c: CanvasRenderingContext2D, event: Extract<MindEv
     return;
   }
   const { sin, cos, round, floor } = Math;
-  const { box } = pixelBrush(c);
   const scale = Math.min(c.canvas.width, c.canvas.height) / 160;
   const r = radius / scale;
   c.save();
   c.translate(floor(c.canvas.width / 2), floor(c.canvas.height / 2));
-  c.scale(scale, scale);
+  const { box } = pixelBrush(c, scale);
   if (event === 'visitors') {
     const approach = Math.max(0, 1 - t / 2) ** 3;
     const drift = 17 * sin(t * .62);
@@ -46,10 +45,10 @@ export function drawMindEvent(c: CanvasRenderingContext2D, event: Extract<MindEv
       }
       c.globalAlpha = 1;
     }
-    c.translate(x, y);
+    c.translate(round(x * scale), round(y * scale));
     // A distant hull with a sunlit rim and a single signal lamp.
     const half = round(r * .09);
-    const glow = half * 2;
+    const glow = half * 2 * scale;
     const halo = c.createRadialGradient(0, 0, 0, 0, 0, glow);
     halo.addColorStop(0, flash ? '#75ffffb0' : '#56e5ff66');
     halo.addColorStop(1, '#33bbff00');

@@ -8,9 +8,9 @@ import { filmStage } from './stage';
 
 const { sin, abs, PI, round } = Math;
 
-export function evolutionFilm(c: CanvasRenderingContext2D, p: SpecimenState, scene: CreatureFilm) {
-  if (scene === 'imitation') return imitationFilm(c, p);
-  const { start, finish, look, smooth, glow, oval, line, mix, alpha, rand, flare } = filmStage(c, p);
+export function evolutionFilm(output: CanvasRenderingContext2D, p: SpecimenState, scene: CreatureFilm) {
+  if (scene === 'imitation') return imitationFilm(output, p);
+  const { c, start, finish, look, smooth, glow, oval, line, mix, alpha, rand, flare } = filmStage(output, p);
   const sprite = layer(180, 180);
   const ink = filmArt(sprite);
   const actor = { ...p, solitary: true };

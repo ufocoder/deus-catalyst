@@ -9,13 +9,13 @@ const { sin, cos, PI, round } = Math;
 const ink = '#16132e', copper = '#b65941', gold = '#ffae4a', cream = '#fff6b8', mint = '#85ffdf';
 
 export function foundationFilm(
-  c: CanvasRenderingContext2D,
+  output: CanvasRenderingContext2D,
   specimen: SpecimenState,
   scene: FoundationFilm,
   choice: number,
 ) {
   const p = { ...specimen, stage: 10, phase: 4 };
-  const { start, finish, plan, smooth, mix, rand, glow, flare, alpha, line, box, oval, petal, grad } = filmStage(c, p);
+  const { c, rotate, start, finish, plan, smooth, mix, rand, glow, flare, alpha, line, box, oval, petal, grad } = filmStage(output, p);
   const animal = filmCreature(c, p);
   const { medium } = plan;
   const land = medium === 'land', air = medium === 'air', ice = medium === 'ice';
@@ -196,34 +196,32 @@ export function foundationFilm(
                 box(x - 40 + k, mix(last, v, u) + 5 * sin(u * PI), 1, 1, copper);
               }
             }
-            c.save();
-            c.translate(x, v);
-            c.rotate(.06 * sway);
-            const h = 35 + (n * 7) % 12;
-            const gust = 4 + 2 * sin(t * 3 - n);
-            line(-5, -h, -14, -2, '#eab9a5');
-            line(-5, -h, -5, -1, ink, 2);
-            for (let k = 0; k < 12; k++)
-              box(-5 + k, -h + sin(t * 5 - k * .5), 1, k < 7 ? 3 : 2, '#ff7154');
-            // Wind bows each panel of canvas away from the spar.
-            for (let k = 0; k < h - 10; k++) {
-              const u = k / (h - 10);
-              const bow = Math.sin(u * PI);
-              const start = -4 + gust * bow;
-              const span = 2 + (n % 2 ? 13 : 17) * u + 6 * bow;
-              const top = k - h + 4;
-              box(start, top, span, 1, '#be5c51');
-              box(start + 1, top, span * .78, 1, n % 2 ? '#ffb861' : '#ff9666');
-              box(start + 1, top, span * (.38 + bow * .2), 1, '#ffda91');
-              if (k % 8 === 0 || k === h - 11) line(start, top, start + span, top - 2, cream);
-            }
-            oval(0, 0, 16, 5, ink);
-            oval(0, -2, 15, 3, copper);
-            box(-13, -4, 27, 2, gold);
-            for (let k = -9; k <= 9; k += 6) box(k, 0, 3, 1, cream);
-            glow(0, 4, 10, '#62edff66');
-            box(-5, 4, 11, 1, mint);
-            c.restore();
+            rotate(x, v, .06 * sway, () => {
+              const h = 35 + (n * 7) % 12;
+              const gust = 4 + 2 * sin(t * 3 - n);
+              line(-5, -h, -14, -2, '#eab9a5');
+              line(-5, -h, -5, -1, ink, 2);
+              for (let k = 0; k < 12; k++)
+                box(-5 + k, -h + sin(t * 5 - k * .5), 1, k < 7 ? 3 : 2, '#ff7154');
+              // Wind bows each panel of canvas away from the spar.
+              for (let k = 0; k < h - 10; k++) {
+                const u = k / (h - 10);
+                const bow = Math.sin(u * PI);
+                const start = -4 + gust * bow;
+                const span = 2 + (n % 2 ? 13 : 17) * u + 6 * bow;
+                const top = k - h + 4;
+                box(start, top, span, 1, '#be5c51');
+                box(start + 1, top, span * .78, 1, n % 2 ? '#ffb861' : '#ff9666');
+                box(start + 1, top, span * (.38 + bow * .2), 1, '#ffda91');
+                if (k % 8 === 0 || k === h - 11) line(start, top, start + span, top - 2, cream);
+              }
+              oval(0, 0, 16, 5, ink);
+              oval(0, -2, 15, 3, copper);
+              box(-13, -4, 27, 2, gold);
+              for (let k = -9; k <= 9; k += 6) box(k, 0, 3, 1, cream);
+              glow(0, 4, 10, '#62edff66');
+              box(-5, 4, 11, 1, mint);
+            });
           } else if (land) {
             box(x, y, 1, 6, ink);
             box(x, y, 1, 3, j % 6 ? '#dc8454' : ink);

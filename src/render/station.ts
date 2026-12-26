@@ -1,5 +1,27 @@
 // Both the orbital view and the last transmission show the same spacecraft.
-export function drawOrbiter(c: CanvasRenderingContext2D, time: number, power = 1) {
+const orbiters = new WeakMap<CanvasRenderingContext2D, CanvasRenderingContext2D>();
+
+export function drawOrbiter(output: CanvasRenderingContext2D, time: number, power = 1) {
+  let layer = orbiters.get(output);
+  if (!layer) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 224;
+    canvas.height = 96;
+    layer = canvas.getContext('2d')!;
+    layer.translate(112, 60);
+    orbiters.set(output, layer);
+  }
+  layer.clearRect(-112, -60, 224, 96);
+  paintOrbiter(layer, time, power);
+  // Filter the panel grid as a whole when it shrinks to a few pixels in orbit.
+  output.save();
+  output.imageSmoothingEnabled = true;
+  output.imageSmoothingQuality = 'high';
+  output.drawImage(layer.canvas, -112, -60);
+  output.restore();
+}
+
+function paintOrbiter(c: CanvasRenderingContext2D, time: number, power: number) {
   function plate(x: number, y: number, w: number, h: number, color: string | CanvasGradient) {
     c.fillStyle = color;
     c.fillRect(x, y, w, h);

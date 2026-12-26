@@ -24,10 +24,6 @@ export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appea
   }
 
   c.save();
-  if (heavy) {
-    c.translate(0, 9);
-    c.scale(1.13, 0.85);
-  }
   if (!torsoOnly) oval(0, 60, 29, 4, '#03091988');
   for (const side of [-1, 1]) {
     if (!torsoOnly) {

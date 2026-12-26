@@ -8,13 +8,13 @@ import { filmStage } from './stage';
 const { sin, cos, PI, round, abs } = Math;
 
 export function societyFilm(
-  c: CanvasRenderingContext2D,
+  output: CanvasRenderingContext2D,
   specimen: SpecimenState,
   scene: SocietyFilm,
   choices: readonly number[],
 ) {
   const p = { ...specimen, stage: 10, phase: 4 };
-  const { start, finish, plan, land, smooth, glow, oval, line, mix, alpha, flare } = filmStage(c, p);
+  const { c, start, finish, plan, land, smooth, glow, oval, line, mix, alpha, flare } = filmStage(output, p);
   const animal = filmCreature(c, p);
   const decision = choices.at(-1)!;
   const dark = '#241637',

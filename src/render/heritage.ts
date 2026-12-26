@@ -73,9 +73,9 @@ function dawnVisitor(g: Game) {
 
 // Transform the tool's screen position into the creature's local coordinates.
 // The actor and the scenery share a pixel grid, including the rim lighting.
-export function finaleCast(g: Game): Cast {
+export function finaleCast(g: Game, visitor?: readonly number[]): Cast {
   return (b, role) => {
-    const body = role === 'visitor' ? dawnVisitor(g).path : g.biology();
+    const body = role === 'visitor' ? visitor ?? dawnVisitor(g).path : g.biology();
     const state = creatureState(g, body);
     const env = creatureHabitat(state.home, body);
     const form = creatureForm(state.home, body);

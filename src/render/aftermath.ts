@@ -179,13 +179,20 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
         c.strokeStyle = color + '88';
         c.lineWidth = 1;
         c.stroke();
-        atom(-r * .19, r * .09 * cos(phase), round(r * .36), color);
-        oval(r * .48, .16 * r * sin(phase), r * .14, r * .24, color + 'be');
+        c.restore();
+        c.save();
+        c.translate(round(x), round(y));
+        const angle = .28 * sin(phase);
+        const point = (u: number, v: number): [number, number] => [
+          .84 * (u * cos(angle) - v * sin(angle)), .84 * (u * sin(angle) + v * cos(angle)),
+        ];
+        atom(...point(-r * .19, r * .09 * cos(phase)), round(r * .30), color);
+        oval(...point(r * .48, .16 * r * sin(phase)), r * .12, r * .20, color + 'be');
         for (let j = 0; j < 9; j++) {
           const a = phase * .3 + j * 2.4;
-          dot(.67 * r * cos(a), .61 * r * sin(a), j % 3 ? 0 : 1, color);
+          dot(...point(.67 * r * cos(a), .61 * r * sin(a)), j % 3 ? 0 : 1, color);
         }
-        oval(-.45 * r, -.83 * r, r * .19, 1, white);
+        oval(...point(-.45 * r, -.83 * r), r * .16, 1, white);
         c.restore();
       });
     };
@@ -270,25 +277,24 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
       }
       for (const side of [-1, 1]) {
         const a = side * (.18 * drift + .035 * sin(time + side));
-        c.save();
-        c.translate(200 + side * (17 + drift * (25 + 3 * sin(time))), 90 - side * 12 * drift);
-        c.scale(side, 1);
-        c.rotate(a);
+        const point = (x: number, y: number): [number, number] => [
+          200 + side * (17 + drift * (25 + 3 * sin(time)) + x * cos(a) - y * sin(a)),
+          90 - side * 12 * drift + x * sin(a) + y * cos(a),
+        ];
         for (const [x, y, dx, dy] of [[0, 0, 26, -16], [26, -16, 54, 4], [54, 4, 82, -11],
           [82, -11, 109, 4], [26, -16, 28, -39], [54, 4, 49, 26], [82, -11, 88, -30]]) {
-          line(x, y, dx, dy, '#44719a', 5);
-          line(x, y, dx, dy, '#b8eff4', 2);
+          line(...point(x, y), ...point(dx, dy), '#44719a', 5);
+          line(...point(x, y), ...point(dx, dy), '#b8eff4', 2);
         }
-        atom(28, -39, 5, gold);
-        atom(49, 26, 6, ice);
-        atom(88, -30, 5, gold);
-        atom(109, 4, 8, ice);
-        atom(82, -11, 11, coral);
-        atom(54, 4, 13, ice);
-        atom(26, -16, 12, ice);
-        atom(0, 0, 15, coral);
-        glow(-12, 0, 21, '#ff96399d');
-        c.restore();
+        atom(...point(28, -39), 5, gold);
+        atom(...point(49, 26), 6, ice);
+        atom(...point(88, -30), 5, gold);
+        atom(...point(109, 4), 8, ice);
+        atom(...point(82, -11), 11, coral);
+        atom(...point(54, 4), 13, ice);
+        atom(...point(26, -16), 12, ice);
+        atom(...point(0, 0), 15, coral);
+        glow(...point(-12, 0), 21, '#ff96399d');
       }
     };
   }

@@ -96,7 +96,7 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 
   if (mode === 'jet') {
     const pulse = (t*1.35)%1;
     const thrust = Math.exp(-5*pulse)*pulse*(1-pulse)*17;
-    c.translate(0,-12*thrust);
+    c.translate(0, Math.round(-12 * thrust));
     for (let i=0;i<32;i++) {
       const f = (pulse+i/32)%1;
       const x = sin(i*32)*(3+17*f);
@@ -141,7 +141,7 @@ export function drawLocomotion(c: CanvasRenderingContext2D, mode: Exclude<Gait, 
   const pairs = many ? (heavy ? 20 : mode === 'winged' ? 5 : 10) : mode==='crab' ? 4
     : mode==='piston' || mode==='upright' ? 3 : 2;
   const jump = mode==='jump' ? max(0,sin(beat*.68)) : 0;
-  c.translate(0,-23*jump);
+  c.translate(0, Math.round(-23 * jump));
   for (const side of [-1,1]) {
     for (let i=0;i<pairs;i++) {
       const phase = beat + (many ? i*.65 : i*PI) + (side<0 ? PI : 0);

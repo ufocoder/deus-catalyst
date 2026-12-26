@@ -1,7 +1,7 @@
 import type { CloudForm } from '../morphology';
 import type { Appearance } from './appearance';
-import { light } from './hazardLight';
-import { pixelBrush, tau } from './specimen';
+import { light } from './hazardLight.ts';
+import { pixelBrush, tau } from './specimen.ts';
 
 const { sin, cos, PI, sqrt, abs, round } = Math;
 
@@ -15,12 +15,16 @@ export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: Clou
     const beat = t * 1.65;
     const tailY = 13 * sin(beat - 3) - 6;
     for (const side of [-1, 1]) {
-      for (let i = 0; i <= 30; i++) {
-        const f = i / 30;
+      // Walk destination rows so neither fluke skips a row at full extension.
+      const root = round(tailY);
+      const tip = round(tailY + side * 30 * (.8 + .17 * cos(beat - 3)) + 6 * sin(beat - 4));
+      const rows = abs(tip - root);
+      for (let i = 0; i <= rows; i++) {
+        const f = i / rows;
         const x = -44 - 24 * f + 6 * sin(PI * f);
-        const y = tailY + side * i * (.8 + .17 * cos(beat - 3)) + 6 * sin(beat - 4) * f;
+        const y = root + side * i;
         const r = 2 + 6 * sin(PI * f);
-        box(x - r, y, 2 * r + 2, 2, ink);
+        box(x - r, y, 2 * r + 2, 1, ink);
         box(x - r + 1, y, 2 * r, 1, shade);
         box(x - r * .3, y, r, 1, skin);
         box(x + r, y, 2, 1, sun);

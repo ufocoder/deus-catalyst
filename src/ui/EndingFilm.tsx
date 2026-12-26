@@ -1,10 +1,10 @@
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { formatText, msg } from '../locales/index.ts';
-import { bodyForm, speciesName } from '../morphology';
-import { civicStyle } from '../game/civicStyle';
+import { evolutionHistory } from '../game/evolutionHistory';
+import { pose } from './AncestralPortrait';
+import { playedHistory } from '../game/civilHistory';
+import { civilPainter } from '../render/civilPainter';
 import type { Game } from '../game/createGame';
-import { cityscape } from '../render/city';
-import { communityLandscape } from '../render/livingWorld';
 import { finale } from '../render/finale';
 import { paint } from '../render/paint';
 import { homecoming } from '../render/homecoming';
@@ -24,29 +24,25 @@ type Clip = {
 
 function memories(g: Game): Clip[] {
   const home = g.origin(), chemistry = g.decisions(), biology = g.biology(), stats = g.stats();
-  const names = g.names(), society = g.city()?.society, fate = g.fate();
-  const body = biology.slice(0, 4);
-  const first = { home, title: '', chemistry, intellect: 0, phase: 0, solitary: true };
-  const shared = { duration: 3.6, stillTime: 1.8 };
+  const names = g.names(), history = playedHistory(g,'','');
+  const frames = evolutionHistory(home, g.biologyRoute(), g.biologyChoices(), g.lineage(), true);
+  const shared = { duration: 2.8, stillTime: 1.8 };
+  const ancestors: Clip[] = frames.map(frame => ({
+    ...shared, label: frame.lost ? msg.ancestry.lost : frame.heir ? msg.ancestry.heir : frame.cell ? text.cell : text.body,
+    caption: frame.form + ' · ' + frame.choice, size: [180,180],
+    start: c => {
+      const specimen = pose(g, frame);
+      return t => paint(c, specimen, t);
+    },
+  }));
   return [
-    { ...shared, label: text.cell, caption: names.planet, size: [180, 180],
-      start: c => t => paint(c, { ...first, kind: 'cell', biology: [], stage: 0 }, t) },
-    { ...shared, label: text.body, caption: speciesName(bodyForm(home, body)), size: [180, 180],
-      start: c => t => paint(c, { ...first, kind: 'creature', biology: body, stage: 1 }, t) },
+    ...ancestors,
     { ...shared, label: text.mind, caption: names.species, size: [260, 180],
       start: c => finale(c, 'teaching', g.planet(), chemistry, biology, stats, false) },
-    { ...shared, label: text.village, caption: names.settlement, size: [260, 180],
-      start: c => finale(c, 'village', g.planet(), chemistry, biology, stats, false, 5) },
-    { ...shared, label: text.cities, caption: names.civilization, size: society && !fate ? [320, 260] : [260, 180],
-      start: c => {
-        if (society && !fate) return cityscape(c, g.planet(), society.path, society.levels, biology,
-          undefined, true, 0, civicStyle(g.foundation()?.charter?.kind));
-        const village = finale(c, 'village', g.planet(), chemistry, biology, stats, false);
-        return t => {
-          village(t);
-          if (fate) communityLandscape(c, t, fate.path, fate.choices.length + 16);
-        };
-      } },
+    ...history.eras.filter(item => item.scene !== 'ending').map((item): Clip => ({
+      ...shared, label:item.title, caption:item.caption,
+      start: c => civilPainter(c,g,history,item.scene),
+    })),
   ];
 }
 
@@ -55,16 +51,23 @@ export default function EndingFilm(props: {
   reel: ReturnType<typeof finaleReel>;
   title: string;
   finish: () => void;
+  short?: boolean;
 }) {
   const { game, reel } = props;
   const clips: Clip[] = [
-    ...memories(game),
-    ...reel.shots.map(shot => ({
-      label: props.title, caption: shot.caption, duration: shot.duration, stillTime: shot.stillTime,
-      start: (c: CanvasRenderingContext2D) => reel.painter(c, shot),
+    ...memories(game).map(clip => props.short ? { ...clip, duration: 2 } : clip),
+    ...(props.short ? reel.shots.slice(-1) : reel.shots).map(shot => ({
+      label: props.title, caption: shot.caption, duration: props.short ? 4 : shot.duration, stillTime: shot.stillTime,
+      start: (c: CanvasRenderingContext2D) => {
+        const draw = reel.painter(c, shot);
+        return props.short ? (t: number) => draw(Math.min(shot.duration, t + Math.max(0, shot.stillTime - 2))) : draw;
+      },
     })),
     { label: text.beginning, caption: formatText(text.star, game.names()),
-      duration: 11, stillTime: 8, start: c => homecoming(c.canvas, game) },
+      duration: props.short ? 5 : 11, stillTime: 8, start: c => {
+        const pullback = homecoming(c.canvas, game);
+        return props.short ? t => pullback(Math.min(10, t * 2)) : pullback;
+      } },
   ];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const [still, setStill] = createSignal(motion.matches);

@@ -132,6 +132,7 @@ export function senseRenderer(c: Context, specimen: SpecimenState) {
   buffer.width = 160;
   buffer.height = 120;
   const focus = buffer.getContext('2d')!;
+  focus.imageSmoothingQuality = 'high';
   c.imageSmoothingEnabled = false;
   return (t: number, target: Target, mode: string, roundIndex: number, revealed: boolean) => {
     c.fillStyle = '#061329';

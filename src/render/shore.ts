@@ -1,14 +1,13 @@
 import type { Appearance } from './appearance';
 import { pixelBrush } from './specimen';
 
-export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird', t: number, look: Appearance, heavy: boolean, peck = 0) {
+export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird', t: number, look: Appearance, peck = 0) {
   const { oval, dot, box } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, tip], pigment } = look;
   const { sin, cos, round } = Math;
   const bird = mode === 'bird';
   const beat = t * (bird ? 4 : 5);
   const bob = round(2 * cos(beat * 2));
-  if (heavy) c.scale(1.04, .84);
 
   function stroke(x: number, y: number, u: number, v: number, a: number, b: number, color = skin) {
     const n = Math.ceil(Math.hypot(u-x, v-y)) || 1;

@@ -59,10 +59,17 @@ export function drawMolecule(c: CanvasRenderingContext2D, p: SpecimenState, t: n
       y: y + dy * remaining + cos(t * 3 + i) * remaining * 6,
     };
   });
-  c.save();
-  c.translate(90, 90 + 2 * sin(3 * t));
-  c.rotate(0.08 * sin(2 * t));
-  c.translate(-90, -90);
+  // Rotate the bond endpoints, keeping each atom on its own pixel grid.
+  const angle = 0.08 * sin(2 * t);
+  const rotate = (x: number, y: number) => ({
+    x: x * cos(angle) - y * sin(angle),
+    y: x * sin(angle) + y * cos(angle),
+  });
+  for (const group of groups) {
+    const pos = rotate(group.x - 90, group.y - 90);
+    group.x = 90 + pos.x;
+    group.y = 90 + pos.y + 2 * sin(3 * t);
+  }
   const palette = {
     carbon: ['#145a85', '#48badc', '#a0efff'],
     nitrogen: ['#433698', '#8874ed', '#d3c3ff'],
@@ -96,14 +103,15 @@ export function drawMolecule(c: CanvasRenderingContext2D, p: SpecimenState, t: n
     [3, 12, -16],
   ]) {
     const { x, y } = groups[i];
-    line(x, y, x + dx, y + dy, '#81b5cf', 2);
-    atom(x + dx, y + dy, 4, palette.hydrogen);
+    const pos = rotate(dx, dy);
+    line(x, y, x + pos.x, y + pos.y, '#81b5cf', 2);
+    atom(x + pos.x, y + pos.y, 4, palette.hydrogen);
   }
   const { x, y } = groups[1];
-  for (const offset of [-3, 2]) line(x + offset, y, x + offset, y - 30, '#b7dcea', 2);
-  atom(x, y - 30, 8, palette.oxygen);
+  const oxygen = rotate(0, -30);
+  for (const offset of [-3, 2]) line(x + offset, y, x + offset + oxygen.x, y + oxygen.y, '#b7dcea', 2);
+  atom(x + oxygen.x, y + oxygen.y, 8, palette.oxygen);
   groups.forEach(({ x, y }, i) =>
     atom(x, y, i === 3 ? 8 : 10, i < 2 ? palette.carbon : i === 2 ? palette.nitrogen : palette.oxygen),
   );
-  c.restore();
 }

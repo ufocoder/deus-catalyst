@@ -35,7 +35,7 @@ function halo(c: Context, { x, y }: Point, r: number, color: string, t: number) 
   light(c, x, y, r * 1.65, color, .44);
   const { dot } = pixelBrush(c);
   for (let j = 0; j < 80; j++) {
-    const angle = j * tau / 80 + t;
+    const angle = j * tau / 80 + (j % 20 ? 0 : t);
     dot(x + r * cos(angle), y + r * sin(angle), j % 20 ? 0 : 2, color);
   }
 }

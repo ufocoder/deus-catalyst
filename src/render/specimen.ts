@@ -27,11 +27,15 @@ export const ice = '#99efff',
 export const groupScale = 3;
 export const tau = 2 * Math.PI;
 
-export function pixelBrush(c: CanvasRenderingContext2D) {
+export function pixelBrush(c: CanvasRenderingContext2D, scale = 1) {
   const { round } = Math;
   function box(x: number, y: number, w: number, h: number, color: string) {
     c.fillStyle = color;
-    c.fillRect(round(x), round(y), round(w), round(h));
+    const left = round(x), top = round(y);
+    if (scale === 1) return c.fillRect(left, top, round(w), round(h));
+    // Adjacent scanlines must share the same rounded boundary.
+    const u = round(left * scale), v = round(top * scale);
+    c.fillRect(u, v, round((left + round(w)) * scale) - u, round((top + round(h)) * scale) - v);
   }
   function oval(x: number, y: number, r: number, h: number, color: string) {
     if (h === 0) return box(x - r, y, 2 * r + 1, 1, color);

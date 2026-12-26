@@ -16,6 +16,29 @@ export function filmArt(c: CanvasRenderingContext2D) {
     c = a;
     return z;
   }
+  // Rotate finished sprites, never their individual strips. A second surface
+  // is needed when a hinged part moves relative to its rotating parent.
+  const parts: CanvasRenderingContext2D[] = [];
+  let depth = 0;
+  function rotate(x: number, y: number, angle: number, draw: () => void, facing = 1) {
+    const parent = c;
+    c = parts[depth++] ??= layer(112, 112);
+    c.clearRect(0, 0, 112, 112);
+    c.save();
+    c.translate(56, 56);
+    draw();
+    c.restore();
+    const sprite = c.canvas;
+    c = parent;
+    depth--;
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.translate(r(x), r(y));
+    c.scale(facing, 1);
+    c.rotate(angle);
+    c.drawImage(sprite, -56, -56);
+    c.restore();
+  }
   function clamp(x: number) {
     return min(1, max(0, x));
   }
@@ -243,6 +266,7 @@ export function filmArt(c: CanvasRenderingContext2D) {
     petal,
     vignette,
     bake,
+    rotate,
     flare,
     noise,
     rand,

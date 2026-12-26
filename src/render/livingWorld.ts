@@ -170,7 +170,7 @@ export function offerings(c: Canvas, habitat: Habitat, pose: ReturnType<typeof b
     const y = left.y + (right.y - left.y) * progress - arc * lift;
     c.save();
     c.translate(Math.round(x * groupScale) / groupScale, Math.round(y * groupScale) / groupScale);
-    c.scale(.67, .67);
+    c.scale(2 / groupScale, 2 / groupScale);
     draw(c, pose.time);
     c.restore();
   }

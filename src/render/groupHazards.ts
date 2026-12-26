@@ -51,7 +51,7 @@ export function groupScene(c: CanvasRenderingContext2D, p: SpecimenState) {
         y = ground - round((bottom - 90) * k);
       } else y += sin(t + x * 0.05) * 2;
       c.save();
-      c.translate(x, y);
+      c.translate(round(x * groupScale) / groupScale, round(y * groupScale) / groupScale);
       if (x > 90) c.scale(-1, 1);
       c.drawImage(marked.canvas, -90 * k, -90 * k, 180 * k, 180 * k);
       c.restore();

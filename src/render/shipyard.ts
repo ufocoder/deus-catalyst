@@ -54,7 +54,7 @@ export function shipyard(
   c: CanvasRenderingContext2D,
   paint: (t: number) => void,
   seed: number,
-  afloat: boolean,
+  floatingCity: HTMLCanvasElement | undefined,
   ice: boolean,
   ready: boolean,
   launch: boolean,
@@ -63,14 +63,13 @@ export function shipyard(
   const { halo } = scenery(c, seed);
   const rand = (n: number) => hash(n, seed);
   const ship = spacecraft(c);
+  const afloat = !!floatingCity;
   const deck = afloat ? 105 : 196;
   const sky = afloat || launch ? skyLayer(seed, ice, afloat) : undefined;
   function ocean(t: number) {
-    c.save();
-    c.translate(0, 70);
-    c.scale(1, 190 / 260);
     paint(t);
-    c.restore();
+    c.imageSmoothingEnabled = false;
+    c.drawImage(floatingCity!, 0, 70, 320, 190);
     c.drawImage(sky!, 0, deck - 380);
     for (let x = 0; x < 320; x++) {
       const h = ice ? 2 + 5 * rand(round(x / 6)) : 2 + sin(t * 1.6 + x / 6) + sin(x / 13 + t);

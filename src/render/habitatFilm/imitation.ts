@@ -7,8 +7,8 @@ import { filmStage } from './stage';
 
 const { sin, cos, PI, round } = Math;
 
-export function imitationFilm(c: CanvasRenderingContext2D, p: SpecimenState) {
-  const { start, finish, smooth, alpha, oval, line, glow, pixel, rand, mix, look, land } = filmStage(c, p);
+export function imitationFilm(output: CanvasRenderingContext2D, p: SpecimenState) {
+  const { c, rotate, start, finish, smooth, alpha, oval, line, glow, pixel, rand, mix, look, land } = filmStage(output, p);
   const method = feedingLesson(p.home, p.biology);
   const sprite = layer(180, 180);
   const actor = { ...p, solitary: true };
@@ -23,48 +23,44 @@ export function imitationFilm(c: CanvasRenderingContext2D, p: SpecimenState) {
     a: number,
     burst: number,
   ) {
-    c.save();
-    c.translate(x, y);
-    c.rotate(sign * (0.08 * sin(t * 2) + 0.18 * burst));
-    for (let i = -9; i <= 9; i++) {
-      const k = i / 9,
-        d = k * 1.14 + 0.15 * sin(t * 3 + i * 0.06) + sign * burst * 0.28;
-      const span = (i % 2 ? 34 : 41) + 3 * sin(i * 0.88 + t * 2);
-      const sx = span * sin(d),
-        sy = -span * cos(d) - 6;
-      line(0, -5, sx * 0.58, sy * 0.5, '#ffb18e95');
-      line(sx * 0.58, sy * 0.5, sx, sy, '#ffe8cd99');
-      line(sx * 0.72, sy * 0.74, sx, sy, '#fffada99', 2);
-      pixel(sx, sy, '#fff9e6');
-    }
-    glow(0, -3, 26, '#ffbd5555');
-    for (const d of [-1, 1]) {
-      for (let i = 0; i < 26; i++) {
-        const v = i / 26,
-          b = sin(v * PI) ** 0.7;
-        const dx = d * (v * 27 + 2),
-          dy = 5 - 11 * v + v * v * 8 + 5 * sin(t * 4) * v;
-        line(dx, dy - b * 5, dx, dy + b * 3, i % 6 ? '#af8dde99' : '#f1bfdcc0');
-        pixel(dx, dy - b * 5, '#ffe1bb');
+    rotate(x, y, sign * (0.08 * sin(t * 2) + 0.18 * burst), () => {
+      for (let i = -9; i <= 9; i++) {
+        const k = i / 9,
+          d = k * 1.14 + 0.15 * sin(t * 3 + i * 0.06) + sign * burst * 0.28;
+        const span = (i % 2 ? 34 : 41) + 3 * sin(i * 0.88 + t * 2);
+        const sx = span * sin(d),
+          sy = -span * cos(d) - 6;
+        line(0, -5, sx * 0.58, sy * 0.5, '#ffb18e95');
+        line(sx * 0.58, sy * 0.5, sx, sy, '#ffe8cd99');
+        line(sx * 0.72, sy * 0.74, sx, sy, '#fffada99', 2);
+        pixel(sx, sy, '#fff9e6');
       }
-    }
-    for (const s of [-1, 1]) {
-      c.save();
-      c.translate(0, -9);
-      c.rotate(-s * a * 1.45);
-      for (let j = 0; j <= 24; j++) {
-        const w = 12 * sin((j * PI) / 24) ** 0.75;
-        line(0, j, s * w, j, '#391d4a', 2);
-        line(s, j, s * w * 0.86, j, '#a34160');
-        line(s * 2, j, s * w * 0.51, j, '#de654d');
-        pixel(s * w * 0.73, j, '#ffb17a');
-        pixel(s * w, j, '#ffc399');
-        if (j % 5 === 1) line(s * 3, j, s * w * 0.8, j - 3, '#ff9569');
+      glow(0, -3, 26, '#ffbd5555');
+      for (const d of [-1, 1]) {
+        for (let i = 0; i < 26; i++) {
+          const v = i / 26,
+            b = sin(v * PI) ** 0.7;
+          const dx = d * (v * 27 + 2),
+            dy = 5 - 11 * v + v * v * 8 + 5 * sin(t * 4) * v;
+          line(dx, dy - b * 5, dx, dy + b * 3, i % 6 ? '#af8dde99' : '#f1bfdcc0');
+          pixel(dx, dy - b * 5, '#ffe1bb');
+        }
       }
-      c.restore();
-    }
-    oval(0, -9, 3, 2, '#fcaf55');
-    c.restore();
+      for (const s of [-1, 1]) {
+        rotate(0, -9, -s * a * 1.45, () => {
+          for (let j = 0; j <= 24; j++) {
+            const w = 12 * sin((j * PI) / 24) ** 0.75;
+            line(0, j, s * w, j, '#391d4a', 2);
+            line(s, j, s * w * 0.86, j, '#a34160');
+            line(s * 2, j, s * w * 0.51, j, '#de654d');
+            pixel(s * w * 0.73, j, '#ffb17a');
+            pixel(s * w, j, '#ffc399');
+            if (j % 5 === 1) line(s * 3, j, s * w * 0.8, j - 3, '#ff9569');
+          }
+        });
+      }
+      oval(0, -9, 3, 2, '#fcaf55');
+    });
     const out = smooth(1.58, 2.38, u);
     if (!young && a > 0.03) {
       const px = x - sign * (out * 43 - 5 * sin(PI * out)),
@@ -111,20 +107,17 @@ export function imitationFilm(c: CanvasRenderingContext2D, p: SpecimenState) {
       oval(x + i * 6 - 1, y - 6, 1, 1, '#fff5b7');
     }
     glow(x, y - 5, 24, '#ffb0208c');
-    c.save();
-    c.translate(x + dir * 18, y);
-    c.scale(dir, 1);
-    c.rotate(angle);
-    for (let i = 0; i <= 36; i++) {
-      const h = Math.pow(sin((PI * i) / 36), 0.65) * 14;
-      line(-i, 0, -i, -h, '#572049', 2);
-      line(-i, -1, -i, -h * 0.83, '#b04b6e');
-      line(-i, -2, -i, -h * 0.42, '#e46962');
-      if (i % 5 === 0) line(-i, -1, -(i * 0.72 + 4), -h * 0.87, '#ffb16b');
-      pixel(-i, -h, '#ffbe91');
-    }
-    line(-36, 0, 0, 0, '#ffdb93', 2);
-    c.restore();
+    rotate(x + dir * 18, y, angle, () => {
+      for (let i = 0; i <= 36; i++) {
+        const h = Math.pow(sin((PI * i) / 36), 0.65) * 14;
+        line(-i, 0, -i, -h, '#572049', 2);
+        line(-i, -1, -i, -h * 0.83, '#b04b6e');
+        line(-i, -2, -i, -h * 0.42, '#e46962');
+        if (i % 5 === 0) line(-i, -1, -(i * 0.72 + 4), -h * 0.87, '#ffb16b');
+        pixel(-i, -h, '#ffbe91');
+      }
+      line(-36, 0, 0, 0, '#ffdb93', 2);
+    }, dir);
   }
 
   function fruit(x: number, y: number, r: number, open: number) {
@@ -133,19 +126,17 @@ export function imitationFilm(c: CanvasRenderingContext2D, p: SpecimenState) {
     oval(x - 1, y - 2, r * 0.46, r * 0.51, '#ffdd68');
     oval(x - r * 0.2, y - r * 0.4, 2, 2, '#fffdd2');
     for (const s of [-1, 1]) {
-      c.save();
-      c.translate(x, y + r);
-      c.rotate(s * open * 1.04);
-      for (let i = 0; i <= 2 * r; i++) {
-        const span = r * sin((i * PI) / (2 * r)) ** 0.62;
-        const seam = i % 7 < 3 ? 0 : 1;
-        line(0, -i, s * span, -i, '#491e39');
-        line(s * seam, -i, s * span * 0.85, -i, '#b84439');
-        line(s * 2, -i, s * span * 0.56, -i, '#e87739');
-        pixel(s * span * 0.53, -i, '#ffbd67');
-        if (i % 5 === 1) pixel(s * span * 0.75, -i, '#ffd688');
-      }
-      c.restore();
+      rotate(x, y + r, s * open * 1.04, () => {
+        for (let i = 0; i <= 2 * r; i++) {
+          const span = r * sin((i * PI) / (2 * r)) ** 0.62;
+          const seam = i % 7 < 3 ? 0 : 1;
+          line(0, -i, s * span, -i, '#491e39');
+          line(s * seam, -i, s * span * 0.85, -i, '#b84439');
+          line(s * 2, -i, s * span * 0.56, -i, '#e87739');
+          pixel(s * span * 0.53, -i, '#ffbd67');
+          if (i % 5 === 1) pixel(s * span * 0.75, -i, '#ffd688');
+        }
+      });
     }
   }
 

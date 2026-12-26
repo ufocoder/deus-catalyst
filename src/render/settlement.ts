@@ -160,7 +160,7 @@ export function settlementArt(
     const mirror = x > width / 2;
     c.save();
     if (mirror) {
-      c.translate(x * 2, 0);
+      c.translate(Math.round(x * 2), 0);
       c.scale(-1, 1);
     }
     const start = lights.length;

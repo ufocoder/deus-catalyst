@@ -1,3 +1,4 @@
+import { cityLayer } from './render/cityDepth';
 import { msg, formatText } from './locales/index.ts';
 import { launchDuration, shipyard } from './render/shipyard';
 import type { Incident } from './society';
@@ -37,12 +38,13 @@ export default function Skyline(props: {
       launch = props.launch;
     const c = canvas.getContext('2d')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const paint = cityscape(c, w, path, levels, props.biology, props.incident, props.final, props.damage, civicStyle(props.government));
     const hasShipyard = props.rocket !== false && path.length >= 11;
     const afloat = hasShipyard && cityPlan(w, props.biology).site === 'water';
+    const city = afloat ? cityLayer() : c;
+    const paint = cityscape(city, w, path, levels, props.biology, props.incident, props.final, props.damage, civicStyle(props.government));
     const ready = path.length >= 12 && props.incident !== 'grounded';
     const draw = hasShipyard
-      ? shipyard(c, paint, w.terrainSeed, afloat, w.kind === 'icy', ready, !!launch)
+      ? shipyard(c, paint, w.terrainSeed, afloat ? city.canvas : undefined, w.kind === 'icy', ready, !!launch)
       : paint;
     const start = performance.now();
     draw(reduced && props.incident === 'blackout' ? 2 : 0);

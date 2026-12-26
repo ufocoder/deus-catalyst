@@ -1,7 +1,7 @@
 import type { Appearance } from './appearance';
 import { pixelBrush } from './specimen';
 
-export function drawClimber(c: CanvasRenderingContext2D, t: number, look: Appearance, heavy: boolean, target?: DOMPointInit) {
+export function drawClimber(c: CanvasRenderingContext2D, t: number, look: Appearance, target?: DOMPointInit) {
   const { colors: [ink, shade, fur, light, gold], pigment } = look;
   const { dot, oval, box } = pixelBrush(c);
   const { sin, cos, round } = Math;
@@ -9,10 +9,6 @@ export function drawClimber(c: CanvasRenderingContext2D, t: number, look: Appear
   const breath = round(1.3 * sin(t * 2.6));
   const glance = round(sin(t * .85));
   const blink = cos(t * 1.9 + .6) > .994;
-  if (heavy) {
-    c.translate(0, 8);
-    c.scale(1.07, .87);
-  }
 
   function limb(x: number, y: number, u: number, v: number, a: number, b: number) {
     const n = Math.ceil(Math.hypot(u-x, v-y));

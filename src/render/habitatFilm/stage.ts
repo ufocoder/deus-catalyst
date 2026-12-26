@@ -8,14 +8,19 @@ import { filmArt, layer, H, W } from './landscape';
 const { sin, round } = Math;
 
 // Render the same terrain as the observation tab, with overscan for camera motion.
-export function filmStage(c: CanvasRenderingContext2D, p: SpecimenState) {
+export function filmStage(output: CanvasRenderingContext2D, p: SpecimenState) {
   const look = appearance(p);
   const plan = settlementPlan(p.home, p.biology, look.env);
   const sea = look.env === 'water',
     land = look.env === 'land';
+  // Zoom the complete action layer, keeping the backdrop and foreground independent.
+  const c = layer();
   const art = filmArt(c);
-  const { rand, smooth, pixel, oval, glow, box, alpha, line } = art;
+  const overlay = filmArt(output);
+  let zoom = 0;
+  const { rand, smooth, pixel, oval, box, alpha, line } = overlay;
   const back = layer(W + 36, H + 12);
+  back.imageSmoothingEnabled = false;
   const sky = filmArt(back);
   if (sea) {
     sky.grad(
@@ -29,15 +34,13 @@ export function filmStage(c: CanvasRenderingContext2D, p: SpecimenState) {
       W + 36,
     );
   } else {
-    back.save();
-    back.scale((W + 36) / W, (H + 12) / H);
-    sky.sky(!land);
-    back.restore();
+    const atmosphere = layer();
+    filmArt(atmosphere).sky(!land);
+    back.drawImage(atmosphere.canvas, 0, 0, W + 36, H + 12);
   }
-  back.save();
-  back.scale((W + 36) / 260, (H + 12) / 180);
-  biome(back, plan);
-  back.restore();
+  const habitat = layer(260, 180);
+  biome(habitat, plan);
+  back.drawImage(habitat.canvas, 0, 0, W + 36, H + 12);
   if (land) {
     sky.glow(288, 99, 85, '#ffb4629e');
     sky.oval(288, 99, 28, 28, '#ffe4a2');
@@ -72,7 +75,8 @@ export function filmStage(c: CanvasRenderingContext2D, p: SpecimenState) {
   function start(t: number, push = 0) {
     c.imageSmoothingEnabled = false;
     const pan = smooth(0, 6.5, t);
-    c.drawImage(back.canvas, -round(6 + 17 * pan), -6);
+    output.imageSmoothingEnabled = false;
+    output.drawImage(back.canvas, -round(6 + 17 * pan), -6);
     if (sea) {
       for (let i = 0; i < 8; i++) {
         const x = 70 * i + 23 * sin(t * 0.5 + i);
@@ -81,16 +85,16 @@ export function filmStage(c: CanvasRenderingContext2D, p: SpecimenState) {
         }
       }
     }
+    zoom = push;
+    c.clearRect(0, 0, W, H);
     c.save();
-    c.translate(200, 125);
-    c.scale(1 + push, 1 + push);
-    c.translate(-200, -125);
-    glow(200, 130, 125, sea ? '#317ac746' : '#f57f5742');
+    art.glow(200, 130, 125, sea ? '#317ac746' : '#f57f5742');
   }
   function finish(t: number) {
     c.restore();
+    output.drawImage(c.canvas, -round(200 * zoom), -round(125 * zoom), W + round(W * zoom), H + round(H * zoom));
     const pan = smooth(0, 6.5, t);
-    c.drawImage(edge.canvas, -round(6 + 46 * pan), 0);
+    output.drawImage(edge.canvas, -round(6 + 46 * pan), 0);
     for (let i = 0; i < 80; i++) {
       const x = ((rand(i + 13) * 480 + 480 - t * (3 + 9 * rand(i))) % 480) - 40;
       const y = H - ((rand(i) * H + t * (2 + 9 * rand(i + 11))) % H);
@@ -102,7 +106,7 @@ export function filmStage(c: CanvasRenderingContext2D, p: SpecimenState) {
         else pixel(x, y, sea ? '#aefbff' : '#ffe9ac');
       });
     }
-    art.vignette((t * 10) / 6.5);
+    overlay.vignette((t * 10) / 6.5);
   }
-  return { ...art, start, finish, plan, look, land };
+  return { ...art, c, start, finish, plan, look, land };
 }

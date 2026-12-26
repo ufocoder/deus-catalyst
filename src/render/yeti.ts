@@ -4,7 +4,7 @@ import { pixelBrush } from './specimen';
 const ink = '#10162f', face = '#283354', shadow = '#465680', dusk = '#6884ac',
   blue = '#92b8d5', frost = '#c9e6ef', snow = '#fffbee';
 
-export function drawYeti(c: CanvasRenderingContext2D, t: number, look: Appearance, heavy: boolean, reach?: DOMPointInit, backView = false) {
+export function drawYeti(c: CanvasRenderingContext2D, t: number, look: Appearance, reach?: DOMPointInit, backView = false) {
   const { oval, box, dot } = pixelBrush(c);
   const breath = Math.round(1.6 * Math.sin(2 * t));
   const gaze = Math.round(Math.sin(.9 * t) * 2);
@@ -42,10 +42,6 @@ export function drawYeti(c: CanvasRenderingContext2D, t: number, look: Appearanc
   }
 
   c.save();
-  if (heavy) {
-    c.translate(0, 9);
-    c.scale(1.08, .85);
-  }
   oval(0, 60, 38, 4, '#03091988');
   for (const s of sides) {
     limb(s * 11, 12, s * 17, 33, 12, 9);

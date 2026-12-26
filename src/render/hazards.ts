@@ -43,13 +43,11 @@ export function drawFlare(c: CanvasRenderingContext2D, cx: number, cy: number, r
 
 // Hot debris falls back to the vent while fine ash spreads downwind.
 export function drawPlume(c: CanvasRenderingContext2D, radius: number, time: number, icy: boolean) {
-  const { box, oval } = pixelBrush(c);
-  const { floor, sin, cos } = Math;
+  const scale = radius / 50 * .55;
+  const { box, oval } = pixelBrush(c, scale);
+  const { round, sin, cos } = Math;
   c.save();
-  c.translate(floor(c.canvas.width / 2), floor(c.canvas.height / 2));
-  c.scale(radius / 50, radius / 50);
-  c.translate(-15, -29);
-  c.scale(.55, .55);
+  c.translate(round(c.canvas.width / 2 - 15 * radius / 50), round(c.canvas.height / 2 - 29 * radius / 50));
   for (let i = 0; i < 58; i++) {
     const age = (time * .17 + hash(i, 1)) % 1;
     const spread = age ** 2;
@@ -63,7 +61,7 @@ export function drawPlume(c: CanvasRenderingContext2D, radius: number, time: num
   }
   c.globalCompositeOperation = 'lighter';
   c.globalAlpha = .58 + .12 * cos(time * 5);
-  glow(c, 0, -2, 15, '#ff5021');
+  glow(c, 0, -2 * scale, 15 * scale, '#ff5021');
   for (let i = 0; i < 25; i++) {
     const t = (time * .68 + hash(i, 2)) % 1;
     const x = (hash(i, 4) - .5) * 25 * t;

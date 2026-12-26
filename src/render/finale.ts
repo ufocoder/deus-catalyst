@@ -93,7 +93,7 @@ export function finale(
   const { box, oval, dot } = pixelBrush(c);
   const { sky, halo, mountain, mist, globe, field, shade } = scenery(c, seed);
   c.imageSmoothingEnabled = false;
-  const offset = (400 - c.canvas.width) / 2;
+  const offset = Math.round((400 - c.canvas.width) / 2);
   c.translate(-offset, 0);
   const ink = '#100e29',
     light = '#fff1be',
