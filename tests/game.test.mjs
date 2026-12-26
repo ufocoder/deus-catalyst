@@ -177,7 +177,7 @@ test('Новые формы зависят от среды, симметрии �
       for (const i of step.choices.keys()) {
         const form = specialization(home, [...next, i]);
         seen.add(form);
-        if (kind === 'icy') assert.ok(!['Планер', 'Махокрыл', 'Четырёхкрыл'].includes(form));
+        if (kind === 'icy') assert.ok(!['Стрекозмей', 'Махокрыл', 'Четырёхкрыл'].includes(form));
         assert.equal(specialization(home, [...next, i, 2, 1]), form);
       }
     }

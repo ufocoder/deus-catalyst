@@ -220,7 +220,6 @@ export function creatureForm(home: World, path: readonly number[]) {
 export function speciesName(form: ReturnType<typeof creatureForm>) {
   switch (form) {
     case msg.forms.octopus:
-    case msg.forms.webbedOctopus:
       return formatText(msg.morphology.octopusSpecies, { form });
     case msg.forms.spider:
       return msg.morphology.spiderSpecies;

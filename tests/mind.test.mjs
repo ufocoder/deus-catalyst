@@ -1,3 +1,4 @@
+import { msg } from '../src/locales/index.ts';
 import { bodyForm, creatureHabitat, forms, specialization, specializations } from '../src/morphology.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -105,7 +106,7 @@ test('Среда зависит от планеты и освоенной ниш
         if (kind === 'giant') assert.equal(env, 'air');
         if (kind === 'icy') assert.equal(env, movement === 'Ледоход' ? 'land' : 'water');
         if (kind === 'rocky' && movement)
-          assert.equal(env, ['Шестиног', 'Панцирник', 'Прямоход', 'Снегоходец'].includes(movement) ? 'land' : 'air');
+          assert.equal(env, [msg.forms.sixLegged, 'Клешнерог', 'Прямоход', 'Снегоходец'].includes(movement) ? 'land' : 'air');
         const path = mindPath(home, b);
         if (path === 'sky') assert.equal(env, 'air');
         if (path === 'water') assert.equal(env, 'water');

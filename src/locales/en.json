@@ -364,13 +364,13 @@
     "reasons": {
       "forms": {
         "iceSeal": "Iceflippers follow the ripples left by prey.",
-        "deepSinger": "Deep Singers call across the trench.",
+        "deepSinger": "Beaconfish draw prey close with a flickering light.",
         "iceWalker": "Icewalkers use their former flippers to walk on snow.",
-        "iceBorer": "Ice Borers connect pockets of water with tunnels.",
+        "iceBorer": "Ice scrapers strip algae from the ice.",
         "crystalCrab": "Mineral crests grow on the shells of Crystal Crabs.",
         "lightWeaver": "Lightweavers stretch shimmering nets between them.",
-        "sixLegged": "A species evolved three pairs of legs.",
-        "armoured": "You discovered a species with protective plates covering its body.",
+        "sixLegged": "You discovered stoneblooms. Their shells open like flower buds.",
+        "armoured": "Clawhorns close their pincers over their eggs when threatened.",
         "network": "You found a living network of branches that could change shape.",
         "bubbles": "You found a colony of interconnected bubbles.",
         "polyp": "You discovered a polyp with branching arms.",
@@ -380,7 +380,7 @@
         "wing": "You found a body with two broad, wing-like extensions.",
         "spindle": "You found a species with a long body tapering at both ends.",
         "octopus": "A species evolved eight independently moving arms.",
-        "webbedOctopus": "You discovered a species with webbing between its eight arms.",
+        "webbedOctopus": "You found a species that withdraws its tentacles into a spiral shell.",
         "star": "You found a species with arms radiating from a central point.",
         "jellyfish": "You found a species with a bell and trailing tentacles.",
         "rosette": "You found a ring of petal-like lobes around a creature’s core.",
@@ -390,14 +390,14 @@
         "spiral": "You found an organism whose body coils into a spiral.",
         "fan": "You discovered a creature that spreads its body like a fan.",
         "braid": "You found an organism made of interwoven flexible strands.",
-        "glider": "A species learned to glide on rising air without flapping.",
+        "glider": "Dragonwings beat their two pairs of wings in turn.",
         "flapper": "A species learned to gain height by beating its wings.",
         "fourWinged": "You found a species with two pairs of wings.",
         "flipper": "A species evolved flippers from its side appendages.",
         "upright": "A species began walking upright on two legs, freeing its hands.",
         "climber": "You found a species that grips rocky ledges to climb.",
-        "sail": "A species developed a sail on its back to catch the wind.",
-        "lightTrap": "A species learned to lure prey with light beneath the ice.",
+        "sail": "One species grew three membranes that catch the wind.",
+        "lightTrap": "Sievewings filter plankton from currents beneath the ice.",
         "balloon": "You found a buoyant species that floats among the clouds.",
         "spider": "A species grew jointed legs around its central body.",
         "combTail": "You found a four-legged species with a crest on its tail.",
@@ -4989,17 +4989,17 @@
     },
     "deepSinger": {
       "choice": {
-        "label": "Locate shoals by their echoes",
-        "why": "The group learns to read echoes, but long dives are tiring",
-        "note": "Deep Singers call across the trench."
+        "label": "Lure prey with light beneath the ice",
+        "why": "The glow attracts prey but draws on food reserves",
+        "note": "Beaconfish draw prey close with a flickering light."
       },
-      "body": "Throat chambers amplify low calls. A forked tail drives the massive body through currents.",
-      "lesson": "An adult sends a low call into the dark. An echo reveals a shoal. Bristles strain the catch from the water.",
-      "memory": "The young swimmer heard its first low call return in two voices.",
-      "kin": "The pod herded fish with song. Long after the hunt, voices still crossed the trench.",
-      "discovery": "A warm current brings plankton into quiet pools.",
-      "legacy": "The songs of the deep kept a map of ancient currents alive.",
-      "harvest": "Channel water into pools"
+      "body": "A glowing lure sways above the mouth. Sharp teeth hold the catch.",
+      "lesson": "An adult beaconfish holds still and sways its light. When prey draws close, its jaws snap shut.",
+      "memory": "In the darkness beneath the ice, a young beaconfish lit its lure for the first time.",
+      "kin": "The shoal encircled its prey with lights. After the hunt, the adults flashed to call their young.",
+      "discovery": "Flashes of light draw plankton into sheltered pools.",
+      "legacy": "The lights of the beaconfish still trace the paths of ancient currents.",
+      "harvest": "Draw plankton with lights"
     },
     "iceWalker": {
       "choice": {
@@ -5007,8 +5007,8 @@
         "why": "Fewer predators reach the ice, but colonies near cracks soon thin out",
         "note": "Icewalkers use their former flippers to walk on snow."
       },
-      "body": "Long fur holds in warmth. Hooked claws on four feet grip the ice.",
-      "lesson": "An adult pins a shell under a paw and cracks it with a stone.",
+      "body": "Six broad flippers grip the ice in turns. A row of light-sensitive slits lies below the crest.",
+      "lesson": "An adult pins a shell with a front flipper and cracks it with a stone.",
       "memory": "At the ice edge, the young first compare their tracks to those of strangers.",
       "kin": "After hunting, the families shared a snow shelter. No one hurried away.",
       "discovery": "Edible moss grows on the sunny side of ice ridges.",
@@ -5017,17 +5017,17 @@
     },
     "iceBorer": {
       "choice": {
-        "label": "Bore tunnels through the ice",
-        "why": "New layers open up, but drilling is exhausting",
-        "note": "Ice Borers connect pockets of water with tunnels."
+        "label": "Scrape food from the underside of the ice",
+        "why": "Cracks hold food, but the blades wear down",
+        "note": "Ice scrapers strip algae from the ice."
       },
-      "body": "Segments contract in waves. A spiral horn scrapes the ice while bristles brace the body.",
-      "lesson": "An adult braces against the tunnel and flushes tiny crustaceans out with a jet of water.",
-      "memory": "The bristles go still. Something taps back through the thin wall.",
-      "kin": "Two tunnels met at a warm spring. Strangers flushed prey out of the cracks together.",
-      "discovery": "An edible film covers the tunnel walls near a spring.",
-      "legacy": "The roofs of the first tunnels still bore the grooves left by ancestral horns.",
-      "harvest": "Widen tunnels at the spring"
+      "body": "Two toothed blades meet at the mouth. Side hooks anchor the body beneath the ice.",
+      "lesson": "An adult lifts the edge of an algal film. The current carries flakes to the young.",
+      "memory": "Two parallel grooves mark the underside of the ice.",
+      "kin": "Families graze in turns while the algae regrow.",
+      "discovery": "Algae regrow faster near a warm vent.",
+      "legacy": "Paired scrape marks led back to the earliest feeding grounds.",
+      "harvest": "Gather algae by the vent"
     },
     "crystalCrab": {
       "choice": {
@@ -5049,7 +5049,7 @@
         "why": "Nets feed the colony but deplete the plankton",
         "note": "Lightweavers stretch shimmering nets between them."
       },
-      "body": "Waves of color pass along rows of cilia. Two trailing threads flash when prey touches them.",
+      "body": "A light-sensitive band encircles the body. Two trailing threads flash at the touch of prey.",
       "lesson": "An adult stretches threads across the current and reels in the catch.",
       "memory": "A thread at the edge flashed first. The signal has yet to reach the center.",
       "kin": "Families joined their threads to catch a whole shoal. The threads still shine after the hunt.",
@@ -5091,14 +5091,14 @@
       "note": "Light sails rise above the clouds, and cells in the membranes make sugars and share them with the host."
     },
     "sail": {
-      "label": "Sail over your back",
-      "note": "Sailboats tilt the comb and change the direction of movement in the stream.",
-      "why": "More routes, but for the growth of the sail you need food"
+      "label": "Unfurl wind membranes",
+      "note": "Three flexible lobes turn to carry the glider between currents.",
+      "why": "More routes open up, but growing membranes takes food"
     },
     "lightTrap": {
-      "label": "Lure prey with glowing antennae",
-      "note": "Under the ice, small inhabitants swim to the twinkling tendrils of the lighthead.",
-      "why": "More production, but the glow needs reserves"
+      "label": "Unfold filtering fans",
+      "note": "Sievewings strain the water through two fans of bristles.",
+      "why": "The fans gather plankton quickly but deplete the food supply"
     },
     "balloon": {
       "label": "Grow air bags",
@@ -5111,9 +5111,9 @@
       "why": "Free hands are easier to master guns, but on two legs it is more difficult to climb"
     },
     "glider": {
-      "label": "Plan on wide webbeds",
-      "note": "Gliders save energy, but depend on upward streams.",
-      "why": "Easier to get away from a predator, you need space for planning"
+      "label": "Alternate two pairs of wings",
+      "note": "Dragonwings beat their two pairs of wings in turn.",
+      "why": "Changing course is easier, but turns need space"
     },
     "flapper": {
       "label": "Develop powerful wing muscles",
@@ -5121,14 +5121,14 @@
       "why": "It is easier to change course, powerful strokes tiresome"
     },
     "sixLegged": {
-      "label": "Develop three pairs of tenacious legs",
-      "note": "Hexpods are kept on irregularities even in a strong stream.",
+      "label": "Grow anchoring legs and shell plates",
+      "note": "Stoneblooms grip rocks with six legs. Their shell plates open like petals to feed.",
       "why": "Reliable support, it is more difficult to change the way of movement"
     },
     "armoured": {
-      "label": "Strengthen the segments of the outer shell",
-      "note": "The carapaces can withstand shocks, but heavy plates prevent you from moving.",
-      "why": "Strong protection limits mobility"
+      "label": "Grow a pair of powerful claws",
+      "note": "Clawhorns close their pincers over their eggs when threatened.",
+      "why": "Heavy claws protect the eggs but slow movement"
     },
     "fourWinged": {
       "label": "Develop six legs and two pairs of wings",
@@ -5286,7 +5286,7 @@
     "wing": ["Mobile fins", "Needs a current"],
     "spindle": ["Burst speed", "Small filter area"],
     "octopus": ["Gripping arms", "Costly coordination"],
-    "webbedOctopus": ["Trapping web", "Membrane strain"],
+    "webbedOctopus": ["Protective shell", "Heavy shell"],
     "star": ["Independent arms", "Slow travel"],
     "jellyfish": ["Feeding drift", "Tiring pulses"],
     "polyp": ["Feeding folds", "Fixed anchor"],
@@ -5299,16 +5299,16 @@
     "fan": ["Dense fringe", "Particles wash away"],
     "network": ["Redundant paths", "Central bottleneck"],
     "braid": ["Strong fibres", "Signal delay"],
-    "glider": ["Efficient gliding", "Needs space"],
+    "glider": ["Agile flight", "Needs space"],
     "flapper": ["Rapid dispersal", "Powerful wingbeats"],
     "sixLegged": ["Steady gait", "Costly nest patrol"],
-    "armoured": ["Clutch defence", "Heavy plates"],
+    "armoured": ["Clutch defence", "Heavy claws"],
     "fourWinged": ["Formation flight", "Lengthy flight training"],
     "flipper": ["Long swims", "Wide turning circle"],
     "upright": ["Free hands", "Helpless young"],
     "climber": ["Cliff shelters", "Difficult descent"],
     "sail": ["Tailwind travel", "Exposed sail"],
-    "lightTrap": ["Glowing lure", "Visible glow"],
+    "lightTrap": ["Filtering fans", "Plankton depletion"],
     "balloon": ["Passive lift", "Slow altitude changes"],
     "spider": ["Protective cocoon", "Abandoned web"],
     "combTail": ["Crest strike", "Heavy tail"],
@@ -5320,21 +5320,21 @@
     "lightSail": ["Solar metabolism", "Shading"],
     "yeti": ["Thick fur", "Overheating"],
     "iceSeal": ["Ice-hole hunting", "Needs breathing holes"],
-    "deepSinger": ["Echolocation", "Slow reproduction"],
+    "deepSinger": ["Glowing lure", "Slow reproduction"],
     "iceWalker": ["Surface access", "Costly walking"],
-    "iceBorer": ["Hidden food access", "Slow drilling"],
+    "iceBorer": ["Hidden food", "Worn blades"],
     "crystalCrab": ["Crystal armour", "Mineral demand"],
     "lightWeaver": ["Light signals", "Attracts predators"]
   },
   "forms": {
     "iceSeal": "Iceflipper",
-    "deepSinger": "Deep Singer",
+    "deepSinger": "Beaconfish",
     "iceWalker": "Icewalker",
-    "iceBorer": "Ice Borer",
+    "iceBorer": "Ice Scraper",
     "crystalCrab": "Crystal Crab",
     "lightWeaver": "Lightweaver",
-    "sixLegged": "Hexapod",
-    "armoured": "Shellback",
+    "sixLegged": "Stonebloom",
+    "armoured": "Clawhorn",
     "network": "Branching network",
     "bubbles": "Bubble colony",
     "polyp": "Branching polyp",
@@ -5344,7 +5344,7 @@
     "wing": "Winglike body",
     "spindle": "Spindle body",
     "octopus": "Eightarm",
-    "webbedOctopus": "Webbed eightarm",
+    "webbedOctopus": "Nautilus",
     "star": "Star",
     "jellyfish": "Jellyfish",
     "rosette": "Rosette",
@@ -5355,14 +5355,14 @@
     "fan": "Fan",
     "braid": "Braid",
     "embryo": "Early body",
-    "glider": "Glider",
+    "glider": "Dragonwing",
     "flapper": "Wingbeater",
     "fourWinged": "Fourwing",
     "flipper": "Finwing",
     "upright": "Upright walker",
     "climber": "Cliff climber",
     "sail": "Sailer",
-    "lightTrap": "Lightcatcher",
+    "lightTrap": "Sievewing",
     "balloon": "Balloon",
     "spider": "Arachnid",
     "combTail": "Combtail",
@@ -8836,6 +8836,8 @@
     "backup": "No planets are available in the backup system."
   },
   "lineageView": {
+    "adaptation": ["Developing organs", "Juvenile form"],
+    "growth": ["Shared membrane", "Body outline", "Coordinated movement"],
     "water": "Water",
     "land": "Land",
     "air": "Air",
@@ -9511,7 +9513,7 @@
       "wing": "Two wide blades change their slope independently of each other, just lift one to turn.",
       "spindle": "The body narrows to both ends, and the flexible tail helps change direction.",
       "octopus": "Each of the eight hands feels the taste and shape of what it touches, and while some hold the prey, others feel the weak spot.",
-      "webbedOctopus": "There's a thin membrane between the eight arms, and with the arms spread out, the creature covers the prey, and then pulls the edges of the trap.",
+      "webbedOctopus": "Short tentacles reach out of a spiral shell. The nautilus pulls them inside when threatened.",
       "star": "The sensitive tips of the rays survey the space around the body, and any ray can lead the rest.",
       "jellyfish": "Under a transparent dome, there are fishing threads, and when you touch them, they fold and pull the prey towards the center.",
       "polyp": "At the ends of the branches, little traps open, and the food from one branch feeds the neighboring ones.",
@@ -9522,17 +9524,17 @@
       "spiral": "When in danger, the body folds tightly, hiding delicate tissue inside the turns.",
       "fan": "Thin folds spread out in a fan, small particles of food linger between them.",
       "network": "Thin processes are drawn to food sources, nutrients are dispersed along the lintels throughout the network.",
-      "glider": "Wide wings catch upstreams. Between them, the creature glides with a slight loss of height.",
+      "glider": "Two pairs of wings beat in turn. A flexible forked tail steers the dragonwing.",
       "flapper": "Frequent swings allow you to hover over the prey and rush down sharply.",
       "crown": "Around the mouth, a crown of ribbed plates opens, and at the slightest danger, they close into a solid dome.",
       "braid": "Three flexible threads wrap around each other, and as they contract in turn, they push the body through the narrow gaps.",
-      "sail": "The tall ridge catches the side wind. The two long tails help hold the course.",
-      "lightTrap": "The glowing mustache lures prey in the dark under the ice. The wide mouth slams when touched.",
+      "sail": "Three lobes flex in the wind. Long filaments steady the body.",
+      "lightTrap": "The bristles trap plankton. The fans fold the catch towards the mouth.",
       "balloon": "Three air sacs hold the body on its weight, and fishing threads comb the clouds for food.",
       "upright": "The long legs hold the body straight, the thumb closes with the other two, and the creature can pick up even a small seed.",
       "climber": "The climber walks on two legs, bent his knees slightly, and the thumb of each hand embraces the ledge on one side, and the other four on the other.",
-      "sixLegged": "The six limbs work in two triples, and as one trio looks for support, the other holds the body.",
-      "armoured": "Strong plates cover the back, and when threatened, the creature hides the soft parts of the body under them.",
+      "sixLegged": "Six legs anchor the body to the rock. Mobile plates open above the feeding disc and close at the first sign of danger.",
+      "armoured": "The clawhorn tracks prey with stalked eyes. Its raised claws resemble horns.",
       "fourWinged": "The front wings give lift, and the rear wings help to brake and turn around.",
       "flipper": "Wide flippers rake up water, and on a reverse swing fold along the body.",
       "yeti": "Layers of fur cover the shoulders. Broad feet spread the weight over snow, and long fingers grip the rock."
@@ -10043,8 +10045,8 @@
     "tips": {
       "forms.upright": "You want to be like a man, stand on two feet on the shore.",
       "forms.fourWinged": "To hang over food, spread two pairs of wings.",
-      "forms.glider": "To soar without flapping, spread wide membranes.",
-      "forms.lightTrap": "Under the ice, lure prey with glowing antennae.",
+      "forms.glider": "In the air, alternate the beats of two pairs of wings.",
+      "forms.lightTrap": "Filter the water with fans beneath the ice.",
       "forms.balloon": "In the clouds of a giant, try flying in air bags.",
       "forms.sail": "On a rocky planet, catch the wind with a sail on your back.",
       "forms.crown": "From a durable shell grow a ring of protective plates.",

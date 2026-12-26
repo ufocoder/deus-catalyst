@@ -28,7 +28,7 @@ export function feedingLesson(home: World, biology: readonly number[]): FeedingL
   if (shape === f.fanWing) return 'peck';
   if (env === 'land' && (shape === f.sixLegged || shape === f.armoured)) return 'bite';
   if (shape === f.jellyfish || shape === f.thunder || shape === f.balloon) return 'tendrils';
-  if (shape === f.network || shape === f.polyp || shape === f.skyReef || shape === f.fan) return 'net';
+  if (shape === f.lightTrap || shape === f.network || shape === f.polyp || shape === f.skyReef || shape === f.fan) return 'net';
   if (shape === f.star || shape === f.rayDisc || shape === f.crown || shape === f.rosette) return 'rays';
   if (shape === f.bubbles || shape === f.amoeba) return 'absorb';
   return env === 'land' ? 'nudge' : 'current';
