@@ -227,7 +227,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
         c.scale(1, 1.52);
       }
       c.scale(width, height);
-      layer(ctx => drawSpiral(ctx, p, look, t, maturity, unfold));
+      layer(ctx => drawSpiral(ctx, p, look, t, stageAge, unfold));
       return;
     }
     layer(ctx => torso(ctx, width, height));
@@ -642,6 +642,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
     } else if (growth < .31) {
       const parent = spriteFor(c);
       const earlier = { ...p, historyBranch: undefined, biology: b.slice(0, 27), stage: 3, solitary: true };
+      if (form === msg.forms.spiral) earlier.adaptation = 0;
       drawCreature(parent, earlier, t, { ...look, env: appearance(earlier).env });
       c.drawImage(parent.canvas, 0, 0, 180, 180, -spriteRadius, -spriteRadius, spriteRadius * 2, spriteRadius * 2);
       if (growth > .09) {
