@@ -400,6 +400,7 @@
     "shelters": " The descendants of the inhabitants of the crevices sheltered part of the city services in the thickness of the rocks."
   },
   "cascade": {
+    "oceanImpact": "The wave stirred up silt. Gatherers can no longer see the way to their feeding grounds.",
     "meteor": "After the impact, the dust covered the star, and it got colder, and the pickers increasingly had to come back without food.",
     "eruption": "Ashes have shut down the lights. Food is running out in the vicinity of cities.",
     "tsunami": "The wave destroyed farms off the coast. Food supplies stopped.",
@@ -8700,6 +8701,11 @@
       "title": "Volcanic eruption",
       "story": "The ashes have closed the sky. The lava is approaching the residential neighborhoods.",
       "rescue": "Get the people out of the valley"
+    },
+    "oceanImpact": {
+      "title": "Ocean impact",
+      "story": "A meteorite hit the ocean. The shock wave tore apart the passages between domes.",
+      "rescue": "Move residents to safety and reinforce the domes"
     },
     "meteor": {
       "title": "Meteorite fall",

@@ -93,6 +93,44 @@ export function drawIncident(c: CanvasRenderingContext2D, w: World, event: Incid
         box(x + j + sin(t + j) * 8, 190 - ((j * 19 + 300 + t * 19) % 72), 1, 2, '#ff8c51');
       }
     }
+  } else if (disaster === 'meteor' && site === 'water') {
+    // The impact is above the frame. Curved pressure fronts descend through the city.
+    const light = c.createRadialGradient(184, -12, 4, 184, -12, 148);
+    light.addColorStop(0, '#eaffffea');
+    light.addColorStop(.38, '#7ce9ff77');
+    light.addColorStop(1, '#2479cf00');
+    c.fillStyle = light;
+    c.fillRect(0, 0, 320, 150);
+    c.save();
+    for (let i = 0; i < 2; i++) {
+      const phase = (t / 4 + .32 + i / 2) % 1;
+      const radius = 72 + 236 * phase;
+      c.globalAlpha = Math.sin(Math.PI * phase);
+      for (let x = 0; x < 320; x++) {
+        const d = radius * radius - (x - 184) ** 2;
+        if (d < 3600) continue;
+        const y = Math.round(Math.sqrt(d) - 60);
+        box(x, y - 16, 1, 16, '#6dd9ef35');
+        box(x, y - 5, 1, 5, '#76e2faa0');
+        box(x, y, 1, 2, '#c6ffff');
+        box(x, y + 3, 1, 2, '#269ad9');
+      }
+    }
+    c.restore();
+    for (let i = 0; i < 68; i++) {
+      const x = hash(i, 41) * 320;
+      const rise = (hash(i, 73) + t * .18) % 1;
+      const y = 229 - rise * (28 + hash(i, 57) * 53);
+      oval(x + 7 * sin(i + t), y, 12, 6, '#77adbd22');
+      box(x + 9 * sin(i + t), y, 2, 1, '#a2deed99');
+    }
+    for (let i = 0; i < 38; i++) {
+      const y = 211 - (i * 43 + t * (19 + i % 9)) % 205;
+      const x = [74, 140, 228][i % 3] + 9 * sin(i * 5 + y * .06) + i % 8;
+      const r = i % 3 === 1 ? 2 : 1;
+      dot(x, y, r, '#99ecffaf');
+      box(x, y - r, 1, 1, '#efffff');
+    }
   } else if (disaster === 'meteor') {
     const x = 134 - 12 * sin(t),
       y = 106 + 9 * sin(t);

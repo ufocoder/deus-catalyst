@@ -4,52 +4,16 @@ import type { Decision, Society } from './society.ts';
 import type { CityPlan } from './game/settlements.ts';
 import type { System } from './world.ts';
 
-const disasters = {
-  slide: [msg.crises.slide.title, msg.crises.slide.story, msg.crises.slide.rescue],
-  tsunami: [
-    msg.crises.tsunami.title,
-    msg.crises.tsunami.story,
-    msg.crises.tsunami.rescue,
-  ],
-  eruption: [
-    msg.crises.eruption.title,
-    msg.crises.eruption.story,
-    msg.crises.eruption.rescue,
-  ],
-  meteor: [
-    msg.crises.meteor.title,
-    msg.crises.meteor.story,
-    msg.crises.meteor.rescue,
-  ],
-  fracture: [
-    msg.crises.fracture.title,
-    msg.crises.fracture.story,
-    msg.crises.fracture.rescue,
-  ],
-  flood: [
-    msg.crises.flood.title,
-    msg.crises.flood.story,
-    msg.crises.flood.rescue,
-  ],
-  vortex: [
-    msg.crises.vortex.title,
-    msg.crises.vortex.story,
-    msg.crises.vortex.rescue,
-  ],
-  lightning: [
-    msg.crises.lightning.title,
-    msg.crises.lightning.story,
-    msg.crises.lightning.rescue,
-  ],
-};
+type Disaster = 'slide' | 'tsunami' | 'eruption' | 'meteor' | 'fracture' | 'flood' | 'vortex' | 'lightning';
+
 export function hazard(
   w: Pick<System, 'terrainSeed' | 'kind' | 'water' | 'volcanism'>,
   site?: CityPlan['site'],
-): keyof typeof disasters {
+): Disaster {
   const n = Math.floor(w.terrainSeed);
   if (w.kind === 'icy') return n % 2 ? 'fracture' : 'flood';
   if (w.kind === 'giant') return n % 2 ? 'vortex' : 'lightning';
-  const options: (keyof typeof disasters)[] = ['meteor'];
+  const options: Disaster[] = ['meteor'];
   if (w.water > 0) options.push('tsunami');
   if (w.volcanism > 0) options.push('eruption');
   const event = options[n % options.length];
@@ -57,12 +21,17 @@ export function hazard(
   if (event === 'tsunami' && site === 'water') return 'slide';
   return event;
 }
+// The same impact and shelter bonuses apply below the surface.
+function disasterCopy(world: System, site?: CityPlan['site']) {
+  const event = hazard(world, site);
+  return site === 'water' && event === 'meteor' ? 'oceanImpact' : event;
+}
 export function crisis(world: System, s: Society, site?: CityPlan['site']): Decision | undefined {
   const { path, levels, events } = s;
   const [science, unity] = levels;
   const at = path.length;
   if (at === 5 && events.disaster === undefined) {
-    const [title, description, rescue] = disasters[hazard(world, site)];
+    const {title, story: description, rescue} = msg.crises[disasterCopy(world, site)];
     const vulnerable = path[4] === 2 || path[3] === 1;
     const prepared = s.technology === 0 && path[3] === 2 && path[4] === 1;
     const shelter = s.shelters && (hazard(world, site) === 'meteor' || hazard(world, site) === 'eruption');
@@ -100,7 +69,7 @@ export function crisis(world: System, s: Society, site?: CityPlan['site']): Deci
       (s.shelters && ['meteor', 'eruption'].includes(hazard(world, site)))));
     return {
       event: 'shortage', title: copy.shortage, question: copy.supply,
-      story: copy[hazard(world, site)] + ' ' + (saved ? copy.stores : copy.empty),
+      story: copy[disasterCopy(world, site)] + ' ' + (saved ? copy.stores : copy.empty),
       options: [
         [copy.share, [0, 6, 0, 0, saved ? -1 : -6], copy.shared],
         [copy.grow, [6, -3, 4, 0, -8], copy.grown],

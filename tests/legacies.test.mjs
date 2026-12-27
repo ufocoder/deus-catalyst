@@ -250,6 +250,24 @@ test('Соседние виды выходят на орбиту по мере �
   assert.ok(at(16).every(site => site.stage === 'fleet'));
 });
 
+test('Под водой показаны последствия удара по океану с тем же балансом и защитой', () => {
+  const state = { ...founding(70, 65, true, {...mind, shelters:true}, foundation), course:'union',
+    path:[0,0,0,0,0], technology:2 };
+  const sea = {...world, terrainSeed: 0, water: 1};
+  const underwater = crisis(sea, state, 'water');
+  const shore = crisis(sea, state, 'land');
+  assert.equal(underwater.title, msg.crises.oceanImpact.title);
+  assert.ok(underwater.story.startsWith(msg.crises.oceanImpact.story));
+  assert.equal(underwater.options[0][0], msg.crises.oceanImpact.rescue);
+  assert.equal(shore.title, msg.crises.meteor.title);
+  assert.deepEqual(underwater.options.map(o=>o.slice(1)), shore.options.map(o=>o.slice(1)));
+  const hit = advance(state, underwater, 0);
+  const shortage = Array.from({length:50}, (_,i)=>crisis({...sea,terrainSeed:i*2},hit,'water'))
+    .find(step=>step?.event==='shortage');
+  assert.ok(shortage.story.startsWith(msg.cascade.oceanImpact));
+  assert.equal(crisis({...sea,kind:'icy'},state,'water').title, msg.crises.flood.title);
+});
+
 test('Последствия катастрофы зависят от запасов и способа помощи, каждая фаза происходит один раз', () => {
   const state = { ...founding(70, 65, true, {...mind, shelters:true}, foundation), course:'union',
     path: [0,0,0,0,0], technology:2 };
