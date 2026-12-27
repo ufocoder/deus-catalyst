@@ -10224,8 +10224,6 @@
     "failed": "已无法达到阶段目标",
     "warning": "这是关键回合。错误的决定可能让你无法达成本阶段的目标。",
     "strategic": "剩余回合可能不足以恢复。面临风险的指标为{stats}。",
-    "showForecast": "显示高风险选项",
-    "hideForecast": "隐藏预测",
     "unreachable": "剩余回合已不足以让“{stats}”达到目标。",
     "incompatible": "剩余回合已不足以同时达到这些目标——{stats}。",
     "neutral": "无目标值",

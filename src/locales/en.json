@@ -10224,8 +10224,6 @@
     "failed": "Stage goal out of reach",
     "warning": "Critical turn. One wrong move could put the goal out of reach.",
     "strategic": "There may be too few turns to recover. At risk — {stats}.",
-    "showForecast": "Show risky choices",
-    "hideForecast": "Hide forecast",
     "unreachable": "There are too few turns left to reach the target for {stats}.",
     "incompatible": "There are too few turns left to meet all these targets together — {stats}.",
     "neutral": "No target",

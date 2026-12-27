@@ -1,5 +1,5 @@
 import { legacyNote } from './game/formLegacy.ts';
-import { createStrategicWarning } from './ui/StrategicWarning';
+import { ChoiceLabel, createStrategicWarning } from './ui/StrategicWarning';
 import { playEffect } from './soundEffects.ts';
 import Neighbours from './ui/Neighbours';
 import { msg, formatText } from './locales/index.ts';
@@ -138,7 +138,7 @@ export default function Civilization({ game }: { game: Game }) {
   }
   function context(i: number) {
     const decision = step();
-    if (warning(i) || comparison().length) return;
+    if (comparison().length) return;
     if (!decision) return missing().length ? choiceContext(7, deltas(i)) : undefined;
     if (decision.project === 'technology' && i === 2) return;
     if (decision.vote || (decision.mandate && i === 3)) return decision.why?.[i];
@@ -308,7 +308,7 @@ export default function Civilization({ game }: { game: Game }) {
                   >
                     <span class="choice-index">{i() + 1}</span>
                     <span>
-                      {action.label}
+                      <ChoiceLabel label={action.label} warning={warning(i())} />
                       <Show when={explanation(i())}>{text => <small class="choice-why">{text()}</small>}</Show>
                       <Show when={step()?.project === 'technology' && i() === 2}>
                         <small class="technology-benefit">{msg.paths.researchChoice.choice3.benefit}</small>
@@ -318,7 +318,6 @@ export default function Civilization({ game }: { game: Game }) {
                           <b>{msg.projectFit[fit().rating]}</b> · {fit().priorities.map(({i, goal}) => domains[i] + ' ' + goal).join(' · ')}
                         </small>
                       }</Show>
-                      <Show when={warning(i())}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
                     </span>
                     <Show when={game.showForecasts && !comparison().length}><ChoiceEffects icons={icons} labels={domains} highlighted={hint()} deltas={deltas(i())} hazardous={!!warning(i())} /></Show>
                   </button>

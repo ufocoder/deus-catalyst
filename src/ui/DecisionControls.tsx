@@ -1,4 +1,4 @@
-import { createStrategicWarning } from './StrategicWarning';
+import { ChoiceLabel, createStrategicWarning } from './StrategicWarning';
 import { msg } from '../locales/index.ts';
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
@@ -76,20 +76,15 @@ export default function DecisionControls(props: {
               hazardous: warned(i()) }}>
             <span class="choice-index">{i() + 1}</span>
             <span>
-              {o.label}
-              <Show when={warned(i())} fallback={
-                <Show when={explanation(i())}>
-                  {text => <small class="choice-why">
-                    {text()}
-                    <Show when={g.showForecasts && o.formNote}>{note => <span class="inherited">{note()}</span>}</Show>
-                    <Show when={o.tactic}> <span class="inherited">{o.tactic}</span></Show>
-                  </small>}
-                </Show>
-              }>
-                <small class="choice-risk">
-                  {defeatWarning(g.showForecasts, o.risks.map(j => props.labels[j]), timedOut(i()) ? msg.decisions.timeout : o.warning)}
-                  <Show when={g.showForecasts && !timedOut(i()) && o.formNote}>{note => ' · ' + note()}</Show>
-                </small>
+              <ChoiceLabel label={o.label} warning={warned(i())
+                ? defeatWarning(g.showForecasts, o.risks.map(j => props.labels[j]), timedOut(i()) ? msg.decisions.timeout : o.warning)
+                : undefined} />
+              <Show when={explanation(i())}>
+                {text => <small class="choice-why">
+                  {text()}
+                  <Show when={g.showForecasts && o.formNote}>{note => <span class="inherited">{note()}</span>}</Show>
+                  <Show when={o.tactic}> <span class="inherited">{o.tactic}</span></Show>
+                </small>}
               </Show>
             </span>
             <Show when={g.showForecasts}>

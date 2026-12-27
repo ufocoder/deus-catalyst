@@ -1,22 +1,20 @@
-import { createMemo, createSignal, Show } from 'solid-js';
-import { msg } from '../locales/index.ts';
-import { strategicRisk } from '../game/warnings';
+import { createMemo, Show } from 'solid-js';
+import type { strategicRisk } from '../game/warnings';
 
-// Reveal only the current forecast. Advancing, repairing or receiving a
-// discovery creates new options even when the question text stays the same.
 export function createStrategicWarning(assisted: boolean, read: () => ReturnType<typeof strategicRisk>) {
   const risk = createMemo(read);
-  const [shown, setShown] = createSignal<ReturnType<typeof strategicRisk>>();
-  const expanded = () => risk() === shown();
   const Warning = () => <Show when={risk()}>{info =>
-    <div class="strategic-warning">
-      <span role="status">{info().message}</span>
-      <Show when={assisted}>
-        <button type="button" aria-expanded={expanded()} onClick={() => setShown(expanded() ? undefined : info())}>
-          {expanded() ? msg.statMeter.hideForecast : msg.statMeter.showForecast}
-        </button>
-      </Show>
-    </div>
+    <div class="strategic-warning" role="status">{info().message}</div>
   }</Show>;
-  return { risk, Warning, grouped: (i: number) => !expanded() && risk()?.covers(i) };
+  // Hard mode still groups long-term risks and warns about immediate losses.
+  return { risk, Warning, grouped: (i: number) => !assisted && risk()?.covers(i) };
+}
+
+export function ChoiceLabel(props: { label: string; warning?: string }) {
+  return <span title={props.warning}>
+    <Show when={props.warning}>{warning =>
+      <span class="choice-risk" role="img" aria-label={warning()}>⚠︎&nbsp;</span>
+    }</Show>
+    {props.label}
+  </span>;
 }

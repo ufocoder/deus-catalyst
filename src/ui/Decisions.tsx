@@ -1,4 +1,4 @@
-import { createStrategicWarning } from './StrategicWarning';
+import { ChoiceLabel, createStrategicWarning } from './StrategicWarning';
 import { msg } from '../locales/index.ts';
 import { decisive } from '../game/recovery';
 import { novaGoal } from '../game/supernova';
@@ -73,20 +73,16 @@ export default function Decisions(props: { game: Game }) {
               <button class="choice" classList={{ selected: props.game.motion.pending()?.index === i(), hazardous: !!warning(i()) }} aria-keyshortcuts={String(i() + 1)} onClick={() => choose(choice)}>
                 <span class="choice-index">{i() + 1}</span>
                 <span class="choice-text">
-                  {choice.label}
-                  <Show when={warning(i())} fallback={
-                    <small class="choice-why">
-                      {explanation(i())}
-                      <Show when={formHint(i())}>
-                        {note => <span class="inherited">{note()}</span>}
-                      </Show>
-                      <Show when={inherited(i())}>
-                        {note => <span class="inherited">{msg.past.heading} · {note()}</span>}
-                      </Show>
-                    </small>
-                  }>{risk => <small class="choice-risk">{risk()}
-                    <Show when={formHint(i())}>{note => ' · ' + note()}</Show>
-                  </small>}</Show>
+                  <ChoiceLabel label={choice.label} warning={warning(i())} />
+                  <small class="choice-why">
+                    {explanation(i())}
+                    <Show when={formHint(i())}>
+                      {note => <span class="inherited">{note()}</span>}
+                    </Show>
+                    <Show when={inherited(i())}>
+                      {note => <span class="inherited">{msg.past.heading} · {note()}</span>}
+                    </Show>
+                  </small>
                 </span>
                 <Show when={props.game.showForecasts}><ChoiceEffects icons={icons()} labels={labels()} highlighted={highlighted()} deltas={props.game.choiceDeltas(i())} hazardous={!!warning(i())} /></Show>
               </button>
@@ -95,8 +91,7 @@ export default function Decisions(props: { game: Game }) {
           <button class="choice choice--wait" classList={{ selected: props.game.motion.pending()?.index === current().choices.length, hazardous: !!warning(current().choices.length) }} aria-keyshortcuts={String(current().choices.length + 1)} onClick={wait}>
             <span class="choice-index">{current().choices.length + 1}</span>
             <span class="choice-text">
-              {urgentWait() ? msg.decisions.wait : msg.actions.wait}
-              <Show when={warning(current().choices.length)}>{risk => <small class="choice-risk">{risk()}</small>}</Show>
+              <ChoiceLabel label={urgentWait() ? msg.decisions.wait : msg.actions.wait} warning={warning(current().choices.length)} />
             </span>
             <Show when={props.game.showForecasts}><ChoiceEffects icons={icons()} labels={labels()} deltas={[]} wait /></Show>
           </button>
