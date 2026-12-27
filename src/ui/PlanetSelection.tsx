@@ -1,3 +1,4 @@
+import { climate } from '../game/livingWorlds';
 import { msg, formatText } from '../locales/index.ts';
 import { swipe } from './swipe';
 import { difficulty, difficultyBand } from '../game/lifeChance';
@@ -53,6 +54,7 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
   const previews = createMemo(() => candidates().map(body => systemAt({ ...origin(), ...body }, 0)));
   const orbitLabel = (name: string, number: number) =>
     name + ' · ' + formatText(msg.planetSelection.orbit, { number });
+  const badge = (w: System) => msg.living.climates[climate(w)];
   const title = (w: System) => w.inhabited
     ? w.biosphere ? msg.biospheres[w.biosphere].title : msg.planetSelection.earthlike
     : planetNames[w.kind];
@@ -81,7 +83,7 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
       <div class="picker-description">
         <For each={mobile() ? [planet()] : previews()}>{world =>
           <div aria-hidden={world.slot !== origin().slot ? 'true' : undefined}>
-            <p>{climateDescription(world)}</p>
+            <p>{climateDescription(world)} {msg.living.rule}</p>
           </div>}
         </For>
       </div>
@@ -189,6 +191,7 @@ export default function PlanetSelection({ game, onSearch }: { game: Game; onSear
               {orbitLabel(game.names().planet,game.orbitNumber())}
             </StableText>
           </div>
+          <div class="world-trait"><StableText variants={previews().map(badge)}>{badge(planet())}</StableText></div>
           <h1><StableText variants={previews().map(title)}>{title(planet())}</StableText></h1>
           <Show when={!game.isNova() || origin().inhabited}>
             <div class="planet-chance" data-rating={origin().inhabited ? 'favourable' : difficultyBand(chance())}>

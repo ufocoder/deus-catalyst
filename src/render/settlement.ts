@@ -18,12 +18,15 @@ export function settlement(
   stage: number,
   separate = false,
 ) {
-  const plan = settlementPlan(w, biology);
+  return villageScene(c, settlementPlan(w, biology), w.terrainSeed, stage, separate);
+}
+
+export function villageScene(c: CanvasRenderingContext2D, plan: SettlementPlan, seed: number, stage: number, separate = false) {
   const { medium, style, region } = plan;
   const ice = medium === 'ice', sea = ice || medium === 'water', air = medium === 'air';
   const { box, oval } = pixelBrush(c);
   const rand = (n: number) => hash(n, plan.seed);
-  const { ledge, build, coral, shimmer } = settlementArt(c, plan, w.terrainSeed, 400, 180);
+  const { ledge, build, coral, shimmer } = settlementArt(c, plan, seed, 400, 180);
   c.save();
   c.translate(70, 0);
   biome(c, plan);

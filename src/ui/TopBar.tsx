@@ -1,3 +1,4 @@
+import { saveVisit, visit } from '../game/worldArchive';
 import Census from './Census';
 import { type EpisodeNumber } from '../game/types';
 import InstallGame from './InstallGame';
@@ -65,6 +66,15 @@ export default function TopBar(props: { game: Game; backToTests?: () => void; pr
   const [notices, setNotices] = createSignal<DiscoveryNotice[]>([]);
   let target: string | undefined;
   let initial = true;
+  let previousVisit = '';
+  if (!testing) createEffect(() => {
+    const current = visit(props.game);
+    if (!current) { previousVisit = ''; return; }
+    const snapshot = JSON.stringify(current);
+    if (snapshot === previousVisit) return;
+    previousVisit = snapshot;
+    if (!saveVisit(current)) setFailed(true);
+  });
   createEffect(() => {
     const previous = untrack(collection);
     const found = newDiscoveries(props.game, previous);

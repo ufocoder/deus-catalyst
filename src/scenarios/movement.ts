@@ -1,5 +1,6 @@
 import { msg, formatText } from '../locales/index.ts';
 import { feedingExample } from '../game/feedingLesson.ts';
+import { habitatEncounter } from './encounters.ts';
 import { foodWeb } from '../game/neighbours.ts';
 import { movementChoice } from '../game/locomotion.ts';
 import { gaitOptions, canSpecialize, cloudOption, movementOptions, type CloudForm, iceOptions, iceNiche, type Specialization } from '../morphology.ts';
@@ -64,6 +65,7 @@ const adaptations: Record<Specialization, Choice> = {
 };
 
 export function movementStep(step: Step, home: World, path: readonly number[], world?: System, chemistry: readonly number[] = []): Step {
+  if (step.encounterSlot !== undefined) return habitatEncounter(step, home, path);
   if (step.stage === 10 && step.phase === 2) {
     return { ...step, text: `${feedingExample(home, path)} ${msg.biology.observation.question}` };
   }

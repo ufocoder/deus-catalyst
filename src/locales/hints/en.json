@@ -69,6 +69,15 @@
     "symbiosis": "Try to give the allied species a voice in general meetings."
   },
   "events": {
+    "brine": "Look for brine on icy worlds.",
+    "fragments": "Watch the moons.",
+    "relic": "Look closely at ancient dust.",
+    "lagoon": "Join two oceans.",
+    "iceWall": "Keep the oceans apart.",
+    "calendar": "Learn the shower rhythm.",
+    "meteor": "Shelter from falling stones.",
+    "decipher": "Answer the facets.",
+    "sanctuary": "Leave the facets alone.",
     "blueStar": "Protect complex molecules inside debris before the hottest star goes supernova.",
     "greenWorld": "Search other systems for a planet where plants have already spread onto land.",
     "stoneArt": "On the rocks will be useful free hands and dexterous fingers.",

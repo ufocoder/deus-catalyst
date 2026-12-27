@@ -32,6 +32,7 @@ const descriptions = [
 export default function SocialDevelopment({ game: g }: { game: Game }) {
   const state = () => g.community()!;
   const mind = g.heritage()!;
+  const characteristics = identity(mind);
   const choices = () => state().choices;
   const index = () => choices().length;
   const step = () => g.meetings()[Math.min(index(), g.meetings().length - 1)];
@@ -61,7 +62,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
       <ChapterSummary game={g} label={msg.communityView.complete} title={msg.communityView.title}
         description={g.last()?.note} artwork={<Community game={g} mind={mind} social={choices()} />}
         next={msg.communityView.next} advance={g.beginFoundation}>
-        <p>{identity(mind).join(' · ')}</p>
+        <p>{characteristics.join(' · ')}</p>
         <p>{ways[pact().way]} · {homes[pact().home]}</p>
         <p>{msg.communityView.government} {pact().name.toLowerCase()}</p>
         <p>{msg.communityView.value} {values[pact().value].toLowerCase()}</p>
@@ -74,7 +75,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
             <ObservationTabs tabs={[msg.tabs.system,msg.tabs.planet,msg.tabs.society]} subject={msg.tabs.society} selected={view()} select={setView}
               obscured={!!g.scene()} source={step().danger ? msg.tabs.society : undefined} turn={g.last()} />
             <SceneView game={g} system={system()} planet={planet()}
-              caption={[socialPhases[Math.floor(index() / 4)]]}>
+              caption={characteristics.length ? characteristics : [socialPhases[Math.floor(index() / 4)]]}>
               <Show when={!people()}>
                 <Planet world={g.planet()} life={g.surface()} decisions={g.decisions()} stats={g.stats()} era="biosphere"
                   star={system()} onHome={() => setView(msg.tabs.planet)} live />
@@ -87,7 +88,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
               </Show>
             </SceneView>
             <SceneDetails life={g.surface()} event={people() && step().danger ? { title: step().title, story: step().story } : undefined} world={g.planet()} mode={view()} turn={g.last()} planet={planet()} system={system()}
-              chemistry={g.decisions()} facts={people() ? [...identity(mind), ...facts()] : undefined}
+              chemistry={g.decisions()} facts={people() ? facts() : undefined}
               mobileStory={people() ? step().story : undefined}>
               {index() === 0 ? msg.communityView.intro : ''}
             </SceneDetails>

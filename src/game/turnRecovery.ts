@@ -5,7 +5,9 @@ import { chemistryCheckpoint, populationCheckpoint, learningTarget } from '../su
 import { msg } from '../locales/index.ts';
 import { systemAt, type System, type World } from '../world.ts';
 import { anatomyPath, cellTurns, successionTurn } from '../scenarios/evolution.ts';
-import { discoveryAt, discoveryOptions, nextDiscovery } from './rareEvents.ts';
+import { encounterOptions } from './encounterPlan.ts';
+import { climate, cellLegacy } from './livingWorlds.ts';
+import { discoveryAt, nextDiscovery } from './rareEvents.ts';
 import type { JournalRecord } from './journal.ts';
 import { movementStep } from '../scenarios/movement.ts';
 import { steps } from '../scenarios/chemistry.ts';
@@ -81,7 +83,10 @@ export function turnRecovery(home: World, route: readonly Step[], episode: 1 | 2
       const id = discoveryAt(home, chapter, i - start, path, history, false);
       if (id) {
         const meters = episode === 1 ? chemistryStats : biologyStats;
-        const rewards = discoveryOptions(id, meters.map(m => result.stats[m.id]), meters.map(m => m.short), Number.isFinite(boundary));
+        const rewards = encounterOptions({
+          world: home, episode: chapter, living: false, airborne: false,
+          climate: climate(home), inherited: cellLegacy(chapter === 3, result.biology),
+        }, i - start, id, meters.map(m => result.stats[m.id]), meters.map(m => m.short));
         return allBlocked(rewards.length, k => {
           const reward = rewards[k];
           const stats = { ...result.stats };

@@ -1,3 +1,4 @@
+import { affinity, type Climate, type Heritage } from './livingWorlds.ts';
 import type { World } from '../world.ts';
 import type { Horizon } from './horizons.ts';
 import type { JournalRecord } from './journal.ts';
@@ -12,12 +13,30 @@ import { reserveOutcomes, reserveOutcomeCount } from './tradition.ts';
 // Only decisions, rewards, and the proposed space project vary across branches.
 export type EncounterPlan = {
   world: World;
+  climate?: Climate;
+  inherited?: Heritage;
   episode: EpisodeNumber;
   airborne: boolean;
   memory?: Discovery;
   living: boolean;
   project?: Horizon;
 };
+
+// Forecast and actual play always apply the same capped rewards.
+export function encounterOptions(plan: EncounterPlan, turn: number, id: Discovery, scores: number[],
+  labels: readonly string[], copy?: Parameters<typeof discoveryOptions>[5]) {
+  const { world, episode, living, climate, inherited } = plan;
+  const defer = Number.isFinite(nextDiscovery(world, episode, turn));
+  const options = discoveryOptions(id, scores, labels, defer, living, copy);
+  if (!climate || turn !== (living ? heritageTurn(7, true) : nextDiscovery(world, episode, 0))) return options;
+  const rule = affinity(climate, episode, inherited, living);
+  const [a, b] = options;
+  if (!a.deferred && !b.deferred) {
+    a.gain = Math.min(100 - scores[a.index], a.gain + rule.favours(a.index, b.index));
+    b.gain = Math.min(100 - scores[b.index], b.gain + rule.favours(b.index, a.index));
+  }
+  return options;
+}
 
 function memoryAt(plan: EncounterPlan, turn: number, project?: Horizon): Discovery | undefined {
   if (turn !== heritageTurn(plan.episode, plan.living)) return;
@@ -64,7 +83,8 @@ export function nextRewardWindow(
   const reserves = offersReserves(plan, at);
   // Two regular discoveries give five points each. Deferring the first
   // gives six at the continuation instead of claiming both rewards.
-  const bonus = episode === 4 ? (canDefer ? 10 : 6) : undefined;
+  const extra = plan.climate && at === nextDiscovery(world, episode, 0) ? (plan.inherited === undefined ? 1 : 2) : 0;
+  const bonus = episode === 4 ? (canDefer ? 10 : 6) + extra : undefined;
 
   return {
     at,
@@ -73,7 +93,7 @@ export function nextRewardWindow(
     alternatives(scores, choices, project) {
       const id = encounterAt(plan, at, choices, journal, project);
       if (!id) return [scores];
-      const options = discoveryOptions(id, scores, [], canDefer, living);
+      const options = encounterOptions(plan, at, id, scores, []);
       const rewards = options.map(option => rewardedScores(scores, option));
       return reserves ? rewards.flatMap(values => reserveOutcomes(values, living)) : rewards;
     },

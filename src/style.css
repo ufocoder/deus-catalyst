@@ -3512,3 +3512,19 @@ ol.evolution-trail {
   .play-screen .active-prompt:not([data-spacing]) .decision-question { margin-block:2px; }
   .play-screen.civilization .world-panel .scene-caption { min-height:63px; }
 }
+
+.world-trait { color: #87e6e2; font-size: 14px; line-height: 1.4; }
+.world-archive { line-height: 1.5; overflow-wrap: anywhere; }
+.world-archive details { border-top: 1px solid #263747; padding: 8px 0; }
+.world-archive summary { cursor: pointer; color: #93e8ff; padding: 8px 0; }
+.world-archive details details, .world-branch { margin-left: 14px; }
+.world-branch { padding: 6px 0; }
+.world-branch div { display: flex; align-items: center; gap: 8px; border-left: 1px solid #38617c; margin-left: 6px; padding: 4px 12px; }
+.world-branch svg { color: #79e7d2; }
+.world-gallery { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 16px; }
+.world-gallery figure { margin: 0; }
+.world-gallery canvas { width: 100%; image-rendering: pixelated; }
+.world-mark { color: #87e6e2; }
+@media (max-width: 820px) {
+  .world-trait { text-align: center; font-size: 13px; }
+}

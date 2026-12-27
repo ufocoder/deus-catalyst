@@ -10,13 +10,22 @@ import type { Decision, Society } from '../society.ts';
 import type { World } from '../world.ts';
 import type { Affinity, Step, Guide } from './types.ts';
 
-// A sighting precedes contact. Food may still change the next turn's territory.
-export function neighbourSighting(next?: Step) {
+export function contactZone(home: World, path: readonly number[]) {
+  // Contact precedes the niche decision. On ice, both shores meet at the ice edge.
+  if (home.kind === 'icy') return 'ice';
+  return creatureHabitat(home, path, 6);
+}
+
+export function neighbourSighting(next?: Step, home?: World, path: readonly number[] = []) {
+  if (home && next?.discovers && next.discovers !== 'guides') {
+    const zone = msg.contactHabitat[contactZone(home, path)];
+    return next.discovers === 'singers' ? zone.calls : zone.nets;
+  }
   if (next?.discovers === 'singers') return msg.neighboursView.firstFlocks;
   if (next?.discovers === 'weavers') return msg.neighboursView.firstNets;
   const guide = next?.neighbourPlan;
   if (next?.discovers === 'guides' && guide && guide !== 'single' && guide !== 'pair')
-    return msg.guides[guide].name + '. ' + msg.guides[guide].young;
+    return msg.guides[guide].young;
 }
 
 // Discoveries belong to completed turns, even when the player chose to wait.

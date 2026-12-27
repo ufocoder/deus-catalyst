@@ -101,11 +101,13 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     const meeting = p.meetingScene;
     const visitor = meeting && meeting !== 'barter'
       ? neighbours(world, state.biology, m.guide).find(other => other.id === meeting) : undefined;
-    const guest = visitor && {
+    const guestStage = visitor && neighbourStage(world, visitor.path, state.biology);
+    // Across habitats only the message reaches the local group.
+    const guest = guestStage && creatureHabitat(world, guestStage.biology) === env && {
       context: creatureBuffer(),
-      state: { ...state, ...neighbourStage(world, visitor.path, state.biology), intellect: 0 },
+      state: { ...state, ...guestStage, intellect: 0 },
     };
-    const formation = meeting ? [[63, 83, 91], [177, 83, 91], [42, 110, 47], [198, 110, 47]]
+    const formation = guest || meeting === 'barter' ? [[63, 83, 91], [177, 83, 91], [42, 110, 47], [198, 110, 47]]
       : social && socialGroup(social);
     function frame(t: number) {
       c.fillStyle = sky;

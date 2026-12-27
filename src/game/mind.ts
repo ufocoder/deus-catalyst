@@ -134,19 +134,14 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
     : method === 'cocoon' || method === 'pod' ? { ...base, ...msg.habitat.husks, ...msg.habitat[method] }
     : base;
   const { story: discovery, explore, tool, answer: signal, explored, usedTool, answered, memory: medium } = species;
-  const passage = msg.mind.passage[env === 'air' ? 'giant' : kind];
+  const contact = msg.contactHabitat[kind === 'icy' ? 'ice' : env];
+  const { passage, storm } = contact;
   const refuge =
     env === 'air'
       ? msg.mind.refuge.air
       : kind === 'icy'
         ? msg.mind.refuge.ice
         : msg.mind.refuge.land;
-  const storm =
-    env === 'air'
-      ? msg.mind.storm.air
-      : kind === 'icy'
-        ? msg.mind.storm.ice
-        : msg.mind.storm.land;
   const steps: Lesson[] = [
     {
       title: msg.mind.curiosity.title,

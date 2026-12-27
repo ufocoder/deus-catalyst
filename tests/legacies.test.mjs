@@ -76,13 +76,13 @@ test('Открытия показывают только знакомые эта
   entries.add('neighbours.singers');
   assert.deepEqual(tabs(), ['forms', 'neighbours', 'events']);
   entries.add('events.echo');
-  assert.equal(visible().events.length, 23);
+  assert.equal(visible().events.length, 26);
   entries.add('events.surplus');
   assert.equal(visible().governments.length, 0);
   entries.add('governments.league');
   assert.deepEqual(visible().governments, catalogue.governments);
   entries.add('events.seal');
-  assert.equal(visible().events.length, 47);
+  assert.equal(visible().events.length, 56);
   entries.add('events.relay');
   assert.equal(visible().endings.length, 0);
   assert.deepEqual(visible().events, catalogue.events);
@@ -119,7 +119,7 @@ test('У тестовых эпизодов есть независимые пр�
     const visible = visibleCatalogue(items);
     assert.equal(items.size, episode);
     assert.ok([...previous].every(key => items.has(key)));
-    assert.equal(visible.events.length, [0, 6, 10, 16, 23, 35, 47, 57][episode]);
+    assert.equal(visible.events.length, [0, 6, 10, 19, 26, 44, 56, 66][episode]);
     assert.equal(visible.events.filter(([id]) => items.has('events.' + id)).length, episode);
     assert.equal(visible.endings.length, 0);
     previous = items;

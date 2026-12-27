@@ -1,3 +1,4 @@
+import { branches, phenomenon, sequel } from './livingWorlds.ts';
 import { msg } from '../locales/index.ts';
 import { hash } from '../render/noise.ts';
 import type { World } from '../world.ts';
@@ -8,6 +9,9 @@ import { traditionBonus } from './tradition.ts';
 
 // Indices follow the visible meters of each chapter.
 const rewards = {
+  brine: [2, 0], fragments: [1, 0], relic: [3, 1],
+  lagoon: [0, 3], iceWall: [2, 1], calendar: [2, 3],
+  meteor: [0, 1], decipher: [1, 2], sanctuary: [0, 3],
   stoneArt: [0, 2],
   manyHands: [3, 0],
   ownTrail: [1, 3],
@@ -77,7 +81,7 @@ const quests = {
   7: [3, 'pulse', 'stormWatch', 'silentZone'],
 } as const;
 const questIds = new Set<Discovery>();
-const sequels = new Set<Discovery>(Object.values(continuations));
+const sequels = new Set<Discovery>([...Object.values(continuations), ...Object.values(branches).flat()]);
 for (const [, opening, a, b] of Object.values(quests)) {
   questIds.add(opening).add(a).add(b);
   sequels.add(a);
@@ -158,6 +162,16 @@ export function discoveryAt(world: World, chapter: EpisodeNumber, turn: number, 
   if (previous.some(h => h.encounter?.turn === turn)) return;
   if (window === 1 && previous.some(({ encounter: e }) => e?.turn === windows[chapter][0] && e.choice === 2))
     return continuations[chapter];
+  // Use single-window chapters so the player's deferred discoveries are never displaced.
+  if (!window && chapter === 3 && !Number.isFinite(nextDiscovery(world, 3, turn))
+      && !Number.isFinite(nextDiscovery(world, 5, windows[5][0]))) {
+    const seed = history.find(h => h.encounter?.episode === 2)?.encounter;
+    if (seed && hash(world.terrainSeed, 411 + seed.choice) < .68) return phenomenon(world);
+  }
+  if (!window && chapter === 5) {
+    const follow = sequel(history);
+    if (follow) return follow;
+  }
   const roll = (offset: number) => hash(world.terrainSeed, 131 * chapter + world.slot + offset);
   // A world's second encounter is always distinct from its first.
   const pools: Record<EpisodeNumber, Discovery[]> = {

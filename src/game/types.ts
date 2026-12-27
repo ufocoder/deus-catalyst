@@ -31,6 +31,7 @@ export type Step = {
   chapter?: 2 | 3;
   discovers?: keyof Affinity;
   neighbourPlan?: NeighbourPlan;
+  encounterSlot?: number;
   hazard?: 'impurities' | 'competition' | 'predator' | 'tear' | 'freeze' | 'epidemic';
   period?: string;
   duration?: number;

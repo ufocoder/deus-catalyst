@@ -14,10 +14,11 @@ import { alternateEnding, type Alternate } from './alternateEndings.ts';
 import { planetLife } from './planetLife.ts';
 import { pastEvent, possibleFutures, societyEvent, type Future } from './heritage.ts';
 import {
-  discoveryCopy, discoveryEffect, discoveryLegacy, discoveryOptions, heritageTurn, inheritedScores,
+  discoveryCopy, discoveryEffect, discoveryLegacy, heritageTurn, inheritedScores,
   nextDiscovery, rewardedScores, type RewardWindow,
 } from './rareEvents.ts';
-import { encounterAt, nextRewardWindow, offersReserves, type EncounterPlan } from './encounterPlan.ts';
+import { affinity, aftermath, cellLegacy, climate } from './livingWorlds.ts';
+import { encounterOptions, encounterAt, nextRewardWindow, offersReserves, type EncounterPlan } from './encounterPlan.ts';
 import { campaign, domains, type LostCity, type Society } from '../society.ts';
 import { projectForecast } from './projectRecovery.ts';
 import { distributeReserve, nextTradition, reserveOutcomes, traditionEffect, type Tradition } from './tradition.ts';
@@ -314,6 +315,8 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   const past = createMemo(() => heritage() ? pastEvent(origin(), biology(), heritage()!, neighbours(), !!successor()) : undefined);
   const sighting = createMemo(() => {
     if (screen() !== 'game' || episode() !== 2 || !splitBiology() || successor()) return;
+    // The last movement choice can still drop food below the Weavers' threshold.
+    if (stepIndex() + 1 === feedingGrounds) return;
     if (stepIndex() + 1 === successionTurn && survivingLineage(origin(), biology(), neighbours().known)) return;
     return biologyRoute()[stepIndex() + 1];
   });
@@ -1155,6 +1158,8 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     const body = biology();
     const ancestor = heritage();
     const plan: EncounterPlan = {
+      climate: climate(world),
+      inherited: cellLegacy(splitBiology(), biologyChoices()),
       world,
       episode: number,
       airborne: creatureHabitat(world, body) === 'air',
@@ -1285,16 +1290,22 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     if (!id) return;
 
     const recollection = number === 6 && turn === heritageTurn(number) ? past() : undefined;
-    const canDefer = Number.isFinite(nextDiscovery(plan.world, number, turn));
+    const affected = turn === (plan.living ? heritageTurn(7, true) : nextDiscovery(plan.world, number, 0));
+    const rule = affected && plan.climate ? affinity(plan.climate, number, plan.inherited, plan.living) : undefined;
+    const memory = rule?.memory;
+    const echo = number === 7 && affected && aftermath(history());
     const copy = discoveryCopy(id, number === 6 && creatureHabitat(origin(), biology()) === 'water');
-    const options = discoveryOptions(id, scores, labels, canDefer, plan.living, copy);
+    const options = encounterOptions(plan, turn, id, scores, labels, copy);
+    const [first, second] = options;
+    const preferred = rule && !first.deferred && !second.deferred
+      ? Number(!rule.preferred(first.index, second.index)) : undefined;
     const blocked = options.map((reward, choice) => {
       const encounter = { episode: number, turn, id, choice };
       const journal = [...history(), { text: '', age: age(), encounter }];
       return blocksContinuation(plan, turn, rewardedScores(scores, reward), journal);
     });
     return {
-      id, number, turn, copy,
+      id, number, turn, copy, preferred, climate: affected ? plan.climate : undefined, memory, echo,
       other: recollection?.other,
       name: recollection?.name,
       options,
@@ -1309,7 +1320,9 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     if (!event || !reward || event.blocked[choice]) return;
     const { id, number, turn } = event;
     batch(() => {
-      setHistory(items => [...items, { text: event.copy.title + ' · ' + reward.label + ' — ' + reward.note + ' ' + discoveryEffect(reward),
+      const response = event.copy.title + ' · ' + reward.label + ' — ' + reward.note + ' ' + discoveryEffect(reward);
+      const text = [response, event.memory, event.echo].filter(Boolean).join(' · ');
+      setHistory(items => [...items, { text,
         age: age(), milestone: 'decision', encounter: { episode: number, turn, id, choice } }]);
       if (reward.deferred) return;
       const { index, gain } = reward;

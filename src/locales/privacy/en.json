@@ -8,7 +8,7 @@
       "title": "Game data and cookies",
       "text": [
         "No account is required. The game does not collect visit statistics, record sessions, display ads or set cookies.",
-        "The game uses this browser’s localStorage to resume play and keep your journal, discoveries and sound preferences. It does not send your saved game to the developer. The page URL or browser language determines the language.",
+        "The game uses this browser’s localStorage to resume play and keep your journal, discoveries, planet histories and sound preferences. It does not send your saved game to the developer. The page URL or browser language determines the language.",
         "Anyone using the same browser profile on a shared device may see your saved game. Other pages on the same origin may also have access to local storage."
       ]
     },

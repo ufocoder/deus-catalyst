@@ -2,7 +2,7 @@ import { msg } from '../locales/index.ts';
 import { For, Show, createMemo, createSignal, useContext } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { MobileDetailsSlot } from './GamePanels';
-import { neighbours, neighbourStage, neighbourFate, neighbourProgress } from '../game/neighbours';
+import { contactZone, neighbours, neighbourStage, neighbourFate, neighbourProgress } from '../game/neighbours';
 import type { Mind } from '../game/mind';
 import type { Affinity } from '../game/types';
 import type { Game } from '../game/createGame';
@@ -19,7 +19,7 @@ export default function Neighbours(p: { game: Game; stage: number; mind?: Mind; 
       id: other.id, name: other.name, ...neighbourStage(home, other.path, player),
     }));
   });
-  function note(id: keyof Affinity) {
+  function note(id: keyof Affinity, biology: readonly number[]) {
     const found = p.game.rediscovery();
     if (found && id === p.game.past()?.other) return (found.choice === 0 ? msg.rare.refound.first : msg.rare.refound.second).note;
     if (p.mind) return neighbourProgress(p.mind, id, p.game.community()?.choices,
@@ -29,7 +29,10 @@ export default function Neighbours(p: { game: Game; stage: number; mind?: Mind; 
     const notes = id === 'guides' ? msg.guides[p.game.neighbours().guide!] : msg.neighboursView[id];
     if (trust < 0) return notes.hostile;
     if (trust >= 8) return notes.allied;
-    return trust > 0 ? notes.neutral : notes.young;
+    if (trust > 0) return notes.neutral;
+    if (id === 'guides') return notes.young;
+    const zone = msg.contactHabitat[contactZone(p.game.origin(), biology)];
+    return id === 'singers' ? zone.calls : zone.nets;
   }
   const slot = useContext(MobileDetailsSlot);
   let dialog!: HTMLDialogElement;
@@ -44,7 +47,7 @@ export default function Neighbours(p: { game: Game; stage: number; mind?: Mind; 
             kind="creature" solitary={other.biology[17] !== 0} portrait phase={0} intellect={0} title={other.title} />
           <p><strong><Show when={p.game.surface().settlements.find(site => site.id === other.id)}>{site =>
             <span class="neighbour-mark" style={{ color: site().color }} title={msg.colonies[site().stage]}>◆ </span>
-          }</Show>{other.name} · {other.title}</strong><br/>{note(other.id)}</p>
+          }</Show>{other.name} · {other.title}</strong><br/>{note(other.id, other.biology)}</p>
         </div>
       </Show>
     }</For>

@@ -502,12 +502,12 @@
         "yeti": "On a cold rocky planet, a species learned to walk upright and grew thick fur."
       },
       "neighbours": {
-        "singers": "You spotted a neighboring group that communicates by whistling.",
-        "weavers": "You discovered a neighboring species that weaves nets.",
-        "lights": "You spotted a group communicating with flashes beneath the ice.",
-        "swarm": "You saw a neighboring swarm change direction as one.",
-        "shell": "You found neighbors that join their back plates into a shared shield.",
-        "sail": "You spotted neighbors riding the wind on broad membranes in the clouds."
+        "singers": "Whistlers recognize the rhythm of their calls. Sound travels far underwater. Under ice they wait for echoes to fade.",
+        "weavers": "Weavers catch food in flexible nets that stretch in currents, drift in clouds or anchor to rocks on land.",
+        "lights": "Gertzels mark gaps along the ice edge with flashes.",
+        "swarm": "Royniki turn around rocks in tight formation, each following its neighbor.",
+        "shell": "Shieldbacks lock their plates together beneath falling rocks.",
+        "sail": "Windfinders spread their membranes and ride updrafts in the clouds."
       },
       "governments": {
         "crown": "Your communities gave power to a ruler and their heirs.",
@@ -556,6 +556,15 @@
         "starborn": "Your descendants adapted to life in space. The first generation was born in orbit."
       },
       "events": {
+        "brine": "Brine seeps through the ice. Its cells belong to another origin of life.",
+        "fragments": "Stones trail a moon. Sparks streak across the sky every night.",
+        "relic": "A lattice gleams in the dust. It answers every touch.",
+        "lagoon": "Colonies enter the open channel. They clean water but eat some food.",
+        "iceWall": "Tapping comes from beyond the sealed crack.",
+        "calendar": "Families predict safe days from the falling shards.",
+        "meteor": "A stone in the old refuge never cools.",
+        "decipher": "The lattice repeats an ancestral signal followed by unfamiliar speech.",
+        "sanctuary": "The lattice bears traces of its builders. The refuge is crowded.",
         "blueStar": "Some of your molecular chains survived the blue star’s explosion inside planetary debris.",
         "greenWorld": "Your search revealed a green planet where life already existed.",
         "stoneArt": "A family left a drawing on stone to remember a lost relative.",
@@ -912,6 +921,123 @@
     }
   },
   "rare": {
+    "brine": {
+      "title": "A second ocean",
+      "story": "Brine seeps through the ice. Its cells belong to another origin of life.",
+      "question": "What happens at the crack?",
+      "first": {
+        "label": "Open a channel",
+        "note": "The oceans exchange food."
+      },
+      "second": {
+        "label": "Avoid the brine",
+        "note": "Ice seals the divide."
+      }
+    },
+    "fragments": {
+      "title": "Moon shards",
+      "story": "Stones trail a moon. Sparks streak across the sky every night.",
+      "question": "How to survive the shower?",
+      "first": {
+        "label": "Learn the rhythm",
+        "note": "Descendants anticipate danger."
+      },
+      "second": {
+        "label": "Shelter behind rocks",
+        "note": "Families survive in shelter."
+      }
+    },
+    "relic": {
+      "title": "Silent facets",
+      "story": "A lattice gleams in the dust. It answers every touch.",
+      "question": "How to respond?",
+      "first": {
+        "label": "Repeat its rhythm",
+        "note": "The facets record a signal."
+      },
+      "second": {
+        "label": "Leave it alone",
+        "note": "The lattice becomes a refuge."
+      }
+    },
+    "lagoon": {
+      "title": "Shared lagoon",
+      "story": "Colonies enter the open channel. They clean water but eat some food.",
+      "question": "How to share the lagoon?",
+      "first": {
+        "label": "Take turns feeding",
+        "note": "Both species follow a routine."
+      },
+      "second": {
+        "label": "Reserve a cove",
+        "note": "Food is plentiful again."
+      }
+    },
+    "iceWall": {
+      "title": "Ice wall",
+      "story": "Tapping comes from beyond the sealed crack.",
+      "question": "How to reply?",
+      "first": {
+        "label": "Tap out a beat",
+        "note": "They repeat the count."
+      },
+      "second": {
+        "label": "Cut a window",
+        "note": "Neighbours meet face to face."
+      }
+    },
+    "calendar": {
+      "title": "Stone calendar",
+      "story": "Families predict safe days from the falling shards.",
+      "question": "Who keeps count?",
+      "first": {
+        "label": "Appoint keepers",
+        "note": "Keepers compare records."
+      },
+      "second": {
+        "label": "Teach everyone",
+        "note": "Travel becomes safer."
+      }
+    },
+    "meteor": {
+      "title": "Warm shard",
+      "story": "A stone in the old refuge never cools.",
+      "question": "How to use the heat?",
+      "first": {
+        "label": "Warm the young",
+        "note": "All the young survive."
+      },
+      "second": {
+        "label": "Study the stone",
+        "note": "Families learn to store heat."
+      }
+    },
+    "decipher": {
+      "title": "Forgotten voice",
+      "story": "The lattice repeats an ancestral signal followed by unfamiliar speech.",
+      "question": "What to pass on?",
+      "first": {
+        "label": "Compose a reply",
+        "note": "Each family adds a sound."
+      },
+      "second": {
+        "label": "Keep the recording",
+        "note": "The voice survives."
+      }
+    },
+    "sanctuary": {
+      "title": "Old refuge",
+      "story": "The lattice bears traces of its builders. The refuge is crowded.",
+      "question": "What to do?",
+      "first": {
+        "label": "Widen entrances",
+        "note": "Everyone fits."
+      },
+      "second": {
+        "label": "Leave and guard it",
+        "note": "Ancient traces survive."
+      }
+    },
     "stoneArt": {
       "title": "First drawing",
       "story": "Every generation leaves a mark on a stone with a handprint, and the other day, a figure under a mound appeared next to one of the signs, and the family celebrated the place of farewell to the deceased.",
@@ -1987,6 +2113,74 @@
       "memory": "Memory keepers kept records of the first experiments for posterity.",
       "collective": "Thousands of minds thought through each step together.",
       "symbiosis": "Two intelligent species prepared for this day together."
+    }
+  },
+  "living": {
+    "rule": "✦ marks a response boosted by this world.",
+    "archive": "Living worlds",
+    "tree": "Evolution tree",
+    "gallery": "Civilizations",
+    "phenomena": "Natural phenomena",
+    "history": "Planet history",
+    "empty": "No observations yet",
+    "bonus": "World effect",
+    "climates": {
+      "twilight": "Endless dusk",
+      "tides": "Giant tides",
+      "ocean": "Deep ocean",
+      "young": "Young crust",
+      "spin": "Rapid spin",
+      "fading": "Fading star",
+      "binary": "Binary star"
+    },
+    "memories": [
+      [
+        "Cells feed their offspring.",
+        "Symbionts sense nearby signals.",
+        "Sharing food becomes a custom.",
+        "Two species grow one home.",
+        "Both species share the future."
+      ],
+      [
+        "Cells recognize temporary partners.",
+        "Meetings leave memories.",
+        "Neighbours exchange skills.",
+        "Settlements open trade routes.",
+        "Distant ties survive separation."
+      ],
+      [
+        "Stored prey fuels growth.",
+        "Descendants recall feeding grounds.",
+        "Families store food for winter.",
+        "Settlements pool supplies.",
+        "Old stores save the next generation."
+      ]
+    ],
+    "echoes": {
+      "lagoon": [
+        "Two species take turns guarding the channel.",
+        "A reef grows in the cove."
+      ],
+      "iceWall": [
+        "Two oceans share one clock.",
+        "Ice windows become meeting places."
+      ],
+      "calendar": [
+        "Keepers predict the last shower.",
+        "Every family has a sky map."
+      ],
+      "meteor": [
+        "The warm cave shelters young again.",
+        "Stones heat the settlements."
+      ],
+      "decipher": [
+        "A distant reply comes to the song.",
+        "Archives hold a lost people's voices."
+      ],
+      "sanctuary": [
+        "Homes echo the lattice pattern.",
+        "The lattice becomes a sanctuary."
+      ]
     }
   },
   "meta": {
@@ -4883,7 +5077,7 @@
       "story": "A flock of whistles is signaling. Three short whistles, pause. The other pack repeats the same rhythm. How do you answer the whistle?",
       "choice1": {
         "label": "Follow the pack",
-        "outcome": "The whistles have led your creatures to the stern, and now both packs are walking the same path.",
+        "outcome": "Whistlers led the group to food. Both species now follow the same route.",
         "why": "The pack helps to survive, but dictates the route"
       },
       "choice2": {
@@ -4921,7 +5115,7 @@
       "story": "After the disaster, the pack found refuge. In the depths you can hear whistling trills, and at the entrance the nets are repaired. There's plenty of room for everyone, but there's not enough food. What about the neighbors?",
       "choice1": {
         "label": "Stay together and share supplies",
-        "outcome": "Whistleblowers woke everyone up in danger, and nettles fortified the entrance, and supplies quickly melted, but the pack survived.",
+        "outcome": "Whistlers sounded the alarm and Weavers shielded the group with nets. Supplies dwindled but the group survived.",
         "why": "Together safer, stocks melt faster"
       },
       "choice2": {
@@ -5013,10 +5207,10 @@
     },
     "lookouts": {
       "title": "Changing the guard",
-      "story": "The whistles take turns guarding their nests. Your pack's got cubs growing up. How do you keep them away from predators?",
+      "story": "Whistlers take turns guarding their young and whistle at the first sign of danger. How do you keep them away from predators?",
       "choice1": {
-        "label": "Move the nests closer",
-        "outcome": "Near the sentries, adults manage to get more food, but the transfer of nests was difficult.",
+        "label": "Move the young closer to the sentries",
+        "outcome": "The move took effort, but the sentries gave adults more time to feed.",
         "why": "More time for feeding after a difficult transition"
       },
       "choice2": {
@@ -9106,6 +9300,70 @@
     "carry": "You're gonna keep up with that look, the numbers and the time you're gonna have.",
     "action": "Continue for survivors"
   },
+  "contactHabitat": {
+    "water": {
+      "singers": "Three whistles carry through the water. Another group of Whistlers answers in the distance.",
+      "weavers": "Weavers left an untended net across the surface current.",
+      "refuge": "The shallows between the rocks are calm.",
+      "threat": "Whistlers sense the wave from a lunging predator. Their calls stop abruptly.",
+      "cleaning": "Young Weavers pick parasites off their neighbors in the shallows. Predators can spot both groups.",
+      "passage": "along underwater ridges",
+      "storm": "The current swept the food away.",
+      "calls": "Whistlers recognize each other by short underwater calls.",
+      "nets": "Weavers spread nets across the current."
+    },
+    "ice": {
+      "singers": "Whistlers wait for the echo under the ice to fade, then repeat three notes.",
+      "weavers": "Weavers anchored nets under the ice edge. Prey struggles in the unattended nets.",
+      "refuge": "A hollow survived beside a gap in the ice.",
+      "threat": "Whistlers fall silent under the ice. A predator is rising from the depths.",
+      "cleaning": "Young Weavers remove parasites by a gap in the ice. Predators approach from below.",
+      "passage": "along cracks in the ice ceiling",
+      "storm": "Ice blocked the way to food.",
+      "calls": "Whistlers exchange spaced calls under the ice.",
+      "nets": "Weavers anchor nets at the ice edge."
+    },
+    "land": {
+      "singers": "Whistlers call across the rocks. Their sentries repeat three short notes.",
+      "weavers": "Weavers strung traps between rocks. They have not returned for their catch.",
+      "refuge": "There is shelter behind a ridge of rocks.",
+      "threat": "Whistler sentries fall silent when a predator stalks the shelter.",
+      "cleaning": "Young Weavers remove parasites in the open. Predators can see both groups.",
+      "passage": "along rocky ridges",
+      "storm": "A storm destroyed the food stores.",
+      "calls": "Whistlers call from rock to rock.",
+      "nets": "Weavers set nets in narrow rocky passes."
+    },
+    "air": {
+      "singers": "Between gusts the Whistlers exchange three high notes.",
+      "weavers": "A net full of prey drifts in the air. The Weavers have not returned to collect it.",
+      "refuge": "A calm layer of air remains between vortices.",
+      "threat": "Whistlers fall silent as a predator dives from above.",
+      "cleaning": "Young Weavers pick off parasites in a calm current. Both groups are visible from above.",
+      "passage": "on rising air currents",
+      "storm": "Vortices swept food downwards.",
+      "calls": "Whistlers call between gusts.",
+      "nets": "Weavers send nets drifting after clouds of food droplets."
+    },
+    "shared": {
+      "both": "Whistlers and Weavers are nearby. There is little food to share.",
+      "one": "Young Whistlers are nearby. Food is scarce."
+    },
+    "shore": {
+      "weavers": "Weavers left a net at the water’s edge. Waves tug at the catch.",
+      "refuge": "A quiet inlet remains by the shore.",
+      "threat": "Whistlers fall silent at the water’s edge. A predator approaches the feeding grounds.",
+      "cleaning": "At the waterline young Weavers pick parasites off their neighbors. Predators can see both species.",
+      "swarm": {
+        "meeting": "Royniki part around rocks in the shallows and regroup around food.",
+        "warning": "A predator lunges at the water. Royniki scatter, exposing the young."
+      },
+      "shell": {
+        "meeting": "Rocks fall at the waterline. Shieldbacks lock their plates above the young.",
+        "warning": "Shieldbacks feel the rock tremble by the water. Stones are about to fall into the shallows."
+      }
+    }
+  },
   "neighboursView": {
     "firstFlocks": "Another species dominates the nearby feeding grounds — the Whistlers. Their flocks recognize each other by short trills.",
     "firstNets": "You find scraps of hunting nets at the edge of the feeding grounds. Another species, the Weavers, makes them.",
@@ -10228,13 +10486,13 @@
   "guides": {
     "lights": {
       "name": "Gertzels",
-      "young": "In the dark, the pack is held together by short flashes.",
+      "young": "Gertzels mark gaps along the ice edge with flashes.",
       "neutral": "The glimmers respond to a familiar flash.",
       "allied": "The flock lights the way for stranded cubs.",
       "hostile": "When your pack approaches, the lights go out.",
       "meeting": {
         "title": "Lights under the ice",
-        "story": "Chains of lights break out in the feed-rich cracks. That's how the flickers show the young the way. How do you get to the food?",
+        "story": "At the ice edge Gertzels flash in sequence, guiding their young through cracks to food. How do you get to the food?",
         "choice1": {
           "label": "Follow the outbreaks along with the young",
           "outcome": "After several dangerous crossings, the young learned to learn the safe path behind the shimmers.",
@@ -10253,7 +10511,7 @@
       },
       "warning": {
         "title": "Light alarm",
-        "story": "Instead of short flares, the flickers give one long flare. There are cracks on the ice. How will the pack respond to the alarm?",
+        "story": "Gertzels switch to one long flash by the ice opening. Cracks are spreading. How will the pack respond to the alarm?",
         "choice1": {
           "label": "Teach young people to recognize the signal",
           "outcome": "It took time to learn, and now the young people are looking for a way out.",
@@ -10273,13 +10531,13 @@
     },
     "swarm": {
       "name": "Royniki",
-      "young": "Hundreds of tiny individuals change direction simultaneously.",
+      "young": "Royniki turn around rocks in tight formation, each following its neighbor.",
       "neutral": "At the corners, the swarm misses your pack.",
       "allied": "The swarm surrounds the young and takes them out of the danger zone.",
       "hostile": "The swarm closes ranks and blocks your group’s path.",
       "meeting": {
         "title": "Living cloud",
-        "story": "There was a rich source of food that gathered the horses. Then the squirrel splits and reconnects. How will the pack get to the stern?",
+        "story": "Royniki surround food by the rocks. The swarm splits at each outcrop and closes ranks again. How will the pack get to the stern?",
         "choice1": {
           "label": "Hold the line next to the swarm",
           "outcome": "After a long training, the horsemen began to leave the pack a place in the ranks.",
@@ -10298,7 +10556,7 @@
       },
       "warning": {
         "title": "Break in line",
-        "story": "Before a predator's throw, the cadets part. There are cubs behind them. How do you meet the next attack?",
+        "story": "Royniki part before a predator between the rocks, exposing the young. How do you meet the next attack?",
         "choice1": {
           "label": "Remember the swarm edges movement",
           "outcome": "It is dangerous to watch from the edge, but the young have learned to anticipate the throw.",
@@ -10318,13 +10576,13 @@
     },
     "shell": {
       "name": "Shieldbacks",
-      "young": "Strong plates on the backs of neighbors close in a common vault.",
+      "young": "Shieldbacks lock their plates together beneath falling rocks.",
       "neutral": "There's a passageway under the vault for your pack.",
       "allied": "Shields cover the young of both species.",
       "hostile": "When you see your pack, the thyrospins close the plates.",
       "meeting": {
         "title": "Living vault",
-        "story": "Stones are falling on the stern. The shields are pressed against each other, and the plates on their backs form a protective vault. How do you hide the young?",
+        "story": "Rocks tumble down a slope. Shieldbacks interlock their plates above the young. How do you hide the young?",
         "choice1": {
           "label": "Exercise together with the thyrospins",
           "outcome": "After much exercise, the neighbors learned to leave a passage for the young.",
@@ -10343,7 +10601,7 @@
       },
       "warning": {
         "title": "Trembling on foot",
-        "story": "Before the rockfall, the thyrospins at the edge of the vault shudder from the first tremors. How will the pack respond to this signal?",
+        "story": "Shieldbacks feel the rock tremble and lock plates before the rockfall. How will the pack respond to this signal?",
         "choice1": {
           "label": "Teach young people to recognize tremors",
           "outcome": "After several dangerous attempts, the young learned to retreat in time.",
@@ -10363,13 +10621,13 @@
     },
     "sail": {
       "name": "Windfinders",
-      "young": "Wide membranes capture weak airflows.",
+      "young": "Windfinders spread their membranes and ride updrafts in the clouds.",
       "neutral": "The windmills share an upstream with the pack.",
       "allied": "The windmills carry the young through the swirls.",
       "hostile": "The windmills are blocking access to the stream.",
       "meeting": {
         "title": "On the crest of the stream",
-        "story": "There's plenty of food in the clouds. The windmills open the membranes and rise with the warm air. How will the pack get to the feed layer?",
+        "story": "Food droplets rise on an updraft. Windfinders spread their membranes to climb. How will the pack get to the feed layer?",
         "choice1": {
           "label": "Climb up next to windmills",
           "outcome": "The first climbs took a lot of energy. The windmills showed the pack a quiet flow.",
@@ -10388,7 +10646,7 @@
       },
       "warning": {
         "title": "Folded sails",
-        "story": "The windmills fold the membranes at once before the gust of wind. What will the pack do?",
+        "story": "Windfinders fold their membranes and drop before a gust. What will the pack do?",
         "choice1": {
           "label": "Teach young people to watch their sails",
           "outcome": "A few young people were blown away by the wind, and the rest learned to get down in time.",

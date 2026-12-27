@@ -43,9 +43,8 @@ export default function Discovery(props: {
   const { event, game: g } = props;
   const copy = event.copy;
   const [chosen, setChosen] = createSignal<number>();
-  const result = () => event.options[chosen() ?? -1];
   function choose(i: number) {
-    if (result() || !event.options[i] || event.blocked[i]) return;
+    if (chosen() !== undefined || !event.options[i] || event.blocked[i]) return;
     setChosen(i);
     props.choose(i);
   }
@@ -62,7 +61,7 @@ export default function Discovery(props: {
   return (
     <section class="legacy-screen first-cell discovery">
       <header class="cell-intro">
-        <div class="eyebrow">{isContinuation(event.id) ? msg.rare.sequel : msg.rare.label}</div>
+        <div class="eyebrow">{event.climate ? msg.living.climates[event.climate] : isContinuation(event.id) ? msg.rare.sequel : msg.rare.label}</div>
         <h1>{copy.title}</h1>
         <p>{event.name ? formatText(copy.story, { other: event.name.toLowerCase() }) : copy.story}</p>
       </header>
@@ -89,22 +88,27 @@ export default function Discovery(props: {
           </Match>
         </Switch>
       </figure>
-      <div class="cell-summary episode-actions" aria-live="polite">
-        <Show when={result()} fallback={<>
+      {/* All replies share a grid cell so the artwork and header stay anchored.
+          Inactive layers reserve space but cannot be focused or announced. */}
+      <div class="cell-summary discovery-stack" aria-live="polite">
+        <div class="episode-actions" inert={chosen() !== undefined}>
           <h2>{copy.question}</h2>
           <For each={event.options}>{(reward, i) =>
             <button type="button" class="discovery-option" classList={{ deferred: reward.deferred }}
               disabled={event.blocked[i()]} aria-keyshortcuts={String(i() + 1)} onClick={() => choose(i())}>
-              <span>{reward.label}</span>
+              <span><Show when={event.preferred === i()}><span class="world-mark" role="img" aria-label={msg.living.bonus} title={msg.living.bonus}>✦ </span></Show>{reward.label}</span>
               <small>{event.blocked[i()] ? msg.choiceContext.blocked : reward.deferred ? msg.rare.deferred : g.showForecasts
                 ? discoveryEffect(reward) : discoveryContext(g.fate() ? 6 : event.number, reward.index, reward.gain)}</small>
             </button>
           }</For>
-        </>}>{reward => <>
-          <h2>{reward().note}</h2>
-          <p>{discoveryEffect(reward())}</p>
-          <button type="button" class="primary-action" onClick={props.resume}>{msg.rare.continue}<ResultIcon name="next" /></button>
-        </>}</Show>
+        </div>
+        <For each={event.options}>{(reward, i) =>
+          <div class="episode-actions" inert={chosen() !== i()}>
+            <h2>{reward.note}</h2>
+            <p>{discoveryEffect(reward)}{event.echo || event.memory ? ' · ' + (event.echo || event.memory) : ''}</p>
+            <button type="button" class="primary-action" onClick={props.resume}>{msg.rare.continue}<ResultIcon name="next" /></button>
+          </div>
+        }</For>
       </div>
     </section>
   );

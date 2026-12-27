@@ -1,3 +1,4 @@
+import { climate } from '../game/livingWorlds.ts';
 import { orbitalClimate } from '../game/orbitalClimate.ts';
 import { ease } from './hazardLight.ts';
 import { drawFleet } from './neighbourCities.ts';
@@ -533,7 +534,10 @@ function drawSystem(
       );
     }
   });
-  const starRadius = drawStar(ctx, cx, cy, 1.3, world, era === 'radiation');
+  // The close pair shares the luminosity budget and stays inside the first orbit.
+  const pair = climate(world) === 'binary';
+  const starRadius = drawStar(ctx, cx - (pair ? 9 : 0), cy, pair ? .82 : 1.3, world, era === 'radiation');
+  if (pair) drawStar(ctx, cx + 25, cy - 13, .39, { ...world, starSeed: seed + 31 }, false);
   function neighbor(index: number, radius: number, palette: string[]) {
     const [px, py] = bodies[index];
     const planet = world.candidates.find(body => body.slot === index);

@@ -1,3 +1,4 @@
+import { aftermath, climate } from '../game/livingWorlds';
 import { legacyNote } from '../game/formLegacy';
 import { faculties } from '../game/mind';
 import { traits } from '../game/community';
@@ -47,7 +48,7 @@ export default function VoyageResult(props: { game: Game }) {
       <dl class="voyage-stats" aria-label={msg.voyageResult.statistics}>
         <div>
           <dt>{msg.voyageResult.home}</dt>
-          <dd>{g.names().planet} · {planetNames[g.origin().kind]}</dd>
+          <dd>{g.names().planet} · {planetNames[g.origin().kind]} · {msg.living.climates[climate(g.origin())]}</dd>
         </div>
         <div>
           <dt>{msg.voyageResult.form}</dt>
@@ -87,6 +88,7 @@ export default function VoyageResult(props: { game: Game }) {
           <dd>{turns}</dd>
         </div>
       </dl>
+      <Show when={screen() === "flight" && aftermath(history())}>{text => <p>{text()}</p>}</Show>
       <ResultNote game={g} />
     </>
   );

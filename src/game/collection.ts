@@ -48,6 +48,7 @@ export function replayTip(current: readonly string[], collected: ReadonlySet<str
 }
 
 const eventChapter: Record<EventId, EpisodeNumber> = {
+  brine: 3, fragments: 3, relic: 3, lagoon: 5, iceWall: 5, calendar: 5, meteor: 5, decipher: 5, sanctuary: 5,
   blueStar: 1, greenWorld: 1,
   stoneArt: 5,
   manyHands: 5,

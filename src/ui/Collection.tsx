@@ -1,3 +1,4 @@
+import WorldArchive from './WorldArchive';
 import { instincts } from '../game/wildlife';
 import type { FormId } from '../game/formTraits';
 import { legacySummary } from '../game/formLegacy.ts';
@@ -25,6 +26,7 @@ export default function Collection(p: {
   const available = () => groups.filter(group => p.catalogue[group].length);
   const target = p.target ?? p.unread;
   const [tab, select] = createSignal(available().find(group => target?.startsWith(group + '.')) ?? available()[0]);
+  const [archive, showArchive] = createSignal(false);
   const [selected, setSelected] = createSignal(target);
   onMount(p.onViewed);
   const copy = msg.collection;
@@ -32,16 +34,18 @@ export default function Collection(p: {
   const has = (group: Group, id: string) => p.items.has(group + '.' + id);
   return <section class="collection">
     <p>{p.failed ? copy.error : p.testing ? copy.preview : copy.memo}{' '}
-      <Show when={p.catalogue[tab()].some(([id]) => has(tab(), id))}>{copy.inspect} </Show>
-      <Show when={p.catalogue[tab()].some(([id]) => !has(tab(), id))}>{copy.prompt}</Show>
+      <Show when={!archive() && p.catalogue[tab()].some(([id]) => has(tab(), id))}>{copy.inspect} </Show>
+      <Show when={!archive() && p.catalogue[tab()].some(([id]) => !has(tab(), id))}>{copy.prompt}</Show>
     </p>
     <div class="collection-groups">
       <For each={available()}>{group =>
-        <button aria-pressed={tab() === group} onClick={() => { setSelected(undefined); select(group); }}>
+        <button aria-pressed={!archive() && tab() === group} onClick={() => { showArchive(false); setSelected(undefined); select(group); }}>
           {copy[group]} <small>{p.catalogue[group].filter(([id]) => has(group, id)).length} / {p.catalogue[group].length}</small>
         </button>
       }</For>
+      <Show when={!p.testing}><button aria-pressed={archive()} onClick={() => showArchive(!archive())}>{msg.living.archive}</button></Show>
     </div>
+    <Show when={!archive()} fallback={<WorldArchive/>}>
     <ul class="collection-grid" aria-label={copy[tab()]}>
       <For each={p.catalogue[tab()]}>{([id, label], index) => {
         const key = () => tab() + '.' + id;
@@ -55,7 +59,7 @@ export default function Collection(p: {
               onClick={() => setSelected(expanded() ? undefined : key())}>
               <svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
                 <path data-entry={unlocked() ? id : undefined} fill-rule="evenodd"
-                  d={unlocked() ? collectionIcon(tab(), id) : 'M4 3h8v2H4zM10 5h2v4h-2zM7 8h4v2H7zM7 12h2v2H7z'} />
+                  d={unlocked() || tab() === 'forms' ? collectionIcon(tab(), id) : 'M4 3h8v2H4zM10 5h2v4h-2zM7 8h4v2H7zM7 12h2v2H7z'} />
               </svg>
               <Show when={unlocked()}>{label}</Show>
             </button>
@@ -81,6 +85,6 @@ export default function Collection(p: {
           </Show>
         </>;
       }}</For>
-    </ul>
+    </ul></Show>
   </section>;
 }

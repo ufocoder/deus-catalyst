@@ -58,7 +58,7 @@ export default function Observation(props: { game: Game }) {
       default: return msg.observationView.assembly;
     }
   };
-  const sighting = () => neighbourSighting(props.game.sighting());
+  const sighting = () => neighbourSighting(props.game.sighting(), origin(), biology());
   const story = () => !event() && !props.game.isNova() && view() === subject() && !animation()
     ? props.game.prompt().story : undefined;
   const stage = () => episode() === 1 ? 0 : (current().stage ?? 0);
