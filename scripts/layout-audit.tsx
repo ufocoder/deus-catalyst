@@ -29,7 +29,7 @@ window.forms=Object.keys(examples);
 window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
   const [slot,code]=examples[form];
   const route={form,home:{...system,...system.candidates.find(c=>c.slot===slot)},path:formPath(code)};
-  const issues=[],counts={},anchors={},art={},warnings={};
+  const issues=[],counts={},anchors={},art={},warnings={},risks={};
   for(let episode=1;episode<=7;episode++){
     if(episodeFilter && !episodeFilter.split(',').includes(String(episode)))continue;
     const paths=episode<6?[{}]:episode===6?ways.map(way=>({way})):targets;
@@ -72,7 +72,7 @@ window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
                 const shell=root.querySelector('main');
                 let dy=Math.ceil(Math.max(document.documentElement.scrollHeight,shell.scrollHeight,shell.getBoundingClientRect().bottom+scrollY)-innerHeight);
                 let reason='';
-                for(const [a,b] of [['.active-prompt','.decision-area'],['.decision-area','.stats-row'],['.decision-area','.strategic-warning'],['.stats-row','.decision-bar'],['.world-panel','.decision-bar']]){
+                for(const [a,b] of [['.active-prompt','.decision-area'],['.decision-area','.stats-row'],['.decision-area','.strategic-warning'],['.strategic-warning','.stats-row'],['.stats-row','.decision-bar'],['.world-panel','.decision-bar']]){
                   const x=root.querySelector(a),y=root.querySelector(b);
                   if(!x?.offsetHeight||!y?.offsetHeight)continue;
                   const overlap=x.getBoundingClientRect().bottom-y.getBoundingClientRect().top;
@@ -80,6 +80,17 @@ window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
                 }
                 const dx=Math.max(document.documentElement.scrollWidth-innerWidth, shell.scrollWidth-shell.clientWidth);
                 if(dy>0||dx>0)issues.push([key,side,dy,dx,reason,[...root.querySelectorAll('.game-panels,.world-panel,.viewport,.story-panel,.control-panel,.choices,.stats-row,.decision-bar')].map(e=>e.offsetHeight)]);
+                if(panels?.querySelector('.control-panel')?.offsetHeight){
+                  if(panels.querySelector('.strategic-warning button') || (difficulty==='hard' && panels.querySelector('.choice-effects')))
+                    issues.push([key,side,'unexpected forecast control']);
+                  for(const choice of panels.querySelectorAll('.choice.hazardous')){
+                    const icon=choice.querySelector('.choice-risk');
+                    if(!icon?.offsetWidth || !icon.getAttribute('aria-label')) issues.push([key,side,'missing risk marker']);
+                    const note=choice.querySelector('.choice-why');
+                    if(note?.textContent.trim() && !note.offsetHeight) issues.push([key,side,'hidden explanation']);
+                    risks[episode]=(risks[episode]??0)+1;
+                  }
+                }
                 const warning=root.querySelector('.scene-event.threat > p');
                 if(warning && side==='main'){
                   const title=warning.previousElementSibling.textContent;
@@ -125,5 +136,5 @@ window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
     }
   }
   const shifts=Object.entries(anchors).map(([k,a])=>[k,...a.map(list=>list.length?Math.max(...list)-Math.min(...list):0)]).filter(row=>row.slice(1).some(n=>n>1));
-  return {counts,issues,shifts,art,warnings};
+  return {counts,issues,shifts,art,warnings,risks};
 };

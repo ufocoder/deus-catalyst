@@ -29,7 +29,7 @@ const labels = [[],...[chemistryStats,biologyStats,biologyStats].map(row=>row.ma
 const markers = ['spectrum','reserve','migration','echo','surplus','seal','relay'];
 const longest = (lines:string[]) => lines.reduce((a,b)=>a.length>b.length?a:b);
 
-window.scanDiscovery = () => {
+window.scanDiscovery = (level = 'normal') => {
   const issues = [], shifts = [], coverage = new Set();
   let choices = 0;
   for (const [i,marker] of markers.entries()) {
@@ -39,7 +39,7 @@ window.scanDiscovery = () => {
     const stop = availableMoments(scenario).find(m=>m.id.startsWith('rare-'));
     if (!stop) throw Error('No discovery in episode '+number);
     const [game, dispose] = createRoot(end=>{
-      const g = createGame(initialPreview(scenario),undefined,'normal',true);
+      const g = createGame(initialPreview(scenario),undefined,level,true);
       walk(g,scenario,stop);
       return [g,end];
     });

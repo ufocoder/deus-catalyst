@@ -19,7 +19,7 @@ try{
     page.on('pageerror',e=>{ process.exitCode=1; console.error(spec,e.stack?.slice(0,350)??e.message); });
     await page.goto(pathToFileURL(dir+'/audit.html').href,{timeout:120000});
     if(discovery){
-      const result=await page.evaluate(async()=>{await document.fonts.ready;return window.scanDiscovery()});
+      const result=await page.evaluate(async level=>{await document.fonts.ready;return window.scanDiscovery(level)},process.env.LEVEL);
       console.log(spec,result.events,result.choices,result.issues.length,result.shifts.length);
       writeFileSync(dir+'/'+spec+'-discovery.json',JSON.stringify(result));
       if(result.issues.length||result.shifts.length)process.exitCode=1;
