@@ -2433,7 +2433,7 @@ html:has(.lineage[open]) { overflow:hidden; }
   .play-screen .world-panel > * { flex-shrink:0; }
   .lineage-action { order:1; width:100%; }
   .lineage-action button, .species-action { width:100%; }
-  .play-screen .viewport { aspect-ratio:auto; min-height:200px; height:clamp(240px,calc(100svh - 405px),min(49vw,560px)); }
+  .play-screen .viewport { aspect-ratio:auto; min-height:200px; }
   .world-panel :is(.scene-description,.scene-attributes,.scene-info,.scene-event,.scene-decision) {
     width:100%;
     margin-top:8px;
@@ -2445,7 +2445,6 @@ html:has(.lineage[open]) { overflow:hidden; }
   .world-panel > .scene-attributes { gap:10px 24px; margin-top:16px; }
   .world-panel > .scene-description { line-height:1.55; margin-top:12px; }
   .world-panel > .scene-attributes dd { overflow-wrap:anywhere; }
-  .civilization .viewport { height:clamp(215px,calc(100svh - 380px),min(39vw,450px)); }
   .play-screen .story-panel .stage-copy { font-size:clamp(15px,1.4vw,16px); line-height:1.5; }
   /* Size the answer anchor from the same layout as the visible prompt. */
   .play-screen .active-prompt, .play-screen .prompt-sizes > div {
@@ -2533,6 +2532,11 @@ html:has(.lineage[open]) { overflow:hidden; }
   }
   .decision-bar button { width:100%; min-height:50px; margin:0; font:550 16px/1.4 system-ui; }
   .mobile-details:not(:empty) { margin-bottom:8px; }
+  /* A contextual details button can appear and disappear between turns. */
+  .play-screen:is([data-chapter="4"],.civilization) .game-panels:not(.deciding)
+    .decision-bar:not(:has(.mobile-details:not(:empty)))::before {
+    content:""; display:block; height:54px;
+  }
   .decision-bar:has(.mobile-details:not(:empty) + .mobile-details:not(:empty)) {
     display:grid;
     grid-template-columns:repeat(2,minmax(0,1fr));
@@ -3066,9 +3070,12 @@ button.replay-episode:is(:hover, :focus-visible) {
 
 .scene-more { width:100%; margin-top:8px; font-size:14px; text-align:left; }
 .scene-more summary { color:var(--cyan); cursor:pointer; }
-/* Desktop keeps the situation with the question on every observation tab. */
+/* Show a warning beside its scene. Other tabs keep the context with the question. */
 @media (min-width:821px) {
-  .game-panels:has(.active-prompt .stage-copy) .world-panel :is(.current-story, .scene-event p) { display:none; }
+  .game-panels:has(.active-prompt .stage-copy) .world-panel .current-story,
+  .game-panels:has(.active-prompt .stage-copy) .scene-event:not(.threat) p,
+  .game-panels:has(.scene-event.threat > p:not(:empty)) .active-prompt .stage-copy { display:none; }
+  .scene-event.threat > p { max-width:54ch; text-wrap:balance; margin-top:7px; }
 }
 
 .timeline .journal-filters {
@@ -3144,12 +3151,30 @@ button.replay-episode:is(:hover, :focus-visible) {
 .discovery .cell-portrait > * { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .discovery .cell-portrait canvas { max-height: 100%; image-rendering: pixelated; }
 .discovery .cell-portrait:has(> .finale) { mask-image: none; }
-.discovery .cell-portrait > .finale { height: auto; aspect-ratio: 400/180; }
+/* Settlement and memory canvases have different intrinsic proportions. */
+.discovery .cell-portrait > .finale { height: auto; aspect-ratio: auto; }
 @media (min-width: 821px) {
   .discovery .cell-portrait:has(> .finale) { height: auto; }
+  .discovery .cell-portrait > .finale { max-height: 68svh; }
+  /* Use the column width when possible, keeping headroom for the top bar. */
+  .episode-goal .mission-art { height:min(46vw, 72svh); }
+  .episode-goal .mission-art .finale { max-height:100%; }
+  .episode-summary .cell-portrait .finale { max-height:68svh; }
+  .discovery .cell-portrait:not(:has(> .finale)) { height:min(68svh,42vw); }
   .first-cell .cell-intro { align-self: end; }
   .first-cell .cell-summary { align-self: start; }
 }
+@media (min-width:821px) and (max-height:640px) {
+  .legacy-screen.first-cell.discovery { padding-block: 14px; }
+}
+@media (min-width:821px) and (max-height:700px) {
+  .legacy-screen.first-cell.episode-summary { padding-block:6px; row-gap:12px; }
+  .episode-summary .cell-intro h1 { margin-block:6px; font-size:min(10cqi,40px); }
+  .episode-summary .cell-portrait .specimen { width:min(100%,80svh); }
+}
+.discovery-stack { display:grid; }
+.discovery-stack > .episode-actions { grid-area:1/1; min-width:0; }
+.discovery-stack > [inert] { visibility:hidden; }
 .discovery .cell-summary h2 { font-size: clamp(18px, 2vw, 23px); margin: 0 0 14px; }
 .discovery .cell-summary p { color: var(--action); }
 .discovery .discovery-option { background: #0c1e30; border: 1px solid #396387; margin-top: 8px; }
@@ -3360,6 +3385,27 @@ ol.evolution-trail {
 @media (min-width:821px) {
   .play-screen .world-panel { max-height:calc(100svh - 112px); }
   .play-screen .world-panel > .viewport { flex-shrink:1; }
+  /* A stable chapter budget leaves space for the longest turn notes. */
+  .play-screen[data-chapter="2"] { --notes-room: 280px; }
+  .play-screen[data-chapter="3"],
+  .play-screen[data-chapter="4"] { --notes-room: 320px; }
+  @media (max-width:960px) {
+    .play-screen[data-chapter="3"] { --notes-room:328px; }
+  }
+  .play-screen[data-chapter="6"] { --notes-room: 260px; }
+  .play-screen[data-chapter="7"] { --notes-room: 300px; }
+  .play-screen .viewport {
+    height:clamp(190px,var(--room) - var(--notes-room,338px),min(49vw,560px));
+  }
+  .civilization .viewport { height:clamp(215px,var(--room) - 294px,min(39vw,450px)); }
+  .play-screen .game-panels .world-panel:not([data-tight]) > .viewport { flex-shrink:0; }
+  .world-panel[data-dense] > :is(.scene-description,.scene-info,.scene-attributes,.scene-event,.scene-decision) {
+    margin-top:6px; line-height:1.35;
+  }
+  .world-panel[data-dense] > .scene-attributes { gap:6px 12px; }
+  .world-panel[data-dense] > .scene-attributes :is(dt,dd) { display:inline; }
+  .world-panel[data-dense] > .scene-attributes dd { margin-left:.5em; font-size:14px; }
+  .world-panel[data-dense] > .scene-decision strong { display:inline; margin-right:.5em; }
   @media (max-height:840px) {
     .play-screen .world-panel { max-height:calc(100svh - 66px); }
   }
@@ -3445,7 +3491,22 @@ ol.evolution-trail {
   .play-screen .game-panels:not(.deciding) .control-panel { display:none; }
   .play-screen .game-panels.deciding { grid-template-rows:25% minmax(0,1fr) auto; }
   .play-screen .game-panels.deciding .story-panel { margin-bottom:0; }
-  .play-screen .game-panels .viewport { min-height:120px; }
+  /* Reserve the same illustration area on each turn, even when notes wrap. */
+  .play-screen .game-panels .viewport {
+    min-height:120px;
+    flex:0 0 clamp(90px, 100dvh - var(--observation-room,450px), 86vw);
+  }
+  .play-screen[data-chapter="1"] { --observation-room:515px; }
+  .play-screen[data-chapter="4"] { --observation-room:485px; }
+  .play-screen[data-chapter="2"] { --observation-room:390px; }
+  .play-screen[data-chapter="6"] { --observation-room:350px; }
+  .play-screen[data-chapter="7"] { --observation-room:400px; }
+  .play-screen.civilization { --observation-room:480px; }
+  .world-panel[data-dense] > :is(.scene-description,.scene-info,.scene-attributes,.scene-event,.scene-decision) {
+    margin-top:4px; line-height:1.32;
+  }
+  .world-panel[data-dense] .scene-decision strong { display:inline; margin-right:.5em; }
+  .world-panel[data-tight] > .viewport { flex-shrink:1; }
 }
 .play-screen .world-panel > .viewport ~ :not(dialog) { zoom:var(--notes-scale,1); }
 @media (max-width:420px) and (max-height:700px) {
@@ -3507,10 +3568,44 @@ ol.evolution-trail {
   .play-screen .decision-area:not([data-spacing]) .choice { padding:2px 5px; font-size:14px; }
   .play-screen .decision-area:not([data-spacing]) .choice :is(.choice-why,.choice-risk) { font-size:13px; }
   .play-screen .game-panels.deciding { margin-inline:-9px; }
+  .play-screen[data-chapter="3"] .game-panels.deciding { grid-template-rows:23% minmax(0,1fr) auto; }
+  .play-screen .world-panel:has(.planet-loss) :is(.scene-description,.scene-info,.scene-attributes,.scene-event,.scene-decision) { margin-top:4px; line-height:1.28; }
   .play-screen .game-panels .decision-bar { padding-block:4px; }
   .play-screen .story-panel .stage-copy { font-size:13px; line-height:1.26; }
   .play-screen .active-prompt:not([data-spacing]) .decision-question { margin-block:2px; }
   .play-screen.civilization .world-panel .scene-caption { min-height:63px; }
+}
+
+@media (max-width:820px) and (max-height:700px) {
+  .game-shell:has(.episode-goal) { padding-inline:12px; }
+  .mission.episode-goal, .mission.episode-goal:has(.discovery-legacy) {
+    grid-template-rows:minmax(68px,1fr) auto auto;
+    padding-top:2px;
+  }
+  .episode-goal > .mission-art, .episode-goal:has(.discovery-legacy) .mission-art {
+    height:100%; min-height:0; max-height:26svh; margin:0;
+    grid-template-rows:minmax(0,1fr);
+  }
+  .episode-goal h1 { font-size:25px; margin-block:4px; }
+  .episode-goal p, .episode-goal .discovery-legacy { font-size:14px; line-height:1.35; margin-bottom:5px; }
+  .episode-goal .win-conditions { padding-top:4px; }
+  .episode-goal :is(.stellar-clock,.time-rule) { margin-top:4px; line-height:1.3; }
+  .episode-goal > footer { padding-block:6px max(5px,env(safe-area-inset-bottom)); }
+  .episode-goal .primary-action { min-height:44px; padding-block:6px; }
+  .legacy-screen.first-cell.episode-summary { gap:4px; padding-block:3px; }
+  .episode-summary .cell-intro h1 { margin-block:4px; font-size:min(8cqi,30px); }
+  .episode-summary .cell-intro p { font-size:14px; line-height:1.35; }
+  .episode-summary .cell-portrait .specimen { width:min(64vw,21svh); }
+  .episode-summary .cell-portrait .community { max-height:20svh; }
+}
+
+@media (max-width:360px) and (max-height:640px) {
+  .episode-summary .cell-portrait .specimen { width:18svh; }
+  .episode-summary:has(.inherited-effects) .cell-portrait :is(.community,.finale) { max-height:16svh; }
+  .episode-summary .inherited-effects { line-height:1.3; }
+  .legacy-screen.first-cell.episode-summary { padding-block:0; }
+  .episode-summary .inherited-effects p { margin-block:3px; }
+  .episode-summary .inherited-effects h2 { font-size:15px; margin-bottom:4px; }
 }
 
 .world-trait { color: #87e6e2; font-size: 14px; line-height: 1.4; }

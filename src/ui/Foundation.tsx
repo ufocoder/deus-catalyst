@@ -83,7 +83,7 @@ export default function Foundation({ game: g, final }: { game: Game; final?: boo
         }</Show>
       </ChapterSummary>
     }>
-      <section class="play-screen awakening">
+      <section class="play-screen awakening" data-chapter={final ? 7 : 6}>
         <GamePanels turn={g.last()}>
           <section class="world-panel">
             <ObservationTabs tabs={[msg.tabs.system, msg.tabs.planet, msg.tabs.inhabitants, msg.tabs.settlements]} subject={msg.tabs.settlements} selected={view()} select={setView}

@@ -57,7 +57,7 @@ export default function Awakening({ game: g }: { game: Game }) {
         </ChapterSummary>
       }
     >
-      <section class="play-screen awakening">
+      <section class="play-screen awakening" data-chapter="4">
         <GamePanels turn={g.last()}>
           <section class="world-panel">
             <ObservationTabs tabs={views} sound={step().event === 'flood' || step().event === 'current' ? 'flood' : step().event === 'visitors' ? 'contact' : undefined}

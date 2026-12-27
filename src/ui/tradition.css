@@ -2,6 +2,9 @@
 .tradition .cell-portrait > .meeting-map {
   position:relative; height:auto; aspect-ratio:240/130; max-width:min(100%,75svh);
 }
+@media (min-width:821px) {
+  .tradition .cell-portrait > .meeting-map { max-width:100%; }
+}
 .meeting-map canvas { width:100%; display:block; mask-image:radial-gradient(ellipse,#000 51%,transparent 73%); }
 .meeting-map button {
   position:absolute; transform:translate(-50%,-50%); width:44px; height:44px;

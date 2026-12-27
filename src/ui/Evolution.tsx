@@ -23,7 +23,7 @@ export default function Evolution(props: { game: Game }) {
   const title = () => props.game.event()?.title ?? props.game.current().title;
 
   return (
-    <section class="play-screen">
+    <section class="play-screen" data-chapter={props.game.current().chapter ?? episode()}>
       <GamePanels turn={props.game.last()}>
         <Observation game={props.game} />
         <StoryPanel title={title()} prompts={prompts()} question={prompt().question}>

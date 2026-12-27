@@ -23,13 +23,18 @@ export function fitPanels(panels: HTMLElement) {
     const room = height - bar.offsetHeight;
     world.style.maxHeight = room+'px';
     world.style.removeProperty('--notes-scale');
-    // Keep an illustration even on the longest observations.
-    if (world.scrollHeight > room+1) {
-      for (const scale of ['.94', '.88', '.82', '.78']) {
-        world.style.setProperty('--notes-scale',scale);
-        if (world.scrollHeight <= room+1) break;
-      }
+    // First reclaim vertical gaps, then let unusually long notes
+    // borrow room from the scene before reducing readability.
+    delete world.dataset.tight;
+    delete world.dataset.dense;
+    const crowded = () => world.scrollHeight > room + 1;
+    if (crowded()) world.dataset.dense = '';
+    for (const scale of ['.94', '.88', '.82']) {
+      if (!crowded()) break;
+      world.style.setProperty('--notes-scale', scale);
     }
+    if (crowded()) world.dataset.tight = '';
+    if (crowded()) world.style.setProperty('--notes-scale', '.78');
   }
   if (!controls.offsetHeight || controls.querySelector('[aria-expanded=true]')) return;
   const prompt = panels.querySelector<HTMLElement>('.active-prompt')!;
@@ -54,7 +59,11 @@ export function fitPanels(panels: HTMLElement) {
   space(prompt, top - prompt.getBoundingClientRect().top - 5, mobile ? .76 : .8);
   const remaining = controls.clientHeight;
   const meters = mobile ? Math.min(106, Math.max(96, height * .18)) : panels.closest('.civilization') ? 144 : 110;
-  const reserve = Math.min(meters, remaining*.32);
+  // Short phones need room for six actions. Keep the same track for every
+  // turn, even when the current decision offers only two short answers.
+  const compactCreature = mobile && height < 560 && panels.closest('[data-chapter="3"]');
+  const shortCreature = !mobile && height < 575 && panels.closest('[data-chapter="3"]');
+  const reserve = Math.min(meters, remaining*.32, compactCreature ? 82 : shortCreature ? 90 : Infinity);
   controls.style.setProperty('--meters',reserve+'px');
   if (warning) fit(warning, 46);
   const note = warning ? warning.getBoundingClientRect().height + 4 : 0;
