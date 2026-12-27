@@ -35,12 +35,14 @@ function spike(c: Context, x: number, y: number, t: number) {
 
 export function drawMembrane(c: Context, frame: ReturnType<typeof membraneFrame>, t: number, sealed: number) {
   const { dot, box } = pixelBrush(c);
-  const x = 160, y = 120, f = ease(sealed / .8);
-  box(0, 0, 320, 240, '#04102b');
+  // Leave room for the outermost spike after sealing (110 × 1.08 + 12).
+  const { width, height } = c.canvas;
+  const x = width / 2, y = height / 2, f = ease(sealed / .8);
+  box(0, 0, width, height, '#04102b');
   light(c, x, y, 192, '#2366ce', .65);
   for (let i = 0; i < 170; i++) {
-    const u = hash(i, 2) * 320 + sin(t + i) * 2;
-    const v = (hash(i, 8) * 240 + t * (i % 5)) % 240;
+    const u = hash(i, 2) * width + sin(t + i) * 2;
+    const v = (hash(i, 8) * height + t * (i % 5)) % height;
     if (i % 7 === 0) light(c, u, v, 7, '#63eaff', .38);
     dot(u, v, i % 7 ? 0 : 1, '#9de6ff82');
   }
@@ -126,6 +128,37 @@ function scent(c: Context, target: Target, t: number) {
   }
 }
 
+function signal(c: Context, specimen: SpecimenState, target: Target, t: number) {
+  if (target === 'kin') {
+    c.save();
+    c.translate(70, 30);
+    drawCreature(c, { ...specimen, kind: 'creature', solitary: true }, t);
+    c.restore();
+  } else if (target === 'predator') predator(c, t);
+  else for (let i = 0; i < 16; i++) {
+    const a = t * .3 + i * 2.4, r = Math.sqrt(i) * 10;
+    food(c, 160 + r * cos(a), 120 + r * sin(a), 8 + i % 6);
+  }
+}
+
+// Show a still reference for each answer, using the same anatomy as the puzzle.
+export function senseSample(canvas: HTMLCanvasElement, specimen: SpecimenState, target: Target, mode: string) {
+  const tile = document.createElement('canvas');
+  tile.width = 320;
+  tile.height = 240;
+  const c = tile.getContext('2d')!;
+  if (mode === 'chemical') scent(c, target, 0);
+  else if (mode === 'wave') vibration(c, target, 0);
+  else signal(c, specimen, target, 0);
+  const out = canvas.getContext('2d')!;
+  out.clearRect(0, 0, canvas.width, canvas.height);
+  out.imageSmoothingQuality = 'high';
+  const w = mode === 'wave' || (mode === 'chemical' && target !== 'food') ? 252
+    : mode === 'chemical' || target === 'food' ? 120 : 180;
+  const h = Math.min(w, 156);
+  out.drawImage(tile, 160 - w / 2, 120 - h / 2, w, h, (252 - w) / 2, (180 - h) / 2, w, h);
+}
+
 export function senseRenderer(c: Context, specimen: SpecimenState) {
   const plan = settlementPlan(specimen.home, specimen.biology, appearance(specimen).env);
   const buffer = document.createElement('canvas');
@@ -146,18 +179,9 @@ export function senseRenderer(c: Context, specimen: SpecimenState) {
       else vibration(c, target, t);
       return;
     }
-    if (target === 'kin') {
-      c.save();
-      c.translate(70, 30);
-      drawCreature(c, { ...specimen, kind: 'creature', solitary: true }, t);
-      c.restore();
-    } else if (target === 'predator') predator(c, t);
-    else for (let i = 0; i < 16; i++) {
-      const a = t * .3 + i * 2.4, r = Math.sqrt(i) * 10;
-      food(c, 160 + r * cos(a), 120 + r * sin(a), 8 + i % 6);
-    }
+    signal(c, specimen, target, t);
     if (!revealed) {
-      const grid = [7, 4, 2][roundIndex], w = round(320 / grid), h = round(240 / grid);
+      const grid = [4, 3, 2][roundIndex], w = round(320 / grid), h = round(240 / grid);
       focus.drawImage(c.canvas, 0, 0, w, h);
       c.drawImage(buffer, 0, 0, w, h, 0, 0, 320, 240);
     }

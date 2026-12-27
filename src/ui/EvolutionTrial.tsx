@@ -3,7 +3,7 @@ import type { Game } from '../game/createGame';
 import { inheritedSense } from '../game/culture';
 import { membraneFrame, senseOrder, targets, trialStat, type Target, type Trial } from '../game/evolutionTrials';
 import { msg } from '../locales/index.ts';
-import { drawMembrane, senseRenderer } from '../render/evolutionTrials';
+import { drawMembrane, senseRenderer, senseSample } from '../render/evolutionTrials';
 import { playEffect } from '../soundEffects';
 import ResultIcon from './ResultIcon';
 import StableText from './StableText';
@@ -78,6 +78,11 @@ export default function EvolutionTrial(props: TrialProps) {
     else setFeedback(spikes ? membrane.toxic : membrane.hungry);
   }
 
+  function sample(el: HTMLCanvasElement, item: Target) {
+    const specimen = game.appearanceFrame().specimen;
+    createEffect(() => senseSample(el, specimen, item, mode()));
+  }
+
   function guess(answer: Target) {
     setAnswer(answer);
     if (!revealed()) return;
@@ -101,8 +106,8 @@ export default function EvolutionTrial(props: TrialProps) {
       <h1>{copy.title}</h1>
       <p>{copy.task}</p>
     </header>
-    <figure class="cell-portrait">
-      <canvas ref={canvas} width="320" height="240" role="img" aria-label={copy.title} />
+    <figure class="cell-portrait" classList={{ 'membrane-map': kind === 'membrane' }}>
+      <canvas ref={canvas} width="320" height={kind === 'membrane' ? 300 : 240} role="img" aria-label={copy.title} />
     </figure>
     <div class="cell-summary episode-actions">
       <Show when={kind === 'membrane'} fallback={<>
@@ -135,6 +140,9 @@ export default function EvolutionTrial(props: TrialProps) {
           <For each={targets}>{item =>
             <button disabled={revealed()} classList={{ correct: revealed() && answer() === item, incorrect: !revealed() && answer() === item }}
               onClick={() => guess(item)}>
+              <Show when={answer() !== item}>
+                <canvas width="252" height="180" aria-hidden="true" ref={el => sample(el, item)} />
+              </Show>
               <span aria-hidden="true">{answer() === item ? revealed() ? '✓' : '×' : ''}</span>
               {senses[item]}
             </button>}
@@ -143,9 +151,16 @@ export default function EvolutionTrial(props: TrialProps) {
       </Show>
       <Show when={done()} fallback={
         <Show when={kind === 'membrane'} fallback={
-          <button class="primary-action" disabled={!revealed()} onClick={() => { setAnswer(undefined); setIndex(i => i + 1); }}>
-            {senses.next}<span>{index() + 1} / {order.length}</span>
-          </button>
+          <Show when={revealed()} fallback={
+            <div class="journey-steps sense-progress">
+              <For each={order}>{(_, i) => <span classList={{ reached: i() < index(), current: i() === index() }} />}</For>
+              <b>{index() + 1} / {order.length}</b>
+            </div>
+          }>
+            <button class="primary-action" onClick={() => { setAnswer(undefined); setIndex(i => i + 1); }}>
+              {senses.next}<span>{index() + 1} / {order.length}</span>
+            </button>
+          </Show>
         }>
           <button class="primary-action" onClick={seal}>{membrane.seal}<ResultIcon name="next" /></button>
         </Show>
