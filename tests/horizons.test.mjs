@@ -1,3 +1,4 @@
+import { stellarAnatomy } from '../src/render/stellarAnatomy.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { projectLink, victoryMessage } from '../src/game/victory.ts';
@@ -7,7 +8,10 @@ import { chooseCourse, courses, technology } from '../src/game/paths.ts';
 import { crisis } from '../src/crises.ts';
 import { projects, routes, proposals, direction, outcome, projectStory } from '../src/game/horizons.ts';
 import { digitalScene } from '../src/render/digital.ts';
+import { examples, formPath } from '../src/testing/formPaths.ts';
+import { anatomyPath } from '../src/scenarios/evolution.ts';
 import { wandererScene, sails } from '../src/render/wanderers.ts';
+import { stellarContour } from '../src/render/stellarBody.ts';
 import { renderPixels } from '../src/render/pixelScene.ts';
 import { flightMoons } from '../src/render/flightMoons.ts';
 import { alternates } from '../src/game/alternateEndings.ts';
@@ -59,6 +63,40 @@ test('У звёздных странников форма паруса зави�
   spider[27] = 3;
   spider[28] = 3;
   assert.equal(wandererScene(home, spider), 'wanderers');
+});
+
+test('Все 46 видов летят своей семьёй под одним типом паруса в обеих сценах', () => {
+  const system = generateWorld(() => .5);
+  const variants = new Set();
+  for (const [id, [slot, code]] of Object.entries(examples)) {
+    const home = systemAt(system, slot);
+    const body = anatomyPath([...formPath(code)].map(n => Number(n) - 1));
+    const sail = wandererScene(home, body);
+
+    if (id === 'spiral') assert.equal(sail, 'coil');
+    // Exercise the full pixel pipeline once for each distinct membrane.
+    if (variants.has(sail)) continue;
+    variants.add(sail);
+    const actors = [];
+    const cast = () => (t, x, y, size, pose) => actors.push({ x, y, size, pose });
+    const shots = shotsFor('wanderers', home, true, body, cast);
+    assert.equal(shots[0].caption, shotsFor('wanderers', home, false, body, cast)[1].caption);
+    for (const shot of shots) {
+      const draw = renderPixels({
+        createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+        putImageData() {},
+      }, shot.paint);
+      for (const time of [0, shot.stillTime, shot.duration]) {
+        actors.length = 0;
+        draw(time);
+        assert.equal(actors.length, 3, id);
+        assert.ok(actors.every(({ x, y, size, pose }) =>
+          pose.floating && x > 0 && x < 400 && y > 0 && y < 180 && size > 0), id);
+        assert.ok(actors[2].size < actors[0].size && actors[2].size < actors[1].size, id);
+      }
+    }
+  }
+  assert.equal(variants.size, 10);
 });
 
 test('Четыре ракурса полёта учитывают спутники родной планеты', () => {
@@ -362,5 +400,43 @@ test('Окружение финала меняется со средой даж�
     });
     for (let i = 1; i < frames.length; i++) for (const previous of frames.slice(0, i))
       assert.ok(frames[i].some((v, j) => v !== previous[j]), scene(environments[i]).name);
+  }
+});
+
+test('Прожилки странников светятся внутри полупрозрачного контура без деталей исходного спрайта', () => {
+  function frame(value, t = 0) {
+    const pixels = new Uint8ClampedArray(180 * 180 * 4).fill(value);
+    for (let y = 0; y < 180; y++) for (let x = 0; x < 180; x++) {
+      pixels[4 * (180 * y + x) + 3] = Math.hypot(x - 90, y - 90) < 52 ? 255 : 0;
+    }
+    const dots = [];
+    stellarContour((...dot) => dots.push(dot), pixels, 'spiral', 64, 50, 0, 1, t, [125, 213, 255], 1);
+    return dots;
+  }
+  const contour = frame(0);
+  assert.deepEqual(contour, frame(255));
+  assert.notDeepEqual(contour, frame(0, 1));
+  assert.ok(contour.every(([, , , a]) => a > 0 && a < 1));
+  assert.ok(contour.some(([, , , a]) => a > .6));
+  assert.ok(contour.some(([, , , a]) => a < .3));
+  const inside = contour.filter(([x, y]) => Math.hypot(x - 50, y - 32) < 12);
+  assert.ok(inside.some(([, , , a]) => a > .5));
+  assert.ok(inside.some(([, , , a]) => a < .25));
+});
+
+test('Органы всех 46 странников остаются на ткани и не меняют точки крепления при пульсации', () => {
+  const pixels = new Uint8ClampedArray(180 * 180 * 4);
+  for (let y = 0; y < 180; y++) for (let x = 0; x < 180; x++) {
+    if (Math.hypot(x - 90, y - 90) < 70 && (x + 3 * y) % 17 !== 0)
+      pixels[4 * (180 * y + x) + 3] = 255;
+  }
+  for (const id of Object.keys(examples)) {
+    const first = stellarAnatomy(id, pixels, 0, [130, 170, 255]);
+    const later = stellarAnatomy(id, pixels, 3.2, [255, 207, 110]);
+    assert.ok(first.map.some(Boolean), id);
+    for (let i = 0; i < first.map.length; i++) {
+      if (first.map[i] || first.glow[i]) assert.ok(pixels[4 * i + 3], id);
+      assert.equal(Boolean(first.map[i]), Boolean(later.map[i]), id);
+    }
   }
 });
