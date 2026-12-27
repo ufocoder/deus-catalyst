@@ -7732,9 +7732,9 @@
     },
     "wanderers": {
       "title": "Star Wanderers",
-      "start": "In this version of the future, researchers have grown live sails, water, gas and radiation protection inside sealed folds, and in-orbit testing ahead.",
+      "start": "The wanderers grow longer. Sail veins show through translucent skin that retains water and gas. In sunlight, symbionts produce oxygen.",
       "action": "Unlocking the solar sails",
-      "ending": "In the light of its home star, the cub first spread a golden sail between two adult wanderers, born in outer space, and the ship on which its ancestors left the planet will no longer be needed.",
+      "ending": "Between the two adults, the young traveler opened its golden sail. Symbionts stirred in its folds. Far from the star, the family will slow its metabolism and draw on stored reserves.",
       "caption": "A cub reveals for the first time a golden sail between two adult wanderers above the planet.",
       "sky": {
         "title": "On the edge of the sky",
@@ -7755,7 +7755,7 @@
       },
       "cover": {
         "title": "Cover",
-        "story": "In bright light, the shell heats up rapidly, and in the shade, it gradually loses heat.",
+        "story": "Their skin heats up quickly in sunlight and cools slowly in the shade.",
         "question": "How to protect the flock from overheating in the light?",
         "choice1": {
           "label": "Flake off",
@@ -10427,9 +10427,15 @@
     "close": "Close the history of civilization"
   },
   "wanderers": {
+    "coil": "The young traveler unfurls a golden sail along the curve of its body.",
+    "orbit": "Solar arcs. Light flows from the centre of the golden sail to its edges.",
+    "crystal": "Facets of a golden sail unfold in the starlight.",
+    "streamers": "Stellar wake. Golden veins light up along the youngster’s body.",
+    "fins": "Luminous fin. A golden wave crosses the youngster’s translucent body.",
+    "kite": "High sail. The youngster unfurls in the starlight.",
     "thread": "Between the two colonies, the cub unfurls a golden ribbon of sail.",
-    "corona": "A sun crown, a cub reveals six golden petals between adult wanderers.",
-    "dome": "The living dome. The eight-armed wanderers spread their sails over the planet. There's a baby floating next to it."
+    "corona": "Solar crown. Golden veins radiate across the youngster’s sail.",
+    "dome": "The living dome. Above the planet, the young traveler follows its parents and opens a golden canopy."
   },
   "world": {
     "collision": "Two rocky planets collided and merged.",

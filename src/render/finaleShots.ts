@@ -1,7 +1,7 @@
 import { sceneMedium, type Medium } from '../game/settlements.ts';
 import type { Future } from '../game/heritage.ts';
 import type { StoryArt } from './heritage.ts';
-import type { PerformanceScene } from './epilogueStage.ts';
+import type { Cast, PerformanceScene } from './epilogueStage.ts';
 import { engrave, rediscover } from './tabletEpilogues.ts';
 import { festival, workshop } from './cityEpilogues.ts';
 import { observers, rewild, wardens } from './habitatEpilogues.ts';
@@ -30,7 +30,7 @@ import { machineShots } from './machineShots.ts';
 import { seedShots } from './seedShots.ts';
 import { flightShots } from './flightShots.ts';
 import { digitalCaptions, digitalScene } from './digital.ts';
-import { crossing, wandererCaptions, wandererScene } from './wanderers.ts';
+import { crossing, sailingFamily, wandererCaptions, wandererScene } from './wanderers.ts';
 import { blueprint, commonWord } from './legacySignals.ts';
 import { lagoon, memoryDawn } from './legacyLandscapes.ts';
 
@@ -176,7 +176,7 @@ export function natureShots(id: Destiny, medium: Medium = 'land'): Shot[] {
   return id === 'living' ? [detail, portrait] : [portrait, detail];
 }
 
-export function shotsFor(scene: Ending, world: System, legacy = false, biology: readonly number[] = []): Shot[] {
+export function shotsFor(scene: Ending, world: System, legacy = false, biology: readonly number[] = [], cast?: Cast): Shot[] {
   if (scene === 'flight') {
     const shots = flightShots(world, sceneMedium(world, biology), biology[12]);
     return legacy ? closeWith(shots, names.orbitalCity, cityInOrbit, 12, 9) : shots;
@@ -197,8 +197,9 @@ export function shotsFor(scene: Ending, world: System, legacy = false, biology: 
   if (scene === 'wanderers') {
     const form = wandererScene(world, biology);
     const caption = form === 'wanderers' ? projects.wanderers.caption : wandererCaptions[form];
-    const family = { name: names.sails, caption, duration: 10, stillTime: 6 };
-    if (legacy) return closeWith([family], names.crossing, crossing(form), 14, 8);
+    const family = { name: names.sails, caption, duration: 10, stillTime: 6,
+      ...(cast && { paint: sailingFamily(form, cast), smooth: true }) };
+    if (legacy) return closeWith([family], names.crossing, crossing(form, cast), 14, 8);
     return [{ ...names.ancestors, duration: 11, stillTime: 6, paint: departure, smooth: true }, family];
   }
   if (scene === 'digital') {

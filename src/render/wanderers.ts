@@ -1,3 +1,6 @@
+import { evolvedForm } from '../game/formTraits.ts';
+import { adaptations, livingSail, stellarSprite } from './stellarSails.ts';
+import type { Cast } from './epilogueStage.ts';
 import { solarSails as octopus, sailingOctopod } from './octopods.ts';
 import { msg } from '../locales/index.ts';
 import { creatureForm, forms } from '../morphology.ts';
@@ -20,7 +23,9 @@ import {
 import { ease } from './hazardLight.ts';
 type Brush = Parameters<PixelScene>[0];
 const { round, cos, sin, PI, sqrt, max } = Math;
-function rosetteSprite({ dot, line, glow, glint }: Brush) {
+function rosetteSprite(brush: Brush, actor?: ReturnType<Cast>) {
+  if (actor) return livingSail(brush, actor, [152, 247, 255], 1.62);
+  const { dot, line, glow, glint } = brush;
   return function (cx: number, cy: number, r: number, t: number, young: boolean) {
     const rim = young ? [255, 224, 132] : [152, 247, 255],
       base = young ? [166, 55, 46] : [66, 55, 150];
@@ -56,12 +61,12 @@ function rosetteSprite({ dot, line, glow, glint }: Brush) {
     glint(cx, cy, young ? warm : aqua, r / 30);
   };
 }
-const rosette: PixelScene = brush => {
+const rosette = (brush: Brush, cast?: Cast) => {
   const { space, globe, sun } = brush;
-  const animal = rosetteSprite(brush);
+  const animal = rosetteSprite(brush, cast?.(brush));
   space(22, [84, 42, 101]);
   const earth = globe(109, 0.79, -0.56, -0.44, -0.16);
-  sun(306, 51, 0.7, 0.81);
+  sun(330, 40, 0.7, 0.81);
   return (t: number) => {
     earth(330, 226, t * 0.32);
     animal(116 + 4 * cos(t * 0.26), 73 + 3 * sin(t * 0.4), 38, t + 2, false);
@@ -69,7 +74,9 @@ const rosette: PixelScene = brush => {
     animal(163 + 3 * sin(t * 0.27), 123 - 5 * ease(t / 5), 28, t, true);
   };
 };
-function wanderersSprite({ dot, line, glow }: Brush) {
+function wanderersSprite(brush: Brush, actor?: ReturnType<Cast>) {
+  if (actor) return livingSail(brush, actor, [111, 255, 221], 99);
+  const { dot, line, glow } = brush;
   return function (cx: number, cy: number, size: number, t: number, baby: boolean) {
     const spread = baby ? 0.21 + 0.79 * ease(t / 6) : 0.9 + 0.06 * sin(t * 0.64);
     const edge = baby ? [255, 207, 110] : [111, 255, 221],
@@ -131,12 +138,12 @@ function wanderersSprite({ dot, line, glow }: Brush) {
     stroke(12, -2, 15, -2, white);
   };
 }
-const wanderers: PixelScene = brush => {
+const wanderers = (brush: Brush, cast?: Cast) => {
   const { space, globe, sun } = brush;
-  const animal = wanderersSprite(brush);
+  const animal = wanderersSprite(brush, cast?.(brush));
   space(5, [54, 57, 113]);
   const earth = globe(115, 0.69, -0.61, -0.37, 0.28);
-  sun(320, 54, 0.59, 0.78);
+  sun(207, 32, 0.59, 0.78);
   return (t: number) => {
     earth(62, 212, t * 0.46);
     animal(126 + 4 * sin(t * 0.25), 74 + 3 * sin(t * 0.5), 0.69, t + 2, false);
@@ -146,7 +153,9 @@ const wanderers: PixelScene = brush => {
 };
 
 // The colony shares one continuous sail. Its young unfurl it from head to tail.
-function threadSprite({ glow, glint, line, oval, dot }: Brush) {
+function threadSprite(brush: Brush, actor?: ReturnType<Cast>) {
+  if (actor) return livingSail(brush, actor, [120, 246, 236], 108);
+  const { glow, glint, line, oval, dot } = brush;
   return function (x: number, y: number, r: number, t: number, young = false) {
     const edge = young ? [255, 211, 119] : [120, 246, 236];
     const base = young ? [171, 41, 61] : [64, 40, 152];
@@ -189,13 +198,13 @@ function threadSprite({ glow, glint, line, oval, dot }: Brush) {
     glint(...path(0.03, 0), edge, r * 1.6);
   };
 }
-const thread: PixelScene = brush => {
+const thread = (brush: Brush, cast?: Cast) => {
   const { space, globe, sun } = brush;
-  const colony = threadSprite(brush);
+  const colony = threadSprite(brush, cast?.(brush));
   space(27, [85, 42, 122]);
   const earth = globe(127, 0.48, -0.64, -0.58, 0.22);
   sun(219, 35, 0.69, 0.8);
-  return (t) => {
+  return (t: number) => {
     earth(326, 248, t * 0.25);
     colony(112 + 3 * sin(t * 0.4), 63, 0.63, t + 3);
     colony(252 + 5 * sin(t * 0.23), 79, 1.08, t);
@@ -204,25 +213,56 @@ const thread: PixelScene = brush => {
 };
 
 export function wandererScene(world: World, biology: readonly number[]) {
-  const species = creatureForm(world, biology);
+  const id = evolvedForm(world, biology);
+  const style = id && adaptations[id];
+  if (style) return style;
+  const species = id ? msg.forms[id] : creatureForm(world, biology);
   if (species === msg.forms.octopus || species === msg.forms.webbedOctopus) return 'octopus';
   if (forms[2].some((form) => form === species)) return 'thread';
   return forms[1].some((form) => form === species) ? 'rosette' : 'wanderers';
 }
 
+type Sail = ReturnType<typeof wandererScene>;
+
+export function sailingFamily(form: Sail, cast?: Cast): PixelScene {
+  if (form === 'rosette' || form === 'thread' || form === 'wanderers') return b => sails[form](b, cast);
+  if (form === 'octopus' && !cast) return octopus;
+  return b => {
+    const swim = form === 'octopus' ? livingSail(b, cast!(b), aqua, 2.04) : stellarSprite(form, b, cast?.(b));
+    const nebula = {
+      coil: [92, 48, 144], orbit: [107, 47, 76], crystal: [38, 101, 144],
+      fins: [52, 65, 135], streamers: [16, 104, 119], kite: [115, 49, 93], octopus: [33, 88, 137],
+    };
+    b.space(3 + form.length, nebula[form]);
+    const home = b.globe(112, .78, -.56, -.35, .2);
+    b.sun(204, 34, .71);
+    return t => {
+      home(47, 230, t * .34);
+      swim(128 + 4 * sin(t * .4), 57 + 3 * cos(t * .56), 35, t + .9, false);
+      swim(271 + 5 * sin(t * .27), 78 + 4 * sin(t * .39), 51, t, false);
+      swim(178 + 4 * sin(t * .64), 123 - 8 * ease(t / 6), 26, t, true);
+    };
+  };
+}
+
 export const sails = { rosette, octopus, thread, wanderers };
 export const wandererCaptions = {
-  thread: msg.wanderers.thread,
+  ...msg.wanderers,
   rosette: msg.wanderers.corona,
   octopus: msg.wanderers.dome,
 };
 
 // The camera travels with the parents as the youngster finds its own course.
-export function crossing(form: keyof typeof sails): PixelScene {
+export function crossing(form: Sail, cast?: Cast): PixelScene {
   return brush => {
     const { dot, space, sun, glint, glow } = brush;
-    const sprite = { rosette: rosetteSprite, wanderers: wanderersSprite, thread: threadSprite, octopus: sailingOctopod }[form](brush);
-    const scale = { rosette: 46, wanderers: 0.94, thread: 0.86, octopus: 43 }[form];
+    const actor = cast?.(brush);
+    const sprite = form === 'octopus' ? (actor ? livingSail(brush, actor, aqua, 2.04) : sailingOctopod(brush))
+      : form === 'rosette' ? rosetteSprite(brush, actor)
+      : form === 'wanderers' ? wanderersSprite(brush, actor)
+      : form === 'thread' ? threadSprite(brush, actor)
+      : stellarSprite(form, brush, actor);
+    const scale = form === 'wanderers' ? .94 : form === 'thread' ? .86 : form === 'rosette' ? 46 : 43;
     space(44, [35, 67, 117]);
     for (let x = 0; x < 400; x++) {
       for (let y = 0; y < 180; y++) {

@@ -14,6 +14,7 @@ export type SpecimenState = {
   intellect: number;
   solitary?: boolean;
   portrait?: boolean;
+  stellar?: boolean;
   smallPortrait?: boolean; // Keep features legible when epilogues sample a small sprite.
   historyBranch?: FormId;
   wind?: number;

@@ -1,4 +1,4 @@
-import { sails, wandererScene } from './wanderers';
+import { sailingFamily, wandererScene } from './wanderers';
 import { renderPixels } from './pixelScene';
 import { digitalFamily } from './octopods';
 import { buildDigital, digitalScene } from './digital';
@@ -18,7 +18,7 @@ export function animateHorizon(
   w: System,
   biology: readonly number[],
 ) {
-  if (route === 'wanderers') return renderPixels(c, sails[wandererScene(w, biology)]);
+  if (route === 'wanderers') return renderPixels(c, sailingFamily(wandererScene(w, biology)));
   const digital = route === 'digital' ? digitalScene(w, biology) : undefined;
   if (digital === 'dialogue') return renderPixels(c, digitalFamily);
   const { sky, globe, halo } = scenery(c, w.terrainSeed);

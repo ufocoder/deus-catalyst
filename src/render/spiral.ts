@@ -40,15 +40,16 @@ export function drawSpiral(
   const rim = p.chemistry[15] === 1 ? '#ffbf6a' : accent;
   const nerve = p.stage >= 3 && p.biology[11] >= 0;
   const senses = nerve && p.biology[12] >= 0;
+  const stellar = p.stellar;
   const curl = 0.13 * sin(t * 1.55) + 0.28 * (p.grip ?? 0);
   const n = spiralStage(p, maturity);
   const grow = (a: number, b: number) => Math.max(0, Math.min(1, (n - a) / (b - a)));
   const body = grow(9, 24),
     crown = grow(21, 39);
   function point(u: number, side = 0) {
-    const angle = 0.34 + (u - 1) * tau * (0.85 + 0.75 * body + 0.49 * crown) + curl * u * u;
-    const r = 3 + 19 * u + (25 + 6 * unfold) * u * u - 5 * curl * u;
-    const thickness = 2 + body + (6 + 3 * body) * u + 0.5 * u * sin(41 * u - t * 3);
+    const angle = 0.34 + (u - 1) * tau * (0.85 + 0.75 * body + (stellar ? -.16 : .49) * crown) + curl * u * u;
+    const r = 3 + 19 * u + ((stellar ? 30 : 25) + 6 * unfold) * u * u - 5 * curl * u;
+    const thickness = (stellar ? 1.6 : 2) + body + (6 + 3 * body) * u + 0.5 * u * sin(41 * u - t * 3);
     const radius = r + side * thickness;
     return { x: radius * cos(angle) - 4, y: radius * sin(angle) + 4 };
   }
@@ -62,8 +63,8 @@ export function drawSpiral(
     const bud = grow(13 + i * 0.7, 22 + i * 0.65);
     const fan = grow(22 + Math.abs(i - 4) * 1.3, 36 + Math.abs(i - 4) * 0.75);
     const size = 0.68 + 0.32 * sin((Math.PI * i) / 8);
-    const length = look.env === 'land' ? 3 + bud * 2 : 6 + bud * 7 + fan * size * 17;
-    const spread = look.env === 'land' ? 2 : 1 + 2 * bud + fan * size * 6;
+    const length = look.env === 'land' ? 3 + bud * 2 : 6 + bud * 7 + fan * size * (stellar ? 18 : 17);
+    const spread = look.env === 'land' ? 2 : 1 + 2 * bud + fan * size * (stellar ? 4 : 6);
     for (let layer = 0; layer < 3; layer++) {
       for (let j = 0; j <= length; j++) {
         const f = j / length;
@@ -85,7 +86,7 @@ export function drawSpiral(
   }
   for (const s of [-1, 1]) {
     const p = point(1);
-    const length = grow(24, 38) * (s === 1 ? 22 : 29);
+    const length = grow(24, 38) * (stellar ? 1.1 : 1) * (s === 1 ? 22 : 29);
     for (let i = 0; i < length; i++) {
       const x = p.x + s * (6 + i * 0.41 + 4 * sin(i * 0.16 + t * 2 + s)),
         y = p.y + 4 + i;

@@ -1,3 +1,5 @@
+import { stellarContour } from './stellarBody';
+import { evolvedForm } from '../game/formTraits';
 import { sceneMedium, type Medium } from '../game/settlements';
 import { atmosphere, platform } from './epilogueHabitat';
 import { gold, type Cast } from './epilogueStage';
@@ -84,6 +86,8 @@ export function finaleCast(g: Game, visitor?: readonly number[]): Cast {
       gait(state.home, body) === 'upright' ||
       [msg.forms.upright, msg.forms.yeti, msg.forms.climber, msg.forms.octopus, msg.forms.webbedOctopus].includes(form);
     const ctx = surface(180);
+    const species = evolvedForm(state.home, body);
+    let sailPose: Uint8ClampedArray | undefined;
     let anchor = 143;
     if (env === 'land') {
       drawCreature(ctx, state, 0);
@@ -94,14 +98,25 @@ export function finaleCast(g: Game, visitor?: readonly number[]): Cast {
       const hover = env === 'land' ? 0 : 4 * sin(1.7 * t) - 5;
       const scale = size / 180,
         sign = pose.flip ? -1 : 1;
-      const top = round(ground - anchor * scale + hover);
+      const top = pose.floating ? round(ground - size / 2) : round(ground - anchor * scale + hover);
       const reach = pose.target
         ? { x: 90 + (sign * (pose.target[0] - x)) / scale, y: (pose.target[1] - top) / scale }
         : undefined;
+      const a = pose.alpha ?? 1;
+      if (pose.floating) {
+        // The anatomical landmarks are authored on the open pose at 6 s.
+        // Animate skin, limbs and organs together in stellarContour.
+        if (!sailPose) {
+          ctx.clearRect(0, 0, 180, 180);
+          drawCreature(ctx, { ...state, stellar: true }, 6);
+          sailPose = ctx.getImageData(0, 0, 180, 180).data;
+        }
+        stellarContour(b.dot, sailPose, species, size, x, top, sign, t, pose.light ?? gold, a);
+        return;
+      }
       ctx.clearRect(0, 0, 180, 180);
       drawCreature(ctx, { ...state, reach, backView: pose.backView }, t);
       const pixels = ctx.getImageData(0, 0, 180, 180).data;
-      const a = pose.alpha ?? 1;
       b.oval(x, ground + 1, size * 0.24, 3, dark, a * 0.56);
       const col = [0, 0, 0];
       for (let j = 0; j < size; j++)

@@ -27,7 +27,7 @@ type FinaleProps = {
 
 export function finaleReel({ game, scene, legacy, destiny, future, stage }: FinaleProps) {
   const medium = sceneMedium(game.origin(), game.biology());
-  const shots = future ? futureShots(future, medium) : destiny ? natureShots(destiny, medium) : shotsFor(scene, game.planet(), legacy, game.biology());
+  const shots = future ? futureShots(future, medium) : destiny ? natureShots(destiny, medium) : shotsFor(scene, game.planet(), legacy, game.biology(), finaleCast(game));
   // Load during the memories. Keep the procedural launch if the backdrop is unavailable.
   const sunset = scene === 'flight' && medium === 'land' && !destiny && !future ? new Image() : undefined;
   if (sunset) {
