@@ -83,14 +83,17 @@ export default function EndingFilm(props: {
   passenger?: boolean;
 }) {
   const { game, reel } = props;
+  const endingShots = props.short
+    ? reel.shots.filter((shot, i) => shot === reel.ascent || i === reel.shots.length - 1)
+    : reel.shots;
   const clips: Clip[] = [
     ...memories(game, props.short),
-    ...(props.short ? reel.shots.slice(-1) : reel.shots).map(shot => ({
+    ...endingShots.map(shot => ({
       label: props.title, caption: props.passenger && shot === reel.shots.at(-1)
-        ? formatText(msg.pioneers.traveller, game.names()) : shot.caption, duration: props.short ? 4 : shot.duration, stillTime: shot.stillTime,
+        ? formatText(msg.pioneers.traveller, game.names()) : shot.caption, duration: props.short && shot !== reel.ascent ? 4 : shot.duration, stillTime: shot.stillTime,
       start: (c: CanvasRenderingContext2D) => {
         const draw = reel.painter(c, shot);
-        return props.short ? (t: number) => draw(Math.min(shot.duration, t + Math.max(0, shot.stillTime - 2))) : draw;
+        return props.short && shot !== reel.ascent ? (t: number) => draw(Math.min(shot.duration, t + Math.max(0, shot.stillTime - 2))) : draw;
       },
     })),
     ...(props.short ? [] : [{ label: text.beginning, caption: formatText(text.star, game.names()),
@@ -98,7 +101,8 @@ export default function EndingFilm(props: {
   ];
   if (props.short) {
     // When joining an inhabited planet the missing portraits leave more time for each real scene.
-    for (const clip of clips.slice(0,-1)) clip.duration = 12.6 / (clips.length - 1);
+    const historyClips = clips.slice(0, -endingShots.length);
+    for (const clip of historyClips) clip.duration = 12.6 / historyClips.length;
   }
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const [still, setStill] = createSignal(motion.matches);

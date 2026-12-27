@@ -13,6 +13,7 @@ import type { Game } from '../game/createGame';
 import { captions, finale, type Ending } from '../render/finale';
 import { futureShots, natureShots, shotsFor, type Shot } from '../render/finaleShots';
 import { wandererScene } from '../render/wanderers';
+import { stellarAscent, ascentDuration } from '../render/stellarAscent';
 import { digitalScene } from '../render/digital';
 
 type FinaleProps = {
@@ -28,6 +29,15 @@ type FinaleProps = {
 export function finaleReel({ game, scene, legacy, destiny, future, stage }: FinaleProps) {
   const medium = sceneMedium(game.origin(), game.biology());
   const shots = future ? futureShots(future, medium) : destiny ? natureShots(destiny, medium) : shotsFor(scene, game.planet(), legacy, game.biology(), finaleCast(game));
+  let ascent: Shot | undefined;
+  if (scene === 'wanderers' && !destiny && !future) {
+    const specimen = { home: game.origin(), biology: game.biology(), chemistry: game.decisions(),
+      stage: 10, phase: 0, intellect: game.stats().intellect, kind: 'creature' as const, title: '' };
+    const duration = ascentDuration(specimen);
+    ascent = { ...msg.finaleScenes.ascent, duration, stillTime: duration - 5.6,
+      smooth: true, paint: stellarAscent(specimen) };
+    shots.splice(legacy ? 0 : 1, 0, ascent);
+  }
   // Load during the memories. Keep the procedural launch if the backdrop is unavailable.
   const sunset = scene === 'flight' && medium === 'land' && !destiny && !future ? new Image() : undefined;
   if (sunset) {
@@ -47,7 +57,7 @@ export function finaleReel({ game, scene, legacy, destiny, future, stage }: Fina
     return finale(context, scene, game.planet(), game.decisions(), game.biology(), game.stats(),
       !game.survived(), stage, shot);
   }
-  return { shots, painter };
+  return { shots, painter, ascent };
 }
 
 export default function Finale(props: FinaleProps) {
@@ -64,7 +74,7 @@ export default function Finale(props: FinaleProps) {
   motion.addEventListener('change', updateMotion);
   onCleanup(() => motion.removeEventListener('change', updateMotion));
   // After the film, leave the last frame in the gallery until the player selects another.
-  const [shotIndex, setShotIndex] = createSignal(gallery ? shots.length - 1 : scene === 'wanderers' ? 1 : 0);
+  const [shotIndex, setShotIndex] = createSignal(gallery ? shots.length - 1 : scene === 'wanderers' && !props.future && !props.destiny ? shots.length - 1 : 0);
   const changeShot = (by: number) => setShotIndex((i) => (i + by + shots.length) % shots.length);
   const caption = () => shots[shotIndex()]?.caption ?? captions[scene];
   createEffect(

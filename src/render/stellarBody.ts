@@ -13,7 +13,7 @@ const axial = new Set<FormId>(['fourWinged', 'flapper', 'upright', 'climber', 'f
 const leftFacing = new Set<FormId>(['iceSeal', 'flipper', 'deepSinger', 'webbedOctopus', 'iceWalker']);
 const radial = new Set<FormId>(['rayDisc', 'bubbles', 'halo', 'vortex', 'star', 'polyp', 'rosette', 'crown', 'network']);
 
-function stellarGrowth(id: FormId | undefined, size: number, t: number) {
+function stellarGrowth(id: FormId | undefined, size: number, t: number, growth: number) {
   const vertical = id && axial.has(id);
   const direction = vertical || (id && leftFacing.has(id)) ? 1 : -1;
   const bell = id === 'octopus' || id === 'jellyfish' || id === 'lightTrap';
@@ -21,17 +21,17 @@ function stellarGrowth(id: FormId | undefined, size: number, t: number) {
   const disc = id && radial.has(id);
   const twist = disc || id === 'spiral' || id === 'vortex';
   const beat = sin(t * (wing ? 2.8 : 1.65));
-  const length = vertical ? 1.36 : disc ? 1.49 : id === 'spiral' ? 1.58 : 1.61;
+  const length = 1 + growth * (vertical ? .36 : disc ? .49 : id === 'spiral' ? .58 : .61);
   const extent = ceil(size * (length - 1) / 2);
   // Sample backwards from the destination pixel grid to keep the tissue solid.
   const slices = Array.from({length: size + 2 * extent}, (_, i) => {
     const u = (i - extent + .5 - size / 2) * 2 / (size * length);
     const tail = disc ? u * u : (1 + u * direction) * .5;
-    const axis = floor(90 + 90 * u * (1.13 - .13 * u * u));
+    const axis = floor(90 + 90 * u * (1 + growth * .13 * (1 - u * u)));
     const flex = bell ? .14 * sin(t * 2 - u * 4) : wing ? .16 * beat : .038 * sin(t * 1.6 - u * 3);
     const width = ((vertical ? 1.02 : 1.06) - (disc ? .25 : .38) * tail * tail) * (1 + flex);
     const bend = tail * (.09 * sin(t * 1.4 - 5 * tail) + .065 * u);
-    return { axis, width, bend };
+    return { axis, width: 1 + (width - 1) * growth, bend: bend * growth };
   });
   return {
     extraX: vertical ? 0 : extent,
@@ -43,7 +43,7 @@ function stellarGrowth(id: FormId | undefined, size: number, t: number) {
       let x = vertical ? cross : axis, y = vertical ? axis : cross;
       if (twist) {
         const r2 = ((x - 90) ** 2 + (y - 90) ** 2) / 4900;
-        const angle = .16 * beat * r2;
+        const angle = .16 * beat * r2 * growth;
         const c = Math.cos(angle), s = sin(angle);
         [x, y] = [Math.round(90 + (x-90)*c - (y-90)*s), Math.round(90 + (x-90)*s + (y-90)*c)];
       } else if (bell || wing) {
@@ -93,7 +93,7 @@ function veinLight(id: FormId | undefined, size: number, t: number) {
 // Find the rim on the final pixel grid
 // so it stays one pixel wide even on the smallest member of the family.
 export function stellarContour(dot: Brush['dot'], pixels: Uint8ClampedArray, id: FormId | undefined,
-  size: number, x: number, top: number, sign: number, t: number, light: Color, alpha: number) {
+  size: number, x: number, top: number, sign: number, t: number, light: Color, alpha: number, growth = 1) {
   // Distant crown lobes and the four-winged tail gland can fall entirely
   // between samples. Compress the last part of the zoom, keeping the centre
   // and the size order of the three travellers.
@@ -102,7 +102,7 @@ export function stellarContour(dot: Brush['dot'], pixels: Uint8ClampedArray, id:
     top -= Math.round(extra / 2);
     size += extra;
   }
-  const { extraX: dx, extraY: dy, sample } = stellarGrowth(id, size, t);
+  const { extraX: dx, extraY: dy, sample } = stellarGrowth(id, size, t, growth);
   const stride = size + 2 * dx + 2;
   const mask = new Uint8Array(stride * (size + 2 * dy + 2));
   // Thin limbs can fall between samples when a young traveller is far away.
@@ -141,10 +141,22 @@ export function stellarContour(dot: Brush['dot'], pixels: Uint8ClampedArray, id:
       const shadow = !mask[k + 2*stride] || !mask[k + stride + 1];
       const hue = blend(shade, shine, lit ? .91 : shadow ? .08 : .16 + .53 * wave);
       const source = sample(i, j);
+      function paint(col: Color, opacity: number) {
+        if (growth < 1) {
+          // The wave follows the tissue even when the silhouette bends.
+          const radius = Math.hypot(source / 4 % 180 - 90, floor(source / 720) - 90);
+          const f = Math.min(1, Math.max(0, (growth * 1.52 - radius / 92) * 3));
+          const skin: Color = [pixels[source], pixels[source + 1], pixels[source + 2]];
+          col = blend(blend(skin, col, f), [184, 255, 255], sin(Math.PI * f) * .76);
+          const a = pixels[source + 3] / 255;
+          opacity = a + (opacity - a) * f;
+        }
+        dot(x + sign * (i - size / 2), top + j, col, alpha * opacity);
+      }
       const part = anatomy?.map[source / 4];
       if (part && anatomy && !edge) {
         const tint = blend(hue, anatomy.palette[part], part === 1 ? .57 : part === 2 || part === 3 ? .72 : .97);
-        dot(x + sign * (i - size / 2), top + j, tint, alpha * anatomy.opacity[part]);
+        paint(tint, anatomy.opacity[part]);
         continue;
       }
       const aura = !edge && anatomy ? anatomy.glow[source / 4] / 255 : 0;
@@ -154,7 +166,7 @@ export function stellarContour(dot: Brush['dot'], pixels: Uint8ClampedArray, id:
         : blend(blend(hue, rim, vein * .8), core, Math.min(1, tissue + aura));
       const opacity = edge ? .64 + .26 * wave
         : Math.min(.89, (lit || shadow ? .53 : .22) + .13 * wave ** 3 + .4 * vein + .6 * tissue + .62 * aura);
-      dot(x + sign * (i - size / 2), top + j, color, alpha * opacity);
+      paint(color, opacity);
     }
   }
 }

@@ -8901,6 +8901,7 @@
     "next": "Next scene"
   },
   "finaleScenes": {
+    "ascent": { "name": "To the stars", "caption": "The body turns translucent. Veins of light spread through its tissues as the living sail leaves the planet." },
     "engrave": {
       "name": "The last record",
       "caption": "As the last city goes dark, a keeper of your species carves a spiral and three strokes into stone."

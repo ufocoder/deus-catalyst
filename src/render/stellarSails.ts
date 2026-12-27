@@ -4,7 +4,7 @@ import { ease } from './hazardLight.ts';
 import { blend, white, warm, type Color, type Point } from './pixelScene.ts';
 
 const { sin, cos, PI, round, abs, ceil } = Math;
-const styles = {
+export const sailColors = {
   coil: [170, 140, 255],
   orbit: [255, 164, 87],
   crystal: [118, 209, 255],
@@ -12,7 +12,7 @@ const styles = {
   fins: [108, 183, 255],
   kite: [249, 121, 98],
 };
-type Style = keyof typeof styles;
+type Style = keyof typeof sailColors;
 export const adaptations: Partial<Record<FormId, Style>> = {
   spiral: 'coil', vortex: 'coil',
   halo: 'orbit', rayDisc: 'orbit', bubbles: 'orbit',
@@ -36,10 +36,10 @@ export function livingSail(b: Brush, actor: ReturnType<Cast>, tint: Color, scale
 // Each membrane grows from the body. Sample continuous ribs in screen pixels
 // so the folds stay connected even on the smallest member of the family.
 export function stellarSprite(style: Style, b: Brush, actor?: ReturnType<Cast>) {
-  if (actor) return livingSail(b, actor, styles[style], 2.04);
+  if (actor) return livingSail(b, actor, sailColors[style], 2.04);
   return (x: number, y: number, r: number, t: number, young: boolean) => {
     const open = young ? .26 + .74 * ease(t / 5) : .98 + .02 * sin(t);
-    const tint: Color = young ? warm : styles[style];
+    const tint: Color = young ? warm : sailColors[style];
     const rim = blend(tint, white, .62);
     const span = r * open;
     const point = (u: number, v: number): Point => [x + span * u, y + span * v];
