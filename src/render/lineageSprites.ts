@@ -211,7 +211,8 @@ export function drawClawhorn(c: CanvasRenderingContext2D, t: number, grip?: numb
   }
 }
 
-export function drawDragonfly(c: CanvasRenderingContext2D, t: number, age = 1) {
+export function drawDragonfly(c: CanvasRenderingContext2D, t: number, age = 1, growth?: {wings:number;tail:number;crest:number}) {
+  const {tail=1,crest=1}=growth??{};
   const { oval, dot, line, poly, ball, eye } = brush(c, sky);
 
   const beat = 5.1 * t,
@@ -225,13 +226,15 @@ export function drawDragonfly(c: CanvasRenderingContext2D, t: number, age = 1) {
     glow = '#d3ffe2';
   // Wing spars and cross veins follow the same curved leading edge as the membrane.
   function wing(side: number, rear: boolean) {
+    const opening=Math.min(1,Math.max(0,(growth?.wings??1)*(rear?1.5:1.2)-(rear ? .5 : 0)));
+    if(opening<.01)return;
     const phase = beat - (rear ? 1.65 : 0),
       lift = sin(phase);
-    const span = ((rear ? 42 : 59) + (rear ? 10 : 12) * lift) * (.55 + .45 * age);
+    const span = ((rear ? 42 : 59) + (rear ? 10 : 12) * lift) * (growth?opening:(.55+.45*age));
     const root = rear ? -9 : -23,
-      sweep = ((rear ? 57 : 22) + 6 * cos(phase)) * (.57 + .43 * age);
+      sweep = ((rear ? 57 : 22) + 6 * cos(phase)) * (growth?opening:(.57+.43*age));
     function pos(f: number, v: number): [number, number] {
-      const w = (rear ? 11 : 12) * Math.pow(Math.max(0, sin(PI * f)), 0.68);
+      const w = Math.sqrt(opening)*(rear ? 11 : 12) * Math.pow(Math.max(0, sin(PI * f)), 0.68);
       return [
         root + sweep * f + v * w + 5 * sin(PI * f),
         side * (5 + span * f - v * w * (rear ? 0.87 : 0.24) + 3 * sin(f * PI + phase) * f),
@@ -267,6 +270,8 @@ export function drawDragonfly(c: CanvasRenderingContext2D, t: number, age = 1) {
   function spine(f: number) {
     return [2 + 64 * f, 5 + 16 * sin(f * 4.8 - sway) * f + 10 * sin(f * PI) - 5 * f];
   }
+  c.save();
+  if (growth) c.scale(tail,.65+.35*tail);
   const [tx, ty] = spine(1);
   for (const s of sides) {
     const v = ty + 11 * s + 5 * cos(4.8 - sway);
@@ -291,9 +296,10 @@ export function drawDragonfly(c: CanvasRenderingContext2D, t: number, age = 1) {
     dot(x, y, 2, 1);
     dot(x, y, 1, lit ? glow : 4);
   }
+  c.restore();
   for (let j = 0; j < 3; j++) {
     const x = -29 + 7 * j,
-      y = 20 + 2 * sin(beat + j);
+      y = 10 + crest*(10 + 2 * sin(beat + j));
     line(x, 6, x - 5, y, 1, 0);
     line(x - 5, y, x + 4, y + 4, 1, 2);
     dot(x + 4, y + 4, 1, 4);
@@ -308,18 +314,23 @@ export function drawDragonfly(c: CanvasRenderingContext2D, t: number, age = 1) {
   dot(-32, -1, 1, 5);
   c.save();
   c.translate(hx, hy);
+  c.save();
+  if (growth) c.scale(1,.34+.66*crest);
   for (let j = 0; j < 3; j++) {
     const v = -26 + 12 * j + 2 * sin(sway + j);
     poly(0, 1, -12 + j * 6, 27, v, 12, 6 + j * 3);
     poly(j === 1 ? 4 : 3, 4, -10 + j * 6, 24, v, 12, 3 + j * 3);
     line(9, -6 + j * 6, 21, v, 0, 5);
   }
+  c.restore();
   ball(0, 0, 17, 14, 3);
   poly(0, -7, -3, -23, 1, -21, 9, -7, 14, 3, 9);
   poly(4, -8, -2, -21, 2, -19, 8, -7, 12, 3, 8);
   oval(-18, 3, 2, 1, 1);
   line(-20, 7, -8, 8, 0, 1);
   line(-8, 8, -5, 6, 0, 1);
+  c.save();
+  if (growth) c.scale(1,.25+.75*crest);
   for (let j = 0; j < 2; j++) {
     const x = -5 + j * 11;
     line(x, -11, x + 7, -23, 2, 1);
@@ -327,11 +338,12 @@ export function drawDragonfly(c: CanvasRenderingContext2D, t: number, age = 1) {
     line(x + 7, -23, x + 14, -28 - j * 3, 1, 5);
     line(x + 6, -22, x + 5, -30, 1, 4);
   }
+  c.restore();
   eye(-5, -3, 7, t, 7);
   for (let i = 0; i < 3; i++) dot(7 + i * 3, 3 - i * 2, 1, 5);
   for (let i = 0; i <= 38; i++) {
     const f = i / 38;
-    dot(-16 - 8 * sin(f * PI * 1.6) + 10 * f, 6 + 25 * f + 5 * f * sin(4 * f - sway), 0, 4);
+    dot(-16 - 8 * sin(f * PI * 1.6) + 10 * f, 6 + crest*25 * f + 5 * f * sin(4 * f - sway), 0, 4);
   }
   c.restore();
 }

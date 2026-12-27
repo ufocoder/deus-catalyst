@@ -605,6 +605,8 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
       setScreen('organism');
       scrollTop();
     } else if (stepIndex() + 1 >= activeSteps().length) {
+      // The final anatomy is only known after the last choice of episode III.
+      if (current().chapter === 3 && !reduced()) setScene('lineage');
       setScreen(episode() === 1 ? 'legacy' : 'ending');
       scrollTop();
     } else {

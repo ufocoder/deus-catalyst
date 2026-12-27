@@ -107,3 +107,20 @@ test('У широкоформатных сцен есть подписи и ог
   }
   assert.ok(!isFilm('cell-encounter'));
 });
+
+test('У каждой колонии есть клетки и связи для передачи импульса', async () => {
+  const { examples } = await import('../src/testing/formPaths.ts');
+  const { colonyPlan } = await import('../src/render/colonyPlans.ts');
+  for (const id of Object.keys(examples)) {
+    if (id === 'glider') continue; // Стрекозмей растёт в собственной сцене.
+    const { nodes, edges } = colonyPlan(id);
+    assert.ok(nodes.length > 2 && edges.length > 0, id);
+    for (const [a, b] of edges) {
+      assert.ok(nodes[a] && nodes[b] && a !== b, id);
+    }
+    assert.equal(new Set(edges.flat()).size, nodes.length, id);
+  }
+  const halo = colonyPlan('halo');
+  assert.ok(halo.nodes.every(([x, y]) => Math.hypot(x, y) > 15));
+  assert.equal(halo.edges.length, halo.nodes.length);
+});

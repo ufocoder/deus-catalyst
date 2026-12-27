@@ -3,9 +3,10 @@ import type { HabitatScene } from '../morphology.ts';
 export type CreatureFilm = 'first-meal' | 'nerve-pulse' | 'imitation';
 export type SocietyFilm = 'gathering' | 'succession' | 'settling';
 export type FoundationFilm = 'harvest' | 'crossing' | 'beacons';
-export type Film = HabitatScene | CreatureFilm | SocietyFilm | FoundationFilm;
+export type Film = 'lineage' | HabitatScene | CreatureFilm | SocietyFilm | FoundationFilm;
 
 export const filmSeconds = {
+  lineage: 7,
   'first-shore': 7,
   'first-flight': 7,
   'first-meal': 6.5,

@@ -4,6 +4,7 @@ import { onCleanup, onMount } from 'solid-js';
 import { filmSeconds, type Film } from '../game/films';
 import type { SpecimenState } from '../render/specimen';
 import { W, H } from '../render/habitatFilm/landscape';
+import { lineage } from '../render/habitatFilm/lineage';
 import { firstFlight } from '../render/habitatFilm/flight';
 import { firstShore } from '../render/habitatFilm/shore';
 import { evolutionFilm } from '../render/habitatFilm/evolution';
@@ -18,13 +19,14 @@ export default function HabitatFilm(props: {
 }) {
   let canvas!: HTMLCanvasElement;
   const scene = props.scene;
-  const habitat = scene === 'first-shore' || scene === 'first-flight';
+  const timeline = scene === 'lineage' ? 12 : scene === 'first-shore' || scene === 'first-flight' ? 10 : 0;
   const duration = filmSeconds[scene];
   onMount(() => {
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
     const specimen = props.specimen;
     function renderer() {
       switch (scene) {
+        case 'lineage': return lineage(ctx, specimen);
         case 'first-shore': return firstShore(ctx, specimen);
         case 'first-flight': return firstFlight(ctx, specimen);
         case 'gathering':
@@ -47,8 +49,8 @@ export default function HabitatFilm(props: {
       if (elapsed >= duration) return props.finish();
       const next = Math.floor(elapsed * 30);
       if (next !== frame) {
-        // Habitat films have ten seconds of keyframes, including the final fade.
-        paint(habitat ? (elapsed * 10) / duration : elapsed);
+        // Fit the full keyframe sequence into the in-game time limit.
+        paint(timeline ? (elapsed * timeline) / duration : elapsed);
         frame = next;
       }
       request = requestAnimationFrame(tick);
