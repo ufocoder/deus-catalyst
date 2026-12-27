@@ -59,7 +59,7 @@ export default function Discovery(props: {
     onCleanup(() => window.removeEventListener('keydown', press));
   });
   return (
-    <section class="legacy-screen first-cell discovery">
+    <section class="legacy-screen first-cell discovery" classList={{ "discovery--context": !g.showForecasts }}>
       <header class="cell-intro">
         <div class="eyebrow">{event.climate ? msg.living.climates[event.climate] : isContinuation(event.id) ? msg.rare.sequel : msg.rare.label}</div>
         <h1>{copy.title}</h1>

@@ -3174,6 +3174,13 @@ button.replay-episode:is(:hover, :focus-visible) {
 .discovery .discovery-option { background: #0c1e30; border: 1px solid #396387; margin-top: 8px; }
 .discovery .discovery-option:is(:hover, :focus-visible) { border-color: var(--cyan); }
 .discovery-option small { color: var(--action); white-space: nowrap; }
+.discovery--context .discovery-option { flex-wrap:wrap; gap:3px 8px; }
+.discovery--context .discovery-option small { white-space:normal; text-align:start; }
+@media (min-width:821px) and (max-height:720px) {
+  .legacy-screen.first-cell.discovery--context { padding-block:8px; row-gap:12px; }
+  .first-cell.discovery--context .cell-intro h1 { margin-block:6px; font-size:min(10cqi,40px); }
+  .discovery--context .discovery-option { padding-block:7px; }
+}
 .discovery .discovery-option.deferred { background:#151932; border-color:#737fc6; }
 .discovery-option.deferred small { color:#b8c2ff; }
 .episode-goal .discovery-legacy strong { display:block; color:var(--cyan); }
