@@ -2,6 +2,11 @@ name: Android APK for RuStore
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing stable release to rebuild from main (blank for a development build)'
+        type: string
+        required: false
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
@@ -13,9 +18,24 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted)
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.release_tag || '' }}
     steps:
+      - name: Validate release source
+        if: env.RELEASE_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)[.](0|[1-9][0-9]{0,2})[.](0|[1-9][0-9]{0,2})$ ]]
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main ]]
+            published=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --json tagName,isDraft,isPrerelease --jq 'select(.isDraft == false and .isPrerelease == false) | .tagName')
+            test "$published" = "$RELEASE_TAG"
+          fi
       - uses: actions/checkout@v6
         with:
+          ref: ${{ github.ref_type == 'branch' && inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -26,7 +46,7 @@ jobs:
           java-version: 17
       - name: Prepare Android toolchain
         run: |
-          sdkmanager "ndk;28.2.13676358" "build-tools;36.0.0" "platforms;android-36"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "build-tools;36.0.0" "platforms;android-36"
           echo "NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
           echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
           rustup target add aarch64-linux-android armv7-linux-androideabi
@@ -36,9 +56,8 @@ jobs:
         working-directory: tauri
         run: |
           version=$(node -p "require('./package.json').version")
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)[.](0|[1-9][0-9]{0,2})[.](0|[1-9][0-9]{0,2})$ ]]
-            version=${GITHUB_REF_NAME#v}
+          if [[ -n "$RELEASE_TAG" ]]; then
+            version=${RELEASE_TAG#v}
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
           npm run android:init -- --skip-targets-install
@@ -49,13 +68,13 @@ jobs:
       - name: Check offline startup and back navigation in Chrome
         run: npm test --prefix tauri
       - name: Prepare unsigned development APK
-        if: github.ref_type == 'branch'
+        if: env.RELEASE_TAG == ''
         run: |
           file="deus-catalyst-$VERSION-unsigned.apk"
           mv "$RUNNER_TEMP/aligned.apk" "$RUNNER_TEMP/$file"
           echo "APK_FILE=$RUNNER_TEMP/$file" >> "$GITHUB_ENV"
       - name: Sign release and verify pinned certificate
-        if: github.ref_type == 'tag'
+        if: env.RELEASE_TAG != ''
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
