@@ -156,7 +156,9 @@ export function senseSample(canvas: HTMLCanvasElement, specimen: SpecimenState, 
   const w = mode === 'wave' || (mode === 'chemical' && target !== 'food') ? 252
     : mode === 'chemical' || target === 'food' ? 120 : 180;
   const h = Math.min(w, 156);
-  out.drawImage(tile, 160 - w / 2, 120 - h / 2, w, h, (252 - w) / 2, (180 - h) / 2, w, h);
+  const scale = Math.min(canvas.width / w, canvas.height / h);
+  out.drawImage(tile, 160 - w / 2, 120 - h / 2, w, h,
+    (canvas.width - w * scale) / 2, (canvas.height - h * scale) / 2, w * scale, h * scale);
 }
 
 export function senseRenderer(c: Context, specimen: SpecimenState) {

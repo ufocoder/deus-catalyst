@@ -12,6 +12,11 @@ import './evolutionTrial.css';
 const { membrane, senses } = msg.trials;
 const modes = ['light', 'chemical', 'wave'] as const;
 const hints = { light: senses.lightHint, chemical: senses.chemicalHint, wave: senses.waveHint };
+const senseIcons = {
+  light: 'M1 7h2V5h2V3h8v2h2v2h2v4h-2v2h-2v2H5v-2H3v-2H1zm2 1v2h2v2h2v1h4v-1h2v-2h2V8h-2V6h-2V5H7v1H5v2zm4-1h4v4H7z',
+  chemical: 'M2 5h2V3h3v2H5v2h2v2H5v2H3V9h2V7H2zm7-3h3v2h-2v2h2v3h-2v2H8V8h2V7H8V4h1zm5 3h2v3h-2zm-1 5h2v2h-2zM3 13h12v2H3z',
+  wave: 'M1 8h2v2H1zm3-3h2v8H4zm4-3h2v14H8zm4 3h2v8h-2zm3 3h2v2h-2z',
+};
 const replies = { food: senses.foodReply, predator: senses.predatorReply, kin: senses.kinReply };
 
 export type TrialProps = {
@@ -94,13 +99,13 @@ export default function EvolutionTrial(props: TrialProps) {
     if (done()) return copy.success;
     if (kind === 'membrane') return feedback() ? (frame().spikes ? membrane.toxic : membrane.hungry) : membrane.hint;
     if (revealed()) return replies[target()];
-    return answer() ? senses.wrong + ' ' + hints[mode()] : hints[mode()];
+    return answer() ? senses.wrong : hints[mode()];
   };
   const variations = kind === 'membrane'
     ? [membrane.hint, membrane.hungry, membrane.toxic, membrane.success]
-    : [...Object.values(hints).map(text => senses.wrong + ' ' + text), ...Object.values(replies), senses.success];
+    : [senses.wrong, ...Object.values(hints), ...Object.values(replies), senses.success];
 
-  return <section class="legacy-screen first-cell discovery evolution-trial">
+  return <section class="legacy-screen first-cell discovery evolution-trial" classList={{ 'sense-trial': kind === 'senses' }}>
     <header class="cell-intro">
       <div class="eyebrow">{kind === 'membrane' ? game.names().planet : game.names().species}</div>
       <h1>{copy.title}</h1>
@@ -111,9 +116,11 @@ export default function EvolutionTrial(props: TrialProps) {
     </figure>
     <div class="cell-summary episode-actions">
       <Show when={kind === 'membrane'} fallback={<>
-        <div class="trial-row trial-modes">
+        <div class="sense-switch-label" id="sense-switch-label">{senses.switchSense}</div>
+        <div class="trial-row trial-modes" role="group" aria-labelledby="sense-switch-label">
           <For each={modes}>{m =>
             <button aria-pressed={mode() === m} disabled={revealed()} onClick={() => { setMode(m); setAnswer(undefined); }}>
+              <svg aria-hidden="true" viewBox="0 0 18 18"><path fill-rule="evenodd" d={senseIcons[m]} /></svg>
               {senses[m]}
             </button>}
           </For>
@@ -140,11 +147,10 @@ export default function EvolutionTrial(props: TrialProps) {
           <For each={targets}>{item =>
             <button disabled={revealed()} classList={{ correct: revealed() && answer() === item, incorrect: !revealed() && answer() === item }}
               onClick={() => guess(item)}>
-              <Show when={answer() !== item}>
-                <canvas width="252" height="180" aria-hidden="true" ref={el => sample(el, item)} />
-              </Show>
-              <span aria-hidden="true">{answer() === item ? revealed() ? '✓' : '×' : ''}</span>
-              {senses[item]}
+              <canvas width="252" height="180" aria-hidden="true" ref={el => sample(el, item)} />
+              <b>{senses[item]}</b>
+              <small>{senses.samples[mode()][item]}</small>
+              <Show when={answer() === item}><span aria-hidden="true">{revealed() ? '✓' : '×'}</span></Show>
             </button>}
           </For>
         </div>
