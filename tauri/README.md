@@ -2,6 +2,8 @@
 
 Оболочка Tauri 2 использует игру из родительского каталога. У сайта остаются свои зависимости, команда `npm run build`, каталог `dist/` и публикация на Pages. Для работы с сайтом этот пакет устанавливать не нужно.
 
+[Установка эмулятора Android на macOS и запуск подписанного APK](../docs/android-emulator.md)
+
 ## Подготовка
 
 В корне репозитория выполните команды с Node.js 22 и установленным Rust stable.
@@ -25,9 +27,13 @@ npm test
 
 Первая команда собирает игру в `tauri/dist/`. Вторая с помощью установленного Google Chrome проверяет запуск всех трёх языков без внешних запросов и обработку имитации кнопки «Назад». Для запуска в системном WebView выполните `npm run desktop`. Понадобятся [системные зависимости Tauri](https://v2.tauri.app/start/prerequisites/).
 
-Игра встроена в приложение. Установка PWA и регистрация service worker отключены. Сохранения живут в хранилище WebView отдельно от браузера. Для обновлений сохраняйте идентификатор `io.github.ufocoder.deuscatalyst`, схему HTTPS и ключ подписи.
+Игра встроена в приложение. Установка PWA и регистрация service worker отключены. Сохранения живут в хранилище WebView отдельно от браузера. Для обновлений сохраняйте идентификатор `tech.ufostation.deuscatalyst`, схему HTTPS и ключ подписи.
 
 ## Android
+
+С v1.1.6 имя пакета совпадает с карточкой предзаказа RuStore — `tech.ufostation.deuscatalyst`. Версии v1.1.4 и v1.1.5 использовали `io.github.ufocoder.deuscatalyst`. Android установит новую игру отдельно. Сохранения старого приложения автоматически не переносятся. Ключ подписи и имя записи в Связке ключей остаются прежними.
+
+Если вы уже собирали старую версию, перед `android:init` перенесите каталог `src-tauri/gen/android` за пределы проекта в резервную копию. При инициализации Tauri создаст проект с новым идентификатором из `src-tauri/tauri.conf.json`, а скрипт `install-activity.mjs` установит `MainActivity.kt` с тем же именем пакета.
 
 Установите JDK 17, Android SDK с Platform 36, Build Tools 36.0.0, NDK 28.2.13676358 и platform-tools. Задайте JAVA_HOME, ANDROID_HOME и NDK_HOME. В каталоге `tauri/` выполните команды ниже.
 
@@ -39,7 +45,7 @@ npm run android:dev
 Первая команда создаёт локальный Gradle-проект в `src-tauri/gen/android`. Вторая запускает отладочную версию на подключённом устройстве или эмуляторе. Для сборки APK под ARM64 и ARMv7 выполните следующую команду.
 
 ```sh
-npm run android:build -- --target aarch64 armv7 --config '{"version":"1.1.4"}'
+npm run android:build -- --target aarch64 armv7 --config '{"version":"1.1.6"}'
 ```
 
 Замените пример версии на нужную. Результат находится в `src-tauri/gen/android/app/build/outputs/apk/`. Минимальный уровень Android API — 26. Перед установкой релизный APK нужно подписать.
@@ -48,7 +54,7 @@ npm run android:build -- --target aarch64 armv7 --config '{"version":"1.1.4"}'
 
 ### Новый релиз через GitHub
 
-На проверенном коммите в корне проекта выполните команды ниже. Замените `v1.1.5` на следующий свободный тег. Убедитесь, что все нужные изменения вошли в коммит.
+На проверенном коммите в корне проекта выполните команды ниже. Замените `v1.1.6` на следующий свободный тег. Убедитесь, что все нужные изменения вошли в коммит.
 
 ```sh
 git switch main
@@ -60,20 +66,20 @@ npm test && npm run build -- --base=./
 После успешных проверок отправьте ветку и тег.
 
 ```sh
-tag=v1.1.5
+tag=v1.1.6
 git tag -a "$tag" -m "$tag" && git push --atomic origin main "refs/tags/$tag"
 ```
 
-1. Проверьте два независимых запуска в [Actions](https://github.com/ufocoder/deus-catalyst/actions). **Deploy to GitHub Pages** создаёт GitHub Release и публикует сайт. **Android APK for RuStore** собирает APK, проверяет подпись и прикрепляет файл к опубликованному релизу. Версия берётся из тега. Устанавливать Android SDK на свой компьютер для этого не нужно.
-2. Когда задача `publish` завершится, откройте [Releases](https://github.com/ufocoder/deus-catalyst/releases) и в разделе **Assets** скачайте `deus-catalyst-1.1.5.apk`. Копия в ZIP остаётся в **Actions → Artifacts**. Для проверки обновления установите поверх предыдущей версии и проверьте сохранения.
+1. Проверьте два независимых запуска в [Actions](https://github.com/ufocoder/deus-catalyst/actions). **Deploy to GitHub Pages** создаёт GitHub Release и публикует сайт. **Android APK for RuStore** собирает APK, проверяет подпись, имя пакета, `versionName` и `versionCode` готового APK и прикрепляет файл к опубликованному релизу. Версия берётся из тега. Устанавливать Android SDK на свой компьютер для этого не нужно.
+2. Когда задача `publish` завершится, откройте [Releases](https://github.com/ufocoder/deus-catalyst/releases) и в разделе **Assets** скачайте `deus-catalyst-1.1.6.apk`. Копия в ZIP остаётся в **Actions → Artifacts**. Для проверки обновления установите поверх предыдущей версии с тем же именем пакета и проверьте сохранения.
 3. В [RuStore Консоли](https://console.rustore.ru/) выберите приложение или создайте карточку при первой публикации. Загрузите подписанный APK, укажите изменения и отправьте версию на модерацию. [Инструкция RuStore](https://www.rustore.ru/help/developers/publishing-and-verifying-apps/app-publication/new-version-app).
 
 ### Повторная сборка опубликованной версии
 
-В [Android APK for RuStore](https://github.com/ufocoder/deus-catalyst/actions/workflows/android.yml) выберите **Run workflow**, ветку `main` и заполните `release_tag`, например `v1.1.4`. Используется workflow из main и исходный код игры из тега. Сайт не меняется. Если APK отсутствует в релизе, он будет добавлен. При совпадении контрольной суммы повторная загрузка пропускается. Если файл с таким именем отличается, публикация остановится без замены оригинала. Через GitHub CLI это делается одной командой.
+В [Android APK for RuStore](https://github.com/ufocoder/deus-catalyst/actions/workflows/android.yml) выберите **Run workflow**, ветку `main` и заполните `release_tag`, например `v1.1.6`. Используется workflow из main и исходный код игры из тега. Сайт не меняется. Если APK отсутствует в релизе, он будет добавлен. При совпадении контрольной суммы повторная загрузка пропускается. Если файл с таким именем отличается, публикация остановится без замены оригинала. Через GitHub CLI это делается одной командой.
 
 ```sh
-gh workflow run android.yml --ref main -f release_tag=v1.1.4
+gh workflow run android.yml --ref main -f release_tag=v1.1.6
 ```
 
 При ручном запуске на ветке с пустым полем получится `-unsigned.apk` с версией из `tauri/package.json`. Для новой версии в RuStore увеличьте номер и выпустите новый тег. Tauri вычисляет versionCode по формуле `major × 1000000 + minor × 1000 + patch`.
