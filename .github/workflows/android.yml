@@ -18,6 +18,11 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted)
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      tag: ${{ steps.signed.outputs.tag }}
+      commit: ${{ steps.signed.outputs.commit }}
+      digest: ${{ steps.signed.outputs.digest }}
+      artifact: ${{ steps.archive.outputs.artifact-id }}
     env:
       RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.release_tag || '' }}
     steps:
@@ -74,6 +79,7 @@ jobs:
           mv "$RUNNER_TEMP/aligned.apk" "$RUNNER_TEMP/$file"
           echo "APK_FILE=$RUNNER_TEMP/$file" >> "$GITHUB_ENV"
       - name: Sign release and verify pinned certificate
+        id: signed
         if: env.RELEASE_TAG != ''
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -84,8 +90,64 @@ jobs:
           file="$RUNNER_TEMP/deus-catalyst-$VERSION.apk"
           bash tauri/signing/sign-apk.sh "$RUNNER_TEMP/aligned.apk" "$file"
           echo "APK_FILE=$file" >> "$GITHUB_ENV"
+          {
+            echo "tag=$RELEASE_TAG"
+            echo "commit=$(git rev-parse HEAD)"
+            echo "digest=sha256:$(sha256sum "$file" | cut -d ' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        id: archive
         with:
           name: deus-catalyst-android-${{ env.VERSION }}
           path: ${{ env.APK_FILE }}
           if-no-files-found: error
+
+  publish:
+    needs: apk
+    if: needs.apk.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          artifact-ids: ${{ needs.apk.outputs.artifact }}
+          merge-multiple: true
+      - name: Attach verified APK to the matching stable release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.apk.outputs.tag }}
+          COMMIT: ${{ needs.apk.outputs.commit }}
+          DIGEST: ${{ needs.apk.outputs.digest }}
+        run: |
+          set -euo pipefail
+          file="deus-catalyst-${TAG#v}.apk"
+          test "sha256:$(sha256sum "$file" | cut -d ' ' -f1)" = "$DIGEST"
+
+          # Pages publishes the release independently of the Android build.
+          release="repos/$GH_REPO/releases/tags/$TAG"
+          for attempt in {1..40}; do
+            if [[ "$(gh api "$release" --jq 'select(.draft == false and .prerelease == false and .published_at != null) | .tag_name')" == "$TAG" ]]; then
+              break
+            fi
+            if (( attempt == 40 )); then
+              echo "::error::Stable release $TAG was not published"
+              exit 1
+            fi
+            sleep 15
+          done
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$COMMIT"
+
+          asset_digest() {
+            gh api "$release" --jq ".assets[] | select(.name == \"$file\") | (.digest // \"unknown\")"
+          }
+          existing=$(asset_digest)
+          if [[ -z "$existing" ]]; then
+            gh release upload "$TAG" "$file"
+          elif [[ "$existing" != "$DIGEST" ]]; then
+            echo "::error::Refusing to overwrite a different $file"
+            exit 1
+          fi
+          test "$(asset_digest)" = "$DIGEST"

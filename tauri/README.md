@@ -46,9 +46,59 @@ npm run android:build -- --target aarch64 armv7 --config '{"version":"1.1.4"}'
 
 ## Сборка для RuStore
 
-Отдельный [workflow Android APK for RuStore](../.github/workflows/android.yml) запускается вручную или при создании тега вида `v1.1.4`. Версия берётся из тега. При ручном запуске на ветке используется версия из `tauri/package.json`. Tauri вычисляет versionCode по формуле `major × 1000000 + minor × 1000 + patch`. Для обновления выбирайте более высокий номер.
+### Новый релиз через GitHub
 
-Готовый APK скачивается в разделе Artifacts соответствующего запуска GitHub Actions. При ручном запуске на ветке файл получает суффикс `-unsigned.apk`. Сборка по тегу требует все четыре секрета и завершается ошибкой до выгрузки APK, если ключ недоступен или подпись неверна.
+На проверенном коммите в корне проекта выполните команды ниже. Замените `v1.1.5` на следующий свободный тег. Убедитесь, что все нужные изменения вошли в коммит.
+
+```sh
+git switch main
+git pull --ff-only
+git status
+npm test && npm run build -- --base=./
+```
+
+После успешных проверок отправьте ветку и тег.
+
+```sh
+tag=v1.1.5
+git tag -a "$tag" -m "$tag" && git push --atomic origin main "refs/tags/$tag"
+```
+
+1. Проверьте два независимых запуска в [Actions](https://github.com/ufocoder/deus-catalyst/actions). **Deploy to GitHub Pages** создаёт GitHub Release и публикует сайт. **Android APK for RuStore** собирает APK, проверяет подпись и прикрепляет файл к опубликованному релизу. Версия берётся из тега. Устанавливать Android SDK на свой компьютер для этого не нужно.
+2. Когда задача `publish` завершится, откройте [Releases](https://github.com/ufocoder/deus-catalyst/releases) и в разделе **Assets** скачайте `deus-catalyst-1.1.5.apk`. Копия в ZIP остаётся в **Actions → Artifacts**. Для проверки обновления установите поверх предыдущей версии и проверьте сохранения.
+3. В [RuStore Консоли](https://console.rustore.ru/) выберите приложение или создайте карточку при первой публикации. Загрузите подписанный APK, укажите изменения и отправьте версию на модерацию. [Инструкция RuStore](https://www.rustore.ru/help/developers/publishing-and-verifying-apps/app-publication/new-version-app).
+
+### Повторная сборка опубликованной версии
+
+В [Android APK for RuStore](https://github.com/ufocoder/deus-catalyst/actions/workflows/android.yml) выберите **Run workflow**, ветку `main` и заполните `release_tag`, например `v1.1.4`. Используется workflow из main и исходный код игры из тега. Сайт не меняется. Если APK отсутствует в релизе, он будет добавлен. При совпадении контрольной суммы повторная загрузка пропускается. Если файл с таким именем отличается, публикация остановится без замены оригинала. Через GitHub CLI это делается одной командой.
+
+```sh
+gh workflow run android.yml --ref main -f release_tag=v1.1.4
+```
+
+При ручном запуске на ветке с пустым полем получится `-unsigned.apk` с версией из `tauri/package.json`. Для новой версии в RuStore увеличьте номер и выпустите новый тег. Tauri вычисляет versionCode по формуле `major × 1000000 + minor × 1000 + patch`.
+
+### Локальная подпись на Mac
+
+Если нужна локальная сборка без GitHub Actions, сначала выполните команды раздела Android с нужной версией. В каталоге `tauri/` запустите в Bash или Zsh следующий блок. Файл ключа и запись в Связке ключей должны уже существовать.
+
+```sh
+(
+  set -euo pipefail
+  export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
+  apk=$(find src-tauri/gen/android/app/build/outputs/apk -name '*-release-unsigned.apk')
+  test -f "$apk"
+  work=$(mktemp -d)
+  trap 'rm -f "$work/aligned.apk"; rmdir "$work"' EXIT
+  zipalign -P 16 -f 4 "$apk" "$work/aligned.apk"
+  pass=$(security find-generic-password -a deus-catalyst -s io.github.ufocoder.deuscatalyst.release -w)
+  encoded=$(base64 < "$HOME/.android/keys/deus-catalyst-release.jks" | tr -d '\n')
+  KEYSTORE="$encoded" KEY_ALIAS=deus-catalyst STORE_PASSWORD="$pass" KEY_PASSWORD="$pass" \
+    bash signing/sign-apk.sh "$work/aligned.apk" "$work/release.apk"
+  aapt2 dump badging "$work/release.apk" | grep '^package:'
+  mv "$work/release.apk" ./deus-catalyst-release.apk
+)
+```
 
 ### Подпись релиза
 
