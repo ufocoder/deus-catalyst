@@ -45,19 +45,22 @@ export default function GamePanels(props: { turn?: Report; children: JSX.Element
   // A new report marks a completed choice, including repairs in the last episode.
   createEffect(on(() => props.turn, () => {
     if (mobile.matches && deciding()) switchPanel(false);
-    else transition.cancel();
+    else {
+      transition.cancel();
+      setDeciding(false);
+    }
   }, { defer: true }));
 
-  const reset = () => {
+  // Wide layouts show both panels. Remember the narrow panel until the turn changes.
+  const resize = () => {
     transition.cancel();
     setCompact(mobile.matches);
-    setDeciding(false);
   };
-  mobile.addEventListener('change', reset);
-  onCleanup(() => mobile.removeEventListener('change', reset));
+  mobile.addEventListener('change', resize);
+  onCleanup(() => mobile.removeEventListener('change', resize));
 
   return (
-    <div ref={panels} class="game-panels" classList={{ deciding: deciding() }}>
+    <div ref={panels} class="game-panels" classList={{ deciding: compact() && deciding() }}>
       <MobileDetailsSlot.Provider value={name => compact() ? (name === 'lineage' ? lineageSlot() : slot()) : undefined}>
         {props.children}
       </MobileDetailsSlot.Provider>
