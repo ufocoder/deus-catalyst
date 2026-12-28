@@ -13,7 +13,7 @@ if (isTauri() && /Android/.test(navigator.userAgent)) {
     });
     if (!(document.activeElement ?? document.body).dispatchEvent(event)) return;
     // An unhandled Back during a scene change must not unload the game.
-    if (!document.querySelector('.prologue:not(.transit) .press-key')) return;
+    if (!document.querySelector('.prologue:not(.transit) :is(.press-key, .start-actions)')) return;
     if (canGoBack) history.back();
     else location.replace('../');
   });
