@@ -54,14 +54,14 @@ export default function ColonyTrial(props: TrialProps) {
       <p>{copy.task}</p>
     </header>
     <figure class="cell-portrait">
-      <div class="journey-map colony-map">
+      <div class="journey-map colony-map" data-origin={path().at(-1)}>
         <canvas ref={canvas} width="360" height="240" role="img" aria-label={copy.title} />
         <Show when={!done()}>
           <For each={centres}>{({ x, y }, index) =>
             <button type="button" style={{ left: x / 3.6 + '%', top: y / 2.4 + '%' }}
               aria-label={formatText(copy.cell, { row: Math.floor(index() / 3) + 1, col: index() % 3 + 1 }) +
                 (index() === end ? ' · ' + copy.star : '')}
-              disabled={link(path(), index(), end) === 'invalid'} onClick={() => move(index())} />
+              data-link={link(path(), index(), end)} disabled={link(path(), index(), end) === 'invalid'} onClick={() => move(index())} />
           }</For>
         </Show>
       </div>

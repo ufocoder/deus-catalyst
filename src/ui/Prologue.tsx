@@ -124,6 +124,15 @@ export default function Prologue(props: {
     resume();
     observer.observe(sky);
     function advance(event: KeyboardEvent) {
+      if (['Escape', 'BrowserBack', 'GoBack'].includes(event.key) || [461, 10009].includes(event.keyCode)) {
+        if (choosing() && !flying() && !props.started) {
+          event.preventDefault();
+          setChoosing(false);
+          drawBackground();
+          resume();
+        }
+        return;
+      }
       if (
         !props.introText || props.started || choosing() || flying() || event.defaultPrevented ||
         storageInfo?.open || (event.target instanceof Element && event.target.closest('.cover-privacy, #itch-return')) ||

@@ -28,7 +28,7 @@ export default function Transitions(props: { game: Game }) {
     if (!skippable()) return;
     function skip(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
-          ['Alt', 'Control', 'Meta', 'Shift', 'Tab'].includes(event.key)) return;
+          !['Enter', 'Select', 'OK', ' ', 'Escape', 'BrowserBack', 'GoBack'].includes(event.key) && ![461, 10009].includes(event.keyCode)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       if (!event.repeat) finishScene();

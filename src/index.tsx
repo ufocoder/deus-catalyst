@@ -1,6 +1,7 @@
 /* @refresh reload */
 import { render } from 'solid-js/web';
 import App from './App';
+import { installRemote } from './ui/remote';
 import './base.css';
 import './ui/InstallGame';
 
@@ -23,6 +24,7 @@ document.addEventListener('keydown', (event) => {
 
 // Prologue reuses the pre-rendered header when it mounts the animated galaxy.
 root.replaceChildren();
+installRemote();
 const url = new URL(location.href);
 const resume = url.searchParams.get('resume') === '1';
 if (resume) {

@@ -1,0 +1,10 @@
+html[data-remote] :is(button, a, select, input, summary, [tabindex='0']):focus {
+  outline: clamp(3px, 0.28vw, 8px) solid #fff3a2 !important;
+  outline-offset: -2px !important;
+  box-shadow:
+    0 0 0 2px #071323,
+    0 0 14px #83eaffaa;
+}
+html[data-remote] .journey-map button:focus {
+  outline-offset: 1px !important;
+}
