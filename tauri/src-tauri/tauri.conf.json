@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Deus Catalyst",
-  "identifier": "io.github.ufocoder.deuscatalyst",
+  "identifier": "tech.ufostation.deuscatalyst",
   "build": {
     "beforeDevCommand": { "script": "npm run frontend", "wait": true },
     "beforeBuildCommand": "npm run frontend",

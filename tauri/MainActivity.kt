@@ -1,4 +1,4 @@
-package io.github.ufocoder.deuscatalyst
+package tech.ufostation.deuscatalyst
 
 import android.os.Bundle
 import android.view.View
