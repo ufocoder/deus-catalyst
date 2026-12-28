@@ -1,0 +1,10 @@
+{
+  "app": {
+    "windows": [{
+      "title": "Deus Catalyst",
+      "backgroundColor": "#030609",
+      "useHttpsScheme": true,
+      "fullscreen": true
+    }]
+  }
+}

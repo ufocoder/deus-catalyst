@@ -1,0 +1,31 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Deus Catalyst",
+  "identifier": "io.github.ufocoder.deuscatalyst",
+  "build": {
+    "beforeDevCommand": { "script": "npm run frontend", "wait": true },
+    "beforeBuildCommand": "npm run frontend",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [{
+      "title": "Deus Catalyst",
+      "width": 1100,
+      "height": 760,
+      "backgroundColor": "#030609",
+      "useHttpsScheme": true
+    }],
+    "security": {
+      "capabilities": [{
+        "identifier": "android-back",
+        "platforms": ["android"],
+        "windows": ["main"],
+        "permissions": ["core:app:allow-register-listener", "core:app:allow-remove-listener"]
+      }]
+    }
+  },
+  "bundle": {
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.icns", "icons/icon.ico"],
+    "android": { "minSdkVersion": 26 }
+  }
+}
