@@ -626,7 +626,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
                 : indexBefore === 18 && [0, 2].includes(decisions()[18])
                   ? 'division'
                   : undefined;
-      if (!rehearsing && moment === 'division') playEffect('division');
+      if (!rehearsing && moment && !collision) playEffect(moment);
       if (!rehearsing && episode() === 1 && indexBefore === 23 && decisions()[23] === 2) playEffect('mutation');
       // Finish the impact before showing a question about a different subject.
       if (collision && !reduced()) playImpact(collision);

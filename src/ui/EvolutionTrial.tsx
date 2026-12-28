@@ -80,7 +80,10 @@ export default function EvolutionTrial(props: TrialProps) {
   function seal() {
     const { reward, spikes } = frame();
     if (reward) solve(reward);
-    else setFeedback(spikes ? membrane.toxic : membrane.hungry);
+    else {
+      setFeedback(spikes ? membrane.toxic : membrane.hungry);
+      playEffect('retry');
+    }
   }
 
   function sample(el: HTMLCanvasElement, item: Target) {
@@ -90,7 +93,7 @@ export default function EvolutionTrial(props: TrialProps) {
 
   function guess(answer: Target) {
     setAnswer(answer);
-    if (!revealed()) return;
+    if (!revealed()) return playEffect('retry');
     if (index() === order.length - 1) solve(4);
     else playEffect('choice');
   }
@@ -119,7 +122,11 @@ export default function EvolutionTrial(props: TrialProps) {
         <div class="sense-switch-label" id="sense-switch-label">{senses.switchSense}</div>
         <div class="trial-row trial-modes" role="group" aria-labelledby="sense-switch-label">
           <For each={modes}>{m =>
-            <button aria-pressed={mode() === m} disabled={revealed()} onClick={() => { setMode(m); setAnswer(undefined); }}>
+            <button data-custom-sound aria-pressed={mode() === m} disabled={revealed()} onClick={() => {
+              if (mode() !== m) playEffect(m);
+              setMode(m);
+              setAnswer(undefined);
+            }}>
               <svg aria-hidden="true" viewBox="0 0 18 18"><path fill-rule="evenodd" d={senseIcons[m]} /></svg>
               {senses[m]}
             </button>}
@@ -145,7 +152,7 @@ export default function EvolutionTrial(props: TrialProps) {
       <Show when={kind === 'senses'}>
         <div class="trial-row trial-answers">
           <For each={targets}>{item =>
-            <button disabled={revealed()} classList={{ correct: revealed() && answer() === item, incorrect: !revealed() && answer() === item }}
+            <button data-custom-sound disabled={revealed()} classList={{ correct: revealed() && answer() === item, incorrect: !revealed() && answer() === item }}
               onClick={() => guess(item)}>
               <canvas width="252" height="180" aria-hidden="true" ref={el => sample(el, item)} />
               <b>{senses[item]}</b>
@@ -168,7 +175,7 @@ export default function EvolutionTrial(props: TrialProps) {
             </button>
           </Show>
         }>
-          <button class="primary-action" onClick={seal}>{membrane.seal}<ResultIcon name="next" /></button>
+          <button data-custom-sound class="primary-action" onClick={seal}>{membrane.seal}<ResultIcon name="next" /></button>
         </Show>
       }>
         <button class="primary-action" onClick={props.resume}>{msg.rare.continue}<ResultIcon name="next" /></button>

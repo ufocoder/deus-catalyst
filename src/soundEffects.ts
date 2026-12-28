@@ -1,6 +1,8 @@
 export type SoundEffect = 'orbitSwitch' | 'tap' | 'choice' | 'system' | 'planet' | 'local'
   | 'life' | 'mutation' | 'singers' | 'weavers' | 'guides' | 'contact' | 'collection'
   | 'collision' | 'eruption' | 'flood' | 'flare' | 'extinction' | 'critical'
+  | 'ocean' | 'organic' | 'shell' | 'colony'
+  | 'light' | 'chemical' | 'wave' | 'retry'
   | 'division' | 'species' | 'discovery' | 'complete' | 'launch';
 
 export function playEffect(kind: SoundEffect) {
@@ -100,6 +102,38 @@ export function synthesize(ctx: BaseAudioContext, output: AudioNode, kind: Sound
     case 'choice':
       tone(kind === 'tap' ? 523 : 392, 0, .15, .05);
       if (kind === 'choice') tone(587, .07, .15, .05);
+      break;
+    case 'ocean':
+      // A low swell with a few bright droplets as the surface settles.
+      wash(2.2, .55, .095, 180, 1250);
+      [523, 392, 659].forEach((hz, i) => tone(hz, .48 + i * .24, .38, .042, hz * .8));
+      break;
+    case 'organic':
+      [330, 494, 659].forEach((hz, i) => tone(hz, .18 + i * .31, .56, .055, hz * 1.02, 'triangle', .025));
+      tone(330, .8, 1.1, .05, 330, 'sine', .15);
+      break;
+    case 'shell':
+      tone(165, .1, 1.25, .085, 330, 'sine', .26);
+      tone(494, .88, .6, .055, 440);
+      break;
+    case 'colony':
+      // Separate pulses settle on the same note.
+      [262, 523, 330, 494].forEach((hz, i) => tone(hz, .12 + i * .24, .92, .045, 392, 'sine', .08));
+      tone(784, 1.13, .82, .036, 784, 'sine', .1);
+      break;
+    case 'light':
+      tone(880, 0, .22, .039);
+      tone(1319, .05, .2, .022);
+      break;
+    case 'chemical':
+      wash(.31, .08, .07, 380, 2100);
+      tone(392, .02, .25, .035, 587, 'sine', .05);
+      break;
+    case 'wave':
+      for (const at of [0, .1]) tone(220, at, .14, .055, 165, 'triangle');
+      break;
+    case 'retry':
+      tone(330, 0, .21, .044, 220, 'triangle');
       break;
     case 'division':
       // One soft bubble splits into two rising pops.

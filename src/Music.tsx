@@ -97,7 +97,7 @@ export function createAudioControls(theme: () => MusicProfile) {
   function tap(e: MouseEvent) {
     unlock();
     if (!effects.enabled() || document.hidden || !(e.target instanceof Element)) return;
-    const button = e.target.closest('button:not(:disabled):not(.sound-toggle, .audio-trigger, .planet-carousel button)');
+    const button = e.target.closest('button:not(:disabled):not(.sound-toggle, .audio-trigger, .planet-carousel button, [data-custom-sound])');
     if (button) player?.effect(button.matches('.choice') ? 'choice' : 'tap');
   }
   function shortcut(e: KeyboardEvent) {

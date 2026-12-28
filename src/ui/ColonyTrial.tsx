@@ -24,7 +24,7 @@ export default function ColonyTrial(props: TrialProps) {
     const result = link(path(), i, end);
     if (done() || result === 'invalid') return;
     setEarly(result === 'early');
-    if (result === 'early') return;
+    if (result === 'early') return playEffect('retry');
     setPath(previous => [...previous, i]);
     if (result === 'complete') {
       setGain(props.solve(3));
@@ -58,7 +58,7 @@ export default function ColonyTrial(props: TrialProps) {
         <canvas ref={canvas} width="360" height="240" role="img" aria-label={copy.title} />
         <Show when={!done()}>
           <For each={centres}>{({ x, y }, index) =>
-            <button type="button" style={{ left: x / 3.6 + '%', top: y / 2.4 + '%' }}
+            <button type="button" data-custom-sound style={{ left: x / 3.6 + '%', top: y / 2.4 + '%' }}
               aria-label={formatText(copy.cell, { row: Math.floor(index() / 3) + 1, col: index() % 3 + 1 }) +
                 (index() === end ? ' · ' + copy.star : '')}
               data-link={link(path(), index(), end)} disabled={link(path(), index(), end) === 'invalid'} onClick={() => move(index())} />
