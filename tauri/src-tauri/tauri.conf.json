@@ -14,15 +14,7 @@
       "height": 760,
       "backgroundColor": "#030609",
       "useHttpsScheme": true
-    }],
-    "security": {
-      "capabilities": [{
-        "identifier": "android-back",
-        "platforms": ["android"],
-        "windows": ["main"],
-        "permissions": ["core:app:allow-register-listener", "core:app:allow-remove-listener"]
-      }]
-    }
+    }]
   },
   "bundle": {
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.icns", "icons/icon.ico"],

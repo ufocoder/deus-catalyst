@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.View
 import android.webkit.WebView
 import android.widget.FrameLayout
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -11,6 +12,28 @@ import androidx.core.view.WindowCompat
 import kotlin.math.roundToInt
 
 class MainActivity : TauriActivity() {
+    private var gameView: WebView? = null
+    private val gameBack = object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+            val view = gameView ?: return
+            // The language picker has no game script. Only there may Back leave the task.
+            view.evaluateJavascript(
+                "location.pathname === '/' || location.pathname === '/index.html' ? 'home' : window.deusBack?.()"
+            ) { result ->
+                if (result == "\"home\"" && view === gameView && view.hasWindowFocus()) {
+                    moveTaskToBack(true)
+                }
+            }
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        gameView?.parent?.let { frame ->
+            if (frame is View) ViewCompat.requestApplyInsets(frame)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -25,7 +48,8 @@ class MainActivity : TauriActivity() {
             super.setContentView(view)
             return
         }
-        // Keep the same WebView (and current turn) across rotations.
+        gameView = view
+        // Keep the same WebView (and current turn) across rotations and navbar changes.
         val frame = object : FrameLayout(this) {
             override fun onMeasure(widthSpec: Int, heightSpec: Int) {
                 val width = MeasureSpec.getSize(widthSpec)
@@ -58,5 +82,14 @@ class MainActivity : TauriActivity() {
         view.pivotY = 0f
         frame.addView(view)
         super.setContentView(frame)
+        // On cold start Tauri registers its history callback after onPostResume.
+        // Install ours after WebView setup. Lifecycle ownership keeps that order
+        // on subsequent starts and removes it when the activity is destroyed.
+        view.post {
+            if (gameView === view && view.isAttachedToWindow) {
+                gameBack.remove()
+                onBackPressedDispatcher.addCallback(this, gameBack)
+            }
+        }
     }
 }
