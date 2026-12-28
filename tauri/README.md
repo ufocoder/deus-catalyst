@@ -33,7 +33,7 @@ npm test
 
 С v1.1.6 имя пакета совпадает с карточкой предзаказа RuStore — `tech.ufostation.deuscatalyst`. Версии v1.1.4 и v1.1.5 использовали `io.github.ufocoder.deuscatalyst`. Android установит новую игру отдельно. Сохранения старого приложения автоматически не переносятся. Ключ подписи и имя записи в Связке ключей остаются прежними.
 
-Если вы уже собирали старую версию, перед `android:init` перенесите каталог `src-tauri/gen/android` за пределы проекта в резервную копию. При инициализации Tauri создаст проект с новым идентификатором из `src-tauri/tauri.conf.json`, а скрипт `install-activity.mjs` установит `MainActivity.kt` с тем же именем пакета.
+Если вы уже собирали версию до 1.1.6, перед `android:init` перенесите каталог `src-tauri/gen/android` за пределы проекта в резервную копию. При инициализации Tauri создаст проект с идентификатором из `src-tauri/tauri.conf.json`. Скрипт `install-activity.mjs` установит `MainActivity.kt` и добавит в манифест обработку смены системной навигации. Для существующего проекта 1.1.6 запустите `node install-activity.mjs` из каталога `tauri/` перед сборкой.
 
 Установите JDK 17, Android SDK с Platform 36, Build Tools 36.0.0, NDK 28.2.13676358 и platform-tools. Задайте JAVA_HOME, ANDROID_HOME и NDK_HOME. В каталоге `tauri/` выполните команды ниже.
 
@@ -45,7 +45,7 @@ npm run android:dev
 Первая команда создаёт локальный Gradle-проект в `src-tauri/gen/android`. Вторая запускает отладочную версию на подключённом устройстве или эмуляторе. Для сборки APK под ARM64 и ARMv7 выполните следующую команду.
 
 ```sh
-npm run android:build -- --target aarch64 armv7 --config '{"version":"1.1.6"}'
+npm run android:build -- --target aarch64 armv7 --config '{"version":"1.1.7"}'
 ```
 
 Замените пример версии на нужную. Результат находится в `src-tauri/gen/android/app/build/outputs/apk/`. Минимальный уровень Android API — 26. Перед установкой релизный APK нужно подписать.

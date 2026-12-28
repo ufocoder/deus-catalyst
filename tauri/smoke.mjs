@@ -23,25 +23,35 @@ try {
       const file = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
       return route.fulfill({ path: join(process.cwd(), 'dist', file) });
     });
-    // Simulate only the Android listener bridge. The game handles the actual navigation.
-    await page.addInitScript(() => {
-      window.isTauri = true;
-      window.__TAURI_INTERNALS__ = {
-        transformCallback: () => 1,
-        invoke: async (cmd, { event, handler }) => {
-          if (cmd !== 'plugin:app|register_listener' || event !== 'back-button') throw Error(cmd);
-          window.androidBack = () => handler.onmessage({ canGoBack: true });
-        },
-      };
-    });
     await page.goto('https://tauri.localhost/');
     await page.click(`nav a[href="./${locale}/"]`);
     await page.click('.press-key');
     await page.waitForSelector('.game-intro');
-    await page.evaluate(() => window.androidBack());
+    await page.evaluate(() => window.deusBack());
     await page.waitForSelector('.press-key');
-    await page.evaluate(() => window.androidBack());
+    await page.evaluate(() => window.deusBack());
     await page.waitForSelector('nav a');
+    await page.click(`nav a[href="./${locale}/"]`);
+    await page.click('.press-key');
+    await page.locator('.difficulty-options button').first().click();
+    await page.click('.cosmos-actions .primary-action:not(.secondary)');
+    await page.locator('.planet-start button:visible').first().click();
+    await page.click('.episode-goal footer button');
+    await page.click('.decision-bar .primary-action');
+    const prompt = page.locator('.deciding #decision-prompt');
+    const question = await prompt.innerText();
+    await page.setViewportSize({ width: 1400, height: 650 });
+    await page.waitForSelector('.game-panels:not(.deciding)');
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await prompt.innerText(), question);
+    await page.evaluate(() => window.deusBack());
+    await page.waitForSelector('.decision-bar .primary-action');
+    await page.evaluate(() => window.deusBack());
+    await page.waitForSelector('dialog.game-menu[open]');
+    await page.evaluate(() => window.deusBack());
+    await page.waitForSelector('dialog.game-menu[open]', { state: 'hidden' });
+    await page.click('.decision-bar .primary-action');
+    assert.equal(await prompt.innerText(), question);
     assert.deepEqual(errors, []);
     console.log(locale, 'offline startup and back navigation passed');
     await page.close();
