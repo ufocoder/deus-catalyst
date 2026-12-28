@@ -12,6 +12,8 @@ if (isTauri() && /Android/.test(navigator.userAgent)) {
       key: 'BrowserBack', bubbles: true, cancelable: true,
     });
     if (!(document.activeElement ?? document.body).dispatchEvent(event)) return;
+    // An unhandled Back during a scene change must not unload the game.
+    if (!document.querySelector('.prologue:not(.transit) .press-key')) return;
     if (canGoBack) history.back();
     else location.replace('../');
   });
