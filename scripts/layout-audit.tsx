@@ -108,12 +108,26 @@ window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
                   row.spare=Math.min(row.spare,spare);
                   row.room=Math.min(row.room,frame.clientHeight+spare);
                 }
-                const pos=['.viewport','.choices','.stats-row','.decision-bar','.decision-bar .primary-action','.decision-bar .back-to-world'].map(s=>{
-                  const el=root.querySelector(s);return el?.offsetHeight?Math.round(el.getBoundingClientRect().top+scrollY):null;
+                // The illustration floats in spare mobile space. Its caption stays below the tabs.
+                const mobileWorld=frame?.closest('.world-panel') && matchMedia('(max-width:820px)').matches;
+                const pos=[mobileWorld?'.scene-caption':'.viewport','.choices','.stats-row','.decision-bar','.decision-bar .primary-action','.decision-bar .back-to-world'].map(s=>{
+                  const el=root.querySelector(s);
+                  if(!el?.offsetHeight)return null;
+                  // Optional actions change the bar height. Its bottom and the primary button stay anchored.
+                  const rect=el.getBoundingClientRect();
+                  return Math.round((s==='.decision-bar'?rect.bottom:rect.top)+scrollY);
                 });
                 if(frame?.offsetHeight){
-                  pos.push(frame.clientHeight);
                   const panel=frame.closest('.world-panel');
+                  // Mobile observations resize the illustration between fixed tabs and actions.
+                  if(mobileWorld){
+                    const tabs=panel.querySelector('.world-head');
+                    if(tabs)pos.push(Math.round(tabs.getBoundingClientRect().top+scrollY));
+                    const caption=panel.querySelector('.scene-caption') ?? tabs;
+                    if(caption && frame.getBoundingClientRect().top < caption.getBoundingClientRect().bottom-1)
+                      issues.push([key,side,'illustration overlaps caption']);
+                    if(frame.clientHeight<80)issues.push([key,side,'illustration too small',frame.clientHeight]);
+                  }else pos.push(frame.clientHeight);
                   if(panel && panel.scrollHeight>panel.clientHeight+1) issues.push([key,side,'notes',panel.scrollHeight-panel.clientHeight,[...panel.children].map(c=>[c.className,c.offsetHeight]),panel.clientHeight,panel.dataset]);
                 }
                 if(m.id==='step'){

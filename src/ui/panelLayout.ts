@@ -20,6 +20,11 @@ export function fitPanels(panels: HTMLElement) {
     }
   }
   if (world.offsetHeight && scene && !world.querySelector('details[open]')) {
+    // Separators sit in the flex gap, so hiding one cannot change line breaks.
+    const facts = world.querySelectorAll<HTMLElement>('.scene-caption.scene-facts > span');
+    facts.forEach((fact, i) => {
+      fact.classList.toggle('starts-line', i > 0 && fact.offsetTop !== facts[i - 1].offsetTop);
+    });
     const room = height - bar.offsetHeight;
     world.style.maxHeight = room+'px';
     world.style.removeProperty('--notes-scale');

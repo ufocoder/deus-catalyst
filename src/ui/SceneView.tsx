@@ -11,7 +11,7 @@ import { creatureForm, creatureHabitat, speciesName } from '../morphology';
 import Lineage from './Lineage';
 import { swipe } from './swipe';
 import type { Game } from '../game/createGame';
-import { createMemo, For, Match, Show, Switch, useContext, type JSX } from 'solid-js';
+import { createMemo, createSignal, onCleanup, For, Match, Show, Switch, useContext, type JSX } from 'solid-js';
 import { remainingTime } from '../game/stars';
 import { formatAge } from '../presentation';
 import { systemNotes, type System } from '../world';
@@ -107,9 +107,25 @@ export function SceneDetails(props: Details) {
   const count = (kind: System['kind']) => props.world.bodies.filter(b => b.kind === kind).length;
   const orbit = () => props.world.bodies.filter(b => b.slot < props.world.home).length + 1;
   let dialog!: HTMLDialogElement;
-  const title = () => props.cell ? msg.sceneView.aboutCell : props.planet ? msg.sceneView.aboutPlanet : msg.sceneView.aboutSystem;
   const slot = useContext(MobileDetailsSlot);
-  const inlineDescription = () => !props.sceneStory || (!!props.infoTitle && !slot?.());
+  const [infoLines, setInfoLines] = createSignal(0);
+  const mobileInfo = () => !!slot?.() && !props.event && !props.system && !props.planet &&
+    !!props.infoTitle;
+  const infoDialog = () => {
+    const city = props.mode === msg.tabs.communities || props.mode === msg.tabs.cities;
+    const hasReport = props.turn?.mode === props.mode && decisionText(props.turn);
+    return mobileInfo() && infoLines() > (city && props.sceneStory && hasReport ? 2 : 3);
+  };
+  function measureInfo(text: HTMLParagraphElement) {
+    // Keep measuring at the same width when the text moves into the dialog.
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width) setInfoLines(Math.round(entry.contentRect.height / parseFloat(getComputedStyle(text).lineHeight)));
+    });
+    observer.observe(text);
+    onCleanup(() => observer.disconnect());
+  }
+  const title = () => infoDialog() ? props.infoTitle : props.cell ? msg.sceneView.aboutCell : props.planet ? msg.sceneView.aboutPlanet : msg.sceneView.aboutSystem;
+  const inlineDescription = () => !mobileInfo() && (!props.sceneStory || (!!props.infoTitle && !slot?.()));
   const DetailsButton = () => (
     <button class="scene-details-button" aria-haspopup="dialog" onClick={() => dialog.showModal()}>
       {title()}
@@ -236,14 +252,13 @@ export function SceneDetails(props: Details) {
             <strong>{msg.sceneView.previousTurn}</strong><span>{text()}</span>
           </p>
         }</Show>
-        <Show when={!inlineDescription() && props.infoTitle}>{label =>
-          <details class="scene-more">
-            <summary>{label()}</summary>
-            <p class="scene-description">{props.children}</p>
-          </details>
-        }</Show>
+        <Show when={mobileInfo()}>
+          <div class="scene-extra" aria-hidden={infoDialog()} classList={{ measured: infoDialog() }}>
+            <p class="scene-description" ref={measureInfo}>{props.children}</p>
+          </div>
+        </Show>
       </Show>
-      <Show when={props.planet || props.system || props.cell}>
+      <Show when={props.planet || props.system || props.cell || infoDialog()}>
         <Show when={props.cell || slot?.()} fallback={<Description />}>
           <Show when={slot?.()} keyed fallback={<DetailsButton />}>
             {target => <Portal mount={target}><DetailsButton /></Portal>}
@@ -256,8 +271,9 @@ export function SceneDetails(props: Details) {
                 <button aria-label={msg.sceneView.close} onClick={() => dialog.close()}>×</button>
               </header>
               <div class="journal-content">
-                <Facts />
-                <Description />
+                <Show when={infoDialog()} fallback={<><Facts /><Description /></>}>
+                  <p class="scene-description">{props.children}</p>
+                </Show>
               </div>
             </div>
           </dialog>

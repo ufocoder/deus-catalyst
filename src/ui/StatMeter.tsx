@@ -73,6 +73,7 @@ export default function StatMeter(props: Props) {
     <>
       <button
         class="stat"
+        data-stat={props.index + 1}
         data-status={status()}
         data-unlocked={props.unlocked || undefined}
         aria-expanded={props.open}
