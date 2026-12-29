@@ -38,6 +38,7 @@ const special: Partial<Record<FormId, System['kind'][]>> = {
   vortex: ['giant'], lightSail: ['giant'],
   flipper: ['icy'], lightTrap: ['icy'], iceSeal: ['icy'], deepSinger: ['icy'],
   iceWalker: ['icy'], iceBorer: ['icy'], crystalCrab: ['icy'], lightWeaver: ['icy'],
+  kamnezvon: ['rocky'], echolov: ['rocky'],
 };
 
 function regions(fn: (i: number) => number): Range {

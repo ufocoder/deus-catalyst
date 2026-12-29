@@ -20,6 +20,8 @@ function ring(count: number, radius: number, r: number, angle = 0) {
 // Order is back to front. Paired lobes and lenses share the host's motion.
 const anatomy: Record<FormId, Part[]> = {
   spindle: [lobe(-18, -6, 17, 6), lobe(-13, 7, 16, 5), gland(9, 0, 9), lens(35, 0, 8)],
+  kamnezvon: [prism(0,-8,17,14), pearl(0,-10,6), lens(52,-61,4)],
+  echolov: [gland(0,25,17,8), lens(-20,-47,10), lens(42,-26,7), lens(-44,-3,5)],
   glider: [lobe(-12, -6, 13, 5, -.5), lobe(-10, 7, 11, 5, .5), pearl(-27, 0), lens(-51, -3, 7)],
   flapper: [lobe(-5, 0, 5, 13, -.2), lobe(5, 0, 5, 13, .2), pearl(0, -13, 5), lens(-8, -24, 4), lens(8, -24, 4)],
   fourWinged: [prism(0, -1, 10, 17), pearl(0, -7, 5), lens(-7, -25), lens(7, -25), gland(0, 18, 4, 9)],

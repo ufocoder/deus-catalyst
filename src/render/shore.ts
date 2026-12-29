@@ -1,7 +1,7 @@
 import type { Appearance } from './appearance';
 import { pixelBrush } from './specimen.ts';
 
-export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird', t: number, look: Appearance, peck = 0, growth = 1, age = 1, walking = false) {
+export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird', t: number, look: Appearance, peck = 0, growth = 1, age = 1, walking = false, portrait = false) {
   const { oval, dot, box } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, tip], pigment } = look;
   const { sin, cos, round } = Math;
@@ -95,14 +95,29 @@ export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird'
     c.restore();
   } else {
     const length = 29 + round(26 * age);
+    // At rest the tail is the third support. Portraits show the free tail stroke.
+    const plantedTail = !walking && !portrait;
+    const flick = plantedTail ? 0 : (1 + sin(2 * t)) ** 3 * 1.9 * rise;
+    function tailY(u: number) {
+      const free = 4 + 10 * sin(length * u * .08) + length * u * .16 * sin(t * 3 + length * u * .06);
+      const planted = Math.min(35 - round(13 - 12 * u), 6 + 30 * (1 - (1 - u) ** 2)) - bob;
+      return free + (planted - free) * rise - flick * u * u;
+    }
+    for (let i = 0; i < 8; i++) {
+      const u = .24 + .093 * i;
+      const x = hipX + 4 - length * u * (1 + rise * .21), y = tailY(u);
+      const h = (8 + 11 * sin(Math.PI * (i + 1) / 10)) * growth;
+      stroke(x, y - 3, x - 6, y - h, 5, 1, ink);
+      stroke(x, y - 3, x - 6, y - h + 1, 4, 1, light);
+      stroke(x - 2, y - 3, x - 6, y - h + 1, 2, 0, pigment);
+      dot(x - 6, y - h, 1, tip);
+    }
     for (let i = 0; i <= length; i++) {
       const u = i / length;
-      const free = 4+10*sin(i*.08)+i*.16*sin(t*3+i*.06);
-      const planted = Math.min(35 - round(13 - 12*u), 6 + 30 * (1 - (1-u)**2)) - bob;
-      const y = free + (planted-free) * rise;
+      const y = tailY(u);
       const x = hipX + 4 - i - rise * i * .21;
       dot(x, y, round(13-12*u), shade);
-      if (rise === 1 && u > .5) box(x, 35-bob, 2, 1, shade);
+      if (plantedTail && rise === 1 && u > .5) box(x, 35 - bob, 2, 1, shade);
       dot(x, y-2, round(11-11*u), i%10<3 ? light : skin);
     }
     const cx = hipX + dx*27, cy = hipY + dy*27;
@@ -111,6 +126,8 @@ export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird'
       const x = cx + i*8*dx, y = cy + i*8*dy;
       const endX = x-7*dx+h*dy, endY = y-7*dy-h*dx;
       stroke(x+8*dy, y-8*dx, endX, endY, 6, 1, shade);
+      stroke(x + 9 * dy, y - 9 * dx, endX, endY, 3, 1, skin);
+      stroke(x + 13 * dy, y - 13 * dx, endX, endY, 1, 0, light);
       dot(endX, endY, 2, pigment);
     }
     // Rasterize the tilted torso along its spine to keep the pixel grid intact.
@@ -126,6 +143,9 @@ export function drawShoreForm(c: CanvasRenderingContext2D, mode: 'paws' | 'bird'
     shell(hx, hy, 23, 15);
     stroke(hx+11, hy+1, hx+30, hy+4, 10, 4);
     box(hx+7, hy+7, 23, 2, ink);
+    stroke(hx + 12, hy - 5, hx + 26, hy + 1, 3, 1, light);
+    dot(hx + 25, hy + 1, 1, ink);
+    for (let j = 0; j < 4; j++)stroke(hx - 10 - j * 2, hy + 5 + j * 5, hx - 2 - j * 2, hy + 7 + j * 5, 1, 1, light);
     eye(hx+4, hy-4);
   }
   c.translate(0, -bob);

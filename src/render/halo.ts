@@ -58,6 +58,10 @@ export function drawHalo(c: CanvasRenderingContext2D, T: number, n: 0 | 1 | 2 | 
       }
     if (n > 1) {
       stroke((k) => blade(0.3 + 0.59 * k), 18, 0, lit);
+      for (const side of [-1, 1]) {
+        stroke(k => ring(u + .13 * k + side * .055 * sin(k * PI), 9 + k * (length - 5)), 20, 0, side > 0 ? mid : pearl);
+      }
+      dot(...blade(.85), 3, dark);
       dot(...blade(0.85), 2, cos(u - beat) > 0.45 ? aqua : pearl);
     }
   }
@@ -83,11 +87,19 @@ export function drawHalo(c: CanvasRenderingContext2D, T: number, n: 0 | 1 | 2 | 
       const [x, y] = ring(u, [0, 0, 1, 3, 5][layer]);
       dot(x, y - layer * 0.6, Math.max(0, l - [0, 2, 4, 7, 10][layer]), [ink, dark, mid, base, lit][layer]);
     }
+  if (n >= 3) for (const u of cells) {
+    const seam = u + PI / count;
+    stroke(k => ring(seam + .065 * sin(PI * k), -r + 2 + k * (2 * r - 4)), 22, 1, dark);
+    stroke(k => ring(seam + .042 * sin(PI * k) - .04, -r + 4 + k * (2 * r - 8)), 22, 0, lit);
+    stroke(k => ring(u + (k - .5) * .4, -7 + 2 * sin(PI * k)), 24, 0, pearl);
+    stroke(k => ring(u + (k - .5) * .36, 8 - 2 * sin(PI * k)), 24, 0, pearl);
+  }
   for (const u of cells) {
     const [x, y] = ring(u, 0),
       litUp = cos(u - beat) > 0.72;
     dot(x, y, 6, dark);
     dot(x, y, 5, ink);
+    dot(x, y, 5, '#0b455c');
     dot(x, y, 4, litUp ? aqua : '#168a9d');
     dot(x - 1, y - 1, 2, litUp ? '#ffffff' : aqua);
     if (n >= 2) for (const d of [-1, 1]) dot(...ring(u + 0.135 * d, 0), 1, litUp ? aqua : lit);

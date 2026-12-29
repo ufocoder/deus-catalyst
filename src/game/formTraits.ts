@@ -53,6 +53,8 @@ export const formRules: Record<FormId, [Trigger, Trigger]> = {
   iceBorer: [[18, 2, 'ecosystem'], [16, 2, 'mutability']],
   crystalCrab: [[19, 3, 'mutability'], [20, 3, 'ecosystem']],
   lightWeaver: [[20, 2, 'mutability'], [19, 3, 'ecosystem']],
+  kamnezvon: [[20, 1, 'vitality'], [17, 1, 'mutability']],
+  echolov: [[19, 2, 'ecosystem'], [16, 2, 'vitality']],
 };
 
 const byName = new Map((Object.keys(formRules) as FormId[]).map(id => [msg.forms[id], id]));

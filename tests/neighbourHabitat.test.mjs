@@ -8,9 +8,9 @@ import { movementStep } from '../src/scenarios/movement.ts';
 import { contactZone, isolated, neighbourSighting } from '../src/game/neighbours.ts';
 import { splitPrompt } from '../src/presentation.ts';
 
-test('Встречи учитывают среду, сохраняя исходные варианты, эффекты и отношения для 46 форм', () => {
+test('Встречи учитывают среду, сохраняя исходные варианты, эффекты и отношения для 48 форм', () => {
   const seen = new Set(), zones = new Set();
-  assert.equal(samples.length, 46);
+  assert.equal(samples.length, 48);
   // Include a high-gravity rocky planet absent from the reference form routes.
   let seed = 17;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;

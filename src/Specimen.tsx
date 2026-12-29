@@ -1,4 +1,5 @@
 import { Wildlife, wildlifeFPS, type HabitatState } from './game/wildlife';
+import { evolvedForm } from './game/formTraits';
 import { wildlifeScene } from './render/wildlife';
 import { msg } from './locales/index.ts';
 import { groupScale, type SpecimenState } from './render/specimen';
@@ -78,6 +79,7 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean; 
       return;
     }
     const group = grouped ? groupScene(ctx, state) : undefined;
+    const flight = state.kind === 'creature' && evolvedForm(state.home, state.biology) === 'fourWinged';
     const start = performance.now();
     let frame = 0;
     const render = () => {
@@ -90,10 +92,10 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean; 
         ? reduced
           ? encounter.still
           : (performance.now() - start) / 1000
-        : state.hazard || family
+        : state.hazard || family || flight
           ? reduced
             ? 2.8
-            : family ? (performance.now() - start) / 1000 : performance.now() / 1000
+            : family || flight ? (performance.now() - start) / 1000 : performance.now() / 1000
           : frame * (state.moment === 'change' ? 0.05 : state.moment ? 0.028 : 1 / 6);
       if (group) group(t);
       else paint(ctx, state, t);
@@ -103,7 +105,7 @@ export default function Specimen(props: SpecimenState & { fullscreen?: boolean; 
     if (!reduced) {
       const timer = window.setInterval(
         render,
-        growing || encounter || group || family ? 1000 / 24 : state.moment ? 50 : state.hazard ? 80 : 160,
+        growing || encounter || group || family || flight ? 1000 / 24 : state.moment ? 50 : state.hazard ? 80 : 160,
       );
       onCleanup(() => clearInterval(timer));
     }

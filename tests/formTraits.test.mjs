@@ -10,15 +10,15 @@ import { msg } from '../src/locales/index.ts';
 import { anatomyPath, cellTurns, evolutionRoutes } from '../src/scenarios/evolution.ts';
 import { systemAt } from '../src/world.ts';
 
-test('Коллекция содержит 46 разных пар свойств на всех языках', () => {
+test('Коллекция содержит 48 разных пар свойств на всех языках', () => {
   const keys = catalogue.forms.map(([id]) => id).sort();
   assert.deepEqual(Object.keys(formRules).sort(), keys);
   assert.deepEqual(samples.map(s => s.id).sort(), keys);
-  assert.equal(new Set(Object.values(formRules).map(pair => JSON.stringify(pair))).size, 46);
+  assert.equal(new Set(Object.values(formRules).map(pair => JSON.stringify(pair))).size, 48);
   for (const language of ['ru', 'zh', 'en']) {
     const copy = JSON.parse(readFileSync(new URL('../src/locales/' + language + '.json', import.meta.url)));
     assert.deepEqual(Object.keys(copy.formTraits).sort(), keys);
-    assert.equal(new Set(keys.map(key => copy.forms[key])).size, 46);
+    assert.equal(new Set(keys.map(key => copy.forms[key])).size, 48);
     for (const id of keys) {
       assert.equal(copy.formTraits[id].length, 2);
       assert.ok(copy.formTraits[id].every(Boolean));

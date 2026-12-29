@@ -50,6 +50,8 @@ export const examples = {
   deepSinger: [4, '211152'],
   iceWalker: [4, '211153'],
   yeti: [6, '212135'],
+  kamnezvon: [0, '212245'],
+  echolov: [0, '212345'],
 } satisfies Record<FormId, [number, string]>;
 
 export function formPath(code: string) {

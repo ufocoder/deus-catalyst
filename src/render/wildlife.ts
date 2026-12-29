@@ -1,4 +1,5 @@
 import { adaptationProgress } from './organGrowth.ts';
+import { evolvedForm } from '../game/formTraits.ts';
 import { Wildlife, wildlifeFPS, type HabitatState } from '../game/wildlife';
 import { settlementPlan } from '../game/settlements';
 import { drawCreature } from './creature';
@@ -25,6 +26,10 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
   const floor = 127;
   const ink = '#111531', amber = '#ffb44d', pearl = '#fff6b8', mint = '#81ffe4';
   const pose = { ...p, solitary: true, wind: env.weather === 'storm' ? 2 : 1 };
+  // These species have their own timed animation cycles.
+  const realTime = (id?: string) => id === 'fourWinged' || id === 'kamnezvon' || id === 'echolov';
+  const nativeSpeed = realTime(env.id);
+  const visitorNativeSpeed = env.visitor && realTime(evolvedForm(p.home, env.visitor.biology));
   function ring(x: number, y: number, r: number, color: string) {
     for (let i = 0; i < 32; i++) box(x + r * cos(i * Math.PI / 16), y + r * sin(i * Math.PI / 16), 1, 1, color);
   }
@@ -124,9 +129,12 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
     actor.clearRect(0, 0, 180, 180);
     kin.clearRect(0, 0, 180, 180);
     const growing = p.stage === 6 && p.biology[28] !== undefined && p.biology[29] === undefined;
-    const adaptation = growing && !reduced ? adaptationProgress(development++ / wildlifeFPS) : undefined;
-    drawCreature(actor, { ...pose, adaptation, walking: !reduced && adult.x !== lastAdultX, grip: bite || undefined }, t * 1.55);
-    drawCreature(kin, { ...pose, adaptation, walking: !reduced && friend.x !== lastKinX }, t * 1.82 + 1.2);
+    const elapsed = growing && !reduced ? development++ / wildlifeFPS : undefined;
+    const adaptation = elapsed === undefined ? undefined
+      : env.id === 'kamnezvon' || env.id === 'echolov' ? Math.min(.68, elapsed / 10)
+      : adaptationProgress(elapsed);
+    drawCreature(actor, { ...pose, adaptation, walking: !reduced && adult.x !== lastAdultX, grip: bite || undefined }, nativeSpeed ? t : t * 1.55);
+    drawCreature(kin, { ...pose, adaptation, walking: !reduced && friend.x !== lastKinX }, (nativeSpeed ? t : t * 1.82) + 1.2);
     if (env.migration && !land && p.biology[29] != null) {
       // Distant members of the same population follow the seasonal current.
       const count = Math.min(3, Math.ceil(env.migration/4));
@@ -151,7 +159,7 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
     const guest = patch.visiting;
     if (visitor && env.visitor && patch.visitorX < 184) {
       visitor.clearRect(0, 0, 180, 180);
-      drawCreature(visitor, { ...pose, biology: env.visitor.biology }, t * 1.3);
+      drawCreature(visitor, { ...pose, biology: env.visitor.biology }, visitorNativeSpeed ? t : t * 1.3);
       animal(visitor, patch.visitorX, 58, .34, !mirror, land ? silhouette(visitor).bottom : 90);
     }
     const contactX = guest ? patch.visitorX : friend.x;

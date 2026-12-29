@@ -9,7 +9,7 @@ import { drawOrganBuds } from '../src/render/adaptation.ts';
 import { appearance } from '../src/render/appearance.ts';
 import { adaptationProgress, retainedAge } from '../src/render/organGrowth.ts';
 
-test('Взросление во всех 46 ветвях сохраняет порядок после сериализации истории', () => {
+test('Взросление во всех 48 ветвях сохраняет порядок после сериализации истории', () => {
   let branches = 0,
     retained = 0;
   const portraits = new Set();
@@ -66,7 +66,7 @@ test('Взросление во всех 46 ветвях сохраняет по
     assert.ok(!portraits.has(signature), 'Повторный портрет зачатков: ' + name);
     portraits.add(signature);
   }
-  assert.equal(branches, 28);
+  assert.equal(branches, 30);
   assert.equal(retained, 18);
 });
 
@@ -83,4 +83,29 @@ test('Рост сохранённого тела заметен между по�
   assert.ok(frames.every((v, i) => !i || (v >= frames[i - 1] && v - frames[i - 1] < 0.01)));
   assert.ok(retainedAge(1, 0.12) > frames.at(-1));
   assert.equal(retainedAge(1, 1), 1);
+});
+
+test('Камнезвон и Эхолов постепенно расправляют конечности и продолжают расти после выхода на сушу', async () => {
+  const { drawLandCreature } = await import('../src/render/landCreatures.ts');
+  for (const id of ['kamnezvon', 'echolov']) {
+    const bounds = Array.from({ length: 101 }, (_, i) => {
+      let left = 90, right = -90, top = 90, bottom = -90;
+      drawLandCreature({
+        fillRect(x, y, w, h) {
+          left = Math.min(left, x);
+          right = Math.max(right, x + w);
+          top = Math.min(top, y);
+          bottom = Math.max(bottom, y + h);
+        },
+      }, id, 1, i / 100);
+      return [left, right, top, bottom];
+    });
+    const width = i => bounds[i][1] - bounds[i][0];
+    const height = i => bounds[i][3] - bounds[i][2];
+    assert.ok(width(31) < width(49) && width(49) < width(68), id);
+    assert.ok(height(68) < height(100), id);
+    for (let i = 1; i < bounds.length; i++) {
+      assert.ok(bounds[i].every((v, j) => Math.abs(v - bounds[i - 1][j]) <= 5), id + ' ' + i);
+    }
+  }
 });

@@ -15,6 +15,7 @@ export const sailColors = {
 type Style = keyof typeof sailColors;
 export const adaptations: Partial<Record<FormId, Style>> = {
   spiral: 'coil', vortex: 'coil',
+  kamnezvon: 'crystal', echolov: 'orbit',
   halo: 'orbit', rayDisc: 'orbit', bubbles: 'orbit',
   iceWalker: 'crystal', iceBorer: 'crystal', lightWeaver: 'crystal', crystalCrab: 'crystal', yeti: 'crystal',
   deepSinger: 'streamers', ribbon: 'streamers', thunder: 'streamers', combTail: 'streamers',

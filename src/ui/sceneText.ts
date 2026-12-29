@@ -22,6 +22,8 @@ const anatomy: Record<ReturnType<typeof creatureForm>, string> = {
   [msg.forms.combTail]: msg.sceneText.forms.combTail,
   [msg.forms.fanWing]: msg.sceneText.forms.fanWing,
   [msg.forms.spider]: msg.sceneText.forms.spider,
+  [msg.forms.kamnezvon]: msg.sceneText.forms.kamnezvon,
+  [msg.forms.echolov]: msg.sceneText.forms.echolov,
   [msg.forms.embryo]: msg.sceneText.forms.embryo,
   [msg.forms.leaf]: msg.sceneText.forms.leaf,
   [msg.forms.segmented]: msg.sceneText.forms.segmented,

@@ -12,7 +12,7 @@ import { memoryNotes, rememberedTurns } from '../src/game/retrospective.ts';
 const strategies = { ...livingStrategies, engineer: foundationStrategy };
 
 test('Workshop choices carry exactly one point into every final path', () => {
-  assert.equal(new Set(Object.values(msg.pioneers.inventions)).size, 46);
+  assert.equal(new Set(Object.values(msg.pioneers.inventions)).size, 48);
   for (const { home, cell, path, id, name } of samples) {
     const { mind, community, body } = replayCommunity(home, cell, path, name);
     const initial = firstSettlement(mind, community);

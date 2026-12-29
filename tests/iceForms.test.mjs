@@ -75,7 +75,7 @@ for (const id of iceForms) {
 }
 
 test('Старые ниши сохраняют индексы. Ледяные виды не появляются на других планетах', () => {
-  assert.equal(catalogue.forms.length, 46);
+  assert.equal(catalogue.forms.length, 48);
   for (const kind of ['icy', 'giant', 'rocky']) {
     const w = { ...home, kind };
     const base = evolutionRoutes[kind][37];

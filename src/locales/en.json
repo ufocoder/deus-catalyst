@@ -80,7 +80,9 @@
       "iceWalker": "Claw anchors into the ice",
       "iceBorer": "Widen an ice shaft with scrapers",
       "crystalCrab": "Split light through crystal facets",
-      "lightWeaver": "Weave a luminous trail home"
+      "lightWeaver": "Weave a luminous trail home",
+      "kamnezvon": "Build a stone bell",
+      "echolov": "Set up a chain of listening horns"
     },
     "teach": "Teach the neighbours",
     "why": [
@@ -506,7 +508,9 @@
         "skyReef": "You found a floating colony whose members share their catch.",
         "vortex": "You found a species that follows food through swirling clouds.",
         "lightSail": "You found a species that catches light above a gas giant’s clouds.",
-        "yeti": "On a cold rocky planet, a species learned to walk upright and grew thick fur."
+        "yeti": "On a cold rocky planet, a species learned to walk upright and grew thick fur.",
+        "kamnezvon": "A radial species learned to feel tremors in the cliffs with five feet.",
+        "echolov": "An asymmetric species took to the cliffs and began tracking prey by sound."
       },
       "neighbours": {
         "singers": "Whistlers recognize the rhythm of their calls. Sound travels far underwater. Under ice they wait for echoes to fade.",
@@ -5623,7 +5627,9 @@
     "iceWalker": ["Surface access", "Costly walking"],
     "iceBorer": ["Hidden food", "Worn blades"],
     "crystalCrab": ["Crystal armour", "Mineral demand"],
-    "lightWeaver": ["Light signals", "Attracts predators"]
+    "lightWeaver": ["Light signals", "Attracts predators"],
+    "kamnezvon": ["Stone armour", "Rigid plates"],
+    "echolov": ["Echo tracking", "Delicate membranes"]
   },
   "forms": {
     "iceSeal": "Iceflipper",
@@ -5672,7 +5678,9 @@
     "skyReef": "Sky reef",
     "vortex": "Whirler",
     "lightSail": "Lightcup",
-    "yeti": "Frostwalker"
+    "yeti": "Frostwalker",
+    "kamnezvon": "Stonechime",
+    "echolov": "Echocatcher"
   },
   "traits": {
     "thermophile": "THERMOPHILE",
@@ -5705,7 +5713,9 @@
       "spider": "Eight legs",
       "paws": "Four legs",
       "bird": "Long legs",
-      "yeti": "Thick fur"
+      "yeti": "Thick fur",
+      "kamnezvon": "Sensitive feet",
+      "echolov": "Listening horns"
     }
   },
   "mind": {
@@ -9246,6 +9256,16 @@
       "label": "Lift up your torso on six legs",
       "outcome": "Six legs hold the torso on the slope, both hands free to work.",
       "why": "You can learn new techniques, it is more difficult to change the support"
+    },
+    "kamnezvon": {
+      "label": "Walk on five stone feet",
+      "outcome": "Five feet sense tremors in the rock. A claw taps back with a crystal.",
+      "why": "Armour absorbs blows, but heavy feet break up the soil"
+    },
+    "echolov": {
+      "label": "Step on rootlets and catch echoes",
+      "outcome": "Gripping rootlets cross the cliff. Three horns turn towards a rustle under the rocks.",
+      "why": "Light steps spare the soil, but rootlets tear easily"
     }
   },
   "machineShots": {
@@ -9910,7 +9930,9 @@
       "armoured": "The clawhorn tracks prey with stalked eyes. Its raised claws resemble horns.",
       "fourWinged": "The front wings give lift, and the rear wings help to brake and turn around.",
       "flipper": "Wide flippers rake up water, and on a reverse swing fold along the body.",
-      "yeti": "Layers of fur cover the shoulders. Broad feet spread the weight over snow, and long fingers grip the rock."
+      "yeti": "Layers of fur cover the shoulders. Broad feet spread the weight over snow, and long fingers grip the rock.",
+      "kamnezvon": "Five amber rays meet on its back. Stonechime taps the rock with a crystal and waits for its feet to pick up the reply.",
+      "echolov": "Three listening horns swivel independently on flexible stalks. One listens to the ground while the others catch echoes from the cliffs."
     },
     "habitat": {
       "ice": "There's almost no light under the ice vault, and the movement of the water gives you the approach of your neighbors.",

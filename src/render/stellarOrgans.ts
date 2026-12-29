@@ -19,6 +19,7 @@ const organs: Record<FormId, [Tissue, number, ('vertical' | 'reverse')?]> = {
   thunder: ['pulse', 4], deepSinger: ['pulse', 3, 'reverse'], lightWeaver: ['pulse', 5, 'vertical'],
   lightTrap: ['fronds', 6, 'vertical'], fan: ['fronds', 8, 'vertical'], yeti: ['fronds', 5, 'vertical'],
   spindle: ['fronds', 4], iceBorer: ['fronds', 3, 'reverse'],
+  kamnezvon: ['facets', 15], echolov: ['rings', 9, 'vertical'],
 };
 
 export function stellarOrgans(id: FormId, t: number, pixels: Uint8ClampedArray) {

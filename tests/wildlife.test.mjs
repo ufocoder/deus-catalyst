@@ -21,7 +21,7 @@ function advance(patch, seconds) {
 
 test('Всем формам назначены отдельные сочетания повадок', () => {
   assert.deepEqual(Object.keys(instincts).sort(), samples.map(s => s.id).sort());
-  assert.equal(new Set(Object.values(instincts).map(p => JSON.stringify(p))).size, 46);
+  assert.equal(new Set(Object.values(instincts).map(p => JSON.stringify(p))).size, 48);
 });
 for (const sample of samples) {
   test(sample.name + ' · кормление, взаимодействие, потомство и смена климата', () => {

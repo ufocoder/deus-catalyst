@@ -9,7 +9,7 @@ import { alternateRoutes } from '../src/game/alternateEndings.ts';
 const planets = testPlanets();
 const options = planets.map(planetForms);
 
-test('Меню предлагает только доступные орбиты, все 46 форм и только подходящие среды', () => {
+test('Меню предлагает только доступные орбиты, все 48 форм и только подходящие среды', () => {
   assert.deepEqual(planets.map(p => p.slot), planets[0].forecast.selectable.map(p => p.slot));
   assert.deepEqual(new Set(options.flat().map(r => r.form)), new Set(Object.keys(formRules)));
   for (const [i, forms] of options.entries()) {

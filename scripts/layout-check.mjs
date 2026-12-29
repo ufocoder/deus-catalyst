@@ -26,8 +26,8 @@ try{
       return;
     }
     const forms=await page.evaluate(async()=>{await document.fonts.ready;return window.forms});
-    if(forms?.length!==46)throw Error('Expected 46 forms');
-    const selected=process.env.FORMS?.split(',') ?? forms.slice(0,Number(process.env.LIMIT||46));
+    if(forms?.length!==48)throw Error('Expected 48 forms');
+    const selected=process.env.FORMS?.split(',') ?? forms.slice(0,Number(process.env.LIMIT||48));
     for(const form of selected.filter((_,j)=>j%workers===i)){
       const start=Date.now();
       const result=await page.evaluate(args=>window.scan(...args),[form,process.env.LEVEL||'normal',process.env.EPISODE,process.env.EVENT]);

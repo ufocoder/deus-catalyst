@@ -183,6 +183,20 @@ export function colonyPlan(id: FormId) {
     case 'lightWeaver':
       for (const s of sides) chain([0, -42], [s * 25, -22], [0, 0], [s * 25, 22], [0, 42]);
       break;
+    case 'kamnezvon':
+      ring(5, 23, 16);
+      for (const s of sides) {
+        chain([0, 0], [s * 38, -30], [s * 55, 9]);
+        chain([0, 0], [s * 40, 8], [s * 49, 42]);
+      }
+      chain([0, 0], [0, 50]);
+      chain([0, 0], [40, -8], [49, -55]);
+      break;
+    case 'echolov':
+      for (const x of [-45, -15, 15, 45]) chain([0, 25], [x, 30], [x * 1.2, 49]);
+      for (const [x, y] of [[-44, -3], [-20, -44], [42, -26]])
+        chain([0, 25], [x, y], [x - 11, y - 6], [x + 11, y - 6], [x, y]);
+      break;
     case 'combTail':
       chain([-62, 22], [-37, 24], [-15, 12], [0, 0], [18, -16], [39, -20], [59, -14]);
       for (const x of [-20, 0, 20]) chain([x, -x * 0.7], [x - 8, -x * 0.7 - 24]);

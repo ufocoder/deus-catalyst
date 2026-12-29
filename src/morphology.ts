@@ -200,8 +200,8 @@ export function gaitOptions(home: World, path: readonly number[]): Gait[] {
   if (home.kind === 'giant') return ['sail', 'jet', 'winged'];
   if (home.kind === 'icy') return ['jet', 'arms', 'piston', 'crab'];
   if (form === msg.forms.octopus || form === msg.forms.webbedOctopus) return ['arms', 'jet', 'sole'];
-  if (forms[1].some(f => f === form)) return ['rays', 'crab', 'piston', 'spider'];
-  if (forms[2].some(f => f === form)) return ['sole', 'snake', 'roll', 'arms'];
+  if (forms[1].some(f => f === form)) return ['rays', 'crab', 'piston', 'spider', 'kamnezvon'];
+  if (forms[2].some(f => f === form)) return ['sole', 'snake', 'roll', 'arms', 'echolov'];
   if (form === msg.forms.segmented || form === msg.forms.ribbon) return ['many', 'snake', 'spider', 'winged', 'climber'];
   return ['paws', 'hoof', home.gravity >= 10 ? 'upright' : 'jump', home.gravity >= 10 ? 'piston' : 'bird', 'climber'];
 }
@@ -213,6 +213,8 @@ export function gait(home: World, path: readonly number[]): Gait | undefined {
 export function creatureForm(home: World, path: readonly number[]) {
   switch (gait(home, path)) {
     case 'spider': return msg.forms.spider;
+    case 'kamnezvon': return msg.forms.kamnezvon;
+    case 'echolov': return msg.forms.echolov;
     case 'paws': return msg.forms.combTail;
     case 'bird': return msg.forms.fanWing;
     case 'climber': return msg.forms.climber;

@@ -13,8 +13,8 @@ export function movementChoice(id: Gait, home: World): Choice {
   const effect = id === 'upright' ? { intellect: 8, mutability: -5 }
     : id === 'climber' ? { intellect: 7, ecosystem: -4 }
     : id === 'arms' || id === 'spider' ? { intellect: 6, vitality: -3 }
-    : id === 'crab' || id === 'hoof' ? { vitality: 9, ecosystem: -5 }
-    : id === 'sole' || id === 'sail' ? { ecosystem: 6, mutability: -3 }
+    : id === 'crab' || id === 'hoof' || id === 'kamnezvon' ? { vitality: 9, ecosystem: -5 }
+    : id === 'sole' || id === 'sail' || id === 'echolov' ? { ecosystem: 6, mutability: -3 }
     : id === 'snake' || id === 'winged' ? { mutability: 7, ecosystem: -4 }
     : ['jet', 'jump', 'roll', 'bird'].includes(id)
       ? { mutability: 9, vitality: heavy ? -7 : -4 }

@@ -65,7 +65,7 @@ test('У звёздных странников форма паруса зави�
   assert.equal(wandererScene(home, spider), 'wanderers');
 });
 
-test('Все 46 видов летят своей семьёй под одним типом паруса в обеих сценах', () => {
+test('Все 48 видов летят своей семьёй под одним типом паруса в обеих сценах', () => {
   const system = generateWorld(() => .5);
   const variants = new Set();
   for (const [id, [slot, code]] of Object.entries(examples)) {
@@ -424,7 +424,7 @@ test('Прожилки странников светятся внутри пол
   assert.ok(inside.some(([, , , a]) => a < .25));
 });
 
-test('Органы всех 46 странников остаются на ткани и не меняют точки крепления при пульсации', () => {
+test('Органы всех 48 странников остаются на ткани и не меняют точки крепления при пульсации', () => {
   const pixels = new Uint8ClampedArray(180 * 180 * 4);
   for (let y = 0; y < 180; y++) for (let x = 0; x < 180; x++) {
     if (Math.hypot(x - 90, y - 90) < 70 && (x + 3 * y) % 17 !== 0)

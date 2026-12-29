@@ -1,3 +1,4 @@
+import { drawLandCreature } from './landCreatures.ts';
 import { drawHalo } from './halo.ts';
 import { drawIceForm, drawWalkerEye } from './iceForms.ts';
 import { drawStonebloom } from './stonebloom.ts';
@@ -46,6 +47,8 @@ export function drawOrganBuds(
   const { dot, oval } = pixelBrush(c);
   const { sin, cos, round, PI } = Math;
   const f = msg.forms;
+  if (name === f.kamnezvon || name === f.echolov)
+    return drawLandCreature(c, name === f.kamnezvon ? 'kamnezvon' : 'echolov', t, progress * .3);
   const among = (...names: string[]) => names.includes(name);
   const wing = among(f.flapper, f.fourWinged, f.flipper);
   const leg = among(f.spider, f.crystalCrab, f.armoured);
@@ -508,7 +511,74 @@ export function drawOrganBuds(
   c.restore();
 }
 
-// Free-swimming stage with jointed feeding limbs or paired swimming fans.
+// The fin membranes trail the leading edge. Each moult extends the tail and fin rays.
+function drawFlipperLarva(c: CanvasRenderingContext2D, look: Appearance, t: number, instar: number) {
+  const { box, dot, oval } = pixelBrush(c);
+  const [ink, shade, skin, light, tip] = look.colors;
+  const { sin, PI } = Math;
+  const beat = t * 3;
+  const span = 28 + instar * 6;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i <= span; i++) {
+      const f = i / span;
+      const x = side * (8 + i);
+      const lead = -12 + 19 * f * f + 9 * f * sin(beat - 2 * f);
+      const depth = 1 + (1 - f) * 13 + 9 * sin(PI * f);
+      box(x, lead, 1, depth + 2, ink);
+      box(x, lead + 1, 1, depth, shade);
+      box(x, lead + 1, 1, depth * .62, skin);
+      for (let j = 1; j <= instar + 3; j++) {
+        const y = lead + depth * j / (instar + 4);
+        dot(x, y, 0, j % 2 ? light : shade);
+      }
+      dot(x, lead + 1, 0, light);
+      if (i % 6 === 2) dot(x, lead + 2, 0, tip);
+    }
+    for (let i = 0; i < 21; i++) {
+      const x = side * (5 + i * .65 + sin(t + i * .16) * i * .17);
+      dot(x, -19 - i, i < 7 ? 1 : 0, i < 12 ? skin : light);
+    }
+  }
+
+  const segments = 4 + instar;
+  for (let i = segments; i >= 0; i--) {
+    const x = sin(beat - i * .48) * i * .82;
+    const y = 5 + i * 5;
+    const r = 11 - i;
+    if (i === segments) {
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 12; j++) {
+          const u = x + side * j * .8;
+          oval(u, y + j, 1, 5 - j * .35, shade);
+          dot(u, y + j - 1, 1, light);
+        }
+      }
+    }
+    oval(x, y, r + 1, 5, ink);
+    oval(x, y, r, 4, shade);
+    oval(x, y - 1, r - 2, 3, skin);
+    oval(x, y + 1, r - 3, 1, light);
+  }
+
+  oval(0, -9, 15, 20, ink);
+  oval(0, -10, 14, 18, shade);
+  oval(0, -12, 12, 16, skin);
+  oval(0, -15, 8, 12, light);
+  oval(0, -11, 5, 14, skin);
+  for (const side of [-1, 1]) {
+    const x = side * 11;
+    oval(x, -18, 3, 5, ink);
+    oval(x, -18, 2, 3, shade);
+    dot(x, -19, 1, ink);
+    dot(x - 1, -20, 0, tip);
+    for (let i = 0; i < 4; i++) {
+      const y = -10 + i * 4;
+      for (let j = 0; j < 6; j++) dot(side * (5 + j), y - j * .5, 0, shade);
+      dot(side * 11, y, 0, tip);
+    }
+  }
+}
+
 export function drawPlanktonLarva(
   c: CanvasRenderingContext2D,
   look: Appearance,
@@ -516,31 +586,31 @@ export function drawPlanktonLarva(
   crab: boolean,
   instar: number,
 ) {
+  if (!crab) return drawFlipperLarva(c, look, t, instar);
   const { dot, oval } = pixelBrush(c);
   const [ink, shade, skin, light, tip] = look.colors;
-  const { sin, PI } = Math;
-  const rim = crab && instar >= 2 ? '#ffb55e' : light;
-  const signal = crab ? '#ddff89' : '#89fff8';
+  const { sin } = Math;
+  const rim = instar >= 2 ? '#ffb55e' : light;
+  const signal = '#ddff89';
   for (const side of [-1, 1]) {
-    // Three walking legs and one pincer, or a broad paddle and a steering fin.
-    for (let j = 0; j < (crab ? 4 : 2); j++) {
+    // Three walking legs and one pincer.
+    for (let j = 0; j < 4; j++) {
       const beat = sin(3 * t + j + side * .3);
-      const root = crab ? j * 7 - 11 : j ? 12 : -5;
-      const length = crab ? 24 + instar * 3 : j ? 10 : 38;
+      const root = j * 7 - 11;
+      const length = 24 + instar * 3;
       for (let i = 0; i <= length; i++) {
         const f = i / length;
-        const x = side * ((crab || !j ? 15 : 9) + i);
-        const sweep = crab ? (j ? (j - 1) * 5 + 6 : -14) : j ? 21 : 4;
+        const x = side * (15 + i);
+        const sweep = j ? (j - 1) * 5 + 6 : -14;
         const y = root + f * (beat * 4 + sweep);
-        const h = crab ? 3 - f : j ? 6 - 3 * f : 3 + 9 * sin(PI * f);
+        const h = 3 - f;
         oval(x, y, 1, h + 1, ink);
         oval(x, y, 1, h, skin);
         dot(x, y - h + 1, 1, rim);
-        if (!crab && !j && i % 8 === 4) oval(x, y, 1, h * .75, shade);
         if (i % 8 === 4) dot(x, y, 1, signal);
         if (i === length) {
           dot(x, y, 3, rim);
-          if (crab && !j && instar)
+          if (!j && instar)
             for (const d of [-1, 1]) for (let n = 0; n < instar * 3; n++) dot(x + n * d * .6, y - n, 2, rim);
         }
       }
@@ -556,7 +626,7 @@ export function drawPlanktonLarva(
     oval(0, y, w, 4, skin);
     oval(0, y, w - 2, 1, light);
   }
-  const w = crab ? 30 : 24 - instar * 2;
+  const w = 30;
   oval(0, 0, w + 2, 20, ink);
   oval(0, 0, w, 18, rim);
   oval(0, 0, w - 2, 16, shade);

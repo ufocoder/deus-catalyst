@@ -56,6 +56,8 @@ export const profiles: Record<FormId, Profile> = {
   iceBorer:      [[0,1],[3,1],[1,2],[0,2],[2,4]],
   crystalCrab:   [[2,0],[2,3],[3,1],[3,2],[2,4]],
   lightWeaver:   [[1,2],[0,1],[3,0],[2,3],[3,1]],
+  kamnezvon:     [[0,2],[2,1],[1,2],[1,0],[0,2]],
+  echolov:       [[1,3],[0,2],[2,1],[3,0],[3,4]],
 };
 
 export const legacyStrength = 2;

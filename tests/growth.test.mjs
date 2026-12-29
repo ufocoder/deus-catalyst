@@ -5,8 +5,8 @@ import { evolutionHistory, growthPortraits } from '../src/game/evolutionHistory.
 import { evolutionFor, bodyTurn } from '../src/scenarios/evolution.ts';
 import { drawGrowth, growthProgress } from '../src/render/growth.ts';
 
-test('Три стадии между колонией и телом без новых ходов для всех 46 форм', () => {
-  assert.equal(samples.length, 46);
+test('Три стадии между колонией и телом без новых ходов для всех 48 форм', () => {
+  assert.equal(samples.length, 48);
   for (const {home, path, cell, name} of samples) {
     const choices = Array.from(path, n => +n - 1);
     const records = choices.map((_, age) => ({ age, choice: String(age), intellect: 50 }));

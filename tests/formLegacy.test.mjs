@@ -10,9 +10,9 @@ import { epilogue } from '../src/game/civilizationLegacy.ts';
 import { msg } from '../src/locales/index.ts';
 import { saveProgress, readProgress } from '../src/game/progress.ts';
 
-test('Все 46 форм имеют разные сочетания наследуемых свойств', () => {
+test('Все 48 форм имеют разные сочетания наследуемых свойств', () => {
   assert.deepEqual(Object.keys(profiles).sort(), Object.keys(formRules).sort());
-  assert.equal(new Set(Object.values(profiles).map(p => JSON.stringify(p))).size, 46);
+  assert.equal(new Set(Object.values(profiles).map(p => JSON.stringify(p))).size, 48);
 });
 
 for (const sample of samples) {

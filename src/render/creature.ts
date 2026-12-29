@@ -1,3 +1,4 @@
+import { drawLandCreature } from './landCreatures.ts';
 import { evolvedForm } from '../game/formTraits.ts';
 import { branchGrowth, branchPalette, drawBranch, hasBranch } from './branches.ts';
 import { drawMatureOrgans, drawMesh, drawTail } from './matureOrgans';
@@ -135,6 +136,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       else drawSpecialist(c, t, specialist, look, p.grip, organGrowth, age, p.walking);
       return;
     }
+    if (mode === 'kamnezvon' || mode === 'echolov') return drawLandCreature(c, mode, t, .68 + .32 * stageAge);
     if (mode === 'climber') {
       if (heavy) {
         c.translate(0, 8);
@@ -145,7 +147,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
     }
     if (mode === 'bird' || mode === 'paws') {
       if (heavy) c.scale(1.04, .84);
-      layer(ctx => drawShoreForm(ctx, mode, t, look, p.grip, organGrowth, age, p.walking));
+      layer(ctx => drawShoreForm(ctx, mode, t, look, p.grip, organGrowth, age, p.walking, p.portrait));
       return;
     }
     if (form === msg.forms.webbedOctopus) {
@@ -268,7 +270,8 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
           k = 0.83 + (0.11 + .08 * unfold + .11 * age + 0.07 * sin(t * 2)) * cos(10 * a);
           break;
         case msg.forms.star:
-          k = 0.8 + (0.15 + 0.09 * unfold + 0.16 * age) * cos(rays * a);
+          k = .83 + (.15 + .09 * unfold + .16 * age) * cos(rays * a);
+          k += age * (.046 * sin(2 * t - 3 * a) + .032 * cos(2 * rays * a));
           break;
         case msg.forms.jellyfish:
           return {
@@ -576,7 +579,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       }
     }
   }
-  const drift = land ? 0 : sin(t * 1.5) * (env === 'air' ? 6 : 2);
+  const drift = land || specialist === msg.forms.fourWinged ? 0 : sin(t * 1.5) * (env === 'air' ? 6 : 2);
   const adultY = (group ? 74 : 90) + drift;
   const branch = b[28] != null ? evolvedForm(w, b) : p.historyBranch;
   const progress = hasBranch(branch) ? branchGrowth(b, growth, stageAge) : undefined;
@@ -614,6 +617,19 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
   } else if (b[27] == null && b[13] != null && (branch === 'flipper' || branch === 'armoured')) {
     const instar = b[16] != null ? 3 : b[15] != null ? 2 : b[14] != null ? 1 : 0;
     drawPlanktonLarva(c, look, t, branch === 'armoured', instar);
+  } else if (developing && (branch === 'kamnezvon' || branch === 'echolov')) {
+    // Preserve the actual ancestor until the new mantle has grown over its centre.
+    // After that each joint and stalk unfolds directly on the same body.
+    drawLandCreature(c, branch, t, growth + .32 * stageAge);
+    if (growth < .25) {
+      const parent = spriteFor(c);
+      const earlier = { ...p, historyBranch: undefined, biology: b.slice(0, 27), stage: 3, solitary: true };
+      parent.save();
+      parent.translate(spriteRadius - 90, spriteRadius - 90);
+      drawCreature(parent, earlier, t);
+      parent.restore();
+      growOrgans(c, parent, 1 - growth / .25);
+    }
   } else if (developing && branch === 'halo') {
     if(growth >= .68) paintBody(undefined);
     else drawHalo(c,t,growth < .2 ? 0 : growth < .42 ? 1 : 2,p.wind);

@@ -108,6 +108,26 @@ export function drawMatureOrgans(c: CanvasRenderingContext2D, look: Appearance, 
       }
     }
   }
+  if (form === f.star && age > .1) {
+    for (let i = 0; i < rays; i++) {
+      const angle = i * tau / rays;
+      for (const sign of [-1, 1]) {
+        for (let j = 0; j < 20; j++) {
+          const u = j / 20;
+          const { x, y } = point(angle + sign * .085 * sin(PI * u), .24 + .52 * u);
+          dot(x, y, 0, sign === 1 ? tip : ink);
+        }
+      }
+      const { x, y } = point(angle, .72);
+      dot(x, y, 4, ink); dot(x, y, 3, base);
+      dot(x, y, 2, cos(t * 2 - angle) > .2 ? '#7bfff5' : pigment);
+      dot(x - 1, y - 1, 0, tip);
+      for (let j = 0; j < 3; j++) {
+        const p = point(angle, .32 + .1 * j);
+        dot(p.x, p.y, 1, cos(3 * t - angle - j) > .5 ? tip : skin);
+      }
+    }
+  }
   if (form === f.network || form === f.polyp || form === f.bubbles || radial || form === f.amoeba) {
     const radius = (form === f.network ? 19 : form === f.polyp ? 12 : 15) * age;
     dot(0, 0, radius + 1, ink);
@@ -116,6 +136,14 @@ export function drawMatureOrgans(c: CanvasRenderingContext2D, look: Appearance, 
     const pulse = .52 + .08 * sin(t * 3);
     dot(0, 0, pulse * radius, pigment);
     dot(-.16 * radius, -.21 * radius, .19 * radius, tip);
+    if (form === f.star) {
+      for (let i = 0; i < rays; i++) {
+        const a = tau * i / rays;
+        dot(radius * .74 * cos(a), radius * .74 * sin(a), 2, ink);
+        dot(radius * .74 * cos(a), radius * .74 * sin(a), 1, tip);
+      }
+      dot(0, 0, radius * .38, '#aa4b35'); dot(-1, -1, radius * .27, '#ffe09a'); dot(-2, -3, 2, tip);
+    }
     if (form === f.network) {
       for (let i = 0; i < 6; i++) {
         const a = i * PI / 3;

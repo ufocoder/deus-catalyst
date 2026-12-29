@@ -168,6 +168,18 @@ export function drawIceForm(c: CanvasRenderingContext2D, t: number, form: IceFor
   if (form === 'iceBorer') {
     // A low grazing animal. Paired chitin blades rake food back to the mouth.
     const sweep = Math.max(grip, 0.5 + 0.5 * sin(beat * 2));
+    // A translucent fan opens behind the last tergite.
+    for (const d of sides) {
+      for (let i = 0; i < 24; i++) {
+        const f = i / 24, x = 45 + i;
+        const y = 2 + d * (2 + f * (12 + 4 * cos(beat * .8)));
+        const w = round(8 * sin(PI * f) ** .68);
+        box(x, y - w - 1, 1, 2 * w + 3, ink);
+        box(x, y - w, 1, 2 * w + 1, '#297baf');
+        box(x, y - w, 1, w + 1, '#51d4dd');
+        box(x, y - 1, 1, 1, pearl);
+      }
+    }
     for (let j = 5; j >= 0; j--) {
       const x = -18 + j * 13,
         y = 3 + round(3 * sin(beat - j * 0.6));
@@ -176,10 +188,30 @@ export function drawIceForm(c: CanvasRenderingContext2D, t: number, form: IceFor
         const reach = 6 * cos(beat * 2 + j * 1.4);
         line(x, y, x + reach, y + side * (h + 9), 3, ink);
         line(x, y, x + reach, y + side * (h + 8), 2, blue);
-        line(x + reach, y + side * (h + 8), x + reach + 6, y + side * (h + 13), 1, glow);
+        for (let i = 0; i <= 12; i++) {
+          const f = i / 12, u = x + reach + f * 10, v = y + side * (h + 6 + 9 * f + 3 * sin(f * PI));
+          const r = round(3 * (1 - f));
+          box(u, v - r, 1, 2 * r + 1, shade);
+          box(u, v - side * r, 1, 2, glow);
+        }
       }
       plate(x, y, 15, h);
-      for (const side of sides) dot(x + 2, y + side * h * 0.55, 2, pigment);
+      // Curved ridges echo the shell and meet along a pearly dorsal seam.
+      for (const side of sides) {
+        for (let i = 0; i < h - 2; i++) {
+          const u = i / h, v = y + side * i;
+          const ridge = x + round(10 - 13 * u * u);
+          box(ridge - 4, v, 5, 1, side < 0 ? '#439bd5' : '#3e5eaa');
+          box(ridge, v, 2, 1, side < 0 ? pearl : light);
+          if (i > 2) box(ridge - 7, v, 1, 1, shade);
+        }
+        const u = x + 2, v = y + side * h * .56;
+        dot(u, v, 3, ink); dot(u, v, 2, cos(beat - j * .75) > .4 ? glow : '#46aac7');
+        box(u - 1, v - 1, 2, 1, pearl);
+      }
+      oval(x + 6, y, 5, 3, shade);
+      oval(x + 6, y - 1, 4, 2, glow);
+      box(x + 3, y - 2, 4, 1, pearl);
     }
     for (const d of sides) {
       const length = 20 + 13 * age;
@@ -191,13 +223,24 @@ export function drawIceForm(c: CanvasRenderingContext2D, t: number, form: IceFor
         box(x, y - r - 1, 1, 2 * r + 3, ink);
         box(x, y - r, 1, 2 * r, '#cb704c');
         box(x, y - r, 1, r, '#ffc477');
-        if (j > length * 0.35 && j % 4 === 0) line(x, y, x + 1, y - d * (r + 4), 1, '#fff3c0');
+        box(x, y + d * (r - 1), 1, 2, '#ff934d');
+        box(x, y + d * (r - 3), 1, 1, '#fff6bb');
+        if (j > length * .28) {
+          const tooth = round((j % 5) * 1.1);
+          line(x, y - d * 2, x, y - d * (r + tooth), 0, '#ffcd79');
+          box(x, y - d * (r + tooth), 1, 2, '#fffadb');
+        }
       }
     }
     plate(-31, 0, 17, 21);
     for (const d of sides) {
-      oval(-37, d * 9, 6, 4, dark);
-      dot(-39, d * 9, 2, glow);
+      line(-38, d * 16, -29, d * 12, 2, shade);
+      line(-37, d * 16, -28, d * 12, 0, pearl);
+      oval(-37, d * 8, 7, 5, ink);
+      oval(-38, d * 8, 5, 4, glow);
+      oval(-39, d * 8, 2, 3, dark);
+      dot(-40, d * 8 - 2, 1, pearl);
+      for (let j = 0; j < 3; j++)dot(-27 + j * 2, d * (5 + j * 3), 1, glow);
     }
     return;
   }
@@ -217,10 +260,20 @@ export function drawIceForm(c: CanvasRenderingContext2D, t: number, form: IceFor
         line(hip, 5 + back, knee, 21, 6, far ? shade : skin);
         line(knee, 21, x, y - 5, 6, ink);
         line(knee, 21, x, y - 5, 4, blue);
-        if (!far) plate(knee, 21, 9, 7);
+        if (!far) {
+          plate(knee, 21, 10, 8);
+          line(knee - 5, 21, knee + 2, 24, 1, blue);
+          dot(knee + 3, 23, 1, glow);
+          line(knee - 3, 27, x - 2, y - 6, 1, light);
+        }
         oval(x, y - 2, 13, 5, ink);
         oval(x - 1, y - 3, 11, 3, far ? shade : light);
-        for (let j = -1; j <= 1; j++) line(x + j * 7, y - 3, x + j * 7 - 4, y + 3, 1, pearl);
+        for (let j = -1; j <= 1; j++) {
+          const u = x + j * 7;
+          line(u, y - 3, u - 3, y + 1, 2, far ? shade : blue);
+          line(u, y - 3, u - 4, y + 2, 1, far ? skin : light);
+          box(u - 6, y + 2, 3, 1, pearl);
+        }
       }
     }
     feet(true);
@@ -234,18 +287,32 @@ export function drawIceForm(c: CanvasRenderingContext2D, t: number, form: IceFor
         box(u - r - 1, y - h + i, 2 * r + 3, 1, ink);
         box(u - r, y - h + i, r + 1, 1, glow);
         box(u + 1, y - h + i, r, 1, blue);
+        if (r > 2) {
+          box(u - r, y - h + i, 2, 1, pearl);
+          box(u + 1, y - h + i, r * .45, 1, '#55ccf4');
+        }
       }
     }
     plate(0, back - 5, 54, 32);
     for (let i = 2; i >= -2; i--) {
       const y = back - 9 + i * i * 3;
       plate(i * 19, y, 14, 26 - i * i * 2);
+      const u = i * 19;
+      for (let j = -13; j <= 12; j++) {
+        const x = u + round(8 - j * j / 34);
+        box(x - 1, y + j, 3, 1, blue);
+        box(x - 2, y + j, 1, 1, glow);
+      }
+      line(u - 8, y - 10, u - 2, y - 15, 1, pearl);
+      for (let j = 0; j < 3; j++)dot(u - 6 + j * 4, y - 4 + j, 1, j === 1 ? glow : light);
       line(i * 19 - 7, y, i * 19 + 3, y + 7, 2, shade);
       line(i * 19 + 3, y + 7, i * 19 + 8, y, 1, glow);
     }
     feet(false);
     const y = back + 2 + round(grip * 6);
     plate(-46, y, 22, 16);
+    line(-63, y - 10, -49, y - 14, 1, pearl);
+    line(-42, y - 10, -34, y - 5, 1, blue);
     drawWalkerEye(c, t, -52, y - 2);
     line(-65, y + 6, -57, y + 8, 1, shade);
     for (let i = 0; i < 3; i++) dot(-40 + i * 3, y + 2 - i * 2, 1, pearl);

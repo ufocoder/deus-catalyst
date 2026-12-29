@@ -57,6 +57,8 @@ export const instincts: Record<FormId, Traits> = {
   crystalCrab: ['ambush','contest','egg',17,17,3.1],
   halo: ['filter','signal','bud',11,23,3.1],
   lightWeaver: ['lure','share','egg',12,21,2.5],
+  kamnezvon: ['dig','share','egg',18,14,2.7],
+  echolov: ['sonar','signal','bud',20,18,2.9],
 };
 
 export type Weather = 'calm' | 'cold' | 'heat' | 'storm' | 'flare' | 'hunger';

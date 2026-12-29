@@ -169,6 +169,20 @@ export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: Clou
         for (const { x, y, width, dx, dy } of curve)
           dot(x + offset * dx, y + offset * dy, round(width * radius), color);
       }
+      // A branching vein follows each vane all the way to its collecting tip.
+      for (let j = 5; j < 46; j++) {
+        const { x, y, dx, dy } = curve[j];
+        dot(x - dx * .09, y - dy * .09, 1, '#972c44');
+        dot(x + dx * .05, y + dy * .05, 0, pearl);
+        if (j % 7 === 0) {
+          const next = curve[j + 3];
+          for (let k = 0; k < 8; k++) {
+            const f = k / 8;
+            dot(x + (next.x - x - next.dx * .7) * f, y + (next.y - y - next.dy * .7) * f, 0, '#ff9b59');
+          }
+        }
+      }
+      const end = curve[45]; dot(end.x, end.y, 3, ink); dot(end.x, end.y, 2, glow);
       for (let i = 9; i < curve.length; i += 5) {
         const { x, y, dx, dy } = curve[i];
         dot(x - dx * .46, y - dy * .46, 1, pigment);
@@ -178,11 +192,16 @@ export function drawCloudForm(c: CanvasRenderingContext2D, t: number, form: Clou
       dot(drop.x, drop.y - 1, 1, pearl);
     }
     oval(0, 0, 17, 15, ink);
+    oval(0, 0, 15, 13, '#893153');
+    for (let j = 0; j < 6; j++) {
+      const angle = t * .48 + j * tau / 6;
+      dot(14 * cos(angle), 12 * sin(angle), 2, pearl);
+    }
     for (let i = 0; i < 100; i++) {
       const a = t * .48 - i * .106;
-      dot(i * .14 * cos(a), i * .12 * sin(a), 2, i < 45 ? pearl : pigment);
+      dot(i * .14 * cos(a), i * .12 * sin(a), 1, i < 45 ? pearl : pigment);
     }
-    light(c, 0, 0, 20, sun, .4);
+    light(c, 0, 0, 20, sun, .12);
     return;
   }
 

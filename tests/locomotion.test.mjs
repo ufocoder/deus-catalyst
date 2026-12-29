@@ -79,7 +79,7 @@ test('Скалолаз доступен на открытых скалах, а �
   }
 });
 
-test('Новая ниша даёт 18 способов передвижения без смены походки на поздних этапах', () => {
+test('Новая ниша даёт 20 способов передвижения без смены походки на поздних этапах', () => {
   const seen = new Set();
   for (const kind of ['rocky', 'icy', 'giant']) {
     const route = biologyRoutes[kind];
@@ -111,7 +111,7 @@ test('Новая ниша даёт 18 способов передвижения 
       }
     }
   }
-  assert.equal(seen.size, 18);
+  assert.equal(seen.size, 20);
 });
 
 test('Прежние ниши и пропуск хода не добавляют новые конечности', () => {
@@ -119,5 +119,20 @@ test('Прежние ниши и пропуск хода не добавляют
     const path = [...Array(27).fill(0), niche];
     assert.equal(gait(world, [...path, -1]), undefined);
     if (niche !== 3) assert.deepEqual(gaitOptions(world, path), []);
+  }
+});
+
+test('Камнезвон и Эхолов занимают пятый выбор на скалах и остаются на суше', () => {
+  const home = { ...world, kind: 'rocky', water: 1 };
+  for (const [symmetry, options, name] of [
+    [1, ['rays', 'crab', 'piston', 'spider', 'kamnezvon'], 'Камнезвон'],
+    [2, ['sole', 'snake', 'roll', 'arms', 'echolov'], 'Эхолов'],
+  ]) {
+    const path = [0, 0, 0, symmetry, ...Array(23).fill(0), 3];
+    assert.deepEqual(gaitOptions(home, path), options);
+    for (const kind of ['icy', 'giant']) assert.ok(!gaitOptions({ ...home, kind }, path).includes(options[4]));
+    const adult = [...path, 4, 0, 1];
+    assert.equal(creatureForm(home, adult), name);
+    assert.equal(creatureHabitat(home, adult), 'land');
   }
 });

@@ -318,11 +318,11 @@ export function drawBranch(
       arc(x, y, x + 7, y - 7, x + 4 + 5 * cos(beat + j), y - 13, 1, 0, base, gem);
       bulb(x + 4 + 5 * cos(beat + j), y - 13, 2);
     }
-    for (let i = 0; i < 4 + Math.floor(11.9 * g); i++) {
-      const u = 0.06 + i * 0.056,
+    for (let i = 0; i < 4 + Math.floor(5.9 * g); i++) {
+      const u = 0.06 + i * 0.092,
         [x, y] = point(u, -0.68);
       const h = bud * (12 + 8 * sin(PI * u) + 2 * cos(beat - i * 0.4));
-      blade(x, y, bud * (12 + 6 * sin(PI * u) - 25 * Math.max(0, (u - 0.53) / 0.34)), -h, 4 - i * 0.12, 3, shade);
+      blade(x, y, bud * (12 + 6 * sin(PI * u) - 25 * Math.max(0, (u - 0.53) / 0.34)), -h, 4.4 - i * .2, 3, shade);
     }
     for (const u of [0.26, 0.61]) {
       const [x, y] = spine(u);
@@ -341,14 +341,13 @@ export function drawBranch(
         dot(...point(u, offset), round(radius(u) * width), color);
       }
     }
-    for (let i = 0; i < 23; i++) {
-      const u = 0.06 + i * 0.04;
-      for (let j = 0; j < 20; j++) {
-        const v = j / 20;
-        dot(...point(u + 0.012 * sin(PI * v), -0.87 + 1.74 * v), 0, v > 0.62 ? base : shade);
-      }
-      dot(...point(u, -0.43), 1, lit);
-      dot(...point(u, -0.12), cos(beat * 2 + u * 7) > 0.45 ? 2 : 1, gem);
+    // A single row of photophores along the flank.
+    for (let i = 0; i < 10; i++) {
+      const u = .09 + i * .087, [x, y] = point(u, -.12);
+      const pulse = Math.max(0, cos(beat * 2 - u * 7));
+      dot(x, y, 2, shade);
+      dot(x, y, pulse > .5 ? 2 : 1, gem);
+      if (pulse > .7) dot(x - 1, y - 1, 1, tip);
     }
     for (const u of [0.64, 0.32]) {
       const [x, y] = point(u, 0.28),
@@ -358,7 +357,7 @@ export function drawBranch(
     }
     c.save();
     c.translate(-46, -24 - round(9 * g) + nod);
-    for (let j = 0; j < 1 + Math.floor(3.99 * g); j++) {
+    for (let j = 0; j < 1 + Math.floor(1.99 * g); j++) {
       const a = -9 + j * 9 + 5 * sin(beat - j),
         b = 20 + 24 * g - 5 * j + 4 * sin(beat + j);
       arc(-1, 11, -13 + j * 3, 32, a, b, 2, 0, base, gem);
@@ -369,10 +368,8 @@ export function drawBranch(
         y = -9 + j * 3;
       arc(x, y, x + 7 * bud, y - 16 * bud, x + 25 * bud, y - 24 * bud, 6, 2, base, lit);
       arc(x + 25 * bud, y - 24 * bud, x + 29 * bud, y - 25 * bud, x + 36 * bud, y - 36 * bud, 2, 0, lit, tip);
-      if (g > 0.55)
-        arc(x + 16 * bud, y - 20 * bud, x + 14 * bud, y - 28 * bud, x + 17 * bud, y - 34 * bud, 2, 0, lit, tip);
     }
-    for (let i = 0; i < 4; i++) blade(9, -6 + i * 5, 25 - i * 3, -8 + i * 7, 5, -2, shade);
+    for (let i = 0; i < 3; i++) blade(9, -6 + i * 5, 25 - i * 3, -8 + i * 7, 5, -2, shade);
     pod(0, 0, 21, 17);
     arc(-4, 9, -14, 19 + bite, -28, 13 + bite, 7, 3, base, lit);
     oval(-19, 11, 14, 3 + bite, ink);
@@ -389,12 +386,9 @@ export function drawBranch(
     }
     arc(-16, -7, -5, -8, 8, -15, 2, 1, lit, tip);
     for (let i = 0; i < 3; i++) arc(6 + i * 4, -4, 12 + i * 4, 2, 9 + i * 4, 8 + i, 2, 0, shade, gem);
-    for (let i = 0; i < 2; i++) {
-      const x = -30 + 10 * i + 4 * sin(beat + i),
-        y = 30 + i * 7 + 4 * sin(beat * 2 + i);
-      arc(-24 + 4 * i, 14, -39 + 6 * i, 24, x, y, 1, 0, base, gem);
-      dot(x, y, 1, tip);
-    }
+    const lureX = -30 + 4 * sin(beat), lureY = 30 + 4 * sin(beat * 2);
+    arc(-24, 14, -39, 24, lureX, lureY, 1, 0, base, gem);
+    bulb(lureX, lureY, 3 + round(cos(beat * 2)));
     c.restore();
   }
   if (id === 'upright') drawUpright();
