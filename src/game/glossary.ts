@@ -19,12 +19,12 @@ export function glossaryIndex(entries: Record<string, Definition>, lang: string)
   const patterns = [...anywhere];
   if (whole.length) patterns.push('(?<!'+boundary+')(?:'+whole.join('|')+')(?!'+boundary+')');
   const matcher = new RegExp(patterns.join('|'),'giu');
-  function split(text: string): GlossaryPart[] {
+  function split(text: string, episode = Infinity): GlossaryPart[] {
     const result: GlossaryPart[] = [], seen = new Set<string>();
     let start = 0;
     for (const match of text.matchAll(matcher)) {
       const id = names.get(normalize(match[0]));
-      if (!id || seen.has(id)) continue;
+      if (!id || entries[id].chapter > episode || seen.has(id)) continue;
       if (match.index > start) result.push({ text:text.slice(start,match.index) });
       result.push({ text:match[0], id });
       start = match.index + match[0].length;
@@ -34,9 +34,9 @@ export function glossaryIndex(entries: Record<string, Definition>, lang: string)
     if (start < text.length) result.push({ text:text.slice(start) });
     return result;
   }
-  function search(query: string) {
+  function search(query: string, episode = Infinity) {
     const q = normalize(query.trim());
-    return sorted.filter(id => [entries[id].name,...entries[id].aliases].some(word => normalize(word).includes(q)));
+    return sorted.filter(id => entries[id].chapter <= episode && [entries[id].name,...entries[id].aliases].some(word => normalize(word).includes(q)));
   }
   return { split, search };
 }

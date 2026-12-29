@@ -361,7 +361,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     log(formatText(msg.createGame.journalStar, { star: origin().star.name, time: remainingTime(planet().remaining) }));
     log(formatText(msg.createGame.journalPlanet, { planet: planetNames[origin().kind], orbit: orbitNumber() }));
     if (origin().organicBonus) log(formatText(msg.createGame.journalLegacy, { bonus: origin().organicBonus }));
-    checkpoint = snapshot(1);
+    setCheckpoint(snapshot(1));
     setGoal(1);
     setSelection(null);
     scrollTop();
@@ -675,9 +675,9 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
       : start.biology.length >= cellTurns ? seedEcosystem(planet(), decisions(), currentForm()) : undefined);
   }
 
-  let checkpoint: Progress['checkpoint'] | undefined;
+  const [checkpoint, setCheckpoint] = createSignal<Progress['checkpoint']>();
   function retryEpisode() {
-    const start = checkpoint;
+    const start = checkpoint();
     if (!start) return;
     const finished = ['legacy', 'organism', 'ending', 'flight', 'stranded', 'nova'].includes(screen()) ||
       (screen() === 'community' && community()?.choices.length === meetings().length) ||
@@ -734,7 +734,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
 
   function startSystem(next: ReturnType<typeof playableSystem>, mode: 'new' | 'change' | 'search' = 'new') {
     if (mode !== 'search' || next.inhabited) searches = 0;
-    checkpoint = undefined;
+    setCheckpoint(undefined);
     setNameOverrides({});
     resetChapter();
     setLineage([]);
@@ -791,7 +791,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     setGoal(2);
     setStepIndex(0);
     recordSystemEvents();
-    checkpoint = snapshot(2);
+    setCheckpoint(snapshot(2));
     setScreen('game');
   }
 
@@ -805,7 +805,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     chapter('creatures');
     recordSystemEvents();
     setEcosystem(seedEcosystem(planet(), decisions(), currentForm()));
-    checkpoint = snapshot(3);
+    setCheckpoint(snapshot(3));
     setGoal(3);
     setScreen('game');
     scrollTop();
@@ -964,7 +964,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     clearEffects();
     chapter('mind');
     setScreen('mind');
-    checkpoint = snapshot(4);
+    setCheckpoint(snapshot(4));
     setGoal(4);
     scrollTop();
   }
@@ -997,7 +997,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     log(relations(m));
     chapter('society');
     setScreen('community');
-    checkpoint = snapshot(5);
+    setCheckpoint(snapshot(5));
     setGoal(5);
     scrollTop();
   }
@@ -1041,7 +1041,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     clearEffects();
     chapter('civilization');
     setScreen('foundation');
-    checkpoint = snapshot(6);
+    setCheckpoint(snapshot(6));
     setGoal(6);
     scrollTop();
   }
@@ -1100,7 +1100,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     clearEffects();
     chapter('space');
     setScreen('civilization');
-    checkpoint = snapshot(7);
+    setCheckpoint(snapshot(7));
     setGoal(7);
     scrollTop();
   }
@@ -1391,7 +1391,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     });
   }
   function restoreGame(saved: Progress) {
-    checkpoint = saved.checkpoint;
+    setCheckpoint(saved.checkpoint);
     setSelection(null);
     setEpisode(saved.episode);
     setLineage(saved.lineage);
@@ -1432,11 +1432,12 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
       if (page === 'flight' || run() > 1) setSaveError(!saveProgress());
       return;
     }
-    if (!checkpoint) return;
+    const start = checkpoint();
+    if (!start) return;
     const progress: Progress = {
-      ...snapshot(checkpoint.number),
+      ...snapshot(start.number),
       language: msg.prologue.storage.language,
-      checkpoint,
+      checkpoint: start,
       names: nameOverrides(),
       difficulty: difficulty(),
       origin: origin(),
@@ -1471,7 +1472,9 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   return {
     ecosystem, currentForm, names, visibleNames, defaultNames, rename,
     get showForecasts() { return difficulty() !== 'hard'; },
-    episodeElapsed: () => age() - (checkpoint?.age ?? origin().initialAge),
+    // The first three episodes share a screen, but each has its own checkpoint.
+    startedEpisode: () => checkpoint()?.number ?? 0,
+    episodeElapsed: () => age() - (checkpoint()?.age ?? origin().initialAge),
     mindEvents: () => mindEvents,
     last, lineage, mind, city, saveError,
     activeSteps, rare, acceptDiscovery, trial, finishTrial, tradition, finishTradition, reserveAtRisk,

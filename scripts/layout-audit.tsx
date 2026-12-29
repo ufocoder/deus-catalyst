@@ -47,7 +47,7 @@ window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
         }));
         const wanted=new Set(entries.map(e=>e.moment.turn+'-'+e.moment.id));
         const extra=(label,screen)=>{
-          const close=render(()=><AudioMood.Provider value={createAudioMood()}><GlossaryProvider><main class="game-shell"><div><TopBar game={game}/>{screen()}</div></main></GlossaryProvider></AudioMood.Provider>,root);
+          const close=render(()=><AudioMood.Provider value={createAudioMood()}><GlossaryProvider episode={game.startedEpisode()}><main class="game-shell"><div><TopBar game={game}/>{screen()}</div></main></GlossaryProvider></AudioMood.Provider>,root);
           try {
             const doc=document.documentElement;
             if(doc.scrollHeight>innerHeight || doc.scrollWidth>innerWidth)
@@ -65,7 +65,7 @@ window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
               game.rare()?<Discovery game={game} event={game.rare()} choose={()=>{}} resume={()=>{}}/>:
               episode<=3?<Evolution game={game}/>:episode===4?<Awakening game={game}/>:episode===5?<SocialDevelopment game={game}/>:
               episode===6||game.fate()?<Foundation game={game} final={episode===7}/>:<Civilization game={game}/>;
-            const close=render(()=><AudioMood.Provider value={createAudioMood()}><GlossaryProvider><main class="game-shell"><div><TopBar game={game}/>{screen()}</div></main></GlossaryProvider></AudioMood.Provider>,root);
+            const close=render(()=><AudioMood.Provider value={createAudioMood()}><GlossaryProvider episode={game.startedEpisode()}><main class="game-shell"><div><TopBar game={game}/>{screen()}</div></main></GlossaryProvider></AudioMood.Provider>,root);
             try{
               const check=side=>{
                 const panels=root.querySelector('.game-panels');

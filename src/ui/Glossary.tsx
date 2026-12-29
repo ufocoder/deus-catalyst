@@ -12,30 +12,44 @@ const index = glossaryIndex(entries,lang || 'ru');
 const chapters = [msg.missions.origins, msg.missions.cells, msg.missions.creatures, msg.missions.mind,
   msg.missions.society, msg.missions.civilization, msg.missions.space];
 const numerals = ['I','II','III','IV','V','VI','VII'];
-const Open = createContext<(term?: string) => void>();
+const Glossary = createContext<{ open: (term?: string) => void; episode: () => number }>();
 
 export function ScienceText(props: { text: string }) {
-  const open = useContext(Open);
-  if (!open) return <>{props.text}</>;
-  const parts = createMemo(() => index.split(props.text));
+  const glossary = useContext(Glossary);
+  if (!glossary) return <>{props.text}</>;
+  const parts = createMemo(() => index.split(props.text, glossary.episode()));
   return <For each={parts()}>{part => part.id
-    ? <button type="button" class="science-word" aria-haspopup="dialog" onClick={() => open(part.id)}>{part.text}</button>
+    ? <button type="button" class="science-word" aria-haspopup="dialog" onClick={() => glossary.open(part.id)}>{part.text}</button>
     : part.text}</For>;
 }
 
 export function DictionaryButton() {
-  const open = useContext(Open);
-  return <Show when={open}><button type="button" aria-haspopup="dialog" onClick={() => open?.()}>{ui.title}</button></Show>;
+  const glossary = useContext(Glossary);
+  return <Show when={glossary?.episode()}><button type="button" aria-haspopup="dialog" onClick={() => glossary?.open()}>{ui.title}</button></Show>;
 }
 
-export function GlossaryProvider(props: { children: JSX.Element }) {
+export function GlossaryProvider(props: { episode: number; children: JSX.Element }) {
   let dialog!: HTMLDialogElement;
   let previous: string | undefined;
   let position = 0;
   const [active, setActive] = createSignal(false);
   const [id, select] = createSignal<string>();
   const [query, search] = createSignal('');
-  const results = createMemo(() => index.search(query()));
+  const [sections, setSections] = createSignal<Record<number, boolean>>({});
+  const [matches, setMatches] = createSignal<Record<number, boolean>>({});
+  const searching = () => !!query().trim();
+  function expanded(number: number) {
+    return searching() ? matches()[number] ?? true : sections()[number] ?? (number === props.episode);
+  }
+  function toggle(number: number) {
+    const update = searching() ? setMatches : setSections;
+    update(state => ({ ...state, [number]: !expanded(number) }));
+  }
+  function filter(value: string) {
+    setMatches({});
+    search(value);
+  }
+  const results = createMemo(() => index.search(query(), props.episode));
   function focusTitle() {
     dialog.scrollTop = 0;
     dialog.querySelector<HTMLElement>('#science-title')?.focus({preventScroll:true});
@@ -43,7 +57,7 @@ export function GlossaryProvider(props: { children: JSX.Element }) {
   function open(term?: string) {
     previous = undefined;
     position = 0;
-    search('');
+    filter('');
     select(term);
     setActive(true);
     dialog.showModal();
@@ -63,7 +77,7 @@ export function GlossaryProvider(props: { children: JSX.Element }) {
   }
   const close = () => dialog.close();
   const Close = () => <button type="button" class="science-close" onClick={close} aria-label={msg.actions.close}>×</button>;
-  return <Open.Provider value={open}>
+  return <Glossary.Provider value={{ open, episode: () => props.episode }}>
     {props.children}
     <dialog ref={dialog} class="science-dialog" classList={{ 'science-card': !!id() }}
       aria-labelledby="science-title" onClose={() => setActive(false)}
@@ -73,19 +87,28 @@ export function GlossaryProvider(props: { children: JSX.Element }) {
           <div class="science-book">
             <header><h2 id="science-title" tabIndex={-1}>{ui.title}</h2><Close /></header>
             <input type="search" aria-label={ui.search} placeholder={ui.search} value={query()}
-              onInput={e => search(e.currentTarget.value)} />
+              onInput={e => filter(e.currentTarget.value)} />
             <Show when={!results().length}><p role="status">{ui.empty}</p></Show>
             <For each={chapters}>{(chapter,i) => {
-              const terms = createMemo(() => results().filter(k => entries[k].chapter === i()+1));
+              const number = i() + 1;
+              const terms = createMemo(() => results().filter(k => entries[k].chapter === number));
               return <Show when={terms().length}>
-                <h3>{numerals[i()]} · {chapter.title}</h3>
-                <For each={terms()}>{key =>
-                  <button type="button" data-term={key} onClick={() => inspect(key)}>
-                    {entries[key].name}<span aria-hidden="true">›</span>
-                  </button>
-                }</For>
+                <div class="science-section">
+                  <h3><button type="button" aria-expanded={expanded(number)}
+                    aria-controls={'science-section-' + number} onClick={() => toggle(number)}>
+                    {numerals[i()]} · {chapter.title}
+                  </button></h3>
+                  <div id={'science-section-' + number} hidden={!expanded(number)}>
+                    <For each={terms()}>{key =>
+                      <button type="button" data-term={key} onClick={() => inspect(key)}>
+                        {entries[key].name}<span aria-hidden="true">›</span>
+                      </button>
+                    }</For>
+                  </div>
+                </div>
               </Show>;
             }}</For>
+            <Show when={props.episode < chapters.length}><p class="science-locked">{ui.locked}</p></Show>
           </div>
         }>{key => {
           const term = entries[key];
@@ -94,14 +117,13 @@ export function GlossaryProvider(props: { children: JSX.Element }) {
             <header><span>{ui.title}</span><Close /></header>
             <h2 id="science-title" tabIndex={-1}>{term.name}</h2>
             <small data-status={status}>{ui[status]}</small>
-            <p>{term.brief}</p>
+            <p>{term.brief}{lang === 'zh' ? '' : ' '}{term.more}</p>
             <Show when={key === 'membrane'}><h4>{ui.why}</h4><p>{ui.purpose}</p></Show>
-            <details><summary>{ui.more}</summary><p>{term.more}</p></details>
             <button type="button" class="science-ok" onClick={close}>{ui.ok}</button>
             <button type="button" onClick={list}>{previous ? ui.back : ui.all}</button>
           </div>;
         }}</Show>
       </Show>
     </dialog>
-  </Open.Provider>;
+  </Glossary.Provider>;
 }

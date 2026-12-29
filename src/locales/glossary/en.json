@@ -2,10 +2,10 @@
   "ui": {
     "title": "Science glossary",
     "search": "Search terms",
+    "locked": "Some chapters are still locked. A new glossary chapter opens when you start the next episode.",
     "empty": "No results. Try another word.",
     "ok": "Got it",
     "all": "All terms",
-    "more": "Learn more",
     "concept": "Scientific concept",
     "hypothesis": "Scientific hypothesis",
     "fiction": "Fictional premise",

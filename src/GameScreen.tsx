@@ -49,7 +49,7 @@ export function GameScreen(props: {
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
   return (
     <AudioMood.Provider value={sound}>
-    <GlossaryProvider>
+    <GlossaryProvider episode={game.startedEpisode()}>
     <main class="game-shell" inert={props.searching || !!game.motion.pending()} classList={{ departing: props.searching }}>
       <Transitions game={game} />
       <Show when={!game.rupture()}>
