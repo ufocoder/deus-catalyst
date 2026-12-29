@@ -10,3 +10,12 @@ Demiurge.html
 *.log
 .DS_Store
 /reports/
+
+# Local Git archives and Android builds
+/deus-*.bundle
+/deus-catalyst-*.apk
+/pepk.jar
+
+# Generated artwork and icon previews
+/generated_images/
+/favicon-preview/
