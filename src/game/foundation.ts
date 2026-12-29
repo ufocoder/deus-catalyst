@@ -3,7 +3,7 @@ import { practiceTurn, type Practice } from './practices.ts';
 import type { LivingWay, Way } from './civilizations.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { charter, type Charter, type Community } from './community.ts';
-import type { FoundationFilm } from './films.ts';
+import type { DiscoveryFilm, FoundationFilm } from './films.ts';
 import { diplomats, neighbourName } from './neighbours.ts';
 import type { Mind } from './mind.ts';
 import type { SettlementPlan } from './settlements.ts';
@@ -18,6 +18,7 @@ export type Foundation = {
 type Option = [label: string, change: [number, number, number, number], outcome: string];
 export type Dilemma = {
   workshop?: boolean;
+  partnerAid?: boolean;
   practice?: LivingWay;
   usePractice?: LivingWay;
   why?: string[];
@@ -27,7 +28,7 @@ export type Dilemma = {
   question: string;
   options: [Option, Option, Option, ...Option[]];
   danger?: string;
-  film?: FoundationFilm;
+  film?: FoundationFilm | DiscoveryFilm;
   // A past decision can mitigate the next crisis, even when the player waits.
   protection?: { turn: number; choice: number; resource: number; gain: number; note: string };
 };

@@ -14,7 +14,7 @@ export function societyFilm(
   choices: readonly number[],
 ) {
   const p = { ...specimen, stage: 10, phase: 4 };
-  const { c, start, finish, plan, land, smooth, glow, oval, line, mix, alpha, flare } = filmStage(output, p);
+  const { c, start, finish, plan, land, smooth, glow, oval, line, box, mix, alpha, flare } = filmStage(output, p);
   const animal = filmCreature(c, p);
   const decision = choices.at(-1)!;
   const dark = '#241637',
@@ -24,11 +24,7 @@ export function societyFilm(
   function member(t: number, x: number, y: number, size: number, direction: number) {
     const lean = sin(t * 3 + x * 0.02);
     if (land) oval(x, y, size * 45, 3, '#09092194');
-    c.save();
-    c.translate(round(x), round(y));
-    if (direction < 0) c.scale(-1, 1);
-    animal(t, 0, land ? 0 : 4 * lean, size, land ? 0 : lean * 0.075, land);
-    c.restore();
+    animal(t, x, y + (land ? 0 : 4 * lean), size, land ? 0 : lean * 0.075, land, direction < 0);
   }
 
   function food(x: number, y: number) {
@@ -86,11 +82,17 @@ export function societyFilm(
     const f = smooth(0.12, 0.88, cycle - k);
     const a = points[turns[k]],
       b = points[turns[k + 1]];
-    const x = mix(a.x, b.x, f),
-      y = mix(a.y, b.y, f) - 74 - 27 * sin(f * PI);
+    const x = mix(a.x, b.x, f);
+    const arc = sin(f * PI);
+    const y = mix(a.y, b.y, f) - (land ? 60 : 46) - 38 * arc;
+    const side = (i: number) => i < 2 ? 1 : -1;
+    const offset = mix(side(turns[k]), side(turns[k + 1]), f) * (land ? 22 : 34);
     points.forEach((v, i) => {
-      const active = 1 - smooth(2, 60, abs(v.x - x));
-      alpha(active, () => glow(v.x, v.y - 20, 58, '#ffe87270'));
+      const active = (i === turns[k] ? 1 - f : i === turns[k + 1] ? f : 0);
+      alpha(active, () => {
+        glow(v.x, v.y - (land ? 33 : 0), 55, '#ffb84a99');
+        if (land) oval(v.x, v.y, 22, 2, '#ffc35d');
+      });
       member(t, v.x, v.y, heir && i === 2 ? 0.33 + 0.15 * f : 0.51 + 0.1 * active, i < 2 ? 1 : -1);
       if (elect && i !== 2) {
         const vote = smooth(0.65 + i * 0.24, 2.4 + i * 0.24, t);
@@ -103,17 +105,60 @@ export function societyFilm(
         });
       }
     });
-    glow(x, y, 34, '#ff932eab');
-    line(x - 1, y, x - 1, y + 22, dark, 4);
-    line(x, y, x, y + 20, gold, 2);
-    for (const sign of [-1, 1]) {
-      line(x, y - 10, x + sign * 7, y, gold, 2);
-      line(x, y + 9, x + sign * 7, y, gold, 2);
+    // A bronze fork holds a faceted crystal. Tilt the staff in transit,
+    // keeping the grip beside the speaker when the handover is complete.
+    c.save();
+    c.translate(round(x + offset), round(y + 1.5 * sin(t * 3)));
+    c.rotate(.33 * arc - .08 * offset / 30);
+    glow(0, -3, 25 + 4 * sin(t * 4), '#61ffee7a');
+    box(-2, 5, 5, 37, dark);
+    box(-1, 6, 3, 35, '#854229');
+    box(-1, 7, 1, 33, gold);
+    for (let i = 0; i < 4; i++) line(-1, 20 + i * 3, 1, 19 + i * 3, '#421e29');
+    for (const h of [8, 12, 17, 31, 39]) {
+      box(-3, h, 7, 4, dark);
+      box(-2, h, 5, 3, '#ca642c');
+      box(-2, h, 4, 1, pearl);
     }
-    flare(x, y, 4, pearl);
+    for (const d of [-1, 1]) {
+      for (const [w, color] of [[5, dark], [3, gold], [1, pearl]] as const) {
+        const r = (w - 1) / 2;
+        line(-r, 8-r, d*9-r, -1-r, color, w);
+        line(d*9-r, -1-r, d*8-r, -9-r, color, w);
+      }
+    }
+    for (let j = -9; j <= 9; j++) {
+      const w = round((9 - abs(j)) * .64);
+      box(-w-1, j-5, 2*w+3, 1, dark);
+      box(-w, j-5, 2*w+1, 1, j < 0 ? '#31becb' : '#12688b');
+      box(-w, j-5, w+1, 1, j < 0 ? '#b5fff3' : '#51e3d2');
+    }
+    flare(-2, -7, 1 + 3 * Math.max(0, cos(t * 4)) ** 8, '#ffffff');
+    c.restore();
     finish(t);
   }
 
+  if (scene === 'sharing') return (t: number) => {
+    start(t, .07 * smooth(.2, 5, t));
+    const floor = land ? 183 : 149;
+    const approach = smooth(.15, 1.65, t);
+    const leave = smooth(4.5, 6.25, t);
+    const left = 43 + 48 * approach - (decision === 2 ? 52 * leave : 0);
+    const right = 349 - 46 * approach + (decision ? 38 * leave : 0);
+    member(t, left, floor, .64, decision === 2 && leave > 0 ? -1 : 1);
+    member(t, 200, floor - (land ? 2 : 34), .57, -1);
+    member(t, right, floor, .56, decision && leave > 0 ? 1 : -1);
+    member(t, right + 26, floor + 3, .31, -1);
+    // Two hunters and a caregiver. Six portions end up 2/2/2, 3/3/0 or 6/0/0.
+    for (let i = 0; i < 6; i++) {
+      const group = Math.floor(i / [2, 3, 6][decision]);
+      const move = smooth(1.45 + i * .32, 2.75 + i * .32, t);
+      const x = [left + 14, 200, right - 16][group] + (i % (decision === 0 ? 2 : 3) - (decision === 0 ? .5 : 1)) * 11;
+      const y = floor - (group === 1 && !land ? 19 : -4) - (i > 2 && !group ? 10 : 0);
+      food(mix(173 + i * 11, x, move), mix(floor + 7, y, move) - 25 * sin(PI * move));
+    }
+    finish(t);
+  };
   if (scene === 'gathering') return gathering;
   if (scene === 'succession') return succession;
 

@@ -17,6 +17,7 @@ function forecast<S extends State, T extends Turn<S>>(
   window: number | RewardWindow,
   canWait: (i: number) => boolean = () => true,
   branch?: (s: S) => Question[],
+  learning = false,
 ) {
   if (state.choices.length >= story.length) return [];
   const bounds = new Map<Question[], ReturnType<typeof scoreBounds>>();
@@ -42,7 +43,7 @@ function forecast<S extends State, T extends Turn<S>>(
         if (bonus !== undefined && !route[index].ways) {
           let bound = bounds.get(route);
           if (!bound) {
-            bound = scoreBounds(route, goal, wait);
+            bound = scoreBounds(route, goal, wait, learning);
             bounds.set(route, bound);
           }
           const missing = bound(s, bonus);
@@ -72,7 +73,7 @@ export function mindOptions(state: Mind, story: Lesson[], beforeDiscovery: numbe
   const assess = (start: Mind) => forecast(start, story, target, mindWait, faculties,
     (s, i) => learn(s, story[s.choices.length], i, s.choices.length === story.length - 1),
     (turn, risks) => ({ ...turn, ending: outcomes[risks[0]] }), beforeDiscovery,
-    i => !state.habitat || !milestones.includes(i));
+    i => !state.habitat || !milestones.includes(i), undefined, !!state.expanded && !!state.habitat);
   const original = assess(state);
   // A stranded generation may abandon its specialty once. Keep the actual
   // lesson and its consequences. Only offer the sacrifice if it gives a way out.

@@ -1,3 +1,4 @@
+import { ScienceText } from './Glossary';
 import { practiceHints, practiceStatus } from '../game/practices';
 import Community from './Community';
 import { identity } from '../game/culture';
@@ -78,6 +79,7 @@ export default function Foundation({ game: g, final }: { game: Game; final?: boo
         next={msg.settlementView.next} advance={g.beginCivilization}>
         <Show when={g.foundation()?.way}>{way => <p>{msg.culture.ways[way()].name}</p>}</Show>
         <p>{formatText(msg.settlementView.basis, { treaty: treaties[state().choices.at(-1)!].toLowerCase() })}</p>
+        <Show when={practiceStatus(state().practice)}>{status => <p>{status()}</p>}</Show>
         <Show when={state().charter}>{pact =>
           <p>{formatText(msg.settlementView.government, { government: pact().name.toLowerCase() })}</p>
         }</Show>
@@ -112,10 +114,10 @@ export default function Foundation({ game: g, final }: { game: Game; final?: boo
             </Show>
           </section>
           <StoryPanel legacy={protection()} title={step().title} prompts={prompts()} question={step().question}>
-            <p class="stage-copy">{step().story}</p>
+            <p class="stage-copy"><ScienceText text={step().story} /></p>
             <Show when={practiceStatus(state().practice)}>{text => <p class="practice-status">{text()}</p>}</Show>
           </StoryPanel>
-          <DecisionControls game={g} episode={6} step={step()} options={options()} scores={state().scores} labels={resources}
+          <DecisionControls game={g} remaining={steps().length - index()} episode={6} step={step()} options={options()} scores={state().scores} labels={resources}
             descriptions={descriptions} icons={icons} target={foundationGoal} apply={final ? g.applyFate : g.applySettlement} />
         </GamePanels>
       </section>

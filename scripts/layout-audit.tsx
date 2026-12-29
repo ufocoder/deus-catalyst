@@ -1,3 +1,4 @@
+import { GlossaryProvider } from '../src/ui/Glossary';
 import { fitPanels } from '../src/ui/panelLayout';
 import { playableSystem } from '../src/game/lifeChance';
 import '../src/base.css';
@@ -29,7 +30,7 @@ window.forms=Object.keys(examples);
 window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
   const [slot,code]=examples[form];
   const route={form,home:{...system,...system.candidates.find(c=>c.slot===slot)},path:formPath(code)};
-  const issues=[],counts={},anchors={},art={},warnings={},risks={};
+  const issues=[],counts={},anchors={},art={},warnings={},risks={},hints={};
   for(let episode=1;episode<=7;episode++){
     if(episodeFilter && !episodeFilter.split(',').includes(String(episode)))continue;
     const paths=episode<6?[{}]:episode===6?ways.map(way=>({way})):targets;
@@ -46,7 +47,7 @@ window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
         }));
         const wanted=new Set(entries.map(e=>e.moment.turn+'-'+e.moment.id));
         const extra=(label,screen)=>{
-          const close=render(()=><AudioMood.Provider value={createAudioMood()}><main class="game-shell"><div><TopBar game={game}/>{screen()}</div></main></AudioMood.Provider>,root);
+          const close=render(()=><AudioMood.Provider value={createAudioMood()}><GlossaryProvider><main class="game-shell"><div><TopBar game={game}/>{screen()}</div></main></GlossaryProvider></AudioMood.Provider>,root);
           try {
             const doc=document.documentElement;
             if(doc.scrollHeight>innerHeight || doc.scrollWidth>innerWidth)
@@ -64,7 +65,7 @@ window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
               game.rare()?<Discovery game={game} event={game.rare()} choose={()=>{}} resume={()=>{}}/>:
               episode<=3?<Evolution game={game}/>:episode===4?<Awakening game={game}/>:episode===5?<SocialDevelopment game={game}/>:
               episode===6||game.fate()?<Foundation game={game} final={episode===7}/>:<Civilization game={game}/>;
-            const close=render(()=><AudioMood.Provider value={createAudioMood()}><main class="game-shell"><div><TopBar game={game}/>{screen()}</div></main></AudioMood.Provider>,root);
+            const close=render(()=><AudioMood.Provider value={createAudioMood()}><GlossaryProvider><main class="game-shell"><div><TopBar game={game}/>{screen()}</div></main></GlossaryProvider></AudioMood.Provider>,root);
             try{
               const check=side=>{
                 const panels=root.querySelector('.game-panels');
@@ -83,6 +84,14 @@ window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
                 if(panels?.querySelector('.control-panel')?.offsetHeight){
                   if(panels.querySelector('.strategic-warning button') || (difficulty==='hard' && panels.querySelector('.choice-effects')))
                     issues.push([key,side,'unexpected forecast control']);
+                  const hint=panels.querySelector('.goal-hint');
+                  if(hint){
+                    hints[episode]=(hints[episode]??0)+1;
+                    if(difficulty==='hard' || panels.querySelector('.strategic-warning,.stat-warning'))
+                      issues.push([key,side,'unexpected goal hint']);
+                    if(!hint.offsetHeight || hint.textContent.includes('{') || hint.scrollWidth>hint.clientWidth+1)
+                      issues.push([key,side,'invalid goal hint']);
+                  }
                   for(const choice of panels.querySelectorAll('.choice.hazardous')){
                     const icon=choice.querySelector('.choice-risk');
                     if(!icon?.offsetWidth || !icon.getAttribute('aria-label')) issues.push([key,side,'missing risk marker']);
@@ -150,5 +159,5 @@ window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
     }
   }
   const shifts=Object.entries(anchors).map(([k,a])=>[k,...a.map(list=>list.length?Math.max(...list)-Math.min(...list):0)]).filter(row=>row.slice(1).some(n=>n>1));
-  return {counts,issues,shifts,art,warnings,risks};
+  return {counts,issues,shifts,art,warnings,risks,hints};
 };

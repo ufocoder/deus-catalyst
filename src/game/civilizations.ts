@@ -9,7 +9,7 @@ const c = msg.culture;
 export type Way = keyof typeof c.ways;
 export type LivingWay = Exclude<Way, 'engineer'>;
 export type Destiny = keyof typeof c.destinies;
-export type Fate = Foundation & { path: LivingWay };
+export type Fate = Foundation & { path: LivingWay; treaty?: number };
 type Delta = Dilemma['options'][number][1];
 type Effects = [Delta, Delta, Delta, ...Delta[]];
 type Narrative = { why?: string[]; title: string; story: string; a: string; b: string; d: string; x: string; y: string; z: string };
@@ -62,9 +62,12 @@ function seasons(path: LivingWay, mind: Mind): Dilemma[] {
     chapter(t.treaty, [[7,0,0,7],[0,10,0,4],[3,0,11,0]], c.treatyQ),
   ];
   for (const i of [3, 7, 11]) steps[i].usePractice = path;
-  steps[5].protection = { turn: 4, choice: 1, resource: 2, gain: 8, note: c.backup };
+  steps[2].film = 'first-practice';
+  // This array starts after two introductory decisions. Protection uses
+  // absolute choice indices, so the interpreters and landmarks are at 6.
+  steps[5].protection = { turn: 6, choice: 1, resource: 2, gain: 8, note: c.backup };
   steps[9].protection = { turn: 5, choice: 1, resource: 3, gain: 8, note: c.verified };
-  steps[11].protection = { turn: 4, choice: 0, resource: 3, gain: 4, note: c.mentors };
+  steps[11].protection = { turn: 6, choice: 0, resource: 3, gain: 4, note: c.mentors };
   return steps;
 }
 
@@ -90,7 +93,7 @@ export function civilizationStory(original: Dilemma[], mind: Mind, state?: Found
   // The neighbours who founded the first camp can honour the agreement
   // from episode V, whichever way the player has since taken.
   const partner = state.charter?.partner;
-  if (partner && !mind.isolated) {
+  if (partner && !mind.isolated && !rest[12].partnerAid) {
     const border = rest[12];
     const resource = { singers: 2, weavers: 0, guides: 3 }[partner];
     const help = msg.neighbourWorld[partner].help;
@@ -99,7 +102,7 @@ export function civilizationStory(original: Dilemma[], mind: Mind, state?: Found
       option[1][resource] += 6;
       option[2] += ' ' + help;
     }
-    rest[12] = { ...border, story: border.story + ' ' + help, options };
+    rest[12] = { ...border, partnerAid: true, story: border.story + ' ' + help, options };
   }
   // Both versions of public works have the same prices. Preserve practice,
   // choice indices and the resource vectors for old replays and forecasts.
@@ -113,6 +116,21 @@ export function civilizationStory(original: Dilemma[], mind: Mind, state?: Found
     rest[7] = { ...works, workshop: true, title: msg.forms[id] + ' · ' + p.title, story: proposal, question: p.question, why: p.why,
       options: [[p.share, share[1], p.shared], [p.teach, teach[1], p.taught], [p.keep, keep[1], p.kept]] };
   }
+  // Forecasts may pass an already prepared engineering route back in.
+  const treaty = rest[13];
+  if (treaty.film !== 'pact') {
+    const value = state.charter?.value;
+    const options = structuredClone(treaty.options);
+    const why = [...(treaty.why ?? c.chapters.treaty.why)];
+    if (value === 0 || value === 1 || value === 2) {
+      const index = [0, 2, 1][value];
+      const offer = options[index];
+      why[index] += ' · ' + Object.values(msg.community.values)[value] + ' · ' + msg.foundation.resources.trust + ' +3';
+      offer[1][3] += 3;
+      offer[2] += ' ' + msg.foundation.pactHelp[value];
+    }
+    rest[13] = { ...treaty, film: 'pact', options, why };
+  }
   return [start, choose, ...rest];
 }
 
@@ -124,7 +142,7 @@ export function startFate(state: Foundation, path: LivingWay, mind: Mind): Fate 
   const resource = state.workshop === 1 && state.formLegacy ? profiles[state.formLegacy.id][3][0]
     : [3, 1, 0][state.workshop ?? -1];
   if (state.formLegacy && resource != null) scores[resource]++;
-  return { ...freshLegacy(mind.formLegacy?.id), path, scores, choices: [], practice: state.practice };
+  return { ...freshLegacy(mind.formLegacy?.id), path, scores, choices: [], practice: state.practice, treaty: state.choices.at(-1) };
 }
 
 export function ambition(fate: Fate) {
@@ -148,7 +166,13 @@ export function fateStory(fate: Fate, mind: Mind): Dilemma[] {
     [danger.a, danger.b, danger.d], voyage?.flareNotes ?? c.crisisNotes, [[10,2,-6,0],[-8,10,1,3],[0,-6,8,5]]);
   crisis.danger = msg.hazards.catastrophe;
   // Early approaches can mitigate a specific risk when it returns.
-  crisis.protection = { turn: 1, choice: 1, gain: 5, resource: 1, note: voyage?.layers ?? c.mentors };
+  const science = msg.scienceVII;
+  const preparation: Record<Destiny, string> = {
+    planetMind: science.relayHelp, garden: science.gardenHelp, living: science.livingHelp,
+    alliance: science.allianceHelp, sleep: science.sleepHelp, seeds: science.seedsHelp,
+    merge: science.mergeHelp, watch: science.watchHelp, arks: msg.arks.layers, starborn: msg.starborn.layers,
+  };
+  crisis.protection = { turn: 1, choice: 1, gain: 5, resource: 1, note: preparation[id] };
   const t = c.chapters;
   const signal = signalOf(mind);
   const opening: Effects = [[8,-4,0,2],[0,9,-4,1],[-4,0,9,1]];
@@ -175,7 +199,21 @@ export function fateStory(fate: Fate, mind: Mind): Dilemma[] {
     voyage ? chapter(voyage.sails, finalEffects, voyage.sails.question)
       : decision(c.future, lead + ' ' + c.closure, c.futureQ, c.endChoices, c.endNotes, finalEffects),
   ];
+  // The settlement pact helps one concrete response to the first shortage.
+  // Keep the shared chapter strings and their forecast variants immutable.
+  const pact = fate.treaty;
+  if (pact === 0 || pact === 1 || pact === 2) {
+    const answer = pact === 0 ? 0 : 1;
+    const action = steps[3].options[answer];
+    action[1][pact === 1 ? 1 : 0] += 4;
+    action[2] += ' ' + [science.aid, science.school, science.exchange][pact];
+    const why = [...t.famine.why];
+    why[answer] += ' · ' + science.past;
+    steps[3].why = why;
+  }
   for (const i of [3, 5]) steps[i].usePractice = fate.path;
+  if (id === 'watch') steps[1].film = 'transit';
+  if (voyage) steps[9].film = 'insertion';
   steps[0].why = c.purposeHints[fate.path];
   steps[8].why = c.keepHints;
   if (!voyage) steps[10].why = c.futureHints;

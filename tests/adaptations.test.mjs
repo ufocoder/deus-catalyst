@@ -14,8 +14,8 @@ const stats = { energy: 62, concentration: 62, stability: 62, complexity: 62,
 for (const kind of Object.keys(planetRoutes)) {
   test('Наследие влияет только на один совместимый ответ и открытую шкалу — ' + kind, () => {
     const route = evolutionRoutes[kind];
-    const sources = [[13,20], [19,23], [17,2], [1,5], [9,10], [11,16], [14,18], [18,22],
-      [20,25], [22,28], [18,31], [33,35], [44,50], [32,51]];
+    const sources = [[13,20], [19,23], [17,2], [1,5], [9,10], [5,13], [9,15], [11,16], [15,17], [13,21], [14,18], [18,22],
+      [20,25], [26,27], [22,28], [28,29], [35,45], [18,31], [33,35], [44,50], [32,51]];
     for (const [j, [from, to]] of sources.entries()) {
       const episode = j < 2 ? 1 : 2;
       const step = episode === 1 ? planetRoutes[kind][to] : route[to];

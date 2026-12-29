@@ -82,8 +82,11 @@ test('a retreat spends a surplus once and cannot replace a final treaty', () => 
 });
 
 test('the fourth chapter permits a costly generation only when stranded', () => {
-  const state = { ...mind, choices: [3,3,3,2,0,3,1], scores: [34,22,10,20] };
+  const state = { ...mind, choices: [3,3,3,2,0,3,1], scores: [29,14,10,20] };
   const lessons = culturalLessons(curriculum('arms', 'rocky'), state);
+  // The stronger reunion now leaves a way through the former dead end.
+  const viable = mindOptions({ ...state, scores: [34,14,10,20] }, lessons);
+  assert.ok(viable.some(o => !o.failure && !o.next.regrouped));
   const blocked = mindOptions({ ...state, regrouped: true }, lessons);
   assert.ok(blocked.every(o => o.failure));
   const options = mindOptions(state, lessons);

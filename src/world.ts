@@ -150,7 +150,7 @@ export function atmosphere(w: System, choices: readonly number[]) {
 
 export function startingConditions(world: System) {
   return {
-    energy: 48 + Math.round(8 * (Math.sqrt(world.flux) - 1)) + (world.volcanism - 1) * 5,
+    energy: 48 + Math.round(8 * (Math.sqrt(world.flux) - 1)) + (world.kind === 'giant' ? 0 : (world.volcanism - 1) * 5),
     concentration: 48 + world.organicBonus + (1 - world.water) * 8,
     stability: 55 + Math.round((world.gravity - 9) * 0.8) - (world.flares - 1) * 5 - (world.kind === 'icy' ? 0 : world.star.uv * 4),
     complexity: 38,

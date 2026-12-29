@@ -1,4 +1,4 @@
-import { aqua, membrane, mineral } from './cellBody.ts';
+import { cellPalette, membrane } from './cellBody.ts';
 import { bell, contour, gate, mix, motionBrush, step, union, type Point } from './cellMotion.ts';
 import { light } from './hazardLight.ts';
 import { hash } from './noise.ts';
@@ -10,7 +10,7 @@ export function drawDivision(c: CanvasRenderingContext2D, chemistry: readonly nu
   const t = time % 10,
     b = (t * tau) / 10;
   const { dot, box, line, vesicle } = motionBrush(c);
-  const p = chemistry[15] === 1 ? mineral : aqua;
+  const p = cellPalette(chemistry);
   const dna = chemistry[21] === 0;
   const replicate = step(t, 0.75, 3.98),
     part = step(t, 3.8, 7.9),
@@ -57,8 +57,9 @@ export function drawDivision(c: CanvasRenderingContext2D, chemistry: readonly nu
     }
     for (let j = 0; j < 5; j++) {
       const angle = sign * ((PI * (j + 0.58)) / 5 + 0.09 * sin(b * 2 + j));
+      const inside = Math.min(radius, edge(angle));
       vesicle(
-        pos(cos(angle) * radius * 0.77, sign * sep + sin(angle) * radius * 0.76),
+        pos(cos(angle) * inside * 0.77, sign * sep + sin(angle) * inside * 0.76),
         mix(3.43, 2.5, part),
         p,
       );

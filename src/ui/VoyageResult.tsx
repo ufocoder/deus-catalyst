@@ -4,6 +4,7 @@ import { faculties } from '../game/mind';
 import { traits } from '../game/community';
 import { resources } from '../game/foundation';
 import { domains } from '../society';
+import { endingScience } from '../game/endingScience';
 import { ambition } from '../game/civilizations';
 import { discoveries, readCollection, replayTip } from '../game/collection';
 import { identity } from '../game/culture';
@@ -160,6 +161,10 @@ export default function VoyageResult(props: { game: Game }) {
         </> : [formatText(destiny ? msg.culture.endingIntro : msg.naming[route], g.names()),
           closingMemory(history(), !!fate), description()].filter(Boolean).join(' ')}
         artwork={<Finale {...ending} onReady={(canvas) => (artwork = canvas)} />}>
+        <details class="ending-science">
+          <summary>{msg.scienceVII.title}</summary>
+          <p>{endingScience(route, destiny, alternate, future)}</p>
+        </details>
         <div class="voyage-time replay-tip"><span>{msg.voyageResult.tip}</span> · {tip}</div>
         <button class="voyage-summary" onClick={() => { setPremiere(false); setWatching(true); }}>
           <ResultIcon name="replay" />{msg.cinema.replay}

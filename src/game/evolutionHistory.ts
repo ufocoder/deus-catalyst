@@ -3,7 +3,9 @@ import { msg } from '../locales/index.ts';
 import { creatureForm, creatureHabitat, speciesName } from '../morphology.ts';
 import { anatomyPath, bodyTurn, colonyTurn, survivorChoices } from '../scenarios/evolution.ts';
 import { movementStep } from '../scenarios/movement.ts';
-import type { World } from '../world.ts';
+import { steps } from '../scenarios/chemistry.ts';
+import { losesEyespots } from './creatureLife.ts';
+import { systemAt, type World } from '../world.ts';
 import { biologyStatsAt } from './indicators.ts';
 import type { Progress } from './progress.ts';
 import type { Step } from './types.ts';
@@ -23,7 +25,9 @@ export function evolutionHistory(home: World, route: Step[], choices: number[], 
     const milestone = split ? step.period !== route[i - 1]?.period : step.phase === 0;
     const movement = step.stage === 6 && step.phase === 1;
     const changed = i > firstBody && creatureForm(home, traitsAt(i)) !== creatureForm(home, traitsAt(i+1));
-    const major = changed || !i || i === firstBody || (split && i === colonyTurn) || movement ||
+    const reduction = split && i === 36 && losesEyespots(choices);
+    const intermediate = split && !compact && [32, 35, 36, 37, 38, 39].includes(i);
+    const major = reduction || intermediate || changed || !i || i === firstBody || (split && i === colonyTurn) || movement ||
       record.successor || i === records.length - 1;
     const showTurn = detailed && !compact && split && i > firstBody;
     if (!showTurn && !major && (compact || step.era || !milestone)) return [];
@@ -40,7 +44,7 @@ export function evolutionHistory(home: World, route: Step[], choices: number[], 
         learning: biologyStatsAt(route, i).some(stat => stat.id === 'intellect'),
         stage: cell || (split && i === firstBody) ? 1 : Math.max(2, step.stage ?? 2), phase: step.phase ?? 0,
         cellTurn: cell && split ? i + 1 : undefined,
-        event: replaced ? msg.succession.title : step.title,
+        event: replaced ? msg.succession.title : reduction ? msg.creatureLife.loss : step.title,
         choice: replaced ? msg.species[replaced.id] : record.choice,
       };
     }
@@ -90,5 +94,24 @@ export function demographicEvents(points: CensusPoint[]) {
       return 'recovery';
     }
     peak = Math.max(peak, n);
+  });
+}
+
+// Compare sibling outcomes at the actual specialization decision. No simulated
+// branches are written to the census, journal or successor's ancestry.
+export function possibleBranches(home: World, route: Step[], choices: number[],
+  records: Progress['lineage'], chemistry: readonly number[], parent: Portrait): Portrait[] {
+  const turn = 38;
+  if (route[turn]?.chapter !== 3 || parent.turn !== turn || !records[turn] || choices[turn] < 0) return [];
+  const before = choices.slice(0, turn);
+  const step = movementStep(route[turn], home, anatomyPath(before),
+    systemAt(home, steps.length + turn, records[turn - 1].age), chemistry);
+  return step.choices.flatMap((choice, i) => {
+    if (i === choices[turn]) return [];
+    const biology = anatomyPath([...before, i]);
+    return [{ ...parent, biology, turn: turn + 1, age: records[turn].age,
+      phase: step.phase ?? 1, stage: step.stage ?? 6, form: speciesName(creatureForm(home, biology)),
+      event: msg.creatureLife.alternatives, choice: choice.label, adaptation: 1,
+      medium: msg.lineageView[creatureHabitat(home, biology, step.stage)] }];
   });
 }

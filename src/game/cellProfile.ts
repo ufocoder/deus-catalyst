@@ -25,8 +25,10 @@ export function cellProfile(
   evolution?: { choices: readonly number[]; traits: readonly string[]; legacy?: boolean },
 ) {
   const [, shell, cargo, exchange, division, , , memory, energy, mutation] = chemistry.slice(14);
-  const membrane = [msg.cellProfile.membrane.lipid, msg.cellProfile.membrane.crystal, msg.cellProfile.membrane.none][shell];
-  const genome = memory === 0 ? msg.cellProfile.dna : memory === 1 || cargo === 0 ? msg.cellProfile.rna : undefined;
+  const boundary = msg.cellProfile.membrane;
+  // The pore is the site of assembly, not an inherited cell wall.
+  const membrane = [boundary.lipid, chemistry.length === 16 ? boundary.pore : boundary.lipid, boundary.none][shell];
+  const genome = memory === 0 ? msg.cellProfile.dna : memory === 1 || memory === 2 || cargo === 0 ? msg.cellProfile.rna : undefined;
 
   // Older saves start biology with the colony decision, skipping the single-cell route.
   const cells = evolution && !evolution.legacy ? evolution.choices : [];
@@ -48,7 +50,7 @@ export function cellProfile(
   add(msg.cellProfile.organization, organization);
   add(msg.cellProfile.permeability, [msg.cellProfile.low, msg.cellProfile.regulated, msg.cellProfile.high][cells[2]] ??
     [msg.cellProfile.high, msg.cellProfile.closed, msg.cellProfile.selective][exchange]);
-  add(msg.cellProfile.energy, [msg.cellProfile.ions, msg.cellProfile.organics][energy]);
+  add(msg.cellProfile.energy, [msg.cellProfile.ions, msg.cellProfile.organics, msg.cellProfile.previousEnergy][energy]);
   add(msg.cellProfile.mutations, traits.includes(msg.traits.mutator) ? msg.cellProfile.high :
     [msg.cellProfile.moderate, msg.cellProfile.low, msg.cellProfile.high][mutation]);
   const rhythm = [msg.cellProfile.fast, msg.cellProfile.stored, msg.cellProfile.foodDependent][cells[1]];

@@ -58,7 +58,7 @@ test('Приём добычи пищи и текст наблюдения соо
   }
 });
 
-test('Общество показывает последствия трёх решений и пропускает их при ожидании', () => {
+test('Общество показывает последствия четырёх решений и пропускает их при ожидании', () => {
   const story = socialStory({ choices: [], crisis: 0 }, { path: 'water', singers: 0, weavers: 0 });
   for (const choice of [0, 1, 2, 3]) {
     const scenes = story.flatMap((step, i) => {
@@ -71,6 +71,7 @@ test('Общество показывает последствия трёх ре
         ? []
         : [
             ['gathering', msg.community.kinMeeting.title],
+            ['sharing', msg.community.huntingRights.title],
             ['succession', msg.community.succession.title],
             ['settling', msg.community.meetingPlace.title],
           ],

@@ -1,3 +1,4 @@
+import { ScienceText } from './Glossary';
 import { msg, formatText } from '../locales/index.ts';
 import { novaDuration, novaMission } from '../game/supernova';
 import { cityDuration } from '../game/civilizationLegacy';
@@ -61,7 +62,7 @@ function timeRule(g: Game, n: EpisodeNumber) {
     const forecasts = g.forecasts();
     const waiting = forecasts.at(-1);
     if (!waiting) return '';
-    return formatText(msg.missions.decisionTime, { decision: turnTime(forecasts[0].elapsed), wait: turnTime(waiting.elapsed) });
+    return formatText(msg.missions.firstDecisionTime, { decision: turnTime(forecasts[0].elapsed), wait: turnTime(waiting.elapsed) });
   }
   const { regular, disaster } = turnTimeRanges(g.planet(), g.biologyRoute(), n);
   if (!disaster) return formatText(msg.missions.decisionTime, { decision: timeRange(regular.decision), wait: timeRange(regular.wait) });
@@ -121,7 +122,7 @@ export default function EpisodeGoal({ game: g, number: n }: { game: Game; number
       <div>
         <div class="eyebrow">{g.isNova() ? msg.missions.specialGoal : msg.missions.episodeGoal}</div>
         <h1>{title}</h1>
-        <p>{copy}</p>
+        <p><ScienceText text={copy} /></p>
         <Show when={discoveryLegacy(g.history(), n)}>{bonus =>
           <p class="discovery-legacy"><strong>{msg.rare.inherited} · {bonus().title}</strong> {n === 7 && g.fate() ? msg.culture.legacyNotes[bonus().index === 0 ? 0 : 1] : bonus().note}</p>
         }</Show>

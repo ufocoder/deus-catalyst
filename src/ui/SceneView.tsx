@@ -1,3 +1,4 @@
+import { ScienceText } from './Glossary';
 import { msg, formatText } from '../locales/index.ts';
 import { Portal } from 'solid-js/web';
 import { MobileDetailsSlot } from './GamePanels';
@@ -226,18 +227,20 @@ export function SceneDetails(props: Details) {
       <Show when={props.event}>{event =>
         <div class="scene-event" classList={{ threat: event().danger !== false }} role="status">
           <strong><Show when={event().danger !== false}>⚠ </Show>{event().title}</strong>
-          <p>{event().story}</p>
+          <p><ScienceText text={event().story} /></p>
         </div>
       }</Show>
       <Show when={!props.event}>
         <Show when={props.sceneStory}>{story =>
-          <p class="scene-description current-story">{story()}</p>
+          <p class="scene-description current-story"><ScienceText text={story()} /></p>
         }</Show>
         <Show when={props.planet || props.system} fallback={<>
           <Show when={!props.cell && facts().length}><Facts /></Show>
           <Show when={inlineDescription()}>
             <p class="scene-description" classList={{ "prompt-story": !!props.mobileStory }}>
-              {(slot?.() && props.mobileStory) || props.children}
+              <Show when={slot?.() && props.mobileStory} fallback={props.children}>
+                {story => <ScienceText text={story()} />}
+              </Show>
             </p>
           </Show>
         </>}>
@@ -249,7 +252,7 @@ export function SceneDetails(props: Details) {
         </Show>
         <Show when={props.turn?.mode === props.mode && decisionText(props.turn)}>{text =>
           <p class="scene-decision" role="status">
-            <strong>{msg.sceneView.previousTurn}</strong><span>{text()}</span>
+            <strong>{msg.sceneView.previousTurn}</strong><span><ScienceText text={text()} /></span>
           </p>
         }</Show>
         <Show when={mobileInfo()}>

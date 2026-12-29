@@ -1,3 +1,4 @@
+import { ScienceText } from './Glossary';
 import { For } from 'solid-js';
 import { msg } from '../locales/index.ts';
 import { ambition } from '../game/civilizations';
@@ -12,7 +13,7 @@ export default function FinalCouncil({ game }: { game: Game }) {
       <header class="cell-intro">
         <div class="eyebrow">{msg.culture.ways[fate.path].name}</div>
         <h1>{msg.council.title}</h1>
-        <p>{msg.council.story}</p>
+        <p><ScienceText text={msg.council.story} /></p>
       </header>
       <figure class="cell-portrait">
         <Community game={game} mind={game.heritage()!} social={game.community()?.choices} path={fate.path} final />

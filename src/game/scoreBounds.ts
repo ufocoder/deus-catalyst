@@ -1,3 +1,4 @@
+import { possibleLearningGain } from './learning.ts';
 import { legacyStrength } from './formLegacy.ts';
 import type { Foundation, Dilemma } from './foundation.ts';
 import { cooperationBonus, scarcityMinimum, type Mind } from './mind.ts';
@@ -18,7 +19,7 @@ export type Question = {
 const groups = Array.from({ length: 15 }, (_, i) =>
   [0,1,2,3].filter(j => (i + 1) & (1 << j)));
 
-export function scoreBounds(story: Question[], goal: number, wait: number[]) {
+export function scoreBounds(story: Question[], goal: number, wait: number[], learning = false) {
   const futureAffinity = (field: number) => story.map((_, i) => story.slice(i).reduce((sum, step) =>
     sum + Math.max(0, ...step.options.map(o => typeof o[field] === 'number' ? o[field] : 0)), 0));
   const singers = futureAffinity(2), weavers = futureAffinity(3);
@@ -29,7 +30,7 @@ export function scoreBounds(story: Question[], goal: number, wait: number[]) {
     for (let i = story.length - 1; i >= 0; i--) {
       const step = story[i];
       const sum = (delta: number[]) => group.reduce((v, j) => v + delta[j], 0);
-      const best = Math.max(sum(wait), ...step.options.map(o => sum(o[1])));
+      const best = Math.max(sum(wait), ...step.options.map((o, j) => sum(o[1]) + (learning ? possibleLearningGain(i, j, group) : 0)));
       const extra = step.practice === 'eco' && group.includes(0) ? 4 :
         step.practice === 'bio' && i + 2 < story.length && group.some(j => j < 3) ? 9 :
         step.practice === 'info' && group.some(j => j < 3) ? 9 : 0;

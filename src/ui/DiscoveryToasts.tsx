@@ -63,7 +63,7 @@ export default function DiscoveryToasts(p: {
           aria-haspopup="dialog" onClick={() => p.open(item.key)}>
           <span class="discovery-thumb"><Thumbnail game={p.game} item={item} /></span>
           <span class="discovery-text">
-            <span><CollectionIcon />{msg.collection.toast}</span>
+            <span><CollectionIcon />{item.achieved ? msg.collection.achieved : msg.collection.toast}</span>
             <strong>{item.label}</strong>
           </span>
           <svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true">

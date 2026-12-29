@@ -1,3 +1,4 @@
+import { legPose } from './steps.ts';
 import type { FormId } from '../game/formTraits.ts';
 import type { SpecimenState } from './specimen.ts';
 
@@ -37,7 +38,7 @@ export function drawBranch(
   id: Branch,
   t: number,
   g: number,
-  p: { walking?: boolean; portrait?: boolean; grip?: number; backView?: boolean; heavy?: boolean; palette?: string[]; emergence?: number } = {},
+  p: { walking?: boolean; stepPhase?: number; portrait?: boolean; grip?: number; backView?: boolean; heavy?: boolean; palette?: string[]; emergence?: number } = {},
   reach?: SpecimenState['reach'],
 ) {
   const bud = 0.25 + 0.75 * g,
@@ -693,14 +694,15 @@ export function drawBranch(
       footY = 22 + Math.round(36 * age);
     oval(0, footY + 2, 29, 4, '#03091988');
     for (const side of [-1, 1]) {
+      const { shift, lift, bend } = legPose(side, p.stepPhase ?? (p.walking ? t * 1.5 : undefined));
       {
-        const knee = side * (heavy ? 16 : 12);
-        limb(side * 5, 2, knee, kneeY, 5, 3);
-        limb(knee, kneeY, side * 14, footY - 2, 3.5, 2.5);
-        oval(knee, kneeY, 3, 4, skin);
-        oval(knee - 1, kneeY - 2, 1, 1, light);
-        oval(side * 17, footY, 7, 3, ink);
-        oval(side * 17, footY - 1, 6, 2, skin);
+        const knee = side * (heavy ? 16 : 12) + bend;
+        limb(side * 5, 2, knee, kneeY - lift * .55, 5, 3);
+        limb(knee, kneeY - lift * .55, side * 14 + shift, footY - lift - 2, 3.5, 2.5);
+        oval(knee, kneeY - lift * .55, 3, 4, skin);
+        oval(knee - 1, kneeY - lift * .55 - 2, 1, 1, light);
+        oval(side * 17 + shift, footY - lift, 7, 3, ink);
+        oval(side * 17 + shift, footY - lift - 1, 6, 2, skin);
       }
       if (reach && side > 0) {
         const { x, y } = c.getTransform().inverse().transformPoint(reach);
@@ -710,7 +712,7 @@ export function drawBranch(
         for (let i = -1; i <= 1; i++) dot(x + 3, y + i * 3, 1, light);
         continue;
       }
-      const wrist = side * (21 + Math.round(2 * Math.sin(t * 1.7 + side)));
+      const wrist = side * (21 + Math.round(2 * Math.sin(t * 1.7 + side))) - shift * .65;
       limb(side * 11, -28 + breath, side * 17, -6, 4, 2.5);
       limb(side * 17, -6, wrist, 13 + breath, 3, 2);
       oval(wrist, 16 + breath, 3, 4, skin);

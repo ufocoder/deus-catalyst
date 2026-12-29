@@ -1,7 +1,8 @@
+import { legPose } from './steps.ts';
 import type { Appearance } from './appearance';
 import { pixelBrush } from './specimen';
 
-export function drawClimber(c: CanvasRenderingContext2D, t: number, look: Appearance, target?: DOMPointInit, age = 1) {
+export function drawClimber(c: CanvasRenderingContext2D, t: number, look: Appearance, target?: DOMPointInit, age = 1, phase?: number) {
   const { colors: [ink, shade, fur, light, gold], pigment } = look;
   const { dot, oval, box } = pixelBrush(c);
   const { sin, cos, round } = Math;
@@ -33,17 +34,17 @@ export function drawClimber(c: CanvasRenderingContext2D, t: number, look: Appear
     dot(x+1, y-1, 1, i > 80 ? pigment : light);
   }
 
-  // Feet remain planted as the creature shifts its weight between bent knees.
   for (const s of [1, -1]) {
-    const knee = s * (s < 0 ? 21 : 15) + lean;
-    const foot = s * (s < 0 ? 16 : 21);
-    limb(s*7+lean, 9, knee, 32, 7, 5);
-    limb(knee, 32, foot, 57, 5, 3);
-    oval(knee-1, 32, 4, 3, fur);
-    oval(knee-2, 31, 3, 1, light);
-    oval(foot + s*2, 59, 8, 4, ink);
-    oval(foot + s*2, 58, 7, 3, fur);
-    for (let j = 0; j < 4; j++) box(foot + s*(j*3-2), 60, 2, 2, light);
+    const { shift, lift, bend } = legPose(s, phase);
+    const knee = s * (s < 0 ? 21 : 15) + lean + bend;
+    const foot = s * (s < 0 ? 16 : 21) + shift;
+    limb(s*7+lean, 9, knee, 32 - lift * .5, 7, 5);
+    limb(knee, 32 - lift * .5, foot, 57 - lift, 5, 3);
+    oval(knee-1, 32 - lift * .5, 4, 3, fur);
+    oval(knee-2, 31 - lift * .5, 3, 1, light);
+    oval(foot + s*2, 59 - lift, 8, 4, ink);
+    oval(foot + s*2, 58 - lift, 7, 3, fur);
+    for (let j = 0; j < 4; j++) box(foot + s*(j*3-2), 60 - lift, 2, 2, light);
   }
   c.translate(lean, breath);
   // A short mantle, with a pale stripe carried down each forearm.

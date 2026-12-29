@@ -1,7 +1,7 @@
 import { light } from './hazardLight.ts';
 import { pixelBrush, tau } from './specimen.ts';
 
-const { sin, cos, abs, atan2, hypot, exp, round, floor, min, max, PI } = Math;
+const { sin, cos, abs, atan2, hypot, exp, round, floor, min, max } = Math;
 
 export const encounterSize = 240;
 
@@ -68,20 +68,18 @@ export type Cell = {
   edge: (angle: number) => number;
 };
 
+// Free vesicles relax towards a sphere. Flow stretches the membrane before
+// division, but neither a mineral pore nor a copying error fixes its geometry.
 export function membrane(chemistry: readonly number[], r: number, phase: number, dense = false) {
-  const mutation = chemistry[23];
-  const amplitude = dense
-    ? 0.025
-    : chemistry[17] === 1 || mutation === 1
-      ? 0.012
-      : mutation === 2
-        ? 0.105
-        : 0.037;
-  const lobes = mutation === 2 ? 9 : mutation === 0 ? 5 : 3;
-  if (chemistry[15] === 1) return (a: number) => (r * 0.94) / cos(((a + tau + PI / 6) % (PI / 3)) - PI / 6);
-  return (a: number) =>
-    r *
-    (1 + amplitude * sin(lobes * a + phase) + 0.024 * cos(5 * a - phase * 1.5) + 0.036 * cos(2 * a - 0.45));
+  const growing = chemistry.length === 18;
+  const strain = growing ? .15 + .035 * sin(phase) : dense ? .018 : .045 + .02 * sin(phase);
+  const tilt = .25 + .16 * sin(phase * .7);
+  const major = 1 + strain, minor = 1 / major;
+  return (a: number) => {
+    const u = cos(a - tilt), v = sin(a - tilt);
+    const ellipse = 1 / Math.sqrt((u * minor) ** 2 + (v * major) ** 2);
+    return r * (ellipse + .012 * sin(3 * a + phase));
+  };
 }
 
 export function shellColor(depth: number, lit: number, u: number, v: number, texture: number) {
@@ -160,9 +158,11 @@ export function genome(
   }
 }
 
-export function cellPalette(shellType: number, core = false, variant = false) {
-  if (core) return shellType === 1 ? aqua : mineral;
-  return shellType === 1 ? mineral : variant ? blue : aqua;
+// False colour identifies the original habitat and specialised cells, not pigments.
+export function cellPalette(chemistry: readonly number[], core = false, variant = false) {
+  const pore = chemistry[15] === 1;
+  if (core) return pore ? aqua : mineral;
+  return pore ? mineral : variant ? blue : aqua;
 }
 
 export function drawCellBody(
@@ -177,7 +177,7 @@ export function drawCellBody(
   const { dot, box } = pixelBrush(c);
   const n = chemistry.length;
   const [, shellType, cargo, exchange, , , catalysis, memory, energy, , finish] = chemistry.slice(14);
-  const palette = rival ? violet : cellPalette(shellType, core, variant);
+  const palette = rival ? violet : cellPalette(chemistry, core, variant);
   const open = !rival && (n === 15 || (shellType === 2 && n === 16));
   if (!isolated && !dense) light(c, x, y, 1.55 * r, palette[8], 0.27);
   if (open) {
@@ -227,7 +227,7 @@ export function drawCellBody(
     for (let i = 0; i < count; i++) {
       const a =
         (i * tau) / count + 0.55 + 0.19 * sin(phase + i) + (catalysis === 2 && !rival ? 0.32 * phase : 0);
-      const d = r * (0.61 + 0.045 * sin(phase * 1.5 + i * 4));
+      const d = min(r, edge(a)) * (0.61 + 0.045 * sin(phase * 1.5 + i * 4));
       const px = x + cos(a) * d * 0.95,
         py = y + sin(a) * d;
       const size = min(3.6, r * 0.08) * (i % 3 === 0 ? 1.14 : 0.8);

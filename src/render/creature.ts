@@ -118,7 +118,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       c.translate(0, 9);
       c.scale(1.13, .85);
     }
-    layer((ctx, point) => drawHumanoid(ctx, t, look, heavy, torso, point, p.backView, age, p.smallPortrait), reach);
+    layer((ctx, point) => drawHumanoid(ctx, t, look, heavy, torso, point, p.backView, age, p.smallPortrait, p.stepPhase ?? (p.walking ? t * 1.5 : undefined)), reach);
   }
 
   function paintBody(reach: SpecimenState['reach']) {
@@ -142,7 +142,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
         c.translate(0, 8);
         c.scale(1.07, .87);
       }
-      layer((ctx, point) => drawClimber(ctx, t, look, point, age), reach);
+      layer((ctx, point) => drawClimber(ctx, t, look, point, age, p.stepPhase ?? (p.walking ? t * 1.5 : undefined)), reach);
       return;
     }
     if (mode === 'bird' || mode === 'paws') {
@@ -194,8 +194,9 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
         for (let j = 0; j < 3; j++) {
           const knee = 23 + j * 13 + sin(t * 1.8 + j) * 1.5;
           const top = 20 - j * 14;
-          const foot = 16 + j * 20;
-          const floor = 47 - j * 3;
+          const phase = t * 7 + j * Math.PI + (side < 0 ? Math.PI : 0);
+          const foot = 16 + j * 20 + (p.walking ? side * 7 * Math.cos(phase) : 0);
+          const floor = 47 - j * 3 - (p.walking ? 9 * Math.max(0, sin(phase)) : 0);
           for (let i = 0; i <= 40; i++) {
             const f = i / 40;
             const x = side * (knee + (foot - knee) * f);
@@ -609,7 +610,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       palette = [...pigments, colors[5]];
     }
     c.save();
-    drawBranch(c, branch, t, progress, { grip: p.grip, backView: p.backView, walking: p.walking, portrait: p.smallPortrait, heavy, palette }, target && {
+    drawBranch(c, branch, t, progress, { grip: p.grip, backView: p.backView, walking: p.walking, stepPhase: p.stepPhase, portrait: p.smallPortrait, heavy, palette }, target && {
       x: spriteRadius + (target.x - 90) / size,
       y: spriteRadius + (target.y - adultY) / size,
     });

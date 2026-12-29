@@ -1,10 +1,11 @@
+import { ScienceText } from './Glossary';
 import { identity } from '../game/culture';
 import Neighbours from './Neighbours';
 import Lineage from './Lineage';
 import { msg } from '../locales/index.ts';
 import { createSignal, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
-import { charter, homes, leaders, socialGoal, socialPhases, succession, traits, values, ways } from '../game/community';
+import { charter, homes, leaders, shares, socialGoal, socialPhases, succession, traits, values, ways } from '../game/community';
 import { relations } from '../game/mind';
 import Planet from '../Planet';
 import { ChapterSummary } from './EpisodeSummary';
@@ -38,7 +39,8 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
   const step = () => g.meetings()[Math.min(index(), g.meetings().length - 1)];
   const protection = () => {
     const p = step().protection;
-    return p && choices()[p.turn] === p.choice ? p.note : undefined;
+    if (!p || choices()[p.turn] !== p.choice) return;
+    return p.answer === undefined ? p.note : step().options[p.answer][0] + ' · ' + p.note;
   };
   const complete = () => index() === g.meetings().length;
   const pact = () => charter(state(), mind);
@@ -52,6 +54,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
     if (index() > 12) return [homes[c[11]], stepOfPower(c[12])];
     if (index() > 7) return [ways[c[0]], succession[c[7]]];
     if (index() > 4) return [ways[c[0]], leaders[c[4]]];
+    if (shares[c[2]]) return [ways[c[0]], shares[c[2]]];
     return index() ? [ways[c[0]]] : [msg.communityView.firstGroup];
   };
   function stepOfPower(n: number) {
@@ -66,6 +69,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
         <p>{ways[pact().way]} · {homes[pact().home]}</p>
         <p>{msg.communityView.government} {pact().name.toLowerCase()}</p>
         <p>{msg.communityView.value} {values[pact().value].toLowerCase()}</p>
+        <Show when={shares[choices()[2]]}>{share => <p>{share()}</p>}</Show>
         <p>{relations(mind)}</p>
       </ChapterSummary>
     }>
@@ -102,10 +106,10 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
             </Show>
           </section>
           <StoryPanel legacy={step().legacy} title={step().title} prompts={g.meetings()} question={step().question}>
-            <p class="stage-copy">{step().story}</p>
+            <p class="stage-copy"><ScienceText text={step().story} /></p>
             <Show when={protection()}>{help => <p class="world-risk">{help()}</p>}</Show>
           </StoryPanel>
-          <DecisionControls game={g} episode={5} step={step()} options={options()} scores={state().scores} labels={traits}
+          <DecisionControls game={g} remaining={g.meetings().length - index()} episode={5} step={step()} options={options()} scores={state().scores} labels={traits}
             descriptions={descriptions} icons={icons} target={socialGoal} apply={g.applyCommunity} />
         </GamePanels>
       </section>

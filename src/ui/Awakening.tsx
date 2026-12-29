@@ -1,3 +1,5 @@
+import { ScienceText } from './Glossary';
+import { foragingSkill } from '../game/learning';
 import { observedHabitat } from '../game/observedHabitat';
 import { culturalLessons, identity } from '../game/culture';
 import { msg, formatText } from '../locales/index.ts';
@@ -30,6 +32,10 @@ export default function Awakening({ game: g }: { game: Game }) {
   const steps = createMemo(() => culturalLessons(original, mind()));
   const contactStart = expanded ? firstContact : 3;
   const index = () => mind().choices.length;
+  const skill = () => {
+    const key = expanded && mind().habitat ? foragingSkill(mind().choices) : undefined;
+    return key && msg.mindLife[key];
+  };
   const finished = () => index() === steps().length;
   const step = () => steps()[Math.min(index(), steps().length - 1)];
   const weather = createWeather(() => {
@@ -53,6 +59,7 @@ export default function Awakening({ game: g }: { game: Game }) {
           artwork={<Community game={g} mind={mind()} />}
           next={msg.awakening.next} advance={() => g.beginCommunity(mind())}>
           <p>{identity(mind()).join(' · ') || paths[path][0]}</p>
+          <Show when={skill()}><p>{skill()}</p></Show>
           <p>{msg.awakening.sharedLanguage}</p>
         </ChapterSummary>
       }
@@ -113,7 +120,7 @@ export default function Awakening({ game: g }: { game: Game }) {
             >
               {view() === msg.tabs.creature
                 ? creatureText(g.origin(), g.biology()) + ' ' + cognition[path]
-                : groupText(mind())}
+                : [groupText(mind()), skill()].filter(Boolean).join(' ')}
             </SceneDetails>
             <Show when={!mind().isolated && view() === msg.tabs.creature}>
               <Neighbours game={g} stage={10} mind={mind()} />
@@ -124,9 +131,9 @@ export default function Awakening({ game: g }: { game: Game }) {
             </Show>
           </section>
           <StoryPanel title={step().title} legacy={step().legacy?.note} prompts={steps()} question={step().question}>
-            <p class="stage-copy">{step().story}</p>
+            <p class="stage-copy"><ScienceText text={step().story} /></p>
           </StoryPanel>
-          <DecisionControls game={g} episode={4} step={step()} options={options()} scores={mind().scores} labels={faculties}
+          <DecisionControls game={g} remaining={steps().length - index()} episode={4} step={step()} options={options()} scores={mind().scores} labels={faculties}
             descriptions={lessons} icons={icons} target={target} apply={applyChoice} />
         </GamePanels>
       </section>

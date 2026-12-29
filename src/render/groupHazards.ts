@@ -1,3 +1,4 @@
+import { trackSteps } from './steps.ts';
 import { drawCreature } from './creature';
 import { drawBiome } from './biomes';
 import { settlementPlan } from '../game/settlements';
@@ -14,11 +15,12 @@ function layer() {
   return canvas.getContext('2d', { willReadFrequently: true })!;
 }
 
-// Render the actual species once per frame. Markings stay inside the sprite silhouette.
+// Stationary members share a sprite. Moving members use their own gait.
 export function groupScene(c: CanvasRenderingContext2D, p: SpecimenState) {
   c.setTransform(groupScale, 0, 0, groupScale, 0, 0);
   const sprite = layer(),
     marked = layer();
+  const steps = trackSteps();
   const solo = { ...p, solitary: true };
   const { dot } = pixelBrush(marked);
   return (t: number) => {
@@ -27,9 +29,12 @@ export function groupScene(c: CanvasRenderingContext2D, p: SpecimenState) {
     const bottom = env === 'land' ? silhouette(sprite).bottom : 90;
     backdrop(c, env, p.home.kind === 'icy', t);
     drawBiome(c, settlementPlan(p.home, p.biology, env), groupScale);
+    let index = 0;
     function member(x: number, y: number, k: number, tint: string, amount: number, sick = false) {
       marked.clearRect(0, 0, 180, 180);
-      marked.drawImage(sprite.canvas, 0, 0);
+      const phase = env === 'land' ? steps(index++, x, k, x > 90 ? -1 : 1) : undefined;
+      if (phase === undefined) marked.drawImage(sprite.canvas, 0, 0);
+      else drawCreature(marked, { ...solo, walking: true, stepPhase: phase }, t);
       marked.save();
       marked.globalCompositeOperation = 'source-atop';
       marked.globalAlpha = amount;
@@ -48,7 +53,7 @@ export function groupScene(c: CanvasRenderingContext2D, p: SpecimenState) {
       if (env === 'land') {
         const ground = y + round(40 * k);
         foothold(c, env, x, ground, round(k * 35));
-        y = ground - round((bottom - 90) * k);
+        y = ground - round(((phase === undefined ? bottom : silhouette(marked).bottom) - 90) * k);
       } else y += sin(t + x * 0.05) * 2;
       c.save();
       c.translate(round(x * groupScale) / groupScale, round(y * groupScale) / groupScale);

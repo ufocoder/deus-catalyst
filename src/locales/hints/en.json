@@ -57,6 +57,14 @@
     "shell": "Save food on a rocky planet with a strong attraction.",
     "sail": "In the clouds of the giant, look for neighbors where there is plenty of food."
   },
+  "ways": {
+    "eco": "Start with feeding grounds and leave space for food to regrow.",
+    "bio": "Look for tools and shelters you can grow.",
+    "nomad": "Try a mobile way of life and connect seasonal camps.",
+    "sym": "Try building together with another species.",
+    "info": "Store knowledge in several settlements and link them.",
+    "engineer": "Focus on machines and build workshops."
+  },
   "governments": {
     "crown": "What if the right to decide for everyone stays in the same family?",
     "presidency": "Try to choose for the season the one who is entrusted with all the power.",
@@ -170,8 +178,5 @@
     "lastOrder": "What if you trusted machines with everything?",
     "arks": "Can a biological civilization grow living sails to reach the stars?",
     "starborn": "On the biological path, could your own bodies become a home in space?"
-  },
-  "ways": {
-    "eco": "Start with feeding grounds and leave space for food to regrow."
   }
 }

@@ -24,6 +24,7 @@ export function membraneFailure(path: readonly number[]) {
   if (path[15] === 2 || path[15] === -1) return loss('dilute', msg.survival.membrane);
 }
 
+const slowExchangeMinimum = 60;
 const saturationGoal = 32;
 const fragmentGoal = 48;
 export function chemistryTargets(index: number): Chemistry {
@@ -130,16 +131,15 @@ export function chemistryOutcome(d: number[], s: Chemistry, world: System) {
     case 15:
       return membraneFailure(d);
     case 16:
-      if (choice !== 0)
-        return choice === 2
-          ? loss('empty', msg.survival.peptides)
-          : loss('empty', msg.survival.empty);
+      if (choice !== 0 && choice !== 2) return loss('empty', msg.survival.empty);
       if (d[13] === 1 && d[14] !== 0)
         return loss('fragments', msg.survival.dissolved);
       break;
     case 17:
-      if (choice === 1 || choice === -1)
-        return loss('starvation', msg.survival.starvation);
+      if (choice === -1) return loss('starvation', msg.survival.starvation);
+      if (choice === 1 && concentration < slowExchangeMinimum)
+        return loss('starvation', formatText(msg.survival.slowExchange,
+          { value: concentration, minimum: slowExchangeMinimum }), 'concentration');
       if (choice === 0 && stability < 50)
         return loss('leak', msg.survival.porous, 'stability');
       break;

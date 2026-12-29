@@ -1,4 +1,5 @@
 import { applyLegacy, type FormLegacy, freshLegacy, legacyNote } from './formLegacy.ts';
+import { foragingSkill } from './learning.ts';
 import { inheritedCulture, culturalMeetings } from './culture.ts';
 import { msg, formatText } from '../locales/index.ts';
 import { diplomats, neighbourName } from './neighbours.ts';
@@ -6,6 +7,7 @@ import type { Mind } from './mind.ts';
 import type { People } from './neighbourWorld.ts';
 
 export const traits = [msg.community.traits.cohesion, msg.community.traits.freedom, msg.community.traits.order, msg.community.traits.welfare];
+export const shares = [msg.communityView.equal, msg.communityView.earned, msg.communityView.finder];
 export const socialGoal = 50;
 export const socialTime = { decision: 0.02, wait: 0.026 };
 export const socialPhases = [msg.community.socialPhases.lifestyle, msg.community.socialPhases.leadership, msg.community.socialPhases.union, msg.community.socialPhases.government];
@@ -25,7 +27,7 @@ export type Question = {
   title: string; story: string; question: string; options: [Option, Option, Option];
   legacy?: string;
   danger?: string;
-  protection?: { turn: number; choice: number; resource: number; gain: number; note: string };
+  protection?: { turn: number; choice: number; answer?: number; resource: number; gain: number; note: string };
 };
 
 export function meet(mind: Mind, crisis: number): Community {
@@ -222,7 +224,7 @@ export function socialStory(state: Community, mind: Mind, habitat = mind.habitat
     {
       title: msg.community.government.title, why: msg.community.government.why,
       story: formatText(msg.community.government.story, { conflict: (c[7] === 0 ? msg.community.government.storyDynasty : c[7] === 1
-        ? msg.community.government.storyElections : msg.community.government.storyRotation) }),
+        ? msg.community.government.storyElections : c[7] === 2 ? msg.community.government.storyRotation : msg.community.government.storyCustoms) }),
       question: msg.community.government.question,
       options: [
         [c[7] === 1 ? msg.community.government.choice1.labelElected : msg.community.government.choice1.labelHereditary, [-4,-9,12,6], msg.community.government.choice1.outcome],
@@ -233,7 +235,7 @@ export function socialStory(state: Community, mind: Mind, habitat = mind.habitat
       ],
     },
     {
-      title: msg.community.laws.title, why: msg.community.laws.why, story: msg.community.laws.story,
+      title: msg.community.laws.title, why: msg.community.laws.why, story: c[11] === 0 ? msg.community.laws.story : msg.community.laws.routes,
       question: msg.community.laws.question,
       options: [
         [msg.community.laws.choice1.label, [1,-7,10,2], msg.community.laws.choice1.outcome],
@@ -266,9 +268,9 @@ export function socialStory(state: Community, mind: Mind, habitat = mind.habitat
       title: msg.community.sharedValues.title, why: msg.community.sharedValues.why, story: msg.community.sharedValues.story,
       question: msg.community.sharedValues.question,
       options: [
-        [msg.community.sharedValues.choice1.label, [8,-2,5,3], msg.community.sharedValues.choice1.outcome],
-        [msg.community.sharedValues.choice2.label, [2,9,-2,5], msg.community.sharedValues.choice2.outcome],
-        [msg.community.sharedValues.choice3.label, [-2,3,5,8], msg.community.sharedValues.choice3.outcome],
+        [msg.community.sharedValues.choice1.label, [9,1,5,4], msg.community.sharedValues.choice1.outcome],
+        [msg.community.sharedValues.choice2.label, [3,10,1,5], msg.community.sharedValues.choice2.outcome],
+        [msg.community.sharedValues.choice3.label, [1,4,5,9], msg.community.sharedValues.choice3.outcome],
       ],
     },
   ];
@@ -284,6 +286,19 @@ export function socialStory(state: Community, mind: Mind, habitat = mind.habitat
     meeting.options[0] = [venture.share, meeting.options[0][1], venture.result];
     meeting.options[1][0] = t.trade;
     meeting.options[2][0] = t.seize;
+  }
+  if (mind.expanded && mind.habitat) {
+    const v = msg.communityView;
+    const skill = foragingSkill(mind.choices);
+    if (skill) {
+      const shared = skill === 'many' || skill === 'recovered';
+      story[5].legacy = shared ? v.skill : v.scarce;
+      if (shared) story[5].options[1][1][3] += 2;
+    }
+    // A custom only helps when the new decision actually uses it.
+    story[5].protection = { turn: 2, choice: 0, answer: 0, resource: 0, gain: 3, note: v.pool };
+    story[11].protection = { turn: 8, choice: 1, answer: 2, resource: 3, gain: 3, note: v.exchange };
+    story[13].protection = { turn: 9, choice: 1, answer: 2, resource: 2, gain: 3, note: v.mediation };
   }
   return culturalMeetings(story, mind, solo);
 }
@@ -303,7 +318,7 @@ export function organize(state: Community, story: Question[], choice: number) {
   const wait: Option = [msg.actions.wait, communityWait, msg.community.wait];
   const [label, delta, outcome] = choice === 3 ? wait : step.options[choice];
   const p = step.protection;
-  const help = p && state.choices[p.turn] === p.choice ? p : undefined;
+  const help = p && state.choices[p.turn] === p.choice && (p.answer === undefined || choice === p.answer) ? p : undefined;
   const scores = state.scores.map((n,i) => Math.min(100, Math.max(0, n + delta[i] + (help?.resource === i ? help.gain : 0))));
   const council = state.formLegacy && turn === 9 && choice === 1 && state.choices[8] < 2 && scores[0] > 0 && scores[0] < 100;
   if (council) scores[0]++;

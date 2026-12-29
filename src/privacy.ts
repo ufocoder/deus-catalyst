@@ -1,7 +1,7 @@
 // Access only this project's keys. Other GitHub Pages projects share the origin.
 const legacyVisitPreference = 'deus.visits.v1';
 export const gameKeys = [
-  'deus.worlds.v1', 'deus.story.v1', 'deus.discoveries.v1', 'deus.discoveries.unread', 'deus.language',
+  'deus.worlds.v1', 'deus.story.v1', 'deus.discoveries.v1', 'deus.discoveries.unread', 'deus.discoveries.goal', 'deus.language',
   'demiurge.music', 'demiurge.volume', 'demiurge.effects', 'demiurge.effectsVolume',
   legacyVisitPreference,
 ];

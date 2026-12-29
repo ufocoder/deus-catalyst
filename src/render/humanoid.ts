@@ -1,7 +1,8 @@
+import { legPose } from './steps.ts';
 import type { Appearance } from './appearance';
 import { pixelBrush } from './specimen';
 
-export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appearance, heavy: boolean, torsoOnly = false, reach?: DOMPointInit, backView = false, age = 1, portrait = false) {
+export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appearance, heavy: boolean, torsoOnly = false, reach?: DOMPointInit, backView = false, age = 1, portrait = false, phase?: number) {
   const { oval, dot, box } = pixelBrush(c);
   const { colors: [ink, shade, skin, light, gleam], pigment } = look;
   const breath = Math.round(Math.sin(t * 2));
@@ -27,14 +28,15 @@ export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appea
   const kneeY = 22 + Math.round(9 * age), footY = 39 + Math.round(19 * age);
   if (!torsoOnly) oval(0, footY + 2, 29, 4, '#03091988');
   for (const side of [-1, 1]) {
+    const { shift, lift, bend } = legPose(side, phase);
     if (!torsoOnly) {
-      const knee = side * (heavy ? 16 : 12);
-      limb(side * 7, 7, knee, kneeY, 7, 4);
-      limb(knee, kneeY, side * 14, footY - 2, 5, 3);
-      oval(knee, kneeY, 4, 4, skin);
-      oval(knee, kneeY - 2, 3, 1, light);
-      oval(side * 17, footY, 7, 3, ink);
-      oval(side * 17, footY - 1, 6, 2, skin);
+      const knee = side * (heavy ? 16 : 12) + bend;
+      limb(side * 7, 7, knee, kneeY - lift * .55, 7, 4);
+      limb(knee, kneeY - lift * .55, side * 14 + shift, footY - lift - 2, 5, 3);
+      oval(knee, kneeY - lift * .55, 4, 4, skin);
+      oval(knee, kneeY - lift * .55 - 2, 3, 1, light);
+      oval(side * 17 + shift, footY - lift, 7, 3, ink);
+      oval(side * 17 + shift, footY - lift - 1, 6, 2, skin);
     }
     if (reach && side > 0) {
       const { x, y } = c.getTransform().inverse().transformPoint(reach);
@@ -45,7 +47,7 @@ export function drawHumanoid(c: CanvasRenderingContext2D, t: number, look: Appea
       for (let i = -1; i <= 1; i++) dot(x + 3, y + i * 3, 2, light);
       continue;
     }
-    const wrist = side * (26 + Math.round(2 * Math.sin(t * 1.7 + side)));
+    const wrist = side * (26 + Math.round(2 * Math.sin(t * 1.7 + side))) - shift * .65;
     limb(side * 15, -20 + breath, side * 22, 0, 5, 3);
     limb(side * 22, 0, wrist, 17 + breath, 4, 2);
     oval(wrist, 20 + breath, 3, 4, skin);

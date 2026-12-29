@@ -1,3 +1,4 @@
+import { trackSteps } from '../render/steps';
 import { workshop } from '../render/workshop';
 import { signalOf } from '../game/culture';
 import type { Question } from '../game/community';
@@ -109,6 +110,8 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     };
     const formation = guest || meeting === 'barter' ? [[63, 83, 91], [177, 83, 91], [42, 110, 47], [198, 110, 47]]
       : social && socialGroup(social);
+    const steps = trackSteps();
+    const walkingSprite = creatureBuffer();
     function frame(t: number) {
       c.fillStyle = sky;
       c.fillRect(0, 0, 240, 168);
@@ -155,7 +158,8 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       // Reach is measured in physical canvas pixels, before the actor transform.
       const reach = showing && m.path === 'arms' ? c.getTransform().transformPoint(shellPose(t)) : undefined;
       const contacts = positions.map(([x, cy, size], i) => {
-        const { sprite, edge } = visitorSprite && x > 120 ? visitorSprite : local;
+        const visiting = visitorSprite && x > 120;
+        let { sprite, edge } = visiting ? visitorSprite : local;
         if (barter && i < 2) x += (i ? -1 : 1) * (15 * barter.approach - 5);
         if (moving && social && (social.length === 1 && social[0] === 0 ||
           social.length === 9 && social[8] === 0)) {
@@ -173,6 +177,12 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
         x += (x - 120) * .17 * hunger;
         cy += (i < 2 ? 10 : 4) * hunger;
         const scale = size / 180;
+        const phase = moving && grounded ? steps(i, x, scale, x > 120 ? -1 : 1) : undefined;
+        if (phase !== undefined) {
+          paint(walkingSprite, { ...(visiting && guest ? guest.state : state), walking: true, stepPhase: phase }, t, true);
+          sprite = walkingSprite.canvas;
+          edge = silhouette(walkingSprite);
+        }
         const floor = cy + Math.round(size * 0.24);
         const y = grounded
           ? floor - (edge.bottom - 90) * scale
@@ -188,6 +198,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
         } else c.drawImage(sprite, -size / 2, -size / 2, size, size);
         c.restore();
         if (barter) return { x: x + (i ? -31 : 31), y: grounded ? floor - 4 : y + 9 };
+        if (!meeting && !showing && edge.headY !== 90) return { x, y: y + (edge.headY - 90) * scale };
         return { x: x + (edge.x - 90) * scale * (x > 120 ? -1 : 1), y: y + (edge.y - 90) * scale };
       });
       if (call) {

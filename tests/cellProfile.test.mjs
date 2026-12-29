@@ -182,9 +182,9 @@ test('the cell shows only acquired traits, from its first shell to DNA', () => {
   const forming = cellProfile(first.slice(0, 15));
   assert.deepEqual(forming.caption, ['Оболочка формируется']);
   assert.deepEqual(forming.attributes, [['Организация', 'Протоклетка']]);
-  assert.deepEqual(cellProfile(first.slice(0, 16)).caption, ['Кристаллическая оболочка']);
-  assert.deepEqual(cellProfile(first.slice(0, 17)).caption, ['Кристаллическая оболочка', 'РНК']);
-  assert.deepEqual(cellProfile(first.slice(0, 22)).caption, ['Кристаллическая оболочка', 'ДНК']);
+  assert.deepEqual(cellProfile(first.slice(0, 16)).caption, ['Мембрана в поре']);
+  assert.deepEqual(cellProfile(first.slice(0, 17)).caption, ['Липидная мембрана', 'РНК']);
+  assert.deepEqual(cellProfile(first.slice(0, 22)).caption, ['Липидная мембрана', 'ДНК']);
   const other = first.slice();
   other[15] = 0;
   other[21] = 2;

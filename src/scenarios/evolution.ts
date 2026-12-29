@@ -1,3 +1,4 @@
+import { losesEyespots } from '../game/creatureLife.ts';
 import { maturitySlots } from '../maturitySlots.ts';
 import { msg, type ChoiceText } from '../locales/index.ts';
 import type { Choice, Step, NeighbourPlan } from '../game/types.ts';
@@ -148,6 +149,7 @@ export function anatomyPath(choices: readonly number[]) {
     if (turn < choices.length) traits[slot] = choices[turn];
   });
   for (let i = cellTurns; i < choices.length; i++) traits[creatureSlots[i - cellTurns]] = choices[i];
+  if (losesEyespots(choices)) traits[12] = 2;
   return traits;
 }
 

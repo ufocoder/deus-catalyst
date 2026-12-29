@@ -49,11 +49,16 @@ export default function Observation(props: { game: Game }) {
     ? cellEncounter(props.game.encounterSpecimen()) : undefined);
   const cellDescription = () => {
     if (current().chapter === 2) {
-      return cellStory[cellStage(props.game.stepIndex())];
+      const turn = props.game.stepIndex();
+      const c = msg.colonyLife;
+      if (turn === 13) return c.competitionView;
+      if (turn === 15) return c.cheatView;
+      if (turn === 16) return [c.directView, c.switchView, c.selfView][biology()[1]] ?? msg.observationView.specialization;
+      return cellStory[cellStage(turn)];
     }
     switch (decisions()[15]) {
       case 0: return msg.observationView.lipid;
-      case 1: return msg.observationView.crystal;
+      case 1: return msg.observationView.pore;
       case 2: return msg.observationView.unprotected;
       default: return msg.observationView.assembly;
     }

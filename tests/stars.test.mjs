@@ -43,11 +43,12 @@ test('Границы сложности относятся к зарождени
   assert.equal(difficulty(60.1), 'Благоприятный старт');
 });
 
-test('Мир с шансом 5% доступен для полёта, а стартовая планета имеет минимум 20%', () => {
+test('Мир с экстремальными условиями доступен для полёта, а стартовая планета имеет минимум 20%', () => {
   let seed = 813222774;
   const home = playableSystem(0, () => generateWorld(() => (seed = seed * 16807 % 2147483647) / 2147483647));
   const { planets, selectable, average } = home.forecast;
-  assert.equal(planets.get(3), 5);
+  assert.equal(planets.get(3), 13.6);
+  assert.equal(difficulty(planets.get(3)), 'Экстремальный старт');
   assert.ok(selectable.some(body => body.slot === 3));
   assert.ok(planets.get(home.slot) >= 20);
   assert.ok(home.candidates.some(body => body.slot === 0));

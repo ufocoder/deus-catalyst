@@ -1,3 +1,4 @@
+import { learningGain, learningReward, foragingSkill } from './learning.ts';
 import { applyLegacy, type FormLegacy, legacyNote } from './formLegacy.ts';
 import type { People } from './neighbourWorld.ts';
 import { msg, formatText } from '../locales/index.ts';
@@ -328,6 +329,22 @@ export function curriculum(path: MindPath, kind: World['kind'], isolated = false
   }) : steps;
   if (!expanded) return core;
   const route = expandLessons(core, refuge, isolated);
+  route[4].why = [msg.mindLife.mentorCost, msg.mindLife.groupCost, msg.mindLife.delayCost];
+  // A jet of water is a technique. It cannot crack or leave broken pieces.
+  if (method === 'water' || method === 'pod' || method === 'cocoon') {
+    const c = msg.mindLife;
+    const test = route[6], setback = route[9];
+    test.story = c.testStory;
+    test.question = c.testQuestion;
+    test.options[1][0] = c.testLabel;
+    test.options[2][0] = c.testYoung;
+    test.outcomes[1] = c.testOutcome;
+    test.outcomes[2] = c.testYoungOutcome;
+    setback.story = method === 'water' ? c.setback : c.drySetback;
+    setback.question = c.setbackQ;
+    setback.options.forEach((option, i) => option[0] = [c.repair, c.adjust, c.abandon][i]);
+    setback.outcomes = [c.repairNote, c.adjustNote, c.abandonNote];
+  }
   if (events) applyMindEvents(route, kind, events, env);
   return route;
 }
@@ -362,6 +379,16 @@ export function learn(m: Mind, lesson: Lesson, choice: number, last: boolean) {
       m.guide && message && formatText(message, { species: msg.guides[m.guide].name })].filter(Boolean).join(' ');
   }
   const scores = m.scores.map((n, i) => Math.min(100, Math.max(0, n + delta[i])));
+  const practice = learningReward(m, choice);
+  if (practice && scores[practice.stat] > 0 && scores[practice.stat] < 100) {
+    scores[practice.stat] = Math.min(100, scores[practice.stat] + learningGain);
+    support = [support, practice.note].filter(Boolean).join(' ');
+  }
+  if (m.expanded && m.habitat && choice !== 3) {
+    const skill = foragingSkill(m.choices);
+    if (m.choices.length === 9 && choice === 2 && skill) support = msg.mindLife.unpractised;
+    if (m.choices.length === 18 && choice === 2 && skill === 'partial') support = msg.mindLife.relearn;
+  }
   // The next generation can reproduce a method its teachers used.
   if (m.formLegacy && m.choices.length === 18 && choice === [2, 0, 1][m.choices[9]] && scores[3] > 0 && scores[3] < 100) {
     scores[3]++;

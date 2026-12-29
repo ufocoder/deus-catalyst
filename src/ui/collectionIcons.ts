@@ -72,7 +72,17 @@ export function silhouette(id: string) {
   }).join('');
 }
 
+const wayIcons: Record<keyof typeof msg.culture.ways, string> = {
+  eco: 'M12 1h3v6h-2v3h-3v2H6v-2h2V8h2V6H8v2H6v2H4V6h2V4h3V2h3zM4 10h2v2H4v3H2v-3h2z',
+  bio: 'M3 1h2v2h6V1h2v4h-2v2H9v2h2v2h2v4h-2v-2H5v2H3v-4h2V9h2V7H5V5H3zM5 5h6v1H5zM5 10h6v1H5z',
+  nomad: 'M1 4h3v1h3v2H4v2H2V7H1zM10 1h3v2h2v3h-2v2h-3V6H9V3h1zM6 10h3v2h2v2H8v1H5v-3h1z',
+  sym: 'M1 4h2V2h5v2H4v2H3v4h2v2h3v2H3v-2H1zM15 4h-2V2H9v2h3v2h1v4h-2v2H9v2h4v-2h2zM6 6h4v4H6z',
+  info: 'M1 1h5v5H4v5h2v2h4v-2h2V6h-2V1h5v5h-1v5h1v4h-5v-1H6v1H1v-4h1V6H1zM6 6h4v4H6z',
+  engineer: 'M6 0h4v2h2V1h2v3h-1v2h3v4h-3v2h1v3h-2v-1h-2v2H6v-2H4v1H2v-3h1v-2H0V6h3V4H2V1h2v1h2zM6 6v4h4V6z',
+};
+
 export function collectionIcon(group: Group, id: string) {
+  if (group === 'ways') return wayIcons[id as keyof typeof wayIcons];
   if (group === 'events') {
     if (id === 'blueStar') return 'M7 0h2v4h2V3h2v2h-1v2h4v2h-4v2h1v2h-2v-1H9v4H7v-4H5v1H3v-2h1V9H0V7h4V5H3V3h2v1h2zM7 6v1H6v2h1v1h2V9h1V7H9V6z';
     if (id === 'greenWorld') return 'M5 1h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1H5v-1H3v-1H2v-2H1V5h1V3h1V2h2zM5 3v1H4v2H3v3h2V8h2V6h2V4H7V3zM10 7v2H8v2h2v2h1v-1h1v-2h1V8h-2V7z';

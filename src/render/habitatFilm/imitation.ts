@@ -164,9 +164,9 @@ export function imitationFilm(output: CanvasRenderingContext2D, p: SpecimenState
     c.restore();
   }
 
-  function pose(time: number, grip?: number, reach?: SpecimenState['reach']) {
+  function pose(time: number, grip?: number, reach?: SpecimenState['reach'], walking = false) {
     sprite.clearRect(0, 0, 180, 180);
-    drawCreature(sprite, { ...actor, grip, reach }, time);
+    drawCreature(sprite, { ...actor, grip, reach, walking }, time);
   }
 
   function groundLesson(
@@ -187,7 +187,7 @@ export function imitationFilm(output: CanvasRenderingContext2D, p: SpecimenState
     const handX = 42 - 8 * lift,
       handY = 6 - 38 * lift + 12 * impact;
     const time = t + (young ? 1 : 0);
-    pose(time, grip, stone ? { x: 90 + handX, y: 90 + handY } : undefined);
+    pose(time, grip, stone ? { x: 90 + handX, y: 90 + handY } : undefined, !stone && lean > 0 && lean < 1);
     const edge = silhouette(sprite);
     const y = 183 - size * (edge.bottom - 90);
     const clawhorn = form === msg.forms.armoured;
@@ -240,7 +240,7 @@ export function imitationFilm(output: CanvasRenderingContext2D, p: SpecimenState
     const close = smooth(1.05, 1.95, u) - smooth(2.23, 2.95, u);
     const take = smooth(1.36, 2.5, u);
     const time = t + (young ? 1 : 0);
-    pose(time, close);
+    pose(time, close, undefined, land && !net && lean > 0 && lean < 1);
     const x = (young ? 305 : 88) + sign * lean * (net && land ? 0 : tendrils ? 47 : 22);
     const y = land
       ? 183 - (silhouette(sprite).bottom - 90) * size
@@ -385,7 +385,7 @@ export function imitationFilm(output: CanvasRenderingContext2D, p: SpecimenState
 
       drawCreature(
         c,
-        { ...actor, reach: target },
+        { ...actor, reach: target, walking: land && lean > 0 && lean < 1 },
         t + (young ? 1 : 0) + (air ? 1.08 * smooth(0.65, 2.2, u) : 0),
       );
       c.restore();

@@ -41,6 +41,11 @@ export default function EvolutionFailure(props: { game: Game }) {
         <span>.</span>
       </h1>
       <p>{deathCause()} {advice()}</p>
+      <Show when={props.game.last()}>{turn =>
+        <p class="failure-choice"><strong>{msg.statMeter.lastChoice}</strong> · {[turn().event, turn().label].filter(Boolean).join(' — ')}
+          <Show when={turn().changes.length}><br />{turn().changes.join(' · ')}</Show>
+        </p>}
+      </Show>
       <Show when={!early()} fallback={
         <>
           <div class="goal-illustration">
@@ -49,7 +54,6 @@ export default function EvolutionFailure(props: { game: Game }) {
               <Aftermath game={props.game} />
             </Show>
           </div>
-          <Show when={props.game.last()?.changes.length}><p>{props.game.last()?.changes.join(' · ')}</p></Show>
         </>
       }>
         <Show

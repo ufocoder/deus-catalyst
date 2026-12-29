@@ -1,3 +1,5 @@
+import { colonyFeeding } from './colonyFeeding.ts';
+import { vesicleDivision } from './vesicleDivision.ts';
 import { drawImpurities, pullCell } from './cellHazards.ts';
 import { cellLayout } from './cellLayout.ts';
 import { drawCellBody, membrane, type Cell } from './cellBody.ts';
@@ -5,6 +7,7 @@ import { cellSignal, drawImpulse, highlightCell } from './cellSignal.ts';
 import { type SpecimenState, tau } from './specimen.ts';
 
 export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: number, mode: 'normal' | 'isolated' | 'impulse' | 'rhythm') {
+  if (p.moment === 'division') return vesicleDivision(c, p.chemistry, t);
   const { sin, cos } = Math;
   const isolated = mode === 'isolated';
   const progress = Math.min(1, t / 1.2);
@@ -25,7 +28,7 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
     const signal = signalMode && cellSignal(signalMode, t, j, angle, core);
     let orbit = colony
       ? p.moment === 'colony' ? 62 - 34 * progress : 28
-      : (count === 1 ? 0 : count === 2 ? 40 : 43) * (p.moment === 'division' ? progress : 1);
+      : count === 1 ? 0 : count === 2 ? 40 : 43;
     if (cell) {
       orbit = cell.orbit - (signal?.pull ?? 0);
       if (count === 3) orbit += 5 * sin(t + j);
@@ -45,14 +48,21 @@ export function drawCell(c: CanvasRenderingContext2D, p: SpecimenState, t: numbe
     if (j === torn) [x, y] = pullCell(c, x, y, r, t);
     const phase = t + j;
     const radius = p.moment === 'shell' ? r * (.35 + .65 * progress) : r * (1 - .2 * (signal?.squeeze ?? 0));
-    const edge = membrane(p.chemistry, radius, phase, dense);
-    const body = { x, y, r: radius, edge, reinforced: p.reinforced };
+    const base = membrane(p.chemistry, radius, phase, dense);
+    const tissue = p.cellTurn !== undefined && p.cellTurn >= 16;
+    const roles = p.biology?.[1];
+    const stretch = tissue && !core ? (roles === 0 ? .13 : roles === 1 ? .07 * (1 + sin(t * 1.8 + j)) : 0) : 0;
+    const edge = stretch ? (a: number) => base(a) * (1 + stretch * cos(2 * (a - angle))) : base;
+    const body = { x, y, r: radius, edge, extension: radius * stretch, reinforced: p.reinforced };
     relayCells?.push(body);
     drawCellBody(c, body, p.chemistry, phase, {
       core, dense, isolated, variant: cell?.variant || (p.chemistry[19] === 1 && j % 2 === 0),
     });
     if (signal) highlightCell(c, body, signal.intensity, mode === 'impulse');
     if (p.hazard === 'impurities') drawImpurities(c, x, y, edge, t);
+  }
+  if (p.cellTurn === 13 || p.cellTurn === 15 || p.cellTurn === 16) {
+    colonyFeeding(c, p.chemistry, p.cellTurn, p.biology?.[1], turn, t);
   }
   if (relayCells) drawImpulse(c, relayCells, t);
 }

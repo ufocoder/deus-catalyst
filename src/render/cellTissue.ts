@@ -48,7 +48,7 @@ export function drawCavity(c: CanvasRenderingContext2D, chemistry: readonly numb
     for (const [i, node] of layer.entries()) {
       const previous = layer[(i + layer.length - 1) % layer.length];
       const width = i ? open : step(close, .93, 1);
-      if (width > 0) link(previous.pos, node.pos, cellPalette(chemistry[15], node.core, variant(node.source)), 4 * width);
+      if (width > 0) link(previous.pos, node.pos, cellPalette(chemistry, node.core, variant(node.source)), 4 * width);
     }
   }
 

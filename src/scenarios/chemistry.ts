@@ -41,7 +41,7 @@ export const steps: Step[] = [
     text: msg.chemistry.spaceMatter.story,
     scene: 'space',
     choices: [
-      choice(msg.chemistry.spaceMatter.choice1, { concentration: 15, energy: 6, stability: -8 }),
+      choice(msg.chemistry.spaceMatter.choice1, { concentration: 15, energy: 6, stability: -2 }),
       choice(msg.chemistry.spaceMatter.choice2, { concentration: 8, complexity: 5 }),
       choice(msg.chemistry.spaceMatter.choice3, { stability: 10, concentration: -5 }),
     ],
@@ -111,7 +111,7 @@ export const steps: Step[] = [
     text: msg.chemistry.chains.story,
     scene: 'polymer',
     choices: [
-      choice(msg.chemistry.chains.choice1, { complexity: 14, concentration: 5 }),
+      choice(msg.chemistry.chains.choice1, { complexity: 14, concentration: 5, stability: 4 }),
       choice(msg.chemistry.chains.choice2, { stability: 7, complexity: -6 }),
       choice(msg.chemistry.chains.choice3, { energy: 10, complexity: 7, stability: -10 }),
     ],
@@ -182,7 +182,7 @@ export const steps: Step[] = [
     scene: 'cell',
     choices: [
       choice(msg.chemistry.metabolism.choice1, { energy: 12, concentration: 4, stability: -4 }),
-      choice(msg.chemistry.metabolism.choice2, { stability: 13, energy: -12 }),
+      choice(msg.chemistry.metabolism.choice2, { stability: 13, energy: -12, concentration: -15 }),
       choice(msg.chemistry.metabolism.choice3, { energy: 7, stability: 6 }),
     ],
   },
@@ -292,7 +292,12 @@ function alternateRoute(gas: boolean): Step[] {
   const story = gas ? 'storyGas' : 'storyIce';
   scene(7, { ...alt.waterCycles, story: alt.waterCycles[story] });
   scene(8, alt.minerals);
-  route[9] = { ...steps[9], text: alt.saturation };
+  route[9] = {
+    ...steps[9],
+    text: gas ? alt.saturation : alt.brine,
+    choices: steps[9].choices.map((c, i) => !gas && i === 0
+      ? { ...c, label: alt.freeze, note: alt.concentrated } : c),
+  };
   route[10] = {
     ...steps[10],
     choices: steps[10].choices.map((c, i) => i === 2 ? { ...c, label: alt.heat } : c),

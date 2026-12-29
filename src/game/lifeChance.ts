@@ -91,7 +91,7 @@ function evaluatePlanet(home: World, checkFlight: boolean) {
     if (checkFlight && cells.length < 16) cells.push(cell);
   }
   const chance = 100 * successes / routes.length;
-  const playable = chance >= minimumChance && cells.some(cell => canLaunch(home, cell));
+  const playable = difficultyBand(chance) !== 'watch' && cells.some(cell => canLaunch(home, cell));
   return { chance, playable };
 }
 

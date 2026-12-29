@@ -1,4 +1,5 @@
-import { saveVisit, visit } from '../game/worldArchive';
+import { DictionaryButton } from './Glossary';
+import { readVisits, saveVisit, visit } from '../game/worldArchive';
 import Census from './Census';
 import { type EpisodeNumber } from '../game/types';
 import InstallGame from './InstallGame';
@@ -17,7 +18,7 @@ import CollectionIcon from './CollectionIcon';
 import DiscoveryToasts from './DiscoveryToasts';
 import { createAudioControls } from '../Music';
 import DataSettings from './DataSettings';
-import { type DiscoveryNotice, newDiscoveries, groups, markDiscovery, previewCollection, readCollection, recordCollection, unreadDiscovery, visibleCatalogue } from '../game/collection';
+import { type DiscoveryNotice, includeVisitedWays, readGoal, saveGoal, newDiscoveries, groups, markDiscovery, previewCollection, readCollection, recordCollection, unreadDiscovery, visibleCatalogue } from '../game/collection';
 import { createEffect, createMemo, createSignal, lazy, Show, untrack, useContext } from 'solid-js';
 
 const Collection = lazy(() => import('./Collection'));
@@ -51,7 +52,16 @@ export default function TopBar(props: { game: Game; backToTests?: () => void; pr
   const [resetFailed, setResetFailed] = createSignal(false);
   let dialog!: HTMLDialogElement;
   let title!: HTMLHeadingElement;
-  const [collection, setCollection] = createSignal(testing ? previewCollection(props.game, previewEpisode) : readCollection());
+  const stored = testing ? previewCollection(props.game, previewEpisode) : readCollection();
+  const beforeMigration = stored.size;
+  if (!testing) includeVisitedWays(stored, readVisits());
+  const [collection, setCollection] = createSignal(stored);
+  const [failed, setFailed] = createSignal(stored.size > beforeMigration && !recordCollection(stored));
+  const [replayGoal, setReplayGoal] = createSignal(testing ? undefined : readGoal(stored));
+  function pin(key?: string) {
+    setReplayGoal(key);
+    if (!testing && !saveGoal(key)) setFailed(true);
+  }
   const [glow, setGlow] = createSignal<'first' | 'new'>();
   const [unread, setUnread] = createSignal(testing ? [...collection()].at(-1) : unreadDiscovery(collection()));
   const available = createMemo(() => visibleCatalogue(collection()));
@@ -62,7 +72,7 @@ export default function TopBar(props: { game: Game; backToTests?: () => void; pr
     const group = groups.find(key => unread()?.startsWith(key + '.'));
     return group && available()[group].find(([id]) => group + '.' + id === unread())?.[1];
   };
-  const [failed, setFailed] = createSignal(false);
+
   const [notices, setNotices] = createSignal<DiscoveryNotice[]>([]);
   let target: string | undefined;
   let initial = true;
@@ -78,6 +88,11 @@ export default function TopBar(props: { game: Game; backToTests?: () => void; pr
   createEffect(() => {
     const previous = untrack(collection);
     const found = newDiscoveries(props.game, previous);
+    const achieved = found.find(item => item.key === untrack(replayGoal));
+    if (achieved) {
+      achieved.achieved = true;
+      pin();
+    }
     // Hydrating a saved game or preview can reveal a whole history at once.
     if (!initial && found.length) setNotices(queue => [...queue, ...found]);
     initial = false;
@@ -88,7 +103,7 @@ export default function TopBar(props: { game: Game; backToTests?: () => void; pr
     setCollection(updated);
     setUnread(latest);
     if (!testing) {
-      setFailed(!recordCollection(updated));
+      if (!recordCollection(updated)) setFailed(true);
       markDiscovery(latest);
     }
   });
@@ -171,6 +186,7 @@ export default function TopBar(props: { game: Game; backToTests?: () => void; pr
                 resume={!testing && !props.game.selecting() && props.game.screen() !== 'flight'} />
             </Show>
             <div class="menu-group">
+              <DictionaryButton />
               <button onClick={() => show('restart')}>{msg.actions.restart}</button>
               <Show when={props.game.ecosystem()}>
                 <button onClick={() => show('census')}>{msg.census.title}</button>
@@ -222,7 +238,7 @@ export default function TopBar(props: { game: Game; backToTests?: () => void; pr
             </div>
           </Show>
           <Show when={panel() === 'collection'}>
-            <Collection catalogue={available()} items={collection()} testing={testing} failed={failed()}
+            <Collection goal={replayGoal()} pin={pin} catalogue={available()} items={collection()} testing={testing} failed={failed()}
               unread={unread()} target={target} onViewed={acknowledgeDiscovery} />
           </Show>
           <Show when={panel() === 'census' && props.game.ecosystem()} keyed>

@@ -12,6 +12,7 @@ import { legacyEnding } from './civilizationLegacy.ts';
 import type { Game } from './createGame.ts';
 
 const storage = 'deus.discoveries.v1';
+const goalKey = 'deus.discoveries.goal';
 const unreadKey = 'deus.discoveries.unread';
 const observations = {
   blueStar: msg.collection.blueStar, greenWorld: msg.biospheres.green.title,
@@ -23,6 +24,7 @@ export const catalogue = {
   forms: Object.entries(msg.forms).filter(([id]) => id !== 'embryo'),
   neighbours: [...Object.entries(msg.species), ...Object.entries(msg.guides).map(([id, g]) => [id, g.name])],
   governments: Object.entries(msg.community.governments),
+  ways: Object.entries(msg.culture.ways).map(([id, way]) => [id, way.name]),
   events: [
     ...discoveryIds.map((id): [EventId, string] => [id, msg.rare[id].title]),
     ...Object.entries(observations) as [EventId, string][],
@@ -85,6 +87,7 @@ export function visibleCatalogue(items: ReadonlySet<string>) {
   const advanced = catalogue.forms.some(([id, name]) => !bodyShapes.has(name) && items.has('forms.' + id));
   const stage = Math.max(
     ...catalogue.events.filter(([id]) => items.has('events.' + id)).map(([id]) => eventChapter[id]),
+    found('ways') ? 6 : 0,
     found('governments') ? 5 : 0,
     found('neighbours') || advanced ? 3 : 0,
     found('forms') ? 2 : 0,
@@ -93,9 +96,37 @@ export function visibleCatalogue(items: ReadonlySet<string>) {
     forms: stage >= 3 ? catalogue.forms : found('forms') ? earlyForms : [],
     neighbours: stage >= 4 || found('neighbours') ? catalogue.neighbours : [],
     governments: stage >= 6 || found('governments') ? catalogue.governments : [],
+    ways: stage >= 6 ? catalogue.ways : [],
     events: catalogue.events.filter(([id]) => eventChapter[id] <= stage),
     endings: [],
   };
+}
+
+export function pendingGoal(key: string | null, items: ReadonlySet<string>) {
+  if (!key || items.has(key)) return;
+  const visible = visibleCatalogue(items);
+  return groups.some(group => visible[group].some(([id]) => group + '.' + id === key)) ? key : undefined;
+}
+
+export function readGoal(items: ReadonlySet<string>) {
+  try { return pendingGoal(localStorage.getItem(goalKey), items); }
+  catch { return undefined; }
+}
+
+export function saveGoal(key?: string) {
+  try {
+    if (key) localStorage.setItem(goalKey, key);
+    else localStorage.removeItem(goalKey);
+    return true;
+  } catch { return false; }
+}
+
+// Recover paths recorded before the collection had a separate tab for them.
+export function includeVisitedWays(items: Set<string>, visits: readonly { way?: string }[]) {
+  for (const { way } of visits) {
+    if (way && Object.hasOwn(msg.culture.ways, way)) items.add('ways.' + way);
+  }
+  return items;
 }
 
 export function readCollection(): Set<string> {
@@ -150,6 +181,7 @@ export type DiscoveryNotice = {
   group: Group;
   id: string;
   label: string;
+  achieved?: boolean;
   biology?: readonly number[];
 };
 
@@ -220,8 +252,10 @@ function observationsInGame(g: Game) {
     if (step?.event === 'current' || step?.event === 'visitors' || step?.event === 'flood')
       add('events.' + (step.title === msg.succession.tidalTitle ? 'twinTide' : step.event));
   }
-  const pact = g.foundation()?.charter;
+  const foundation = g.foundation();
+  const pact = foundation?.charter;
   if (pact) add('governments.' + pact.kind);
+  if (foundation?.way) add('ways.' + foundation.way);
   for (const entry of g.history()) if (entry.encounter) add('events.' + entry.encounter.id);
   if (rare) add('events.' + rare.id);
   if (g.screen() === 'flight') {

@@ -1,3 +1,5 @@
+import { motionTurn, motionSeconds } from './colonyMotion';
+import { originFilm, isOriginFilm, originSeconds, type OriginFilm } from './originFilms';
 import { resumeTimeline, succession, seedEcosystem, nextGeneration, type Ecosystem } from './ecosystem.ts';
 import { freshLegacy } from './formLegacy.ts';
 import { evolvedForm } from './formTraits.ts';
@@ -36,7 +38,7 @@ import { canBlendFrames, decisionMode, driftText, hasCellScene, impactFor, type 
 import { visualChange, type AppearanceFrame } from '../render/visualChange';
 import { cellEncounter } from '../render/paint';
 import { iceForm, creatureForm, creatureHabitat, rockShelters, habitatScene } from '../morphology';
-import { creatureFilm, societyFilm, type Film } from './films';
+import { creatureFilm, mindFilm, projectFilm, societyFilm, type Film } from './films';
 import { createChoiceMotion } from './choiceMotion.ts';
 import type { Course } from './paths';
 import { outcome, type Horizon } from './horizons';
@@ -213,11 +215,11 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   const [run, setRun] = createSignal(1);
   const [panel, setPanel] = createSignal<'settings' | 'privacy' | 'bugReport' | 'about' | 'restart' | 'testing' | 'collection' | 'collectionIntro' | 'census' | 'names'>();
   const [scene, setScene] = createSignal<
-    View | Film | 'ocean' | 'organic' | 'shell' | 'division' | 'colony' | 'cell-encounter' | 'extinction'
+    View | Film | OriginFilm | 'colony-motion' | 'organic' | 'colony' | 'cell-encounter' | 'extinction'
   >();
   const [impact, setImpact] = createSignal<Impact>();
   const [beforeScene, setBeforeScene] = createSignal<AppearanceFrame>();
-  const surface = createMemo(() => planetLife(origin(), decisions(), biology(), stats().ecosystem,
+  const surface = createMemo(() => planetLife(origin(), episode() === 1 && screen() !== 'legacy' ? [] : decisions(), biology(), stats().ecosystem,
     history(), community(), foundation(), city(), heritage() ?? mind(), fate()?.choices.length));
   function appearanceFrame(): AppearanceFrame {
     const kind = subject();
@@ -258,7 +260,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     setScene('planet');
     sceneTimer = window.setTimeout(finishScene, 3000);
   }
-  function playChange(before: AppearanceFrame, special?: 'ocean' | 'organic' | 'shell' | 'division' | 'colony') {
+  function playChange(before: AppearanceFrame, special?: OriginFilm | 'organic' | 'colony') {
     if (reduced()) return showChanges();
     // Introduce the new question once, in place of the generic appearance crossfade.
     if (!special && current().chapter === 2) {
@@ -270,7 +272,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
       }
     }
     if (current().chapter === 3) {
-      const film = creatureFilm(stepIndex() - cellTurns, biology()[11]);
+      const film = creatureFilm(stepIndex() - cellTurns, biology()[11], biology()[12], biology()[15]);
       if (film) return setScene(film);
     }
     if (before.specimen.kind === 'creature' && before.specimen.stage === 6) {
@@ -285,7 +287,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     if (!kind) return showChanges();
     setBeforeScene(change && canBlendFrames(before.subject, change) ? before : undefined);
     setScene(kind);
-    sceneTimer = window.setTimeout(finishScene, 3000);
+    sceneTimer = window.setTimeout(finishScene, isOriginFilm(kind) ? originSeconds[kind] * 1000 : 3000);
   }
   const reduced = () => rehearsing || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -367,7 +369,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
   const activeStats = createMemo(() => (episode() === 1 ? chemistryStats : biologyStatsAt(activeSteps(), stepIndex())));
   const baseStep = createMemo(() => {
     const step = activeSteps()[stepIndex()] ?? activeSteps()[activeSteps().length - 1];
-    return episode() === 2 ? adaptedStep(movementStep(step, origin(), biology(), planet(), decisions()), activeChoices()) : step;
+    return episode() === 2 ? adaptedStep(movementStep(step, origin(), biology(), planet(), decisions()), activeChoices(), origin().kind) : step;
   });
   const path = () => (episode() === 1 ? decisions() : biologyChoices());
 
@@ -601,36 +603,31 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
       }
       return;
     }
+    const moment = episode() === 1 ? originFilm(planet().kind, decisions())
+      : indexBefore === (splitBiology() ? colonyTurn : 0) ? 'colony' : undefined;
+    if (!rehearsing && moment && !collision) {
+      const sound = { reactions: 'chemical', chains: 'organic', birth: 'complete' } as const;
+      playEffect(moment === 'reactions' || moment === 'chains' || moment === 'birth' ? sound[moment] : moment);
+    }
     if (current().chapter === 2 && indexBefore === bodyTurn) {
       setScreen('organism');
       scrollTop();
     } else if (stepIndex() + 1 >= activeSteps().length) {
       // The final anatomy is only known after the last choice of episode III.
       if (current().chapter === 3 && !reduced()) setScene('lineage');
+      if (moment === 'birth' && !reduced()) playChange(before, moment);
       setScreen(episode() === 1 ? 'legacy' : 'ending');
       scrollTop();
     } else {
       setStepIndex(stepIndex() + 1);
       recordSystemEvents();
-      const moment =
-        episode() === 2
-          ? indexBefore === (splitBiology() ? colonyTurn : 0)
-            ? 'colony'
-            : undefined
-          : indexBefore === 2 && planet().kind === 'rocky'
-            ? 'ocean'
-            : indexBefore === 4
-              ? 'organic'
-              : indexBefore === 15 && decisions()[15] !== 2
-                ? 'shell'
-                : indexBefore === 18 && [0, 2].includes(decisions()[18])
-                  ? 'division'
-                  : undefined;
-      if (!rehearsing && moment && !collision) playEffect(moment);
       if (!rehearsing && episode() === 1 && indexBefore === 23 && decisions()[23] === 2) playEffect('mutation');
       // Finish the impact before showing a question about a different subject.
       if (collision && !reduced()) playImpact(collision);
-      else playChange(before, moment);
+      else if (current().chapter === 2 && indexBefore === motionTurn && slot >= 0 && !reduced()) {
+        setScene('colony-motion');
+        sceneTimer = window.setTimeout(finishScene, motionSeconds * 1000);
+      } else playChange(before, moment);
     }
   }
 
@@ -972,6 +969,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     scrollTop();
   }
   function applyMind(choice: MindTurn) {
+    if (scene() || deathCause() || screen() !== 'mind') return;
     const { turn, length } = choice;
     const { record, entry } = mindReport(choice);
     appendRecord(record);
@@ -979,7 +977,8 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     setLast(entry);
     if (turn.failure && turn.ending) return loseMind(turn.failure, turn.extinct, turn.ending);
     setMind(turn.next);
-    if (turn.next.choices.length === length) scrollTop();
+    const film = turn.next.expanded && turn.next.habitat ? mindFilm(turn.next.choices) : undefined;
+    finishChapterTurn(undefined, turn.next.choices.length === length, film);
   }
 
   function loseMind(reason: string, extinct: boolean, ending: MindEnding) {
@@ -1069,7 +1068,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
 
   function applyFate(choice: number) {
     const state = fate();
-    if (!state || screen() !== 'civilization') return;
+    if (!state || screen() !== 'civilization' || scene() || deathCause()) return;
     const index = state.choices.length;
     const story = finalStory();
     const step = story[index];
@@ -1080,6 +1079,7 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     setFate({ ...turn.next, path: state.path });
     if (turn.failure) finishCivilization({ success: false, reason: turn.failure });
     else if (turn.next.choices.length === finalStory().length && !finalCouncil()) resolveFate();
+    else if (turn.film && !goal() && !reduced()) setScene(turn.film);
   }
 
   const futures = () => possibleFutures(history());
@@ -1111,8 +1111,13 @@ export function createGame(preview: Preview, saved?: Progress, initialDifficulty
     setCivilTurns(n => n + 1);
     if (!advanceTime(cityDuration(foundation()), 7, label)) return false;
     if (turn.last) setLast(turn.last);
+    const previous = city()?.society;
     if (turn.city) setCity(turn.city);
     if (turn.ending) finishCivilization(turn.ending);
+    else if (turn.city && !reduced() && !goal()) {
+      const film = projectFilm(previous, turn.city.society);
+      if (film) setScene(film);
+    }
     return true;
   }
 

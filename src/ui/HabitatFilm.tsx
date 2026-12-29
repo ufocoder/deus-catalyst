@@ -1,3 +1,10 @@
+import type { Way } from '../game/civilizations';
+import { practiceFilm } from '../render/habitatFilm/practice';
+import type { Mind } from '../game/mind';
+import { learningFilm, learningCaption } from '../render/habitatFilm/learning';
+import { discoveryFilm } from '../render/habitatFilm/discovery';
+import { escapeFilm } from '../render/habitatFilm/escape';
+import { escapeCaption } from '../game/creatureLife';
 import { msg } from '../locales/index.ts';
 import { feedingExample } from '../game/feedingLesson';
 import { onCleanup, onMount } from 'solid-js';
@@ -13,6 +20,8 @@ import { societyFilm } from '../render/habitatFilm/society';
 
 export default function HabitatFilm(props: {
   scene: Film;
+  mind?: Mind;
+  way?: Way;
   specimen: SpecimenState;
   choices?: readonly number[];
   finish: () => void;
@@ -26,13 +35,27 @@ export default function HabitatFilm(props: {
     const specimen = props.specimen;
     function renderer() {
       switch (scene) {
+        case 'insertion':
+        case 'transit':
+        case 'radio-scan':
+          return discoveryFilm(ctx, scene);
+        case 'alarm-call':
+        case 'foraging':
+        case 'signs':
+        case 'passing-on':
+          return learningFilm(ctx, specimen, scene, props.mind!);
+        case 'escape': return escapeFilm(ctx, specimen);
         case 'lineage': return lineage(ctx, specimen);
         case 'first-shore': return firstShore(ctx, specimen);
         case 'first-flight': return firstFlight(ctx, specimen);
         case 'gathering':
+        case 'sharing':
         case 'succession':
         case 'settling':
           return societyFilm(ctx, specimen, scene, props.choices!);
+        case 'first-practice':
+        case 'pact':
+          return practiceFilm(ctx, specimen, scene, props.way!, props.choices!.at(-1)!);
         case 'harvest':
         case 'crossing':
         case 'beacons':
@@ -58,16 +81,30 @@ export default function HabitatFilm(props: {
     request = requestAnimationFrame(tick);
     onCleanup(() => cancelAnimationFrame(request));
   });
+  const share = msg.community.huntingRights;
+  const answer = props.choices?.at(-1) ?? 0;
+  const treaty = msg.culture.chapters.treaty;
+  const caption = scene === 'insertion' || scene === 'transit' || scene === 'radio-scan'
+    ? msg.habitatFilm[scene]
+    : scene === 'first-practice' && props.way && props.way !== 'engineer'
+    ? msg.practices[props.way].outcomes[answer]
+    : scene === 'pact' ? [treaty.x, treaty.y, treaty.z][answer]
+    : scene === 'sharing' ? [share.choice1, share.choice2, share.choice3][props.choices![2]].outcome
+    : scene === 'escape' ? escapeCaption(props.specimen.biology).join(' · ')
+    : props.mind && learningCaption(scene, props.mind);
   return (
+    <>
     <canvas
       ref={canvas}
       class="habitat-film"
       width={W}
       height={H}
       role="img"
-      aria-label={scene === 'imitation'
+      aria-label={caption ?? (scene === 'imitation'
         ? `${feedingExample(props.specimen.home, props.specimen.biology)} ${msg.habitatFilm.imitation}`
-        : msg.habitatFilm[scene]}
+        : msg.habitatFilm[scene])}
     />
+    {caption && <div class="escape-caption">{caption}</div>}
+    </>
   );
 }

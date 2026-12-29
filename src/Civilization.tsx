@@ -1,3 +1,4 @@
+import { ScienceText } from './ui/Glossary';
 import { legacyNote } from './game/formLegacy.ts';
 import { ChoiceLabel, createStrategicWarning } from './ui/StrategicWarning';
 import { playEffect } from './soundEffects.ts';
@@ -273,13 +274,13 @@ export default function Civilization({ game }: { game: Game }) {
             }
           >
             <p class="stage-copy">
-              {step()?.story ??
+              <ScienceText text={step()?.story ??
                 (!missing().length
                   ? (alternate() ? msg.alternate[alternate()!].reason : msg.spaceView.goalsReached)
                   : reserves()
                     ? (reserves() === 2 ? msg.spaceView.twoRepairs : msg.spaceView.oneRepair)
                       + (game.showForecasts ? ' ' + msg.spaceView.repairHelp : '')
-                    : msg.spaceView.outOfTime)}
+                    : msg.spaceView.outOfTime)} />
             </p>
             <Show when={path().length === 9 && (path()[7] === 1 || path()[4] === 2)}>
               <p class="world-risk">

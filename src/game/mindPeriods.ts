@@ -25,7 +25,7 @@ export function expandLessons(core: Lesson[], refuge: string, isolated: boolean)
   const language = lesson(6, [[3, 5, -2, 0], [-3, 4, 2, 3], [0, -10, 3, -4]]);
   const culture = lesson(7, [[4, -5, -6, -12], [-2, 2, 2, 6], [3, -3, 3, 4]]);
   const experience = lesson(8, [[-2, 3, 5, 0], [2, 5, -3, 1], [3, -3, 2, 4]]);
-  const reunion = lesson(9, [[3, 3, 3, 4], [6, 1, 1, 4], [1, 4, 6, 1]]);
+  const reunion = lesson(9, [[5, 4, 5, 5], [8, 2, 3, 5], [2, 6, 8, 2]]);
   const awakening: Lesson[] = [
     curiosity, memory,
     {

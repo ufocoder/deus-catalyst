@@ -1,3 +1,4 @@
+import { GlossaryProvider, ScienceText } from './ui/Glossary';
 import { msg } from './locales/index.ts';
 import type { Difficulty } from './game/types';
 import type { Progress } from './game/progress';
@@ -48,6 +49,7 @@ export function GameScreen(props: {
   const finished = () => game.screen() === 'flight' || game.screen() === 'stranded';
   return (
     <AudioMood.Provider value={sound}>
+    <GlossaryProvider>
     <main class="game-shell" inert={props.searching || !!game.motion.pending()} classList={{ departing: props.searching }}>
       <Transitions game={game} />
       <Show when={!game.rupture()}>
@@ -72,7 +74,7 @@ export function GameScreen(props: {
                 <header class="cell-intro">
                   <div class="eyebrow">{msg.hazards.catastrophe}</div>
                   <h1>{msg.succession.title}</h1>
-                  <p>{event.story}</p>
+                  <p><ScienceText text={event.story} /></p>
                 </header>
                 <figure class="cell-portrait">
                   <Specimen {...game.appearanceFrame().specimen} biology={event.biology} solitary title={event.title} />
@@ -131,6 +133,7 @@ export function GameScreen(props: {
         </div>
       </Show>
     </main>
+    </GlossaryProvider>
     </AudioMood.Provider>
   );
 }

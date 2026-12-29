@@ -1,3 +1,4 @@
+import { steps as originSteps } from '../scenarios/chemistry.ts';
 import { development, epoch } from './neighbourWorld.ts';
 import { diplomats, neighbourName } from './neighbours.ts';
 import type { Mind } from './mind.ts';
@@ -10,7 +11,7 @@ import type { Progress } from './progress.ts';
 // A resettled species keeps the biosphere its ancestors developed.
 export function planetLife(world: World, chemistry: readonly number[], body: readonly number[], food: number,
   history: Progress['history'], community?: Progress['community'], foundation?: Progress['foundation'], city?: Progress['city'], mind?: Mind, final?: number) {
-  const life = chemistry[18] !== undefined || body[0] !== undefined || !!world.inhabited;
+  const life = chemistry.length >= originSteps.length || body[0] !== undefined || !!world.inhabited;
   const photosynthesis = life && (hasPhotosynthesis(world, body) ||
     history.some(({ encounter: e }) => (e?.id === 'spectrum' || e?.id === 'lightTrap') && e.choice === 0));
   const scarred = body[17] !== undefined && body[47] === undefined;

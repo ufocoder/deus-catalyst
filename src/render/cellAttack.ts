@@ -1,4 +1,4 @@
-import { aqua, blue, drawCellBody, membrane, mineral } from './cellBody.ts';
+import { cellPalette, drawCellBody, membrane } from './cellBody.ts';
 import { colonyCentre, colonyRing } from './cellLayout.ts';
 import { bell, contour, gate, mix, motionBrush, union, type Point } from './cellMotion.ts';
 import { light } from './hazardLight.ts';
@@ -100,10 +100,10 @@ export function drawAttack(c: CanvasRenderingContext2D, chemistry: readonly numb
     const a = angle + 0.038 * sin(2 * b);
     return i ? [cx + orbit * cos(a), cy + orbit * sin(a)] : victim;
   });
-  const palette = chemistry[15] === 1 ? mineral : aqua;
+  const palette = cellPalette(chemistry);
   for (let i = 0; i < cells.length; i++) {
     link(cells[i], cells[(i + 1) % cells.length], palette, 4);
-    link(cells[i], [cx, cy], blue);
+    link(cells[i], [cx, cy], cellPalette(chemistry, false, true));
   }
   function member([x, y]: Point, r: number, phase: number, pulse: number, variant = false, stretch = 0) {
     const radius = membrane(chemistry, r, phase, true);

@@ -1,4 +1,4 @@
-import { aqua, drawCellBody, genome, membrane, mineral } from './cellBody';
+import { cellPalette, drawCellBody, genome, membrane } from './cellBody';
 import { contour, mix, step, union } from './cellMotion';
 import { light } from './hazardLight';
 import { pixelBrush, tau } from './specimen';
@@ -97,7 +97,7 @@ export function drawPartner(c: CanvasRenderingContext2D, chemistry: readonly num
   const [gx, gy] = position(distance, 0);
   const core = 55 - 3 * step(t, 1.58, 3.18) + 8 * ingest;
   const edge = membrane(chemistry, core, 2 * phase);
-  const palette = chemistry[15] === 1 ? mineral : aqua;
+  const palette = cellPalette(chemistry);
   const pocket = 17.5 + 1.15 * ingest + 0.45 * sin(3 * t);
   const fold = engulf(t, distance, wrap, ingest, pocket);
   light(c, cx, cy, core * 1.58 * zoom, palette[8], 0.22);
@@ -130,7 +130,8 @@ export function drawPartner(c: CanvasRenderingContext2D, chemistry: readonly num
     dot(x, y, 1, palette[10]);
   }
   const pools = stores.map(([u, v], k) => {
-    const [x, y] = position(u + 1.45 * sin(k + phase * 1.9), v + 1.55 * sin(k * 2 + phase * 1.8));
+    const inset = min(1, (edge(atan2(v, u)) - 9) / hypot(u, v));
+    const [x, y] = position(u * inset + 1.45 * sin(k + phase * 1.9), v * inset + 1.55 * sin(k * 2 + phase * 1.8));
     const r = zoom * (k % 2 ? 3.1 : 4.15);
     dot(x, y, r + 1.3, palette[1]);
     dot(x, y, r, palette[k % 2 ? 7 : 4]);

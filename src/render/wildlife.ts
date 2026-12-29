@@ -94,7 +94,7 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
     box(x - 4, y - 2, 1, 1, '#fff');
   }
   let development = 0;
-  let lastAdultX = patch.adult.x, lastKinX = patch.kin.x;
+  let lastAdultX = patch.adult.x, lastKinX = patch.kin.x, lastGuestX = patch.visitorX;
   return (reduced = false) => {
     const { adult, kin: friend, time: t, action, young, nest, bite } = patch;
     c.save();
@@ -149,8 +149,10 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
     }
     lastAdultX = adult.x;
     lastKinX = friend.x;
-    const bottom = land ? silhouette(actor).bottom : 90;
-    const foot = land ? silhouette(kin).bottom : 90;
+    const adultEdge = land ? silhouette(actor) : undefined;
+    const bottom = adultEdge?.bottom ?? 90;
+    const kinEdge = land ? silhouette(kin) : undefined;
+    const foot = kinEdge?.bottom ?? 90;
     const ay = land ? floor - (bottom - 90) * .63 : adult.y;
     const ky = land ? floor - (foot - 90) * .31 : friend.y;
     const mouth = { x: adult.x + 29, y: ay };
@@ -159,9 +161,10 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
     const guest = patch.visiting;
     if (visitor && env.visitor && patch.visitorX < 184) {
       visitor.clearRect(0, 0, 180, 180);
-      drawCreature(visitor, { ...pose, biology: env.visitor.biology }, visitorNativeSpeed ? t : t * 1.3);
+      drawCreature(visitor, { ...pose, biology: env.visitor.biology, walking: !reduced && land && patch.visitorX !== lastGuestX }, visitorNativeSpeed ? t : t * 1.3);
       animal(visitor, patch.visitorX, 58, .34, !mirror, land ? silhouette(visitor).bottom : 90);
     }
+    lastGuestX = patch.visitorX;
     const contactX = guest ? patch.visitorX : friend.x;
     const contactY = guest ? (land ? floor - 12 : 58) : ky;
     if (patch.feeding) {
@@ -186,8 +189,8 @@ export function wildlifeScene(c: CanvasRenderingContext2D, p: SpecimenState, env
     }
     if (action === 'signal' || action === 'contest') {
       const color = action === 'signal' ? mint : '#ff9878';
-      ring(contactX + (guest ? -8 : 8), contactY - 6, 4 + (t * 12) % 10, color);
-      ring(adult.x + (guest ? 12 : -12), ay - 8, 4 + (t * 12 + 5) % 10, color);
+      ring(contactX + (guest ? -8 : 8), contactY + (!guest && kinEdge && kinEdge.headY !== 90 ? (kinEdge.headY - 90) * .31 : -6), 4 + (t * 12) % 10, color);
+      ring(adult.x + (guest ? 12 : -12), ay + (adultEdge && adultEdge.headY !== 90 ? (adultEdge.headY - 90) * .63 : -8), 4 + (t * 12 + 5) % 10, color);
     }
     if (action === 'share' || action === 'feed') {
       const f = (t * 1.6) % 1;

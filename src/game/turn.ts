@@ -140,7 +140,7 @@ function applyEnvironment(
         return ' ' + changes.join('. ') + '.';
       }
     }
-    if (index === 5 && decisions[5] === 0) next.energy = clamp(next.energy + (world.volcanism - 1) * 6);
+    if (world.kind !== 'giant' && index === 5 && decisions[5] === 0) next.energy = clamp(next.energy + (world.volcanism - 1) * 6);
   } else if (world.kind !== 'icy' && step.era === 'radiation' && option === 0) {
     next.vitality = clamp(next.vitality - (world.flares + world.star.uv) * (air.pressure < 1 ? 8 : 3));
   }

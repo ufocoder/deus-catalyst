@@ -1,3 +1,4 @@
+import { ScienceText } from './Glossary';
 import GamePanels from './GamePanels';
 import { createMemo, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
@@ -28,7 +29,7 @@ export default function Evolution(props: { game: Game }) {
         <Observation game={props.game} />
         <StoryPanel title={title()} prompts={prompts()} question={prompt().question}>
           <Show when={prompt().story}>
-            <p class="stage-copy">{prompt().story}</p>
+            <p class="stage-copy"><ScienceText text={prompt().story} /></p>
           </Show>
         </StoryPanel>
         <Decisions game={props.game} />

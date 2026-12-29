@@ -91,7 +91,10 @@ export default function StatMeter(props: Props) {
             <Show when={props.change} keyed>{d => ` (${d > 0 ? '+' : ''}${d})`}</Show>
           </strong>
           <Show when={props.target !== undefined}>
-            <span>{formatText(msg.statMeter.target, { target: props.target! })}</span>
+            <span>{formatText(msg.statMeter.target, { target: props.target! })} · {value() === props.target
+              ? msg.statMeter.reached
+              : formatText(value() < props.target! ? msg.statMeter.shortfall : msg.statMeter.surplus,
+                { count: Math.abs(value() - props.target!) })}</span>
           </Show>
           <div>{props.description}</div>
         </div>

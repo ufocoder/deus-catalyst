@@ -41,3 +41,13 @@
 
 .ancestry .tree-count { display:block; font:inherit; font-size:13px; color:#8cebc2; background:none; border:none; padding:5px 0; cursor:pointer; }
 .ancestry .tree-count:hover { text-decoration:underline; }
+.ancestry .evolution-trail li.lineage-fork { display:block; padding:8px 0 12px 18px; border-left:2px solid #42627b; }
+.ancestry .lineage-fork::after, .ancestry .lineage-fork::before { display:none; }
+.ancestry .fork-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(116px,100%),1fr)); gap:8px; }
+.ancestry .fork-cards button {
+  display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px; font:inherit;
+  color:#cee6f3; background:#0b1524; border:1px dashed #456079; cursor:pointer; min-width:0;
+}
+.ancestry .fork-cards button.chosen { border:1px solid #65dbca; color:#99f5de; }
+.ancestry .fork-cards canvas { max-width:100%; height:auto; }
+.ancestry .vanished { color:#ffb1a3; }

@@ -28,11 +28,7 @@ export function foundationFilm(
   }
   function resident(t: number, x: number, y: number, scale: number, face = 1) {
     if (land) oval(x, y, 42 * scale, 2, '#0c10259a');
-    c.save();
-    c.translate(round(x), round(y));
-    c.scale(face, 1);
-    animal(t, 0, land ? 0 : sin(x * 0.1 + t * 3) * 2, scale, 0, land);
-    c.restore();
+    animal(t, x, y + (land ? 0 : sin(x * 0.1 + t * 3) * 2), scale, 0, land, face < 0);
   }
   function basket(x: number, y: number, color = gold) {
     glow(x, y - 6, 18, '#ffb53b65');

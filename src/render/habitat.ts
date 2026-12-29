@@ -6,13 +6,14 @@ import { hash } from './noise';
 export function silhouette(c: CanvasRenderingContext2D) {
   const { width, height } = c.canvas;
   const pixels = c.getImageData(0, 0, width, height).data;
-  let bottom = height / 2,
+  let top = height, bottom = height / 2,
     score = -Infinity,
     x = width / 2,
     y = height / 2;
   for (let j = height - 1; j >= 0; j--) {
     for (let i = width - 1; i >= 0; i--) {
       if (pixels[(j * width + i) * 4 + 3] < 128) continue;
+      top = j;
       bottom = Math.max(bottom, j);
       const weight = i - Math.abs(j - height * 0.57) * 0.8;
       if (weight > score) {
@@ -23,7 +24,8 @@ export function silhouette(c: CanvasRenderingContext2D) {
       break;
     }
   }
-  return { bottom, x, y };
+  const tall = bottom - top > 98 && x - width / 2 < 48;
+  return { bottom, x, y, headY: tall ? top + (bottom - top) * .17 : height / 2 };
 }
 
 export function foothold(c: CanvasRenderingContext2D, env: Habitat, x: number, y: number, r: number, snowy = false) {

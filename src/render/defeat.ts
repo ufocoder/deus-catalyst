@@ -60,7 +60,7 @@ export function drawDefeat(c: CanvasRenderingContext2D, scene: DefeatScene, p: S
     const tear = ease((t - .7) / 3.8);
     const x = 181 - 21 * tear, y = 89 + sin(t) * 2;
     const r = 51 - 13 * tear, angle = .51 * tear;
-    const palette = cellPalette(p.chemistry[15]);
+    const palette = cellPalette(p.chemistry);
     halo(x, y, 92, palette[8] + '54');
     c.save();
     c.beginPath();

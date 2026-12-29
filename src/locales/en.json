@@ -95,7 +95,7 @@
   "cinema": {
     "title": "The story of your world",
     "cell": "The first cell",
-    "body": "The first organism",
+    "body": "Multicellular body",
     "mind": "The dawn of intelligence",
     "village": "The first settlement",
     "cities": "A civilization flourishes",
@@ -117,7 +117,7 @@
       "resume": "Resume",
       "step": "Step forward",
       "seal": "Seal membrane",
-      "hint": "More food makes the membrane stronger. You can pause and move one step at a time.",
+      "hint": "Each food particle caught earns one stability point. You can pause the game.",
       "toxic": "There are still spikes inside. Let them drift out and try again.",
       "hungry": "Wait for at least three food particles to enter.",
       "success": "The membrane sealed around a supply of food.",
@@ -147,9 +147,21 @@
       "predator": "Predator",
       "kin": "Kin",
       "samples": {
-        "light": {"food": "Gold glow", "predator": "Spikes", "kin": "Like you"},
-        "chemical": {"food": "Cloud", "predator": "One trail", "kin": "Two trails"},
-        "wave": {"food": "Ripples", "predator": "Strong pulse", "kin": "Two pulses"}
+        "light": {
+          "food": "Gold glow",
+          "predator": "Spikes",
+          "kin": "Like you"
+        },
+        "chemical": {
+          "food": "Cloud",
+          "predator": "One trail",
+          "kin": "Two trails"
+        },
+        "wave": {
+          "food": "Ripples",
+          "predator": "Strong pulse",
+          "kin": "Two pulses"
+        }
       },
       "lightHint": "What do you see?",
       "chemicalHint": "Whose trail is this?",
@@ -401,7 +413,7 @@
     "contact": "The message from {civilization} included the name of its home planet, {planet}."
   },
   "inheritance": {
-    "network": " Thanks to shared memory, independent communities are quicker to agree on solutions.",
+    "network": " Signals through the network help communities compare decisions sooner.",
     "light": "Once upon a time, our ancestors were powered by light, and by studying their pigments, engineers have increased the efficiency of solar collectors.",
     "shared": "The habit of sharing stocks in a group helps cities negotiate local warehouses.",
     "solo": "The descendants of singles can do without a network, and the local heating plants will help them build away from cities.",
@@ -440,6 +452,15 @@
     "slide": "Silt buried the underwater gardens. The cities are running out of food."
   },
   "collection": {
+    "ways": "Civilization paths",
+    "goal": "Next run goal",
+    "pin": "Set as goal",
+    "unpin": "Clear goal",
+    "achieved": "Goal reached",
+    "suggest": "Suggest a goal",
+    "another": "Another idea",
+    "progress": "Discovered in this group",
+    "complete": "Group complete",
     "blueStar": "Blue star",
     "toast": "New discovery",
     "title": "Discoveries",
@@ -456,7 +477,7 @@
     "governments": "Societies",
     "events": "Rare events",
     "endings": "Endings",
-    "prompt": "Select “?” for a hint.",
+    "prompt": "Choose a locked card for a hint and set a goal.",
     "hintLabel": "Hint for discovery {number}",
     "memo": "Discoveries from all playthroughs are saved in this browser.",
     "preview": "Test collection. These discoveries won’t be saved to your personal collection.",
@@ -519,6 +540,14 @@
         "swarm": "Royniki turn around rocks in tight formation, each following its neighbor.",
         "shell": "Shieldbacks lock their plates together beneath falling rocks.",
         "sail": "Windfinders spread their membranes and ride updrafts in the clouds."
+      },
+      "ways": {
+        "eco": "In abandoned places, food is re-emerging, communities are monitoring the generational shifts of prey.",
+        "bio": "Young colonies grow around families and form living vaults.",
+        "nomad": "Families move camp as prey shifts with the seasons.",
+        "sym": "There are tiny cleaners among the local organisms that care for families and receive food and protection.",
+        "info": "Each family keeps a part of the general knowledge and compares it with others.",
+        "engineer": "The craftsmen assembled the first machines, and with their help, communities built several separate storerooms."
       },
       "governments": {
         "crown": "Your communities gave power to a ruler and their heirs.",
@@ -633,9 +662,6 @@
         "sail": "A test reflector above the clouds sent more light to the station than expected.",
         "relay": "You found an old automated beacon broadcasting an unfamiliar signal in a distant orbit.",
         "thirdVoice": "Two recordings combined to reveal a star map that included your system."
-      },
-      "ways": {
-        "bio": "Young colonies grow around families and form living vaults."
       }
     },
     "inspect": "Select a discovery to see how you earned it."
@@ -2237,7 +2263,7 @@
         "third": {
           "label": "Hold molecules in ice cracks",
           "outcome": "In the narrow cracks under the ice crust, organic matter accumulated.",
-          "why": "There is light in the cracks, but water can freeze"
+          "why": "Brine retains solutes, but narrow cracks can freeze shut"
         },
         "exposed": {
           "label": "Direct organics to the ice edge",
@@ -2479,22 +2505,22 @@
   "missions": {
     "origins": {
       "title": "Origin of life",
-      "copy": "Help the first cell grow, divide and pass its traits on to its descendants.",
-      "win": "Choose how the cell will store genetic information and obtain energy."
+      "copy": "How life began is still unknown. Explore one possible path from simple molecules to cells. Time and meters are simplified for play.",
+      "win": "Help cells grow, divide and pass traits to their offspring."
     },
     "cells": {
       "title": "From cell to organism",
-      "copy": "Help single cells form a colony. Divide the work, grow tissues and shape the first organism.",
+      "copy": "Multicellularity evolved independently in different lineages on Earth. Follow one possible path from single cells to a body with tissues. Each turn spans many generations.",
       "win": "Bring resilience and food to the marks before cells specialize. By the end, meet the new targets and improve adaptation."
     },
     "creatures": {
       "title": "Creature evolution",
-      "copy": "Develop organs and a nervous system, explore new habitats and teach the young to recognize danger.",
+      "copy": "Follow one possible path of animal evolution. The environment shapes which descendants survive and reproduce. This story follows a lineage in which the young learn from adults.",
       "win": "Help the species adapt to change and teach the young to pass on what they learn."
     },
     "mind": {
       "title": "The dawn of intelligence",
-      "copy": "Watch a familiar reaction become a sign. How can one creature tell another about something it has never seen?",
+      "copy": "Individuals solve some tasks alone and others by sharing experience. Follow many generations and see which skills outlast their teachers.",
       "win": "Get the group through a food shortage and raise all four abilities to 50."
     },
     "society": {
@@ -2517,6 +2543,7 @@
     },
     "thousands": "{count} thousand",
     "range": "{min} to {max}",
+    "firstDecisionTime": "The first decision takes {decision}, waiting takes {wait}. Later turns vary in duration.",
     "decisionTime": "A decision takes {decision}. Waiting takes {wait}.",
     "spaceTime": "A decision takes {duration}.",
     "mindTime": "A decision takes 40,000 years. Waiting takes 52,000 years.",
@@ -2542,13 +2569,13 @@
     "origins": {
       "complete": "Episode 1 complete",
       "title": "Cellular life",
-      "description": "The first cells grow, divide and pass their traits on to their descendants.",
+      "description": "In your world, cells grow and divide. Their offspring inherit differences, and some lineages reproduce more successfully than others.",
       "art": "First cells",
       "next": "To episode 2"
     },
     "cells": {
       "complete": "Episode 2 complete",
-      "title": "First organism",
+      "title": "Multicellular organism",
       "description": "The cells have formed tissues and now live as a single organism.",
       "next": "To episode 3"
     },
@@ -2566,13 +2593,13 @@
   },
   "indicators": {
     "descriptions": {
-      "energy": "The energy triggers the reactions. If there's too little of it, the assembly of the molecules stops, and the excess heat can destroy the fragile chains.",
-      "concentration": "The more organics there are in the water, the more often molecules meet and form chains.",
-      "complexity": "It shows how complex chains have been assembled, and it depends on whether they can store hereditary information.",
-      "stability": "Helps chains and shells survive heating, radiation and division.",
+      "energy": "A game measure of energy available for reactions. Light, lightning and chemical reactions can supply it. This is not a thermometer.",
+      "concentration": "How much organic matter gathers at the reaction site. Higher concentrations bring molecules together more often. Bond formation also depends on other conditions.",
+      "complexity": "A game measure of molecular diversity and complexity. A long chain alone does not ensure inheritance.",
+      "stability": "How well molecules and, later, membranes persist as conditions change.",
       "vitality": "The ability of a population to survive hunger, disease and disaster, and the availability of food and the care of its offspring help the species survive.",
       "mutability": "How quickly a species adapts over generations. In the game, exploring new habitats and food sources raises this score.",
-      "intellect": "The ability to memorize techniques and to pass on experiences, the more experienced the species, the slower the learning, and the classes with the older require food supplies.",
+      "intellect": "A game measure of learning and social transmission. Further gains get harder in the game. Learning is one of many survival strategies.",
       "ecosystem": "If a population grows faster than it recovers, it's going to starve."
     },
     "effects": {
@@ -2636,7 +2663,7 @@
       "choice2": {
         "label": "Speed up cooling",
         "outcome": "The surface is more quickly covered with solid crust.",
-        "why": "The crust hardens quickly, but fewer organic compounds form"
+        "why": "The crust hardens sooner, but some reactions slow down"
       },
       "choice3": {
         "label": "Keep the surface hot with more impacts",
@@ -2650,7 +2677,7 @@
       "choice1": {
         "label": "Keep the atmosphere tight",
         "outcome": "Water vapor and carbon dioxide slow down heat loss.",
-        "why": "Water stays liquid longer and retains dissolved organic matter"
+        "why": "Gases retain heat. With moderate warming, water may stay liquid"
       },
       "choice2": {
         "label": "Increase volcanic emissions",
@@ -2679,7 +2706,7 @@
       "choice3": {
         "label": "In split lakes",
         "outcome": "There's a lot of mixtures in the lakes. Some of the water bodies are dry.",
-        "why": "In small lakes, the mixture is thicker and more diverse, but they dry out easily"
+        "why": "Lakes differ in composition. Shallow ones dry up easily"
       }
     },
     "spaceMatter": {
@@ -2693,7 +2720,7 @@
       "choice2": {
         "label": "Allow the fall of carbon meteorites",
         "outcome": "With meteorites on the planet got organic molecules, including amino acids.",
-        "why": "Together with the dust will arrive and simpler and more complex compounds"
+        "why": "Meteorites can bring organic compounds. These alone are no sign of life"
       },
       "choice3": {
         "label": "Reduce the frequency of impacts",
@@ -2703,7 +2730,7 @@
     },
     "energy": {
       "title": "Energy for reactions",
-      "story": "Forming new connections requires energy. Too much damage destroys some of the molecules. What will support the reaction?",
+      "story": "Light and electrical discharges can trigger reactions. Water reacting with rock can also produce reactive compounds. What will drive the chemistry?",
       "choice1": {
         "label": "Thunderstorms",
         "outcome": "The discharges change the composition of the gas mixture. Rain can transport the reaction products into the water.",
@@ -2717,7 +2744,7 @@
       "choice3": {
         "label": "Reactions of water to rocks",
         "outcome": "When water comes into contact with certain rocks, hydrogen is produced, and its reactions with other substances can release energy.",
-        "why": "The sources have enough energy for slow assembly, in the heat, some of the connections break"
+        "why": "Some reactions involving hydrogen release energy"
       }
     },
     "localChemistry": {
@@ -2726,7 +2753,7 @@
       "choice1": {
         "label": "At the hot springs",
         "outcome": "Water flows through the pores of the rock, and some molecules are trapped inside.",
-        "why": "The flow brings organic matter, new compounds are collected from it"
+        "why": "Molecules can collect in pores in warm rock"
       },
       "choice2": {
         "label": "In open water",
@@ -2741,7 +2768,7 @@
     },
     "collisions": {
       "title": "Meeting of molecules",
-      "story": "Even in organically rich water, the current quickly spreads molecules. Where will the molecules be easier to connect?",
+      "story": "Currents mix the solution. Molecules must meet and react under suitable conditions to join. Where will they meet more often?",
       "choice1": {
         "label": "On the clay shoals",
         "outcome": "On the surface of the clay, some molecules linger nearby and can join in chains.",
@@ -2764,7 +2791,7 @@
       "choice1": {
         "label": "Alternate flooding and drying",
         "outcome": "As water becomes less, some molecules are more easily chained together.",
-        "why": "In a thick solution, the chains grow faster, when drying, part breaks"
+        "why": "Water loss favours some reactions but damages some compounds"
       },
       "choice2": {
         "label": "Keep the water level down",
@@ -2779,33 +2806,33 @@
     },
     "minerals": {
       "title": "Mineral catalysts",
-      "story": "On some minerals, molecules linger nearby and react more easily. Where will the first chains come together?",
+      "story": "Some minerals hold molecules on their surfaces and speed up certain reactions. What will the molecules come into contact with?",
       "choice1": {
         "label": "On clay particles",
-        "outcome": "Charged layers of clay hold and order organic compounds.",
-        "why": "On clay chains it is easier to grow and maintain shape"
+        "outcome": "Some organic molecules stuck to the clay surface.",
+        "why": "Some clays help chemically activated units join"
       },
       "choice2": {
         "label": "On fresh volcanic glass",
-        "outcome": "Short chains appeared on the cooling glass, and some of them disintegrated in the hot areas.",
+        "outcome": "Molecules collected on the glass. Some chains broke down near hot spots.",
         "why": "In hot water, reactions are faster, too"
       },
       "choice3": {
         "label": "In the solution itself",
-        "outcome": "Without a catalyst, chains rarely occur, but the environment remains calm.",
+        "outcome": "New bonds form slowly in this solution.",
         "why": "Conditions are smoother, but molecules are less common"
       }
     },
     "saturation": {
       "title": "Organic concentration",
-      "story": "In a diluted solution, molecules are rarely found. If the water evaporates too quickly, the reactions will stop. How to change the concentration of organic matter?",
+      "story": "Molecules meet less often in dilute solutions. As water is lost, the mixture changes. How will you change the concentration of organic matter?",
       "choice1": {
         "label": "Let some water evaporate",
-        "outcome": "Reagents are more common and form new bonds.",
+        "outcome": "Some water evaporated. Molecules meet more often in the remaining solution.",
         "why": "The solution is thicker, molecules are easier to connect in chains"
       },
       "choice2": {
-        "label": "Dilute the mixture so that it does not dry out",
+        "label": "Add water to dilute the mixture",
         "outcome": "After the influx of water, there were fewer organic molecules in each drop.",
         "why": "Less drastic changes, but organics will dissipate"
       },
@@ -2817,11 +2844,11 @@
     },
     "chains": {
       "title": "Chain growth",
-      "story": "Short chains appeared in the solution. They are rare, and new connections between them are easily broken. Under what conditions can chain growth continue?",
+      "story": "Short chains have formed. Growth needs suitable building blocks and reactions that link them. Where will chains keep growing?",
       "choice1": {
-        "label": "Bring chains together on clay",
+        "label": "Bring fragments together on minerals",
         "outcome": "Minerals place the fragments next to each other and help them connect.",
-        "why": "Clay collects fragments next to each other, from which long chains grow"
+        "why": "Some surfaces help reactive units join"
       },
       "choice2": {
         "label": "Keep chains in cool water",
@@ -2849,13 +2876,13 @@
       },
       "choice3": {
         "label": "In free solution",
-        "outcome": "Chains live longer, but they don’t get complicated.",
+        "outcome": "Some chains survived in the cool solution, but few new bonds formed.",
         "why": "Less sudden change, but without support, short chains rarely connect"
       }
     },
     "assembly": {
       "title": "Assembly cycles",
-      "story": "When water evaporates, it is easier for molecules to connect. But from strong heat, the chains disintegrate. What conditions to create for the assembly of chains?",
+      "story": "Drying can favour certain linking reactions. Heat can speed up both assembly and breakdown. What will happen to the water along the shore?",
       "choice1": {
         "label": "Alternate drying and tides",
         "outcome": "After several cycles, longer chains appeared among the short chains.",
@@ -2874,10 +2901,10 @@
     },
     "rnaPeptides": {
       "title": "RNA and peptides",
-      "story": "Some RNA strands can speed up reactions. Next to them are peptides, short chains of amino acids. What combinations will benefit in this world?",
+      "story": "One hypothesis gives RNA a central role in early life. Suppose RNA and peptides, short chains of amino acids, are already present here. What will have an advantage?",
       "choice1": {
         "label": "RNA supported by peptides",
-        "outcome": "Next to the peptides, the RNA strands remained in shape longer.",
+        "outcome": "Some peptides helped these RNA strands retain their shape.",
         "why": "Stable form of a complex molecule"
       },
       "choice2": {
@@ -2901,7 +2928,7 @@
       },
       "choice2": {
         "label": "Disassemble the chains with heating and use the links again",
-        "outcome": "From heating, the chains broke into fragments suitable for new assembly.",
+        "outcome": "Some chains broke apart. A few fragments can still be reused.",
         "why": "Heat provides energy for reactions, but long chains break down"
       },
       "choice3": {
@@ -2912,7 +2939,7 @@
     },
     "membrane": {
       "title": "Protocell boundary",
-      "story": "The flow carries molecules in different directions. Some fatty acids themselves collect in bubbles. Where can reactions between molecules continue?",
+      "story": "Under suitable conditions, fatty acids form vesicles that can trap some of the mixture. Where will reactions continue?",
       "choice1": {
         "label": "In fatty acid bubbles",
         "outcome": "Under suitable conditions, fatty acids form a thin shell.",
@@ -2931,11 +2958,11 @@
     },
     "capture": {
       "title": "Molecular capture",
-      "story": "Next to the pores of minerals and in open water bubbles are formed. In this environment, it is RNA that serves as a sample for copies. What bubbles to leave for the next generation?",
+      "story": "Vesicles trapped different substances. In this scenario, RNA acts as a template for copying. Which vesicles will have an advantage?",
       "choice1": {
         "label": "With RNA strands inside",
-        "outcome": "The circuit is inside, and you need the right links and the right power source to replicate it.",
-        "why": "The shell protects RNA, it can collect new chains"
+        "outcome": "An RNA strand was trapped inside the vesicle. Copying it requires suitable building blocks and an energy source.",
+        "why": "A template is present, but copying still has to emerge"
       },
       "choice2": {
         "label": "Only with water inside, but with a strong shell",
@@ -2943,52 +2970,52 @@
         "why": "The shell is stable, but there is nothing to copy inside"
       },
       "choice3": {
-        "label": "With peptides instead of RNA",
-        "outcome": "There were short chains of amino acids inside, and by themselves, they don't provide inheritance.",
-        "why": "Peptides can speed up reactions, but there’s no template inside to copy"
+        "label": "With RNA and short peptides",
+        "outcome": "The vesicle enclosed both RNA and peptides. RNA serves as the template for copying.",
+        "why": "Reactions in the mixture release energy, but the membrane is less stable"
       }
     },
     "metabolism": {
-      "title": "Substance exchange",
-      "story": "Inside the bubble is running out of raw materials. Through wide pores, it easily enters the inside, but the contents go out. How will the exchange be arranged through the shell?",
+      "title": "Exchange with the environment",
+      "story": "Supplies inside the vesicle are running low. Different substances cross its membrane at different rates. Which vesicles will persist?",
       "choice1": {
-        "label": "Leave the pores open for free exchange",
+        "label": "Those with very permeable membranes",
         "outcome": "Molecules come in, but some of the contents leak.",
         "why": "Raw materials and fuels come in, but the contents leak easily"
       },
       "choice2": {
-        "label": "Close all pores to hold the contents",
-        "outcome": "The inside is protected, but without exchange, the reactions slow down.",
-        "why": "The contents are protected, but the raw materials are not coming in"
+        "label": "Slow exchange through a dense membrane",
+        "outcome": "Little material crossed the membrane. Reactions drew on the reserves inside.",
+        "why": "Concentration must stay at 60 or higher after using reserves"
       },
       "choice3": {
-        "label": "Pass only small molecules through the pores",
-        "outcome": "Small molecules get in, and large chains stay in the bubble.",
+        "label": "Those with selectively permeable membranes",
+        "outcome": "Some small molecules cross the membrane. Long RNA strands stay inside.",
         "why": "Raw materials go inside, large chains remain in the bubble"
       }
     },
     "division": {
       "title": "Growth and division",
-      "story": "The current stretches the protocell shell. When divided, the molecules are distributed unevenly among the offspring. How will the protocells divide?",
+      "story": "As a membrane grows, it can stretch into a tube that currents break apart. Its contents are shared unevenly. How will protocells divide?",
       "choice1": {
         "label": "Divide the grown bubbles in two",
         "outcome": "Both parts receive a shell, but only some retain the original set of molecules.",
         "why": "Rapid reproduction, the shells are easier to tear"
       },
       "choice2": {
-        "label": "Less often to divide, giving the shell stronger",
-        "outcome": "The bubble has time to strengthen, but it rarely reproduces.",
+        "label": "Favour slow-growing vesicles",
+        "outcome": "In this group, membranes rupture less often, but divisions are rarer too.",
         "why": "Less damage, but fewer new combinations"
       },
       "choice3": {
         "label": "Let the flow divide the bubbles",
-        "outcome": "Some offspring get the right molecules, others are empty.",
+        "outcome": "Flow split the elongated vesicles. Some fragments received no RNA.",
         "why": "More options, but content is unevenly distributed"
       }
     },
     "heredity": {
       "title": "The problem of inheritance",
-      "story": "Imagine that in some bubbles RNA is already copied. Some copies can withstand change, others quickly disintegrate. How to choose bubbles for the next generation?",
+      "story": "How RNA copying first arose remains unknown. In this scenario it already occurs in some vesicles. Which vesicles will leave more offspring?",
       "choice1": {
         "label": "Select bubbles with stable RNA",
         "outcome": "Reliable shells and chains are more likely to survive the next cycle.",
@@ -3007,11 +3034,11 @@
     },
     "catalysis": {
       "title": "Catalysis",
-      "story": "Bubbles with the same supply of raw materials grow differently. Some RNA strands accelerate reactions within the shell. What kind of growth can we support?",
+      "story": "Some RNA molecules act as catalysts. They speed up specific reactions without supplying the energy for them. What will give this lineage an advantage?",
       "choice1": {
-        "label": "Connect RNA to short chains of amino acids",
+        "label": "Favour interactions between RNA and peptides",
         "outcome": "The peptides helped the RNA retain its shape, and the reactions within the bubble continued.",
-        "why": "Together, the molecules can accelerate the assembly of chains and reactions that give energy"
+        "why": "Some peptides help RNA retain its active shape"
       },
       "choice2": {
         "label": "Slow down growth so that the shell has time to strengthen",
@@ -3020,8 +3047,8 @@
       },
       "choice3": {
         "label": "Accelerate RNA copying",
-        "outcome": "Bubbles started to grow faster, and as you copied them in a hurry, errors in this line became more frequent.",
-        "why": "More copies, but the risk of errors increases"
+        "outcome": "This lineage made more RNA copies in the same time and used up more raw material.",
+        "why": "More copies consume more material and energy"
       }
     },
     "information": {
@@ -3035,7 +3062,7 @@
       "choice2": {
         "label": "Continue to use RNA",
         "outcome": "RNA stores information and speeds up reactions, but some of its chains quickly disintegrate.",
-        "why": "Fewer copying steps, more vulnerable writing"
+        "why": "RNA copying already works here, but some strands degrade rapidly"
       },
       "choice3": {
         "label": "Copy RNA less often, but more accurately",
@@ -3053,7 +3080,7 @@
       },
       "choice2": {
         "label": "Absorb and break down organics",
-        "outcome": "Cells take more of the organics out of the environment, and some of it is used to generate energy, and the rest is stored inside.",
+        "outcome": "Reactions involving organic compounds release energy. Cells use some of it for growth.",
         "why": "More raw materials and fuel, but when splitting, some of the necessary molecules are lost"
       },
       "choice3": {
@@ -3064,7 +3091,7 @@
     },
     "selection": {
       "title": "Copying accuracy",
-      "story": "When copying sometimes there are random changes. Some help the descendants to survive, others interfere. How often will there be errors in this line?",
+      "story": "Copying errors occur. Many changes are neutral, some are harmful, and some help in particular environments. How accurate will copying be?",
       "choice1": {
         "label": "Maintain moderate variability",
         "outcome": "Descendants are slightly different, and in new environments, more likely to breed are those whose traits give an advantage.",
@@ -3083,7 +3110,7 @@
     },
     "lineages": {
       "title": "First cell lines",
-      "story": "In some protocells, the descendants accurately inherit the signs, while others often have new variants. Others grow fast as long as they have enough food. Which line will get the advantage?",
+      "story": "Offspring inherit differences. Some lineages copy strands more accurately, others grow faster when food is abundant. Which will leave more offspring here?",
       "choice1": {
         "label": "A line with sustained inheritance",
         "outcome": "Descendants retain working combinations of traits.",
@@ -3102,8 +3129,8 @@
     },
     "gas": {
       "clouds": {
-        "title": "Life in the clouds",
-        "story": "Imagine a layer of liquid water droplets in the clouds of a gas giant. Deeper down, the heat turns them to vapor. Which currents will dominate the clouds?",
+        "title": "Cloud droplets",
+        "story": "Assume liquid water droplets persist in these clouds. Whether life could originate there is unknown. Which currents dominate?",
         "choice1": {
           "label": "Sustain the updrafts",
           "outcome": "The streams kept the droplets in a cool layer of clouds.",
@@ -3162,7 +3189,7 @@
     "ice": {
       "shelter": {
         "title": "Under the ice",
-        "story": "The star's light barely reaches the icy crust. The internal heat can melt the ice from below. How will the ice crust of the planet change?",
+        "story": "Little light reaches below thick ice. Internal heat may sustain an ocean beneath it. How will the icy crust change?",
         "choice1": {
           "label": "Trap heat beneath the ice",
           "outcome": "There's liquid water under the crust.",
@@ -3219,6 +3246,9 @@
       }
     },
     "alternate": {
+      "concentrated": "Some water froze. The remaining brine became richer in organic compounds.",
+      "freeze": "Let some water freeze",
+      "brine": "As ice forms, many solutes remain in the liquid. How will you change the concentration of organic matter in the brine?",
       "dust": {
         "title": "Space dust",
         "story": "Ice and dust bring new compounds. Strong shocks can destroy already accumulated molecules. Is it worth replenishing the reserves of organic matter at the expense of comets and dust?",
@@ -3265,13 +3295,13 @@
             "why": "Heat speeds up reactions, but threatens overheating"
           },
           "choice2": {
-            "label": "Light in the cracks",
-            "outcome": "Light penetrated through the cracks in the ice.",
+            "label": "Light near the ice surface",
+            "outcome": "Light triggered reactions in the top layer of ice. The deep ocean remained dark.",
             "why": "Light triggers reactions, top layer vulnerable"
           },
           "choice3": {
             "label": "Reactions of water to rock",
-            "outcome": "The water reacted with the minerals, and the resulting hydrogen became the source of energy for other reactions.",
+            "outcome": "Water reacted with rock, producing hydrogen. Some reactions involving this hydrogen can release energy.",
             "why": "Reactions with hydrogen provide energy for assembly, but heat damages chains"
           }
         }
@@ -3310,7 +3340,7 @@
           "choice3": {
             "label": "On the border with the ice",
             "outcome": "Organics have accumulated under the ice crust.",
-            "why": "Light gives energy, ice displaces impurities in the water, but cracks can freeze"
+            "why": "As ice forms, solutes may accumulate in the remaining liquid"
           }
         }
       },
@@ -3325,8 +3355,8 @@
         "choice2": {
           "labelGas": "In small drops",
           "labelIce": "In the pockets of the brine",
-          "outcome": "In a small drop, some of the water left, and the remaining molecules were closer to each other.",
-          "why": "In a small volume, the solution is thicker and heats up faster"
+          "outcome": "Some water left the solution. Molecules meet more often in the remaining liquid.",
+          "why": "Losing water concentrates the remaining solutes"
         },
         "choice3": {
           "label": "In a large volume of water",
@@ -3371,12 +3401,12 @@
           "why": "On heated glass, both assembly and decay go faster"
         },
         "choice3": {
-          "label": "The solution will remain clean",
+          "label": "Keep molecules in solution",
           "outcome": "The molecules were left in solution.",
           "why": "Without support, molecules are more difficult to connect"
         }
       },
-      "saturation": "Some of the water goes away, but the dissolved substances remain. In a thick solution, the molecules are more common, but without liquid water, the reactions will stop. How to change the concentration of organic matter?",
+      "saturation": "As cloud droplets shrink, dissolved compounds remain. How will you change their concentration in the droplets?",
       "heat": "Heat the solution",
       "assembly": {
         "title": "Assembly cycles",
@@ -3386,7 +3416,7 @@
           "labelGas": "Alternate evaporation and condensation",
           "labelIce": "Alternate freezing and thawing",
           "outcome": "With each cycle, the links come together again.",
-          "why": "In a thick solution, chains grow faster, but not all can withstand changing conditions"
+          "why": "Concentration favours encounters, but some bonds break"
         },
         "choice2": {
           "label": "Maintain a constant temperature",
@@ -3401,13 +3431,137 @@
       }
     }
   },
+  "mindLife": {
+    "testStory": "Some foragers succeed more often than others. Both their movements and the surroundings differ.",
+    "testQuestion": "How can they find out what affects success?",
+    "testLabel": "Compare two movements under the same conditions",
+    "testOutcome": "Across several attempts one movement yielded food more often. Other surroundings may give different results.",
+    "testYoung": "Let the young try both methods",
+    "testYoungOutcome": "The young learned to adjust their movements when prey slipped away.",
+    "setback": "The current has shifted. The young repeat the familiar movement, but food slips away.",
+    "setbackQ": "How can the group recover the technique?",
+    "repair": "Reconstruct the movement with a learner",
+    "repairNote": "The learner repeated a familiar movement and a mentor helped redirect it.",
+    "adjust": "Check when prey slips away",
+    "adjustNote": "The hunters changed their timing and caught prey again.",
+    "abandon": "Stop practising and seek other food",
+    "abandonNote": "The group found other food. Without practice the young forgot some movements.",
+    "personal": "Mentors corrected mistakes in time. The young can now repeat the movement independently.",
+    "shared": "After the group demonstration, the young recognise the main movements and pick up details faster.",
+    "fed": "Adults spent longer foraging. The group had energy for independent attempts.",
+    "compare": "Comparing trials under the same conditions helped isolate the problem.",
+    "peer": "The learners had tried both methods. Together they reconstructed the missing step.",
+    "warning": "Distinct signals helped the warning travel without confusion.",
+    "reserve": "Several foragers retained the technique and put food aside.",
+    "archive": "Comparing examples helped the young recognise a familiar sequence of signals.",
+    "practice": "The technique varied between groups. At the meeting the young demonstrated it to each other.",
+    "specialists": "Specialists recalled signs of safe shelter the young had not yet learned.",
+    "partial": "Technique partly lost",
+    "few": "Few know the technique",
+    "many": "Young learn the technique",
+    "recovered": "Technique recovered",
+    "unpractised": "Practice stopped. The young remember only fragments of the movement.",
+    "relearn": "The remaining experts demonstrated the missing step. The young regained the skill.",
+    "alarmFilm": "Warning of danger",
+    "toolFilm": "A new way to forage",
+    "signFilm": "A sign for something absent",
+    "transferFilm": "The next generation",
+    "alarmNote": "One detected danger. The others took cover after the signal.",
+    "foodNote": "The young repeated the adults’ technique.",
+    "past": "A second sign indicates that danger has passed.",
+    "order": "The sequence of signs conveys the order of events.",
+    "place": "A familiar signal prompts a detour around danger.",
+    "drySetback": "At the new site the food slips away. The young repeat the familiar movement without success.",
+    "rhythm": "Those tracking feeding time noticed that the location changed while the timing stayed the same.",
+    "watch": "The young already watched the group and copied the movements more precisely.",
+    "teach": "A familiar signal brings the young together to demonstrate the skill to each other.",
+    "signalNote": "The group distinguishes food and shelter signals.",
+    "mentorCost": "Long lessons take time away from foraging. The young depend on adults for longer.",
+    "groupCost": "A shared demonstration saves time, but learners must work out some movements alone.",
+    "delayCost": "More food now, but the young start their first attempts unprepared.",
+    "trial": "Learners repeat the movement and compare results.",
+    "skillLabel": "Foraging skill",
+    "specialistFilm": "Only a few learners mastered the technique.",
+    "archiveFilm": "The young reconstructed the sequence of signals.",
+    "practiceFilm": "The young now demonstrate the skill themselves."
+  },
+  "creatureLife": {
+    "boundary": "At the boundary, contractions of the cavity walls help retain food.",
+    "quiet": "In calm surroundings, moving the rim is enough to guide food into the cavity.",
+    "current": "Contractions across the surface help the body hold its shape in a current.",
+    "shadow": "A change in light gives the attacker away. Which defence will spread through the population?",
+    "flash": "Under the ice, disturbed organisms emit a flash that reveals a predator. How will descendants escape?",
+    "trail": "A current carries the predator’s chemical trail to the group. Shifting flow makes it hard to locate. How will descendants respond?",
+    "vibration": "The predator’s lunge sends out vibrations. Even in darkness these can be detected, but time is short. How will descendants evade the attack?",
+    "reduction": "Over many generations in dim conditions, this lineage lost its eyespots. Descendants detect threats through vibrations.",
+    "cost": "In this branch descendants lose eyespots and rely on vibrations",
+    "loss": "Loss of eyespots",
+    "flank": "Predators that intercepted prey during turns left more offspring.",
+    "ambush": "Over generations, ambush hunting spread among predators. The familiar cue now arrives late.",
+    "feint": "Hunters whose feints triggered an early escape response left more offspring.",
+    "flankBonus": "A coordinated turn and a warning let both groups scatter before the strike.",
+    "ambushBonus": "The group associated silence with ambush and hid in time.",
+    "feintBonus": "Silence provided another cue. The group wasted less energy on false alarms.",
+    "alternatives": "Possible branches",
+    "model": "Alternative body plans for the same ancestry and habitat. Only the chosen branch is part of this history.",
+    "actual": "Your branch",
+    "lost": "Lost from the simulated ecosystem",
+    "contact": "First encounter",
+    "escape": "Escaping a predator",
+    "lightCue": "A change in light revealed the predator",
+    "chemicalCue": "The current carried a chemical cue",
+    "waveCue": "Vibrations revealed the lunge",
+    "turn": "Coordinated turn",
+    "memory": "Early escape from a familiar threat",
+    "reflex": "Rapid escape reflex",
+    "feeding": "Cavity contractions help build up reserves before a long journey.",
+    "edges": "Mobile edges help the animal turn and leave before food runs out.",
+    "surface": "Whole-body contractions help animals move regularly between feeding sites.",
+    "partners": "Local resources sustain the microbes. Exchange with them helps feed the young.",
+    "prey": "Small prey stay in this area, so hunters go hungry less often.",
+    "filter": "The current brings fresh food to the filters.",
+    "retreat": "Settle in the dim zone",
+    "deep": "Settle in dark waters near the bottom",
+    "mist": "Remain in thick mist for many generations"
+  },
+  "colonyLife": {
+    "competition": "An alternative food source helps the large group compete with single cells.",
+    "disperse": "Rapid division helps small groups settle new sites ahead of single cells.",
+    "timing": "The colony replenishes its stores when competitors are less active, without growing.",
+    "kin": "Close relatives often share inherited traits. Direct transfer sustained neighbours that also shared food.",
+    "switching": "Compatible cells stayed in contact during the switch. Exchange resumed sooner.",
+    "exchange": "A partner’s contribution triggers a return flow. Cells that release nothing receive less.",
+    "repair": "Outer cells supply the damaged area. New cells close the gap sooner.",
+    "replace": "Cells already switch roles in response to signals. Neighbours replaced the damaged layer sooner.",
+    "independent": "Edge cells feed independently. More stores remain for others as the layer slowly regrows.",
+    "large": "In a large colony the centre is farther away. Outer cells consume nutrients faster than diffusion supplies the interior. How will inner cells be fed?",
+    "small": "Diffusion paths are short in small groups. Descendants now have extra cell layers. How can nutrients keep reaching the interior?",
+    "limited": "Slow growth saved resources. In dense patches outer cells still intercept food. How can nutrients be distributed between layers?",
+    "wave": "First wave",
+    "waveA": "Cells contract one after another.",
+    "waveB": "Cilia drive water back. The colony moves forward.",
+    "steer": "First turn",
+    "steerA": "Cells on one side contract together.",
+    "steerB": "The flow shifts and the colony turns.",
+    "drift": "Riding the current",
+    "driftA": "The colony drifts alongside food particles.",
+    "driftB": "It saves energy, but the current sets its course.",
+    "slowCentre": "In a large body, slower growth of inner cells reduces demand for scarce nutrients in the centre.",
+    "flexible": "In small groups, new growth zones quickly reshape the whole body.",
+    "reserves": "Stores saved during slow growth helped reinforce the rim.",
+    "competitionView": "Single cells near the edge intercept food. Gold dots track nutrients.",
+    "cheatView": "Gold dots track nutrients. One outer cell accumulates them without passing them on.",
+    "directView": "Elongated outer cells pass nutrients inward. Gold dots trace the transfer.",
+    "switchView": "Different cells take turns gathering food. Gold dots show where exchange is happening.",
+    "selfView": "Cells feed independently. Outer cells intercept food and little reaches the centre."
+  },
   "cells": {
     "periods": {
       "single": "Single-celled",
       "competition": "Competition and symbiosis",
       "colony": "Colony",
       "specialization": "Cell specialization",
-      "organism": "First organism",
+      "organism": "Body development",
       "body": "Body and organs",
       "nerves": "Nervous system",
       "habitats": "New environments",
@@ -3456,7 +3610,7 @@
       "title": "Cell boundary",
       "story": "Impurities entered the cell with its food. They make it harder to absorb nutrients. How can the cell keep them out and still get food?",
       "choice1": {
-        "label": "Narrow the pores of the shell",
+        "label": "Reduce membrane permeability",
         "outcome": "Less venom has penetrated. With scant nutrition, cells have a harder time growing.",
         "why": "Less poison and food gets inside"
       },
@@ -3514,7 +3668,7 @@
       "story": "Two groups of cells feed on the same source. The faster they divide, the sooner food ends. How do cells deal with competition for food?",
       "choice1": {
         "label": "Spending energy on the development of new feed",
-        "outcome": "While the cells got used to the new food, some of them died, but now there is enough food.",
+        "outcome": "Cells able to use a different food source left more offspring. Competition for the original food eased.",
         "why": "New food source reduces competition, but not everyone will survive the transition"
       },
       "choice2": {
@@ -3572,7 +3726,7 @@
       "choice1": {
         "label": "Keep the cell inside and exchange substances",
         "outcome": "The small cell gets protected, the host gets nutrients, and over time, it becomes more dependent on the partner.",
-        "why": "A constant source of food and dependence on a partner"
+        "why": "The partner supplies nutrients as long as exchange continues"
       },
       "choice2": {
         "label": "Release the cell after the exchange",
@@ -3644,10 +3798,10 @@
     },
     "size": {
       "title": "Size of colony",
-      "story": "A large colony is more difficult to swallow, but its growth takes up reserves. How to manage excess food?",
+      "story": "Single cells rapidly take up food beside the colony. A small predator can swallow them but cannot engulf a large group. How large will the colony grow?",
       "choice1": {
         "label": "Growing a Large Colony",
-        "outcome": "A large colony is experiencing attacks.",
+        "outcome": "The predator switched to single cells. Less food reached the centre of the large colony.",
         "why": "A large group is harder to swallow, harder to feed"
       },
       "choice2": {
@@ -3663,15 +3817,15 @@
     },
     "motion": {
       "title": "Joint movement",
-      "story": "The current carries the colony past the accumulations of food. To change course, the cells need to contract together and waste supplies. How will the colony move?",
+      "story": "Cilia beat on the colony surface. Cell contractions change the shape of the rim and redirect water. How will the colony move among food particles?",
       "choice1": {
-        "label": "Pass on a wave of cuts",
+        "label": "Coordinate a contraction wave with beating cilia",
         "outcome": "A wave of muscle-like contractions turns the colony but quickly uses up reserves.",
         "why": "The colony can steer, but contractions take effort and use up food"
       },
       "choice2": {
-        "label": "Pull the colony forward by cutting the front edge",
-        "outcome": "The front edge is pulling the colony behind it. It's taking some of the supplies.",
+        "label": "Steer by contracting one side",
+        "outcome": "One edge bent. The flow from the cilia turned the colony away from the predator.",
         "why": "Together it is easier to get away from the predator, but it is difficult to fold and you need food"
       },
       "choice3": {
@@ -3766,7 +3920,7 @@
       },
       "choice2": {
         "label": "Change the direction of growth after food",
-        "outcome": "The body changes its contour after the food.",
+        "outcome": "Cells near food divided more often. Over time the body extended in that direction.",
         "why": "Easier to find new food, but growing edge vulnerable"
       },
       "choice3": {
@@ -3804,7 +3958,7 @@
       },
       "choice2": {
         "label": "Growing a descendant from a single cell",
-        "outcome": "Cells go through all stages of development again.",
+        "outcome": "A new body grew from one cell. This start reduces genetic differences among its cells.",
         "why": "You can rebuild the body, but the cell is vulnerable"
       },
       "choice3": {
@@ -3889,18 +4043,18 @@
       "title": "Separation of roles",
       "story": "Some cells take food from the colony but have stopped feeding their neighbors. These cells divide faster. How will the colony share food?",
       "choice1": {
-        "label": "Some cells feed the rest",
-        "outcome": "External cells transmit food to those in the center.",
+        "label": "Transfer food directly from outer cells to neighbours",
+        "outcome": "Outer cells gather food and inner cells support the body. Direct transfer leaves less food in the shared fluid.",
         "why": "Internal cells are safe, but they have to be fed"
       },
       "choice2": {
-        "label": "Cells change roles on signal",
-        "outcome": "At the signal of the neighbors, the cells change work.",
+        "label": "Switch roles in response to exchange signals",
+        "outcome": "Where contributions fell, nearby cells switched to gathering food. The switch took time.",
         "why": "You can replace any cell, but when the roles change, the protection is weaker"
       },
       "choice3": {
         "label": "All cells feed on their own",
-        "outcome": "Each cell produces its own food.",
+        "outcome": "Less food remained in the shared fluid. Inner cells now depend heavily on incoming water.",
         "why": "Less dependence on neighbors, more difficult to change roles"
       }
     },
@@ -3928,7 +4082,7 @@
       "story": "Body shape affects how offspring move, forage, and defend themselves. How will their body be arranged?",
       "choice1": {
         "label": "Two mirror halves with common front end",
-        "outcome": "Both sides of the body grew the same.",
+        "outcome": "Similar structures grew on either side of the long axis. The body now has a front and a rear.",
         "why": "Easier to turn after the prey, but the chase takes away strength"
       },
       "choice2": {
@@ -3937,7 +4091,7 @@
         "why": "Rays protect all sides of the body but limit changes in movement"
       },
       "choice3": {
-        "label": "Soft body, in which any edge can become the front",
+        "label": "Grow without a fixed axis of symmetry",
         "outcome": "When moving, the body is stretched, then compressed.",
         "why": "You can skirt obstacles, but changing shape takes power"
       }
@@ -4011,10 +4165,10 @@
     },
     "oxygen": {
       "title": "Oxygen in water",
-      "story": "In light, microbes release oxygen. In quiet backwaters, other organisms quickly consume it, and it is difficult to hold on to the current. Where will the descendants live?",
+      "story": "In this pool, photosynthetic microbes release oxygen. In sheltered bays respiration uses oxygen faster than it is replenished. Where will descendants live?",
       "choice1": {
         "label": "On the shallows, where there is plenty of oxygen, but little food",
-        "outcome": "There was enough oxygen on the shoals for even a large colony, and the feed ran out quickly.",
+        "outcome": "Sunlit water supported active animals, but competition depleted the food supply.",
         "why": "Easy to breathe, harder to feed"
       },
       "choice2": {
@@ -4024,7 +4178,7 @@
       },
       "choice3": {
         "label": "In the stirred water",
-        "outcome": "The stream brought in oxygen-rich water, and only a fraction of the offspring learned to hold on to the current.",
+        "outcome": "The current brought oxygen-rich water. Individuals that could hold their position left more offspring.",
         "why": "Different depths are available, but the flow carries away the weak"
       }
     },
@@ -4071,7 +4225,7 @@
       "story": "The predator can be seen before it touches the body. What traits do descendants respond to most sensitively?",
       "choice1": {
         "label": "Shifting light and shadow",
-        "outcome": "Now even a fleeting shadow warns of danger.",
+        "outcome": "Descendants retreat when light suddenly dims. Harmless shadows sometimes trigger false alarms.",
         "why": "You can remember the shadow of a predator, but the first encounters are dangerous"
       },
       "choice2": {
@@ -4087,7 +4241,7 @@
     },
     "brain": {
       "title": "Nerve centers",
-      "story": "One end of the body found food, the other touched the predator. By combining the signals, you can remember a dangerous combination. The local response is more rapid. How do you connect body parts?",
+      "story": "One edge touches food while another detects a predator. A local response allows rapid withdrawal, while links between regions coordinate movement. How is the network organised?",
       "choice1": {
         "label": "Collect signals in one node",
         "outcome": "The signals converge in one place, but a large node needs a lot of power.",
@@ -4658,7 +4812,7 @@
     },
     "planning": {
       "title": "Memory and planning",
-      "story": "The experience of the past seasons helps to anticipate changes. How will the descendants choose the path?",
+      "story": "Some individuals associate familiar seasonal cues with food. How will experience influence their route?",
       "choice1": {
         "label": "Remembering the change of seasons",
         "outcome": "Descendants will recognize the first signs of a change of season.",
@@ -4733,7 +4887,7 @@
       "story": "One individual has found a way to get food during the hungry season. In order for the technique to survive it, others need to master it and pass it on. How to use a new way of obtaining food?",
       "choice1": {
         "label": "Let the young people practice together",
-        "outcome": "Watching each other, the young mastered a new technique.",
+        "outcome": "The young copied the technique from one another. Later the next generation copied them in turn.",
         "why": "Young people adopt successful techniques, but during the tests they have time to weaken"
       },
       "choice2": {
@@ -4819,7 +4973,7 @@
           "why": "Feeding helps to grow, hunting consumes stocks"
         },
         "choice3": {
-          "label": "Catch fog droplets",
+          "label": "Filter food from mist droplets",
           "outcome": "Along with the drops of fog, food enters the body.",
           "why": "Safe as long as there's fog around"
         }
@@ -4829,7 +4983,7 @@
         "story": "Rising air keeps the colonies aloft. Outside the moist layer, drops freeze or evaporate. Where should the colonies stay?",
         "choice1": {
           "label": "At the illuminated border",
-          "outcome": "There's enough light at the edge of the clouds to grow.",
+          "outcome": "Light at the cloud edge sustains photosynthetic microbes that feed other organisms.",
           "why": "Light is enough for growth, but drops with food are not enough"
         },
         "choice2": {
@@ -4955,7 +5109,7 @@
     "ice": {
       "darkness": {
         "title": "Life without light",
-        "story": "It's dark under the thick ice. At the bottom, microbes use the energy of chemical reactions. How do you get food?",
+        "story": "Little sunlight penetrates thick ice. In this model, microbes near the bottom obtain energy from chemical reactions. How will the animals feed?",
         "choice1": {
           "label": "Living with microbes at sources",
           "outcome": "Germs at warm springs feed the host even in the dark.",
@@ -5585,54 +5739,198 @@
   },
   "formTrigger": "Episode 3, turn {turn}, choice {choice}",
   "formTraits": {
-    "leaf": ["Broad surface", "Fragile edges"],
-    "segmented": ["Flexible joints", "Long nerve paths"],
-    "ribbon": ["Current riding", "Narrow throat"],
-    "wing": ["Mobile fins", "Needs a current"],
-    "spindle": ["Burst speed", "Small filter area"],
-    "octopus": ["Gripping arms", "Costly coordination"],
-    "webbedOctopus": ["Protective shell", "Heavy shell"],
-    "star": ["Independent arms", "Slow travel"],
-    "jellyfish": ["Feeding drift", "Tiring pulses"],
-    "polyp": ["Feeding folds", "Fixed anchor"],
-    "rosette": ["Radial network", "Small mouths"],
-    "rayDisc": ["Sensitive rim", "Prone to drift"],
-    "crown": ["Grasping crown", "Costly regrowth"],
-    "amoeba": ["Flexible shape", "No rigid support"],
-    "bubbles": ["Gas reserve", "Bubble rupture"],
-    "spiral": ["Long gut", "Overloaded coils"],
-    "fan": ["Dense fringe", "Particles wash away"],
-    "network": ["Quick capture", "Fragile threads"],
-    "braid": ["Strong fibres", "Signal delay"],
-    "glider": ["Agile flight", "Needs space"],
-    "flapper": ["Rapid dispersal", "Powerful wingbeats"],
-    "sixLegged": ["Steady gait", "Costly nest patrol"],
-    "armoured": ["Clutch defence", "Heavy claws"],
-    "fourWinged": ["Formation flight", "Lengthy flight training"],
-    "flipper": ["Long swims", "Wide turning circle"],
-    "upright": ["Free hands", "Helpless young"],
-    "climber": ["Cliff shelters", "Difficult descent"],
-    "sail": ["Tailwind travel", "Exposed sail"],
-    "lightTrap": ["Filtering fans", "Plankton depletion"],
-    "balloon": ["Passive lift", "Slow altitude changes"],
-    "spider": ["Protective cocoon", "Abandoned web"],
-    "combTail": ["Crest strike", "Heavy tail"],
-    "fanWing": ["Access to tall shoots", "Unsteady on scree"],
-    "halo": ["Droplet harvest", "Combs dry out"],
-    "cloudWhale": ["Shared fat reserves", "Long gestation"],
-    "thunder": ["Electroreception", "Electrical interference"],
-    "skyReef": ["Shared scaffold", "Colony fragmentation"],
-    "vortex": ["Droplet capture", "Dangerous turbulence"],
-    "lightSail": ["Solar metabolism", "Shading"],
-    "yeti": ["Thick fur", "Overheating"],
-    "iceSeal": ["Ice-hole hunting", "Needs breathing holes"],
-    "deepSinger": ["Glowing lure", "Slow reproduction"],
-    "iceWalker": ["Surface access", "Costly walking"],
-    "iceBorer": ["Hidden food", "Worn blades"],
-    "crystalCrab": ["Crystal armour", "Mineral demand"],
-    "lightWeaver": ["Light signals", "Attracts predators"],
-    "kamnezvon": ["Stone armour", "Rigid plates"],
-    "echolov": ["Echo tracking", "Delicate membranes"]
+    "leaf": [
+      "Broad surface",
+      "Fragile edges"
+    ],
+    "segmented": [
+      "Flexible joints",
+      "Long nerve paths"
+    ],
+    "ribbon": [
+      "Current riding",
+      "Narrow throat"
+    ],
+    "wing": [
+      "Mobile fins",
+      "Needs a current"
+    ],
+    "spindle": [
+      "Burst speed",
+      "Small filter area"
+    ],
+    "octopus": [
+      "Gripping arms",
+      "Costly coordination"
+    ],
+    "webbedOctopus": [
+      "Protective shell",
+      "Heavy shell"
+    ],
+    "star": [
+      "Independent arms",
+      "Slow travel"
+    ],
+    "jellyfish": [
+      "Feeding drift",
+      "Tiring pulses"
+    ],
+    "polyp": [
+      "Feeding folds",
+      "Fixed anchor"
+    ],
+    "rosette": [
+      "Radial network",
+      "Small mouths"
+    ],
+    "rayDisc": [
+      "Sensitive rim",
+      "Prone to drift"
+    ],
+    "crown": [
+      "Grasping crown",
+      "Costly regrowth"
+    ],
+    "amoeba": [
+      "Flexible shape",
+      "No rigid support"
+    ],
+    "bubbles": [
+      "Gas reserve",
+      "Bubble rupture"
+    ],
+    "spiral": [
+      "Long gut",
+      "Overloaded coils"
+    ],
+    "fan": [
+      "Dense fringe",
+      "Particles wash away"
+    ],
+    "network": [
+      "Quick capture",
+      "Fragile threads"
+    ],
+    "braid": [
+      "Strong fibres",
+      "Signal delay"
+    ],
+    "glider": [
+      "Agile flight",
+      "Needs space"
+    ],
+    "flapper": [
+      "Rapid dispersal",
+      "Powerful wingbeats"
+    ],
+    "sixLegged": [
+      "Steady gait",
+      "Costly nest patrol"
+    ],
+    "armoured": [
+      "Clutch defence",
+      "Heavy claws"
+    ],
+    "fourWinged": [
+      "Formation flight",
+      "Lengthy flight training"
+    ],
+    "flipper": [
+      "Long swims",
+      "Wide turning circle"
+    ],
+    "upright": [
+      "Free hands",
+      "Helpless young"
+    ],
+    "climber": [
+      "Cliff shelters",
+      "Difficult descent"
+    ],
+    "sail": [
+      "Tailwind travel",
+      "Exposed sail"
+    ],
+    "lightTrap": [
+      "Filtering fans",
+      "Plankton depletion"
+    ],
+    "balloon": [
+      "Passive lift",
+      "Slow altitude changes"
+    ],
+    "spider": [
+      "Protective cocoon",
+      "Abandoned web"
+    ],
+    "combTail": [
+      "Crest strike",
+      "Heavy tail"
+    ],
+    "fanWing": [
+      "Access to tall shoots",
+      "Unsteady on scree"
+    ],
+    "halo": [
+      "Droplet harvest",
+      "Combs dry out"
+    ],
+    "cloudWhale": [
+      "Shared fat reserves",
+      "Long gestation"
+    ],
+    "thunder": [
+      "Electroreception",
+      "Electrical interference"
+    ],
+    "skyReef": [
+      "Shared scaffold",
+      "Colony fragmentation"
+    ],
+    "vortex": [
+      "Droplet capture",
+      "Dangerous turbulence"
+    ],
+    "lightSail": [
+      "Solar metabolism",
+      "Shading"
+    ],
+    "yeti": [
+      "Thick fur",
+      "Overheating"
+    ],
+    "iceSeal": [
+      "Ice-hole hunting",
+      "Needs breathing holes"
+    ],
+    "deepSinger": [
+      "Glowing lure",
+      "Slow reproduction"
+    ],
+    "iceWalker": [
+      "Surface access",
+      "Costly walking"
+    ],
+    "iceBorer": [
+      "Hidden food",
+      "Worn blades"
+    ],
+    "crystalCrab": [
+      "Crystal armour",
+      "Mineral demand"
+    ],
+    "lightWeaver": [
+      "Light signals",
+      "Attracts predators"
+    ],
+    "kamnezvon": [
+      "Stone armour",
+      "Rigid plates"
+    ],
+    "echolov": [
+      "Echo tracking",
+      "Delicate membranes"
+    ]
   },
   "forms": {
     "iceSeal": "Iceflipper",
@@ -5729,8 +6027,8 @@
       "culture": "Culture"
     },
     "lessons": {
-      "intellect": "It helps to check guesses and find new ways to get food.",
-      "language": "It allows you to explain the plan to those who have not seen the event.",
+      "intellect": "A game measure of how the group tests ideas and changes behaviour. These abilities can evolve independently in different species.",
+      "language": "Helps distinguish signals and convey information to others.",
       "cohesion": "Helping each other frees up time to learn. At 55 intelligence or more, keep cohesion at 15 or higher. During a food shortage you need at least 20 cohesion, whatever your intelligence.",
       "culture": "It preserves discoveries after the change of generations."
     },
@@ -5890,7 +6188,7 @@
       }
     },
     "tools": {
-      "title": "Guns",
+      "title": "Foraging techniques",
       "question": "What will the rest of us do if we see a good reception?",
       "choice2": {
         "outcome": "The young have mastered the technique, but for now they are lost when conditions change.",
@@ -5932,11 +6230,11 @@
       }
     },
     "awareness": {
-      "title": "Self-awareness",
+      "title": "Recognising a signal",
       "story": "The movements of the group are folded into a common pattern, and when the juvenile freezes, part of the pattern disappears.",
       "question": "How do you know which part of the pattern depends on it?",
       "choice1": {
-        "outcome": "The youngster recognized her sign, and while she was checking her guess, the rest of them were out of rhythm.",
+        "outcome": "Repeating the movement brought back the response. The youngster learned to predict it, but the group lost its rhythm.",
         "label": "Repeat movement and compare response"
       },
       "choice2": {
@@ -6115,7 +6413,7 @@
     },
     "learningRisk": "Risk of exhaustion · Cohesion below 15",
     "cohesionRisk": "Risk of hunger · Cohesion below 20",
-    "unaffordable": "Learning required more and more energy, and without mutual aid, the group didn't have enough food to survive.",
+    "unaffordable": "Adults spent time teaching and foraged less. In this group there was too little support to feed the young.",
     "exhausted": "After the change in conditions, the disparate groups could not get enough food. The population became extinct.",
     "visitorsMissed": "The guests did not wait for a response and left the orbit.",
     "onlySpecies": "On the planet, only your species has learned to preserve the discoveries of generations.",
@@ -6177,11 +6475,11 @@
       "story": "Skillful foragers don't have time to feed the group or work with the young, and by next season, the young must learn how to get their own food.",
       "question": "How do you allocate senior time?",
       "choice1": {
-        "outcome": "Every student now has a mentor who notices his mistakes.",
-        "label": "Secure every student"
+        "outcome": "Mentors correct individual mistakes. Others must feed two while the lessons continue.",
+        "label": "Pair each learner with a mentor"
       },
       "choice2": {
-        "outcome": "In one show, everyone saw the technique. Very few people had time to clarify the details.",
+        "outcome": "The young watched a shared demonstration. Adults returned to foraging before everyone mastered the details.",
         "label": "Get everyone together for one show"
       },
       "choice3": {
@@ -6242,11 +6540,11 @@
     },
     "symbol": {
       "title": "Symbolic sign",
-      "story": "The scouts call the others the same signal to both food and shelter, and this time the group arrives too late.",
+      "story": "Scouts use the same signal at food and at shelter. The group loses time deciding where to go.",
       "question": "How to get a group together in the right place and not be late?",
       "choice1": {
-        "outcome": "The call was heard from afar, but again the food was confused with the shelter.",
-        "label": "Increase the call to be heard from afar"
+        "outcome": "More individuals detected the signal, but they still confused food with shelter.",
+        "label": "Repeat the shared signal more often"
       },
       "choice2": {
         "outcome": "Now a separate signal calls only to food.",
@@ -6297,9 +6595,9 @@
       }
     },
     "intent": {
-      "title": "Alien design",
-      "story": "A young hunter leaves food at the crevice and walks aside, and his relatives don't understand why he left the prey.",
-      "question": "How do you understand his plan?",
+      "title": "Hunting with bait",
+      "story": "A hunter leaves food at a crevice and steps away. Others see the movements while the prey remains hidden.",
+      "question": "How could the group find out what attracts prey?",
       "choice1": {
         "outcome": "Traces at the gap reveal hidden prey.",
         "label": "Look for traces at the crevice where he left food"
@@ -6314,9 +6612,9 @@
       }
     },
     "empathy": {
-      "title": "Compassion",
-      "story": "The injured individual has stopped signaling, and the baby is trying to figure out why it's not going to food.",
-      "question": "How do you respond to someone else's pain?",
+      "title": "Responding to injury",
+      "story": "An injured individual stops signalling. A youngster pauses nearby and looks back at the group several times.",
+      "question": "How will the group behave near the injured individual?",
       "choice1": {
         "outcome": "The young learn the signs of injury, but the injured remains alone.",
         "label": "Watch from afar"
@@ -6523,7 +6821,7 @@
     },
     "socialPhases": {
       "lifestyle": "Lifestyle",
-      "leadership": "First power",
+      "leadership": "Group coordination",
       "union": "Alliance",
       "government": "The structure of society"
     },
@@ -6544,7 +6842,7 @@
       "election": "Elections",
       "rotation": "Taking turns",
       "unchanged": "The old order",
-      "title": "Change of power",
+      "title": "Who speaks for the group?",
       "story": "{loss} The group needs a representative before the season begins.",
       "question": "How will the group select a new representative?",
       "choice1": {
@@ -6557,7 +6855,7 @@
       },
       "choice3": {
         "label": "Hand over responsibilities in circles",
-        "outcome": "Everyone gets management experience, but with each shift, the rules change."
+        "outcome": "The new delegate has to find out what was agreed at the last meeting."
       },
       "why": [
         "The successor is known in advance, the rest of the families will lose their voice",
@@ -6579,14 +6877,14 @@
     "governments": {
       "crown": "Monarchy",
       "presidency": "Elective board",
-      "guild": "Oligarchy",
-      "vote": "Democracy",
+      "guild": "Council of influential families",
+      "vote": "Representative council",
       "league": "Federation",
-      "experts": "Technocracy",
-      "commune": "Community of equals",
+      "experts": "Council of specialists",
+      "commune": "Community assembly",
       "solitary": "A network of singles",
       "memory": "The power of the keepers of memory",
-      "collective": "Collective intelligence",
+      "collective": "Network of self-governing communities",
       "symbiosis": "Union of species"
     },
     "loss": {
@@ -6601,8 +6899,8 @@
         "It is easier to get food together, but it is difficult to agree on a division",
         "Everyone chooses their own path, but in trouble there is no one to help"
       ],
-      "title": "Relatives meeting",
-      "story": "A few relatives have found a rich forage, and for the first time since the general hunt, no one is in a hurry to leave.",
+      "title": "A season of plenty",
+      "story": "After a successful hunt, food is plentiful. Several families suggest staying until the end of the season.",
       "question": "How will they live after hunting together?",
       "choice1": {
         "label": "Stay together",
@@ -6618,7 +6916,7 @@
       }
     },
     "firstLessons": {
-      "title": "First lessons",
+      "title": "Other families’ signals",
       "storySolitary": "The baby found someone else's mark, and the family doesn't know if it's warning you of danger or pointing you to food.",
       "storyGroup": "The young repeat the adult's tricks, and each family has its own danger signs, and the young often confuse them.",
       "question": "How do young people react when meeting an unfamiliar sign?",
@@ -6646,19 +6944,19 @@
       "question": "How do you divide the prey?",
       "choice1": {
         "label": "Divide equally",
-        "outcome": "Even the weaker ones got their share. The best hunters are getting further and further away."
+        "outcome": "Each family received a share. The driver asks the group to recognise the extra risk taken."
       },
       "choice2": {
         "label": "Measurement of the contribution",
-        "outcome": "The rules are clear, but the weak are hungry."
+        "outcome": "The tracker and the driver received their shares. The family with young asks for help."
       },
       "choice3": {
         "label": "Leave the loot to the finder",
-        "outcome": "There are many new trackers, but fewer and fewer assistants."
+        "outcome": "The tracker took the whole catch. The driver wants to hunt separately next time."
       },
       "why": [
         "Even the weak will get food, the hunters will not be able to choose a share",
-        "Contribution is easy to verify, but neighbors will start counting other people's shares",
+        "Hunters get shares for their work, but how should care for the young be valued?",
         "Successful families will get rich, common meals will be less"
       ]
     },
@@ -6689,7 +6987,7 @@
       "scene": "The predator gets close to the group, the adults get closer, and the young hide behind them.",
       "title": "Predator trail",
       "danger": "Attack",
-      "story": "The predator learned to recognize the call of the young, and two went missing at the hunting ground yesterday.",
+      "story": "Two young went missing yesterday. A predator’s tracks lead straight to where they signalled.",
       "question": "How do you protect the young?",
       "protection": "All the young learned the alarm signal from the meetings.",
       "choice1": {
@@ -6716,7 +7014,7 @@
         "Elders reconcile families, but the last word remains with them",
         "Everyone has a voice, but the debate about the path drags on"
       ],
-      "title": "First leader",
+      "title": "A fork in the trail",
       "storySolitary": "Neighborhood owners meet during the migration season, each offering a different route to bypass the dangers.",
       "storyGroup": "At the fork, two trackers call the others in different directions, and as the dispute continues, the pack loses its prey.",
       "questionSolitary": "How will singles choose a common route?",
@@ -6856,10 +7154,10 @@
     },
     "meetingPlace": {
       "title": "Meeting place",
-      "story": "The bands come back over and over again to a place where they swap supplies, and some families stay here for the whole season.",
+      "story": "There is shelter where seasonal routes cross. Some families want to stay, others to follow the prey.",
       "question": "How do communities organize their lives?",
       "choice1": {
-        "label": "Living together at a place of exchange",
+        "label": "Live together where routes cross",
         "outcome": "Families set up communal shelters near the supplies."
       },
       "choice2": {
@@ -6878,7 +7176,7 @@
     },
     "government": {
       "title": "General authority",
-      "story": "{conflict} Thousands of lives now depend on one solution.",
+      "story": "{conflict} The gathering must decide who can speak for several communities.",
       "storyDynasty": "The ruling family no longer knows the needs of distant groups.",
       "storyElections": "Members of the groups return home with incompatible promises.",
       "storyRotation": "As the queue reaches far-flung groups, decisions become obsolete.",
@@ -6891,11 +7189,11 @@
       "choice2": {
         "labelAllies": "Create a two-species council",
         "labelDefault": "To convene a council of representatives",
-        "outcome": "The messengers negotiate on behalf of those who elected them."
+        "outcome": "Delegates compare proposals from their communities. Supplies dwindle as the discussion continues."
       },
       "choice3": {
         "labelSolitary": "Link singles to a network of signals",
-        "labelNetwork": "Making decisions with a shared mind",
+        "labelNetwork": "Coordinate decisions through the network",
         "labelDefault": "Maintaining community autonomy",
         "outcome": "Common decisions require the consent of the participants. Local affairs remain in their hands."
       },
@@ -6903,7 +7201,8 @@
         "Orders will come from one place, others will lose their voice",
         "Representatives will agree on the rules, but not all families will believe them",
         "Families will get more rights, it will become more difficult to coordinate actions"
-      ]
+      ],
+      "storyCustoms": "Some families treat decisions as binding, others as advice."
     },
     "laws": {
       "why": [
@@ -6911,8 +7210,8 @@
         "Familiar custom reconciles families, but binds them to previous decisions",
         "Participants are free to choose, but there is no general rule for future disputes"
       ],
-      "title": "First laws",
-      "story": "Two groups share the same warehouse, and they have different punishments for the same offense.",
+      "title": "A dispute over shared stores",
+      "story": "Two groups store food together. A family took a share for absent relatives. Local custom permits this, but neighbours demand its return.",
       "question": "Who will judge the argument?",
       "choice1": {
         "label": "General court",
@@ -6925,7 +7224,8 @@
       "choice3": {
         "label": "The participants themselves in the presence of witnesses",
         "outcome": "The parties have found a way out, but the next dispute will have to be resolved again."
-      }
+      },
+      "routes": "At a seasonal gathering a family claims a share for relatives still travelling. Each camp remembers a different rule."
     },
     "lostContact": {
       "title": "Disconnected",
@@ -6955,7 +7255,7 @@
       "title": "Splitting",
       "danger": "Mutiny",
       "storyConquest": "The subordinate neighbors have blocked the supply lines, demanding the return of the land they took.",
-      "storyDefault": "Far-flung families have stopped following common laws, and they feel that their voice doesn't decide anything.",
+      "storyDefault": "Distant families no longer follow decisions made at gatherings. They feel their voices carry no weight.",
       "question": "How to resolve disputes with distant families?",
       "questionConquest": "How to lift the blockade of supply routes?",
       "protection": "Elected representatives persuaded the families to begin negotiations.",
@@ -6997,7 +7297,7 @@
     },
     "sharedValues": {
       "title": "Shared future",
-      "story": "For the first time, people who were born after reunification came to the meeting, and they wanted to know what the union was for.",
+      "story": "Young members of different families meet to debate which agreements to pass to the next generation.",
       "question": "What will become the main value of society?",
       "choice1": {
         "label": "Unity and mutual assistance",
@@ -7012,9 +7312,9 @@
         "outcome": "Discoveries are passed on so that descendants can verify them."
       },
       "why": [
-        "Neighbors will help in trouble, reciprocal assistance will become a duty",
-        "Everyone chooses a class, general plans become less reliable",
-        "New skills will bring prosperity, there will be competition between experts"
+        "Families support each other and keep order in hard times",
+        "Freedom of choice helps families find suitable work",
+        "New skills improve welfare and help coordinate work"
       ]
     },
     "advice": {
@@ -7055,7 +7355,7 @@
         "rebuild": "Set up sailing stations"
       },
       "ice": {
-        "discovery": "In the cracks under the ice vault, colonies of edible microbes grow.",
+        "discovery": "Water flowing through cracks supplies microbial colonies with chemicals that release energy when they react.",
         "harvest": "Grow colonies in caves",
         "disaster": "The ice shear closed the passage between the settlements.",
         "rebuild": "Lay a bypass tunnel"
@@ -7274,11 +7574,11 @@
     },
     "calendar": {
       "title": "Season counting",
-      "story": "The gathering time changes. The old signs have failed twice already, but there is a pattern in the records of different settlements.",
+      "story": "Old signs failed gatherers twice. Records from several settlements show a similar shift in timing. Will it recur?",
       "question": "How do you make a calendar?",
       "choice1": {
         "label": "Collect records from all settlements",
-        "outcome": "The common calendar helped save the crop. Not everyone accepted the new deadline."
+        "outcome": "This season a shared forecast helped gather food on time. Timing still differs in distant settlements."
       },
       "choice2": {
         "label": "Watch the seasons with a new device",
@@ -7326,7 +7626,7 @@
     },
     "treaty": {
       "title": "General contract",
-      "story": "The first city grew up on the site of the old bargaining, and the neighboring settlements want to preserve their customs and protect themselves from disasters together.",
+      "story": "Permanent workshops have appeared at the trading site. Distant settlements want to keep their customs and face disasters together.",
       "question": "What will be the basis of the union of communities?",
       "choice1": {
         "label": "Mutual Aid in the Hunger Years",
@@ -7338,7 +7638,7 @@
       },
       "choice3": {
         "label": "Free exchange between settlements",
-        "outcome": "Caravans can go from edge to edge of the inhabited world."
+        "outcome": "Neighbours agreed to let caravans pass through their camps."
       }
     },
     "foundationAdvice": {
@@ -7361,6 +7661,11 @@
       "aid": "Mutual aid",
       "schools": "General schools",
       "exchange": "Free exchange"
+    },
+    "pactHelp": {
+      "0": "A tradition of mutual aid won support for shared stores.",
+      "1": "Families can choose their partners, making open exchange easier to accept.",
+      "2": "Families that value knowledge are ready to take on apprentices."
     }
   },
   "cities": {
@@ -7862,7 +8167,7 @@
       "title": "Seeds of life",
       "start": "In laboratories, the first samples of life are selected for flight in capsules.",
       "action": "Release the capsules",
-      "ending": "The golden capsules fanned out from their home planet, thousands of years later, the lighthouse sent back the first images of the glowing tide, and new images of greenery already covered the entire continent.",
+      "ending": "Thousands of years later, images arrived from a distant shore. The first shoots opened inside a transparent chamber of the capsule. Outside, dark waves rolled across an alien ocean.",
       "caption": "Golden capsules fan from their native world to distant planets.",
       "map": {
         "title": "Map of worlds",
@@ -7968,7 +8273,7 @@
       }
     },
     "digital": {
-      "title": "Digital immortality",
+      "title": "Digital heirs",
       "start": "Imagine that you've created a digital memory model, and it recognizes familiar voices, but no one knows if it feels like the same thing.",
       "action": "Awakening the Digital World",
       "ending": "Cities flashed on the night side of the planet. Along arcs of light, a conversation begun by the last living generation continued. New voices born in the network joined in.",
@@ -8080,7 +8385,7 @@
       "title": "First contact",
       "start": "Observatories began to look for signs of alien speech in the star noise.",
       "action": "Open the communication channel",
-      "ending": "Two short pulses and one long pulse went to a distant star. Years later, radio telescopes picked up the same rhythm. After a pause, another sequence came in. Now we had to respond.",
+      "ending": "Generations later independent observatories detected a signal from the same region of sky. It continued our pattern. As the cities prepare another question, observers check the records again.",
       "caption": "Radio telescopes in the mountains send a blue signal to a distant star and receive a golden response.",
       "rhythm": {
         "title": "Strange rhythm",
@@ -8399,9 +8704,9 @@
     "culture": "culture",
     "completed": "The fourth episode is over",
     "firstGroup": "Common memory",
-    "summary": "The young learn the danger sign before they first meet her, and the experience of one group is now available to others.",
+    "summary": "The group has established ways to pass on experience. Which will survive when families separate?",
     "next": "For episode five",
-    "sharedLanguage": "A common language and the ability to pass on experiences to the next generation.",
+    "sharedLanguage": "Shared signals and learning practices can help groups reach an agreement.",
     "scarcity": "Food shortages",
     "survival": "For a group to survive, it needs at least 20 cohesion.",
     "advantage": "Advantage · {skill}",
@@ -8410,7 +8715,7 @@
   "cellProfile": {
     "membrane": {
       "lipid": "Lipid membrane",
-      "crystal": "Crystalline shell",
+      "pore": "Membrane in a pore",
       "none": "No shell"
     },
     "dna": "DNA",
@@ -8432,10 +8737,11 @@
     "low": "Low",
     "regulated": "Regulated",
     "high": "Tall",
-    "closed": "Pores are closed",
+    "closed": "Very low",
     "selective": "Electional",
     "energy": "Power source",
-    "ions": "Flow of ions",
+    "previousEnergy": "Previous sources",
+    "ions": "Ion gradient",
     "organics": "Organics",
     "mutations": "Frequency of mutations",
     "moderate": "Moderate",
@@ -8449,7 +8755,7 @@
     "current": "Under the influence of the current",
     "movement": "Movement",
     "contraction": "A wave of cuts",
-    "leaders": "Behind the lead cells",
+    "leaders": "Turning with one edge",
     "drift": "Drift",
     "trail": "On the food trail",
     "stationary": "No movement",
@@ -8662,7 +8968,7 @@
       "order": "The procedure helps to resolve disputes and comply with general rules.",
       "welfare": "Well-being depends on the safety of families and access to food and shelter."
     },
-    "firstGroup": "First group",
+    "firstGroup": "Seasonal gathering",
     "ruler": "One ruler",
     "council": "Council of representatives",
     "selfRule": "Self-government",
@@ -8672,7 +8978,15 @@
     "next": "For episode six",
     "government": "Governance",
     "value": "The main value is",
-    "intro": "Each group has its own habits, and the young already know how to learn them from the older ones."
+    "intro": "Each group has its own habits, and the young already know how to learn them from the older ones.",
+    "equal": "Equal shares",
+    "earned": "Shares by contribution",
+    "finder": "Finder keeps the catch",
+    "pool": "Pooling food again would support the specialists while they work.",
+    "exchange": "Regular exchange showed families where to restock along the route.",
+    "mediation": "Mediators can clarify how each side understands the rules.",
+    "skill": "Many still know the old foraging technique and can demonstrate it.",
+    "scarce": "Only a few remember the old foraging technique. Who will learn from them?"
   },
   "createGame": {
     "journalStar": "{star} star · Time left — {time}",
@@ -8920,7 +9234,10 @@
     "next": "Next scene"
   },
   "finaleScenes": {
-    "ascent": { "name": "To the stars", "caption": "The body turns translucent. Veins of light spread through its tissues as the living sail leaves the planet." },
+    "ascent": {
+      "name": "To the stars",
+      "caption": "The body turns translucent. Veins of light spread through its tissues as the living sail leaves the planet."
+    },
     "engrave": {
       "name": "The last record",
       "caption": "As the last city goes dark, a keeper of your species carves a spiral and three strokes into stone."
@@ -9097,8 +9414,13 @@
     "group": "A group of relatives"
   },
   "habitatFilm": {
+    "passing-on": "The next generation",
+    "signs": "A sign for something absent",
+    "foraging": "A new way to forage",
+    "alarm-call": "Warning of danger",
+    "escape": "Escaping a predator",
     "lineage": "From a colony of cells to an adult",
-    "first-meal": "The First Body Captures Food Particles With Body Folds",
+    "first-meal": "Folds of the multicellular body capture food particles",
     "nerve-pulse": "Touch causes a wave of nerve impulses and a contraction of the body",
     "imitation": "The baby is trying to replicate the way it gets food.",
     "gathering": "People choose how to live next to them",
@@ -9108,7 +9430,13 @@
     "crossing": "After a natural disaster, the neighbors again receive supplies",
     "beacons": "Signal lights indicate the caravans the night way",
     "first-shore": "First landfall",
-    "first-flight": "First flight"
+    "first-flight": "First flight",
+    "sharing": "Sharing the catch",
+    "first-practice": "The communities’ first trial",
+    "pact": "The settlement pact",
+    "transit": "When a planet crosses the face of a star, less light reaches the observer.",
+    "insertion": "After ascent, a burn along the horizon puts the craft into orbit.",
+    "radio-scan": "The pulses repeat. Another observatory still needs to check the source."
   },
   "hazards": {
     "hunger": "Hunger",
@@ -9156,9 +9484,19 @@
     "backup": "No planets are available in the backup system."
   },
   "lineageView": {
-    "sealGrowth": ["Larva", "Forked tail"],
-    "adaptation": ["Developing organs", "Juvenile form"],
-    "growth": ["Shared membrane", "Body outline", "Coordinated movement"],
+    "sealGrowth": [
+      "Larva",
+      "Forked tail"
+    ],
+    "adaptation": [
+      "Developing organs",
+      "Juvenile form"
+    ],
+    "growth": [
+      "Shared membrane",
+      "Body outline",
+      "Coordinated movement"
+    ],
     "water": "Water",
     "land": "Land",
     "air": "Air",
@@ -9468,11 +9806,11 @@
   "observationView": {
     "absorption": "The cell absorbs nutrients through the shell and divides when it stores enough energy.",
     "group": "In search of food, the cells gather together. They can still disperse and live alone.",
-    "colony": "Once they divide, the cells stay together, and inside the colony, they're protected from the outside environment, but they get less food.",
-    "specialization": "The outer layer protects the colony and collects food, and the cells in the inner layer receive nutrients from their neighbors.",
+    "colony": "The cells formed a stable group. Inner cells are safer from predators but have less access to food.",
+    "specialization": "In layered tissue the inner cells depend on nutrients passing through the outer layer.",
     "layers": "The layers of cells grow at different rates, and the shape of the future organism depends on the direction of growth.",
-    "lipid": "The flexible membrane holds large molecules inside the cell, and here they are more common and react.",
-    "crystal": "In this line, outside the membrane, crystals are preserved, and they form a protective framework with spaces for metabolism.",
+    "lipid": "Fatty acids form a flexible membrane. The colours are illustrative.",
+    "pore": "The first vesicles formed in mineral pores. Their membranes consist of fatty acids. The colours are illustrative.",
     "unprotected": "The chains stay in solution. Without the shell, the current easily blows them in different directions.",
     "assembly": "Molecules gather at the boundary of the droplet. Until the shell closes, some of the reaction products go out.",
     "hazard": "Dangerous event",
@@ -10062,7 +10400,7 @@
     "phases": {
       "craft": "First workshops",
       "routes": "Long distances",
-      "city": "Birth of the city",
+      "city": "Joint projects",
       "alliance": "Settlements"
     },
     "complete": "Episode Six Concluded",
@@ -10252,6 +10590,10 @@
     }
   },
   "statMeter": {
+    "shortfall": "Need {count} more",
+    "turnsLeft": "Turns left {count}",
+    "lastChoice": "Last choice",
+    "surplus": "Surplus {count}",
     "target": "Target · {target}",
     "critical": "Critical turn",
     "failed": "Stage goal out of reach",
@@ -10351,13 +10693,13 @@
     "flares": "A series of flares destroyed organic matter in the shallow waters, and the sparse atmosphere failed to weaken the radiation.",
     "stripped": "Without protection of the atmosphere and the water column, ultraviolet light destroyed organic matter near the surface.",
     "isolation": "The isolated puddles dried up. The next tide didn't reach them.",
-    "saturation": "The solution was too diluted for the next stage, so try to concentrate the organics in the shallow water.",
+    "saturation": "The solution is too dilute for the next stage. Try concentrating more organic matter in less water.",
     "overheating": "Heat broke the chains. Energy after this turn was {energy} (maximum 70), stability was {stability} (minimum 45).",
     "fragments": "Only short fragments survived. They couldn't hold onto the hereditary information.",
     "membrane": "Without the shell or the mineral pores, the molecules dispersed. The reactions could not be held in one place.",
-    "peptides": "The peptides accelerated the reactions, but this lineage did not have a chain that the descendants could copy.",
+    "slowExchange": "Material entered too slowly. After reserves were used, concentration fell to {value}. Slow exchange requires at least {minimum}.",
     "empty": "There was no hereditary material in the bubbles, and even when divided, they had nothing to pass on to their descendants.",
-    "noContinuation": "After this decision, none of the following paths will lead to a living cell.",
+    "noContinuation": "In this scenario there are too few turns left to reach the first cell.",
     "dissolved": "Peptides remained in the solution, but not a single entire chain of RNA for capture survived.",
     "starvation": "The nutrients in the cell ran out. Without exchange with the environment, the protocell stopped growing.",
     "porous": "The too permeable shell didn't hold the contents. The chains went into solution.",
@@ -10365,8 +10707,8 @@
     "slowGrowth": "Slowly growing bubbles collapsed before a stable line of descendants appeared.",
     "selection": "Random copies were dominated by empty shells, and the last RNA line disappeared.",
     "energyReserve": "With accelerated growth and copying of RNA, energy reserves quickly ran out.",
-    "transition": "There weren't enough working catalysts to go to DNA, and the old way of copying was gone.",
-    "openPores": "Through the open pores, the ions flowed freely in both directions, and the gradient disappeared, leaving the cell without energy.",
+    "transition": "This lineage failed to develop a DNA copying mechanism. Without it, descendants lost genetic information.",
+    "openPores": "Ions leaked through the membrane faster than the gradient could be restored. Growth ran out of energy.",
     "organicShortage": "There was not enough organic food in the water to feed the next generation.",
     "metabolism": "The previous exchange no longer covered the cost of copying and growth.",
     "copyErrors": "Copying errors accumulated. Descendants lost their working sequences.",
@@ -10380,7 +10722,7 @@
     "clouds": "There's almost no nutrient plankton left in the clouds, and the last of them starved to death.",
     "food": "The food became scarcer, and eventually the last of them starved to death.",
     "losses": "The loss exceeded the birth rate, and there were not enough survivors to rebuild the population.",
-    "armour": "Under the hard shell, the inner cells were left without power, and there were no cells in the colony to deliver food to them.",
+    "armour": "Each cell in this colony feeds independently. Too few nutrients reach the interior through the narrow pores of the covering.",
     "tissues": "When the roles were separated, some of the cells stopped producing food, and the colony couldn't support all the cells, and the tissue broke down.",
     "colony": "The colony was unable to maintain metabolism in all tissues, and to grow the body requires survivability, food supplies, and adaptability.",
     "feedingGrounds": "The feeding areas were depleted faster than they were restored.",
@@ -10390,17 +10732,65 @@
     "foodWeb": "The food web was already depleted, and there was not enough supplies until the food came back.",
     "climate": "Climate change has outpaced adaptation. The species has lost its habitat.",
     "single": "After division, the two cells move apart. Each lives and reproduces on its own, so no colony forms.",
-    "senses": "The senses never got together, and that branch remained at the level of simple reactions.",
-    "learning": "The species survived, but the young did not have time to learn the skills of the older ones, and after the change of generations, the successful techniques had to be rediscovered."
+    "senses": "This lineage retained local responses. They support survival, but the next part of this story requires integration of signals.",
+    "learning": "The species survived. The new technique did not spread across generations in this population. Its story of social transmission ends here."
   },
   "transitions": {
+    "origins": {
+      "rain": "Rain fills the lowlands",
+      "ocean": [
+        "The first ocean",
+        "The shorelines receded.",
+        "Separate seas merged into one ocean."
+      ],
+      "lakes": [
+        "The first lakes",
+        "Water pooled in the lowlands.",
+        "Rocky ridges kept the lakes apart."
+      ],
+      "reactions": [
+        "Where reactions begin",
+        "Molecules meet.",
+        "Some bonds break, others form."
+      ],
+      "chains": [
+        "The first chains",
+        "Molecules link into chains.",
+        "Some chains persist."
+      ],
+      "shell": [
+        "The first membrane",
+        "A thin film closed into a bubble.",
+        "Molecules stayed inside."
+      ],
+      "mineral": [
+        "The first membrane",
+        "A bubble formed in a mineral pore.",
+        "It holds molecules together."
+      ],
+      "division": [
+        "The first division",
+        "A bubble split in two.",
+        "Each half has its own membrane."
+      ],
+      "fragments": [
+        "The first division",
+        "A current tore the bubble apart.",
+        "Some pieces kept their molecules."
+      ],
+      "birth": [
+        "The birth of life",
+        "The first cells left descendants.",
+        "Differences pass to the next generation."
+      ]
+    },
     "rupture": "The protocell breaks down",
     "ruptureTitle": "Protocell decay",
     "skip": "Skip animation and move on to observation",
     "extinction": "Extinction",
     "assembly": "Assembly of the molecule",
     "evolution": "Evolution",
-    "organism": "Formation of organic molecules"
+    "organism": "One possible reaction product"
   },
   "turn": {
     "environment": "The environment changes itself. Uncertainty leaves a mark on evolution.",
@@ -10747,8 +11137,8 @@
       },
       "color": {
         "name": "Change of colouring",
-        "label": "Change the pattern on the body - in the dark it is not visible",
-        "outcome": "Strip combinations help distinguish between multiple threats at once.",
+        "label": "Combine body movements with colour changes",
+        "outcome": "The group responds differently to a movement with a bright stripe and the same movement without it.",
         "archive": "Seniors show the history of the season by changing patterns on the body.",
         "keep": "Repeat patterns one after another",
         "problem": "In the darkness, two different stripes merged into one.",
@@ -10816,7 +11206,7 @@
         "why": "Nodes divide work, disconnection of communication prevents to collect the answer"
       },
       "symbiotic": {
-        "name": "Symbiotic intelligence",
+        "name": "Cooperation across species",
         "label": "Learning with another species",
         "outcome": "Smaller cohabitants recognize change before their hosts, and together they recognize a new sign of danger.",
         "loss": "One group has disappeared, and their early warnings are now lacking.",
@@ -10824,15 +11214,15 @@
         "why": "Different feelings complement each other, while both species are together"
       },
       "temporary": {
-        "name": "Temporary intelligence",
-        "label": "To come together as a whole only for a time",
-        "outcome": "When a group is assembled, a common design emerges, and when the contact is broken, fragments of it remain.",
+        "name": "Temporary coordination",
+        "label": "Pool observations during a meeting",
+        "outcome": "At meetings the group pieces together a route. After dispersing, each member remembers only one section.",
         "loss": "The seasonal meeting has broken down, and one by one, no one can restore the common intention.",
         "restore": "Small groups learned to gather in turn.",
         "why": "A common solution is possible only at the time of the meeting"
       },
       "planetary": {
-        "name": "The rudiments of planetary intelligence",
+        "name": "Network of distant communities",
         "label": "Link observations of different ecosystems",
         "outcome": "Live communities in different areas are exchanging signals, and so far, the response is only coming in many seasons.",
         "loss": "One of the routes of exchange between the regions is gone. Seasonal signals come late.",
@@ -10840,11 +11230,11 @@
         "why": "More observations, but signals from afar lag"
       }
     },
-    "signalTitle": "First signal",
+    "signalTitle": "Alarm signal",
     "signalStory": "One of them shrinks when threatened, and the closest relatives have time to take cover, even though they haven't noticed anything yet.",
     "signalQuestion": "What kind of alarm will the descendants receive?",
     "abstraction": "Sign without object",
-    "absent": "The youngster repeats a familiar signal at an empty shelter, and the group bypasses it.",
+    "absent": "The danger has passed. A youngster repeats an alarm at an empty shelter and others avoid it. Imagine the group can learn combinations of signs.",
     "absentQ": "How do you report the danger if it has passed?",
     "archiveTitle": "Memory of generations",
     "archiveQ": "How do you pass on the experience when the first experts are no longer there?",
@@ -10856,9 +11246,9 @@
     "scope": "Beyond memory",
     "scopeStory": "Observations contradict each other. Individually, they explain only part of what's going on.",
     "scopeQ": "Where to look for the missing part of the solution?",
-    "thinking": "How thought is born",
-    "thinkingStory": "A good guess helped find food, and the young ones are trying to do it all the way from the first sign to the solution.",
-    "thinkingQ": "Which way of thinking will hold?",
+    "thinking": "How decisions are made",
+    "thinkingStory": "Some tasks can be solved alone. Others require combining several sources of information. The paths available to this group include hypothetical forms of exchange.",
+    "thinkingQ": "How will the group test a new solution?",
     "cultureLoss": "Loss of experience",
     "cultureQ": "How do you recover what's lost?",
     "signalsFail": "Interrupted news",
@@ -10907,8 +11297,8 @@
         "label": "Growing tools and shelters",
         "note": "Young colonies grow around families and form living vaults.",
         "title": "Living vaults",
-        "story": "The sprouts from which shelters grow eat almost the entire food supply.",
-        "a": "Feeding only strong sprouts",
+        "story": "Young shoots need water and minerals. Gatherers struggle to tend them and still find food.",
+        "a": "Tend the strongest shoots",
         "b": "Learn how to splice shoots together",
         "d": "Pass the sprouts on to distant families",
         "x": "The vaults have closed over a part of families.",
@@ -10927,13 +11317,13 @@
         "d": "Move some of the production to the neighbors",
         "x": "Families replenished the supplies, but disturbed the rest of the site.",
         "y": "The older ones learned to notice the first signs of exhaustion.",
-        "z": "In the distant groups, the feed chain was restored.",
+        "z": "Some relocated animals survived in the new habitat. Families are monitoring their numbers.",
         "crisis": "There is almost no production left in one area. Where to create a new shelter?"
       },
       "nomad": {
         "name": "Nomadic path",
         "label": "Follow the seasonal food flows",
-        "note": "Every parking lot has traces of past encounters, bands change paths as the seasons go on.",
+        "note": "Families move camp as prey shifts with the seasons.",
         "title": "Wandering",
         "story": "Scouts found a short dangerous passage and a long roundabout.",
         "a": "Go straight to the feeding places",
@@ -11076,7 +11466,7 @@
         "title": "Different signs",
         "story": "In distant groups, the request sign is similar to a danger warning.",
         "a": "Teach intermediaries to distinguish signs",
-        "b": "Meet for reconciliation more often",
+        "b": "Compare signs and landmarks at meetings",
         "d": "Restrict yourself to familiar families",
         "x": "There are experts in both customs.",
         "y": "They take a lot of food, but they get more accurate.",
@@ -11133,7 +11523,7 @@
         "a": "See where the news came from",
         "b": "Teach families to verify news from different sources",
         "d": "Trust only direct messages",
-        "x": "The source is believed again, although the search was expensive.",
+        "x": "Messengers found witnesses and located the danger. The journey used up many supplies.",
         "y": "Families are quick to match signs, but suspect each other.",
         "z": "Neighbors trust each other again. Long news doesn't come.",
         "why": [
@@ -11154,13 +11544,13 @@
       },
       "school": {
         "title": "Teachers and students",
-        "story": "The two young people repeated the old trick differently, and they both succeeded.",
+        "story": "Two learners found different ways to gather food. One yields more now, the other takes less work.",
         "a": "Introduce families to both ways",
         "b": "Comparison of techniques within the group",
         "d": "Choose the most profitable way",
         "x": "Distant groups adopted both methods.",
         "y": "The comparison brought the connoisseurs closer together, but had to cancel the meeting of the neighbors.",
-        "z": "They don't trust the losing family anymore.",
+        "z": "Food stores grew. The family whose method was dismissed without a trial stopped sharing discoveries.",
         "why": [
           "Both parties will go to families, meetings will require food",
           "Experts will find a common language, but will miss the exchange with neighbors",
@@ -11331,19 +11721,19 @@
         ]
       }
     },
-    "backup": "The back-up helped find each other.",
-    "mentors": "The young people remembered the techniques of the first teachers.",
-    "verified": "The test was aided by long-standing ties between families.",
+    "backup": "Families compared landmarks at meetings. Their accounts now fill a gap in the route.",
+    "mentors": "Interpreters explained unfamiliar signs to the learners.",
+    "verified": "Restored trade let families check the report with neighbours.",
     "destinies": {
       "planetMind": {
-        "title": "Planetary mind",
+        "title": "Planetary memory",
         "label": "Connect the memory of distant regions",
         "story": "In different parts, they notice the same change with a difference of several seasons.",
         "question": "How do you reconcile distant responses?",
         "a": "Check them by season change",
         "b": "Preserve the chain of intermediate responses",
         "d": "Give each area its own rhythm",
-        "text": "The first concerted response was sweeping across the planet, and at the other end of the planet, a young colony remembered a storm it had never seen, and now the whole world is able to hold a single thought.",
+        "text": "A storm warning circled the planet. On the far shore a young colony checked it against an old record and took shelter in time. No witness of that first storm survives.",
         "achievement": "link up the memory of an entire planet",
         "caption": "A wave of light passes through the home planet."
       },
@@ -11362,7 +11752,7 @@
       "living": {
         "title": "Living planet",
         "label": "Restore the ability to restore the environment",
-        "story": "And then there's hunger, and there's only a few areas where life comes back into balance.",
+        "story": "Hunger follows rapid growth. Prey returned sooner in a few places. Families compare conditions.",
         "question": "What will help other areas recover?",
         "a": "Limit the harvest to a new harvest",
         "b": "Recreating the missing links between species",
@@ -11410,19 +11800,19 @@
       "merge": {
         "title": "Disappearance of borders",
         "label": "Sharing sensations between individuals",
-        "story": "With long contact, someone else’s memory becomes almost indistinguishable from their own.",
-        "question": "How to maintain a shared memory?",
+        "story": "In contact, one individual reacts when another is touched. Researchers are tracing which parts of the signal pass between them.",
+        "question": "How should individuals relay signals?",
         "a": "Connect while feeding",
         "b": "Build permanent connections",
         "d": "Transmitting sensations along the chain",
-        "text": "First, the boundary between one's own and another's memory disappeared, then thousands of bodies simultaneously felt the touch of one of them, and for the first time, all had the same dream.",
+        "text": "A touch to one individual set a thousand bodies stirring. In the silence their pulses fell into step. Signals alone cannot tell what each felt.",
         "achievement": "combine the sensations of many beings",
         "caption": "The two individuals come together, and their pulses become common."
       },
       "watch": {
         "title": "Observers",
         "label": "Explore distant lights from the home world",
-        "story": "There's a faint rhythm in the flow of light, and the life of one individual is too short to be caught repeating it.",
+        "story": "A star briefly dimmed. A planet crossing it, a starspot or an instrument fault might explain it. Descendants will make the next observation.",
         "question": "How do we compare generational observations?",
         "a": "Compare light with changing feeding seasons",
         "b": "Preserve the weakest changes in light",
@@ -11434,7 +11824,7 @@
       "arks": {
         "title": "Living Arks",
         "label": "Grow a living ark to carry our species to the stars",
-        "story": "A giant organism has grown chambers where whole families can breathe and grow food. Beyond the atmosphere lie cold and deadly radiation.",
+        "story": "Families live inside a living ark. Beyond the atmosphere its hull must hold pressure, reduce radiation exposure and shed excess heat.",
         "question": "How will the ark protect its passengers?",
         "a": "Surround the chambers with water reserves",
         "b": "Grow a shell in overlapping layers",
@@ -11802,9 +12192,9 @@
   "practiceActions": {
     "bio": [
       "Harvest early · {name} now",
-      "Instill shoots · through the course of the harvest will be more"
+      "Graft compatible shoots · a bigger return next turn"
     ],
-    "grafted": "After vaccination, the harvest became more abundant.",
+    "grafted": "This graft took and yielded more material.",
     "ripe": "shoot-out",
     "eco": [
       "Restoration of the site · re-collection without loss",
@@ -11836,7 +12226,7 @@
         ],
         [
           "Garden heirs",
-          "The young ones got cuttings from three families, and each one will change the whole garden."
+          "Three families have kept different shoots. Growers tested which ones join successfully with local plants."
         ],
         [
           "Before the cold",
@@ -11887,15 +12277,15 @@
       "scenes": [
         [
           "Three estates",
-          "Families have thickets, a nursery and a forage reef, and re-collection on the same site will yield almost nothing."
+          "One site yields food, another fibres and a third rare specimens. Harvesting again without resting the site yields less."
         ],
         [
           "Return of packs",
-          "In the pristine areas, young flocks feed. The previous site needs rest."
+          "More young shoots appeared where harvesting was light. Check where food remains."
         ],
         [
-          "Short thaw",
-          "There's only time for one gathering, and the newly developed site hasn't recovered yet."
+          "A short season",
+          "There is time for one harvest. Fresh tracks show where other families have just worked."
         ],
         [
           "Old boundaries",
@@ -11909,7 +12299,7 @@
       "actions": [
         "Collect food in the thickets",
         "Examine the fibres in the nursery",
-        "Exchange reef finds"
+        "Trade finds from the outer grounds"
       ],
       "hints": [
         "The collection will replenish supplies, but wear out the guns",
@@ -11924,19 +12314,19 @@
       "names": [
         "Grouse",
         "Nursery",
-        "Riff"
+        "Outer grounds"
       ],
       "status": "{name} · repeat harvests yield less",
       "depleted": [
         "Fruits are scarce, and tools are worn out anyway",
         "Good fibers are few, but masters need a full ration",
-        "There's not enough samples on the reef"
+        "Few specimens remain for trade at the outer grounds"
       ],
       "complete": "The site hasn't had time to recover.",
       "events": [
         "There was food among the shoots.",
         "There are many edible fruits left in the nursery.",
-        "The reef is full of prey again."
+        "The outer grounds also yielded food."
       ]
     },
     "nomad": {
@@ -11944,7 +12334,7 @@
       "scenes": [
         [
           "Parking circle",
-          "The spring has food, the grottoes have craftsmen, the neighbors are waiting at the fork, three different parking lots in a row will connect families."
+          "One camp has food, another has craftspeople, and neighbours await at a third. Link three different camps on one route."
         ],
         [
           "The path through the fog",
@@ -11964,8 +12354,8 @@
         ]
       ],
       "actions": [
-        "To the spring for food",
-        "To the grotto masters",
+        "Visit the gatherers for food",
+        "Visit the makers’ camp",
         "To the neighbors at the fork"
       ],
       "hints": [
@@ -11974,13 +12364,13 @@
         "Caravans exchange gifts, guns wear out"
       ],
       "outcomes": [
-        "The spring has been replenished.",
+        "Gatherers replenished the supplies.",
         "The masters accepted the students.",
         "Caravans met at the fork."
       ],
       "names": [
-        "Spring",
-        "Grottoes",
+        "Foraging grounds",
+        "Workshops",
         "Fork in the road"
       ],
       "status": "visit three different parking lots",
@@ -11994,7 +12384,7 @@
       "scenes": [
         [
           "General rations",
-          "Cleaners sense danger before their masters, and in every crisis, one colony will bail out the hardest hit."
+          "Cleaners remove parasites from their hosts. Moving a colony to struggling families during a crisis frees up time for work."
         ],
         [
           "Second nest",
@@ -12033,14 +12423,14 @@
       "depart": "Stocks will grow, one colony will go, exchange will weaken",
       "full": "All the nests are occupied. The rations will go to the colonies",
       "one": "There's only enough room for one new colony",
-      "complete": "One colony went to the aid of the most vulnerable group."
+      "complete": "One colony moved to the affected families. Its help is no longer available at the old site."
     },
     "info": {
       "question": "What knowledge to duplicate?",
       "scenes": [
         [
           "Spare memory",
-          "The free node has enough space for one copy, and the first time it loses it, it returns up to nine points of the chosen resource."
+          "Keep one copy at a separate site. After a loss it can help locate stores, rebuild tools or retrace a route."
         ],
         [
           "Change of keepers",
@@ -12065,9 +12455,9 @@
         "Duplicate exchange routes"
       ],
       "hints": [
-        "The cache will give food, meetings with neighbors will become less frequent",
-        "The masters will fix the techniques at the expense of general rations",
-        "The mediators will restore ties, but postpone the crafts"
+        "A map can locate caches and save up to 9 supply points after a loss",
+        "Plans can restore up to 9 craft points after a loss",
+        "Route records can save up to 9 trade points after a loss"
       ],
       "outcomes": [
         "A copy of the card is stored separately.",
@@ -12260,7 +12650,7 @@
     ],
     "light": {
       "title": "A garden under the skin",
-      "story": "Far from home the ark will have only starlight and what it carries inside.",
+      "story": "Gardens get ample light near the home star. Between stars it is too dim for crops. Stores and other energy sources must last a long time.",
       "question": "Where should the skin channel the light it gathers?",
       "a": "Guide it into the inner gardens",
       "b": "Grow light-carrying veins between arks",
@@ -12271,7 +12661,7 @@
     },
     "sleep": {
       "title": "The long sleep",
-      "story": "In thin air the ark seals its pores. In the vacuum of space it will stay sealed for millennia.",
+      "story": "The ark must hold pressure and recycle water for thousands of years. No one has tested its hull for that long.",
       "question": "How will the families survive the crossing?",
       "a": "Let families sleep in nourishing gel",
       "b": "Wake the keepers in shifts",
@@ -12282,24 +12672,24 @@
     },
     "launch": {
       "title": "Beyond the atmosphere",
-      "story": "Gas bladders have lifted the arks high into the atmosphere. Jets of vapour from muscular sacs will give them a final push.",
+      "story": "Buoyant envelopes have lifted the arks into thin air. Rocket stages must now build horizontal speed. Water can cool their engines.",
       "question": "How should the arks reach orbit?",
-      "a": "Spend some drinking water on acceleration",
-      "b": "Time the pulses with a shared signal",
-      "d": "Ascend one at a time to conserve water",
-      "x": "Ice crystals trail the arks in orbit.",
+      "a": "Supply water to cool the engines",
+      "b": "Coordinate rocket ignition",
+      "d": "Launch in sequence and reuse coolant on the ground",
+      "x": "The engines sustained the long burn. The arks reached orbit.",
       "y": "The entire flock reached orbit together.",
-      "z": "The last ark caught up at the edge of the planet’s shadow."
+      "z": "The last ark reached orbit as the others prepared their sails."
     },
     "sails": {
       "title": "Living sails",
-      "story": "In orbit, delicate sails unfold from the skin. The pressure of starlight slowly accelerates the arks.",
+      "story": "Light from the home star pushes the sails. Thrust fades with distance. Near the destination the sails must turn for braking.",
       "question": "How will the flock find its way to the next star?",
       "a": "Stay close to the young arks",
       "b": "Follow the ark most sensitive to light",
       "d": "Relay the course in flashes of light",
       "x": "The adults surrounded the young as their sails unfurled.",
-      "y": "The leader sensed the faint warmth of a distant sun.",
+      "y": "The lead ark checked its course against several stars.",
       "z": "A ripple of lights ran along the edges of the sails."
     },
     "scenes": {
@@ -12308,8 +12698,8 @@
         "caption": "The living ark takes your species aboard and seals its chambers around the sleepers."
       },
       "ascent": {
-        "name": "The final push",
-        "caption": "Jets of vapour propel the ark beyond the atmosphere."
+        "name": "Orbital insertion",
+        "caption": "A rocket stage accelerates the ark along the horizon."
       },
       "wings": {
         "name": "Solar sails",
@@ -12336,7 +12726,7 @@
     ],
     "light": {
       "title": "Light beneath the skin",
-      "story": "Algae have settled in the folds of skin. In the light, they produce oxygen and sugar.",
+      "story": "Algae live in folds of skin. In light they use water and carbon dioxide for photosynthesis. They also need mineral nutrients.",
       "question": "Where will you grow the colonies?",
       "a": "In transparent membranes",
       "b": "In the brood’s shared membrane",
@@ -12347,7 +12737,7 @@
     },
     "sleep": {
       "title": "The long shadow",
-      "story": "The lights went out during a trial. The algae stopped producing oxygen.",
+      "story": "Photosynthesis stopped in shadow. Algae and hosts continue to respire, consuming oxygen.",
       "question": "How will you survive the night side of each orbit?",
       "a": "Ration the reserves",
       "b": "Slow everyone’s pulse",
@@ -12358,9 +12748,9 @@
     },
     "launch": {
       "title": "The final moult",
-      "story": "Floating nests will release the cocoons high in the atmosphere. Jets of vapour will accelerate them into orbit.",
+      "story": "Floating nests lifted the cocoons above the clouds. Rockets will accelerate them horizontally to orbital speed.",
       "question": "When should the cocoons open?",
-      "a": "After the last push",
+      "a": "After orbital insertion",
       "b": "At a signal from the elders",
       "d": "On the sunny side",
       "x": "The shells split above the clouds.",
@@ -12393,20 +12783,8 @@
       }
     }
   },
-  "mindLife": {
-    "archive": "Comparing examples helped the young recognise a familiar sequence of signals.",
-    "archiveFilm": "The young reconstructed the sequence of signals."
-  },
-  "creatureLife": {
-    "boundary": "At the boundary, contractions of the cavity walls help retain food.",
-    "reduction": "Over many generations in dim conditions, this lineage lost its eyespots. Descendants detect threats through vibrations.",
-    "cost": "In this branch descendants lose eyespots and rely on vibrations",
-    "feint": "Hunters whose feints triggered an early escape response left more offspring."
-  },
-  "colonyLife": {
-    "slowCentre": "In a large body, slower growth of inner cells reduces demand for scarce nutrients in the centre."
-  },
   "scienceVII": {
+    "title": "Science and fiction",
     "flight": "Orbital crews already recycle water and generate oxygen. A ship that could support generations for centuries without resupply remains a concept.",
     "orbital": "Light pushes the sail. Algae use light to make organic matter and release oxygen. They need a sealed space in a vacuum. Complex creatures living and giving birth in open space are fiction.",
     "arks": "Solar sails have flown in space. At twice the distance from a star the sail receives a quarter of the light per unit area. Living arks and millennia of suspended life are fictional.",
@@ -12417,8 +12795,24 @@
     "machines": "Spacecraft already act autonomously. A probe that mines all its raw materials and builds complete copies of itself at another star remains hypothetical.",
     "network": "Members of a network can store different parts of a record and compare them by signalling. A coordinated response alone does not demonstrate a single consciousness.",
     "ecology": "Surviving populations help recolonise disturbed habitats. Recovery depends on local conditions and interactions. The original community may never return.",
+    "alliance": "Species can exchange signals and benefit from cooperation. Joint governance of an entire civilisation is a premise of this story.",
+    "sleep": "Some animals slow their metabolism through an adverse season. This story gives whole families the fictional ability to survive thousands of seasons this way.",
     "seeds": "Dormant forms can travel on currents of air or water. Survival depends on dormancy duration, nutrients and conditions at the destination.",
+    "observers": "Telescopes can study light from distant worlds. The detailed history of life on another planet shown here is fictional.",
+    "dawn": "Traces of a society can outlast its makers. Whether another species could read a record millions of years later is unknown.",
     "collectors": "Illuminated surfaces can collect stellar energy. Maintaining a vast system of autonomous orbiting collectors remains a concept.",
-    "control": "One goal can have several interpretations. A planetary takeover is a plot scenario, not a prediction of how a future intelligence would behave."
+    "control": "One goal can have several interpretations. A planetary takeover is a plot scenario, not a prediction of how a future intelligence would behave.",
+    "aid": "Neighbours opened the shared stores promised by the previous generation.",
+    "school": "Teachers in neighbouring settlements took in learners while families gathered food.",
+    "exchange": "Neighbours used the open routes to bring some of the missing rations.",
+    "past": "The previous generation’s pact",
+    "gardenHelp": "Records from separate refuges show the population before the illness.",
+    "watchHelp": "Old brightness measurements helped check the new finding.",
+    "relayHelp": "Intermediate records helped reconstruct the order of messages.",
+    "sleepHelp": "The watch kept records of earlier thaws.",
+    "mergeHelp": "Persistent connections helped trace the signal to its source.",
+    "seedsHelp": "Samples let families compare how long different shells protected the dormant forms.",
+    "livingHelp": "Observations of species interactions helped locate surviving prey.",
+    "allianceHelp": "Interpreters established how much material the neighbours needed."
   }
 }

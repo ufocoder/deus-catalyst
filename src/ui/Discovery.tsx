@@ -1,3 +1,4 @@
+import { ScienceText } from './Glossary';
 import { discoveryArt, heritagePainter, artCaption, type StoryArt } from '../render/heritage';
 import { livingWay } from '../game/civilizations';
 import { playEffect } from '../soundEffects.ts';
@@ -63,7 +64,7 @@ export default function Discovery(props: {
       <header class="cell-intro">
         <div class="eyebrow">{event.climate ? msg.living.climates[event.climate] : isContinuation(event.id) ? msg.rare.sequel : msg.rare.label}</div>
         <h1>{copy.title}</h1>
-        <p>{event.name ? formatText(copy.story, { other: event.name.toLowerCase() }) : copy.story}</p>
+        <p><ScienceText text={event.name ? formatText(copy.story, { other: event.name.toLowerCase() }) : copy.story} /></p>
       </header>
       <figure class="cell-portrait">
         <Switch fallback={<Planet world={g.planet()} life={g.surface()} decisions={g.decisions()} stats={g.stats()}

@@ -2,7 +2,7 @@ import { hasBranch } from '../render/branches';
 import { total } from '../game/ecosystem';
 import { createSignal, For, Show } from 'solid-js';
 import type { Game } from '../game/createGame';
-import { evolutionHistory, trailPortraits, type Portrait } from '../game/evolutionHistory';
+import { possibleBranches, evolutionHistory, trailPortraits, type Portrait } from '../game/evolutionHistory';
 import { evolvedForm, traitSummary } from '../game/formTraits';
 import { legacySummary } from '../game/formLegacy';
 import { neighbourFate, neighbourStage, neighbours } from '../game/neighbours';
@@ -35,10 +35,19 @@ export default function EvolutionTrail(props: { game: Game; compact?: boolean })
     neighbours(g.origin(), g.biology(), contacts.guide).filter(n => contacts.known.has(n.id)).map(n => {
       const { biology, title } = neighbourStage(g.origin(), n.path, g.biology());
       const extinct = points && g.ecosystem()?.species.find(s => s.id === evolvedForm(g.origin(), biology))?.extinct;
-      return { ...frames[last], adaptation: undefined, biology, form: title, choice: n.name, event: msg.chronicle.neighbours,
+      const contact = g.lineage()[g.biologyRoute().findIndex(s => s.discovers === n.id)];
+      return { ...frames[last], adaptation: undefined, biology, form: title, choice: n.name, event: contact ? wild.contact + ' · ' + formatAge(contact.age) : msg.chronicle.neighbours,
         medium: '', learning: false, lost: n.id === lost || !!extinct };
     });
-  const all = [...frames, ...branches];
+  const wild = msg.creatureLife;
+  const fork = frames.find(f => f.turn === 38 && !f.cell);
+  const actual = frames.findIndex(f => f.turn === 39 && f.adaptation == null);
+  const alternatives = !props.compact && fork && actual >= 0
+    ? possibleBranches(g.origin(), g.biologyRoute(), g.biologyChoices(), g.lineage(), g.decisions(), fork) : [];
+  const hypothetical = frames.length + branches.length;
+  const all = [...frames, ...branches, ...alternatives];
+  const losses = (g.ecosystem()?.species ?? []).filter(s => s.extinct && s.id !== currentForm)
+    .sort((a,b) => a.extinct! - b.extinct!);
   const [view, setView] = createSignal('tree');
   const [generation, setGeneration] = createSignal((points?.length ?? 1) - 1);
   const [left, setLeft] = createSignal(ancestor(last));
@@ -55,7 +64,7 @@ export default function EvolutionTrail(props: { game: Game; compact?: boolean })
     return Math.max(0, i-1);
   }
   function compare(i: number) {
-    setLeft(i > last ? last : ancestor(i));
+    setLeft(i >= hypothetical ? actual : i > last ? last : ancestor(i));
     setRight(i || 1);
     setView('compare');
     section.scrollIntoView({block:'nearest'});
@@ -103,10 +112,34 @@ export default function EvolutionTrail(props: { game: Game; compact?: boolean })
     </Show>
     <Show when={view() === 'tree'}>
       <Show when={last > 0}><small>{copy.hint}</small></Show>
-      <ol class="evolution-trail"><For each={frames}>{(f,i) => node(f,i())}</For></ol>
+      <ol class="evolution-trail"><For each={frames}>{(f,i) => <>
+        {node(f,i())}
+        <Show when={f === fork && alternatives.length > 0}>
+          <li class="lineage-fork"><details open>
+            <summary>{wild.alternatives}</summary>
+            <p>{wild.model}</p>
+            <div class="fork-cards">
+              <For each={[frames[actual], ...alternatives]}>{(branch,j) =>
+                <button classList={{ chosen: j() === 0 }} onClick={() => compare(j() ? hypothetical + j() - 1 : actual)}>
+                  <AncestralPortrait game={g} frame={branch} />
+                  <strong>{branch.form}</strong>
+                  <small>{j() === 0 ? wild.actual : branch.choice}</small>
+                </button>}
+              </For>
+            </div>
+          </details></li>
+        </Show>
+      </>}</For></ol>
       <Show when={branches.length}>
         <strong>{msg.chronicle.neighbours}</strong>
         <ol class="evolution-trail offshoots"><For each={branches}>{(f,i) => node(f,last+1+i())}</For></ol>
+      </Show>
+      <Show when={losses.length > 0}>
+        <strong class="vanished">{wild.lost}</strong>
+        <For each={losses}>{s => {
+          const point = points?.find(p => p.turn === s.extinct);
+          return <p class="vanished">{msg.forms[s.id]}{point ? ' · ' + formatAge(point.age) : ''}</p>;
+        }}</For>
       </Show>
     </Show>
     <Show when={view() === 'compare'}>
@@ -121,7 +154,7 @@ export default function EvolutionTrail(props: { game: Game; compact?: boolean })
             </select>
             <AncestralPortrait game={g} frame={frame()} compare={highlight() ? all[other()] : undefined} />
             <strong>{frame().form}</strong>
-            <small>{index() <= last ? formatAge(frame().age) : msg.chronicle.neighbours}</small>
+            <small>{index() <= last ? formatAge(frame().age) : index() >= hypothetical ? wild.alternatives : msg.chronicle.neighbours}</small>
             <p>{frame().event} · {frame().choice}</p>
           </div>;
         }}</For>

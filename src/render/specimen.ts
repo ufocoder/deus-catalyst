@@ -19,6 +19,7 @@ export type SpecimenState = {
   historyBranch?: FormId;
   wind?: number;
   walking?: boolean;
+  stepPhase?: number;
   grip?: number; // Closing or dipping motion during the feeding demonstration.
   backView?: boolean;
   reach?: { x: number; y: number }; // Target in canvas coordinates.

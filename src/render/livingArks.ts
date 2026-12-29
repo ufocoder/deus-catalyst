@@ -158,13 +158,20 @@ export function ascent(medium: Medium): PixelScene {
     }
     b.sun(114, 110, 1.03);
     return t => {
-      const u = t / 8, x = 182 + 50 * u, y = 116 - 106 * u;
+      const u = t / 8, x = 92 + 225 * u ** 1.65, y = 132 - 85 * (2*u - u*u);
+      const tilt = 1.4 * ease(u);
+      const dx = sin(tilt), dy = cos(tilt);
+      const nozzleX = x - dx * 25, nozzleY = y + dy * 25;
       for (let j = 0; j < 380; j++) {
         const f = (hash(j, 8) + t * .64) % 1;
         const w = (hash(j, 2) - .5) * (8 + 61 * f);
-        const px = x + w - f * 27, py = y + 22 + f * 80;
+        const px = nozzleX + w * dy - dx * f * 80, py = nozzleY + w * dx + dy * f * 80;
         b.dot(px, py, white, (1 - f) * .75);
         if (j % 4 === 0) b.glow(px, py, 4 + 8 * f, rim, .14 * (1 - f));
+      }
+      for (let i = 0; i < 13; i++) {
+        const col = i < 3 || i > 9 ? gold : i < 6 ? white : cool;
+        b.oval(nozzleX + dx * i, nozzleY - dy * i, 6, 6, col);
       }
       ark(b, x, y, .76, t, 0);
     };

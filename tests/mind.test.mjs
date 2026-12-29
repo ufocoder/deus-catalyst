@@ -66,7 +66,7 @@ test('Цена обучения, голод, раскол и утрата зна
   assert.equal(learn({ ...start, scores: [30, 60, 60, 60] }, stages.at(-1), 0, true).ending, 'adaptation');
   assert.equal(learn(start, stages[0], 0, false).ending, undefined);
   assert.deepEqual(final.risks, [3]);
-  assert.equal(final.next.scores[3], 43);
+  assert.equal(final.next.scores[3], 44);
   assert.match(final.failure, /хранители/);
   assert.equal(learn(start, stages[0], 3, false).duration, 0.052);
 });
