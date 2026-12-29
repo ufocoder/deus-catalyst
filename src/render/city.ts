@@ -1,3 +1,4 @@
+import { horizonDust } from './defeatTerrain.ts';
 import type { CivicStyle } from '../game/civicStyle';
 import { civicBuildings } from './civic';
 import { cityPlan, isHighTechCity } from '../game/settlements';
@@ -335,6 +336,9 @@ export function cityscape(
   let ambient: ((t: number) => void) | undefined;
   if (highTech && !sea) highTechHorizon();
   else ambient = cityLandscape(c, plan);
+  if (final && incident) {
+    horizonDust(c, seed, 108, incident === 'war' ? '#ff764b' : ice || sea ? '#68d9f8' : '#c48ab7');
+  }
   const skyLayer = cityLayer();
   skyLayer.drawImage(c.canvas, 0, 0);
   c.clearRect(0, 0, 320, 260);

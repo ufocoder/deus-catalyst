@@ -1,3 +1,4 @@
+import { horizonDust, ledges, liquidLight } from './defeatTerrain.ts';
 import type { AftermathScene } from '../game/aftermath';
 import { scenery } from './scenery';
 import { pixelBrush, tau } from './specimen';
@@ -112,6 +113,8 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
       .forEach((color, i) => ramp.addColorStop(i / 8, color));
     water.fillStyle = ramp;
     water.fillRect(0, 0, 800, 1);
+    liquidLight(c, seed);
+    const shafts = snapshot();
     const cells = [[75, 79, 14], [130, 113, 19], [152, 49, 12], [207, 84, 23],
       [249, 128, 13], [275, 49, 16], [333, 87, 12]];
     return (t: number) => {
@@ -125,6 +128,7 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
           box(wave, y, j % 3 ? 1 : 3, 1, j % 3 ? '#70f8ff29' : '#9befff1c');
         }
       }
+      c.drawImage(shafts, 0, 0);
       // Streaks of light trace the shear between the two currents.
       for (let j = 0; j < 16; j++) {
         const base = (rand(j) * 260 + t * 10) % 260 - 80;
@@ -200,11 +204,13 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
 
   if (art === 'impact') {
     sky('ember', 400, 180, true);
+    horizonDust(c, seed, 98, '#ff9263');
     const horizon = snapshot();
     c.clearRect(0, 0, 400, 180);
     ridge(109, '#772439');
     ridge(134, '#49152a');
     ridge(151, '#160d20');
+    ledges(c, seed, 'ash', 151, 181);
     const mountains = snapshot();
 
     return (time: number) => {
@@ -249,6 +255,13 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
   const warm = art === 'heat' || art === 'rupture' || art === 'infection' || art === 'escape';
   sky(warm ? 'ember' : 'sea');
   glow(200, 90, 150, warm ? '#ce413955' : '#1e64985a');
+  if (['heat','dilute','fragments','energy','mutation','empty','leak','division',
+       'starvation','infection','rupture','uniform','deep','famine'].includes(art)) {
+    // At microscopic scale, use lit currents rather than a star field.
+    box(0, 0, 400, 180, warm ? '#300e22e6' : '#061731e8');
+    liquidLight(c, seed, warm);
+    glow(207, 87, 132, warm ? '#ff453651' : '#1185af56');
+  }
   if (early && art === 'fragments') {
     // The bond breaks once. The pieces drift rather than snapping back into place.
     glow(145, 85, 120, '#1cbac267');
@@ -494,6 +507,7 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
           if (size > 3) line(x, y, x + size, y + 1, '#b84b38', 2);
         }
       }
+      horizonDust(c, seed, 140, storm ? '#bcb1ff' : '#ffae65');
       bank(169, 1, .2);
       break;
     }
@@ -503,9 +517,11 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
       sky(frozen ? 'glacier' : 'ember', 400, 180, true);
       glow(200, 145, 135, frozen ? '#76eeff55' : '#ffb234ad');
       mist(28, frozen ? 'glacier' : 'violet', 34);
+      horizonDust(c, seed, 119, frozen ? ice : gold);
       for (let i = 0; i < 13; i++) {
         const x = 68 + i * 22, y = 52 + i * 39 % 73;
         const r = i === 6 ? 16 : 4 + i % 4;
+        glow(x, y, r * 2.7, frozen ? '#9feaff77' : '#ffdc7455');
         if (frozen) {
           for (let j = 0; j < 6; j++) {
             const a = j * tau / 6;
@@ -514,8 +530,16 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
               x + r * 0.83 * cos(a + b * 0.4), y + r * 0.83 * sin(a + b * 0.4), white);
           }
         } else {
-          for (let j = 0; j < r * 2; j++) box(x - j / 2, y - 2 * r + j, 1 + j, 1, '#53b5df');
-          dot(x, y, r, '#53b5df');
+          // A translucent droplet with a warm lower rim facing the hot cloud deck.
+          const glass = ['#14375d','#1b6091','#439ecc','#78dafa','#c8fcff'];
+          for (let j = -r; j <= r; j++) {
+            for (let k = -r; k <= r; k++) {
+              const d = Math.hypot(j, k) / r;
+              if (d > 1) continue;
+              const level = 1.8 - (k + j) / r + d ** 6 * 2;
+              box(x + k, y + j, 1, 1, d > .84 && j > r * .38 ? gold : shade(k, j, glass, level));
+            }
+          }
           oval(x - r / 3, y - r / 3, r / 4, r / 2, white);
           for (let k = 0; k < 15; k++) dot(x + 9 * sin(k), y + r + k * 2, 1, gold);
         }
@@ -530,7 +554,12 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
         const y = 110 - (x - 150) * 0.27 + sin(i) * (37 + (x - 150) * 0.1);
         line(x, y, x + rand(i + 8) * 56, y - 12, i % 5 ? '#5bcaff67' : '#ffe7b493');
       }
+      glow(149, 93, 96, '#ffa942c5');
       globe(149, 93, 65, 'ember');
+      for (let i = 0; i < 155; i++) {
+        const a = i / 47 - 1.65;
+        box(149 + 65 * cos(a), 93 + 65 * sin(a), 1, 1, '#ffe4a3');
+      }
       // Torn limb: filaments of escaping gas catch the light above the surface.
       for (let i = 0; i < 58; i++) {
         const a = (rand(i + 88) - .5) * 2.7;
@@ -556,16 +585,48 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
         mist(98, 'ember', 21);
         ridge(122,'#812438',gold);
         for (let i = 0; i < 44; i++) oval(50 + i * 7, 115 + i % 10, 4, 17 + rand(i) * 26, '#ffd58723');
+        horizonDust(c, seed, 127, gold);
         ridge(146,'#330e29',coral);
+        ledges(c, seed, 'ash', 149);
       } else {
         ridge(105,'#a13835');
-        box(0,115,400,65,'#bf5c38');
-        for (let i = 0; i < 38; i++) {
-          const x = 20 + rand(i) * 360, y = 116 + rand(i + 3) * 60;
-          const r = 5 + (y - 115) / 2;
-          for (let j = 0; j < 3; j++) {
-            const a = j * tau / 3 + i;
-            line(x,y,x + r * cos(a),y + r * 0.43 * sin(a),'#562333',r > 20 ? 2 : 1);
+        // Map the dry lake bed into perspective. Adjacent clay plates share a fissure.
+        const clay = ['#35162c','#552039','#77293b','#96383d','#b64b3c','#ce613e',
+          '#e57844','#f99850','#ffbd67','#ffdb83'];
+        const bank = ['#702239','#96313b','#b84b38','#de653e','#ff9951'];
+        for (let x = 0; x < 400; x++) {
+          const shore = 111 + round(7 * field(x / 46, 3));
+          const sun = Math.exp(-(((x - 206) / 70) ** 2));
+          for (let y = shore - 8; y < 180; y++) {
+            const grain = field(x / 16, y / 3);
+            if (y < shore) {
+              // Low, broken foothills soften the line where the mountains meet the basin.
+              const rise = field(x / 37, 8) * 9;
+              if (shore - y < rise) box(x, y, 1, 1, shade(x, y, bank, grain * 2 + sun + (shore - y < 2 ? 1 : 0)));
+              continue;
+            }
+            const depth = (y - 111) / 69;
+            const scale = 10 + depth * 53;
+            const u = (x - 206) / scale + .13 * grain;
+            const v = 3.8 * Math.log(scale) + .15 * field(x / 8, y / 6);
+            let near = Infinity, next = Infinity, plate = 0;
+            for (let j = Math.floor(v) - 1; j <= Math.floor(v) + 1; j++) {
+              for (let i = Math.floor(u) - 1; i <= Math.floor(u) + 1; i++) {
+                const id = j * 97 + i;
+                const dx = i + .16 + .68 * rand(id) - u;
+                const dy = j + .16 + .68 * rand(id + 3000) - v;
+                const distance = dx * dx + dy * dy;
+                if (distance < near) {
+                  next = near;
+                  near = distance;
+                  plate = rand(id + 6000);
+                } else next = Math.min(next, distance);
+              }
+            }
+            const edge = next - near;
+            const light = 5.5 - depth * 4 + sun * (2.6 - depth) + (grain - .5) * 2 + plate;
+            const relief = edge < .058 ? -3.8 : edge < .115 ? 1.25 : 0;
+            box(x, y, 1, 1, shade(x, y, clay, light + relief * Math.min(1, depth * 3)));
           }
         }
         ridge(168,'#41162b');
@@ -597,11 +658,18 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
         for (let i = 0; i < 7; i++) coralBranch(62 + i * 46,142,-1.7 + 0.22 * sin(i),3 + i % 3);
       }
       ridge(150,'#030918');
+      ledges(c, seed, 'reef', 151, 130);
       break;
     }
     case 'nova':
     case 'expansion':
       if (art === 'nova') {
+        // Uneven shells of illuminated ejecta around the stellar flash.
+        for (let i = 0; i < 520; i++) {
+          const a = i * tau / 520, r = 64 + 13 * sin(5 * a) + 4 * sin(11 * a);
+          const x = 200 + cos(a) * r * 1.48, y = 91 + sin(a) * r * .8;
+          dot(x, y, 2 + i % 5, i % 3 ? '#6687ff12' : '#9df7ff22');
+        }
         burst(200,91,136,'#58bdff');
         oval(200,91,117,1,white);
         dot(200,91,23,white);
@@ -616,7 +684,9 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
           }
         }
       }
+      horizonDust(c, seed, 119, art === 'nova' ? ice : coral);
       ridge(136,'#080919',art === 'nova' ? ice : coral);
+      ledges(c, seed, art === 'nova' ? 'ice' : 'ash', 137);
       break;
     case 'eruption':
     case 'radiation':
@@ -631,14 +701,39 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
         globe(239,79,51,cold ? 'glacier' : 'violet');
         mist(98, cold ? 'glacier' : 'ember', 14);
       }
+      horizonDust(c, seed, 100, cold ? ice : art === 'radiation' ? '#e298ff' : '#ff9255');
       ridge(109,cold ? '#487698' : '#772439',cold ? ice : undefined);
       if (art === 'eruption') {
+        const basalt = ['#170f23','#2b1229','#491831','#782337','#b5362a','#ff692b'];
+        // Fluted cone with incandescent channels widening towards the foot.
         for (let j = 0; j < 76; j++) {
-          box(189 - j,65 + j,22 + j * 2,1,'#23122a');
-          box(196 - j * 0.56 + sin(j * 0.26) * 4,65 + j,5,1,gold);
+          const width = 10 + j * (.6 + j * .008);
+          for (let i = -round(width); i <= width; i++) {
+            const slope = i / width;
+            const strata = field(slope * 7, j / 26);
+            const level = 1.5 + 4 * (strata - .5) + 2.8 * Math.exp(-j / 12) - j / 85;
+            box(200 + i, 65 + j, 1, 1, shade(i, j, basalt, level));
+          }
+          for (const flow of [-.68, -.3, .46]) {
+            const x = 200 + width * flow + 5 * (field(flow * 42, j / 10) - .5);
+            box(x - 2, 65 + j, 5, 1, '#ff421880');
+            box(x, 65 + j, flow === -.3 ? 2 : 1, 1, j < 18 || flow === -.3 ? gold : coral);
+          }
         }
-        burst(200,64,43,'#ff6129');
-        for (let j = 0; j < 18; j++) dot(200 + j * 2 + sin(j) * 6,57 - j * 4,7 + j,'#32162a');
+        for (let j = 0; j < 100; j++) {
+          const x = (rand(j) - .5) * 112;
+          const y = 63 - rand(j + 127) * 40 + x * x / 90;
+          line(200 + x, y, 200 + x * 1.06, y + 2, j % 4 ? coral : gold);
+        }
+        burst(200,64,37,'#ff6129');
+        for (let j = 0; j < 24; j++) {
+          const r = 6 + j * .8;
+          const x = 200 + j * 2 + sin(j) * r * .55, y = 56 - j * 3;
+          dot(x - 1, y + 2, r, j < 7 ? '#e55529' : '#893041');
+          dot(x, y, r, j < 5 ? '#932537' : j % 3 ? '#41172e' : '#31132b');
+        }
+        glow(200, 66, 32, '#ff711ae0');
+        oval(200, 65, 10, 2, white);
       }
       ridge(134,cold ? '#244467' : '#49152a',cold ? ice : undefined);
       if (cold) {
@@ -653,12 +748,15 @@ export function drawAftermath(c: CanvasRenderingContext2D, art: AftermathScene, 
             box(left,148 - h + k,2*w,1,k < h * .28 ? '#689fc8' : '#28457b');
             box(left,148 - h + k,face,1,k < h * .46 ? '#aef8ff' : '#519dcb');
             box(left + face,148 - h + k,w * .44,1,k < h * .32 ? white : '#66c8e3');
-            if (rand(k + j) > .69) box(left,148 - h + k,face,1,ice);
+            const vein = field((left + k * .35) / 8, k / 16);
+            if (vein > .56) box(left,148 - h + k,face,1,vein > .68 ? ice : '#7bcaec');
+            if (k > h * .65) box(left,148 - h + k,2*w,1,'#0c366960');
           }
         }
         dust('#dcffffbc', 110);
       }
       ridge(151,cold ? '#102543' : '#160d20');
+      ledges(c, seed, cold ? 'ice' : art === 'eruption' ? 'ash' : 'violet', 149, art === 'extinction' ? 239 : 200);
       break;
     }
     default: {

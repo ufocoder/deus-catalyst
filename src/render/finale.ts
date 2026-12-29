@@ -1,3 +1,4 @@
+import { horizonDust } from './defeatTerrain.ts';
 import { msg } from '../locales/index.ts';
 import { isAlternate, type Alternate } from '../game/alternateEndings';
 import { controlledWorld } from './lastOrder';
@@ -105,15 +106,22 @@ export function finale(
     for (let j = 0; j <= count; j++)
       box(x + ((u - x) * j) / count, y + ((v - y) * j) / count, size, size, color);
   }
+  const setback = scene !== 'village' && scene !== 'teaching';
   function floor(x: number, y: number, r: number) {
     const ramp = water
       ? ['#0b1331', '#14234c', '#225179', '#328f9b', '#81efd8']
       : ['#1b102d', '#3c1b42', '#773550', '#bd5b57', '#f8a968'];
     for (let i = -r; i <= r; i++) {
-      const top = y + round((1 - Math.sqrt(1 - (i / r) ** 2)) * 9) + round(rand(i) * 2);
+      const edge = abs(i) / r;
+      const top = y + round((1 - Math.sqrt(1 - edge ** 2)) * 9) + round(rand(i) * 2);
+      const shelf = setback ? field((x + i) / 19, 8) * 9 : 0;
       const depth = air ? 8 + (1 - abs(i) / r) * 18 : 180 - top;
       for (let j = 0; j < depth; j++) {
-        const level = field((x + i) / 12, (j + i * 0.25) / 8) * 4 - j / 8 + (j < 2 ? 2 : 0);
+        const strata = field((x + i) / 12, (j + i * .25) / 8);
+        const level = setback
+          ? strata * 2.5 + field((x + i) / 26, (j + shelf) / 4) * 2.1 - j / 16 +
+            (j < 2 ? 2 : j < shelf ? .35 : 0) - (split && i * (200 - x) > 0 ? edge ** 5 : 0)
+          : strata * 4 - j / 8 + (j < 2 ? 2 : 0);
         box(x + i, top + j, 1, 1, shade(i, j, ramp, level));
       }
     }
@@ -151,6 +159,7 @@ export function finale(
     if (w.kind === 'icy') for (let i = 0; i < 400; i++) box(i, 0, 1, field(i / 40, 2) * 41, '#8bdced');
   } else globe(260, 61, 32, air ? 'glacier' : 'violet');
   halo(187, 79, 115, abandoned ? '#fe592985' : water ? '#15e1e965' : '#ffb25580');
+  if (setback) horizonDust(c, seed, 86, water ? '#68ecf6' : abandoned ? '#ff7364' : '#fdba84');
   if (!air)
     mountain(
       103,

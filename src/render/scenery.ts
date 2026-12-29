@@ -1,5 +1,5 @@
-import { hash, noise } from './noise';
-import { pixelBrush } from './specimen';
+import { hash, noise } from './noise.ts';
+import { pixelBrush } from './specimen.ts';
 
 // Ordered from the night side to the brightest edge of the atmosphere.
 const palettes = {

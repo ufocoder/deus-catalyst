@@ -67,6 +67,13 @@ export function settlementMemory(kind: 'growth' | 'monument' | 'ruins' | 'rewild
       wild = kind === 'rewild' || kind === 'ruins';
     if (medium === 'land') valley(b, twin ? 12 : 18);
     const motion = medium === 'land' ? water(b, 139, [9, 15, 37]) : atmosphere(b, medium);
+    if (medium !== 'land' && (kind === 'ruins' || kind === 'sunset')) {
+      const hue = medium === 'air' ? amber : medium === 'ice' ? cool : aqua;
+      b.glow(200, 125, 172, hue, .32, 45);
+      if (medium !== 'air') {
+        b.mountain(152, 33, 22, [dark, blend(dark, hue, .21), hue]);
+      }
+    }
     const towers = Array.from({ length: 44 }, (_, i) => {
       const x = 44 + i * 7,
         delta = twin ? Math.min(abs(x - 113), abs(x - 286)) : abs(x - 200);

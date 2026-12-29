@@ -1,3 +1,4 @@
+import { horizonDust, ledges, liquidLight } from './defeatTerrain.ts';
 import { sceneMedium } from '../game/settlements';
 import { settlementMemory } from './heritageLandscapes';
 import { renderPixels } from './pixelScene';
@@ -37,10 +38,21 @@ export function drawDefeat(c: CanvasRenderingContext2D, scene: DefeatScene, p: S
   const hills = ['#10132e', '#252245', '#39305a', '#71456a', '#ca7970'];
   if (scene === 'signal') {
     sky('glacier');
+    const { halo: limb } = scenery(bg, seed);
+    limb(113, 143, 111, '#44cfff81');
     globe(106, 268, 154, 'sea');
+    const { box: glint } = pixelBrush(bg);
+    for (let x = 0; x < 234; x++) {
+      const y = 268 - Math.sqrt(154 ** 2 - (x - 106) ** 2);
+      glint(x, y - 2, 1, 2, '#66deff76');
+      glint(x, y, 1, 1, '#c7ffff');
+    }
   } else if (city || habitat !== 'water') {
     sky(scene === 'sunset' ? 'ember' : 'violet', 400, 180, true);
+    horizonDust(bg, seed, 88, scene === 'sunset' ? '#fe844b' : '#ba98ed');
     mountain(121, hills, 62);
+    if (!city && habitat === 'land') ledges(bg, seed, p.home.kind === 'icy' ? 'ice' : 'violet', 133);
+    if (!city && habitat === 'air') scenery(bg, seed).mist(141, 'violet', 28);
   } else {
     const light = bg.createRadialGradient(175, 45, 0, 200, 80, 196);
     light.addColorStop(0, '#105774');
@@ -48,7 +60,11 @@ export function drawDefeat(c: CanvasRenderingContext2D, scene: DefeatScene, p: S
     light.addColorStop(1, '#040a1a');
     bg.fillStyle = light;
     bg.fillRect(0, 0, 400, 180);
-    if (scene === 'last') mountain(148, ['#04122b','#091e39','#144356','#246676','#4d969f'], 45);
+    liquidLight(bg, seed);
+    if (scene === 'last') {
+      mountain(148, ['#04122b','#091e39','#144356','#246676','#4d969f'], 45);
+      ledges(bg, seed, 'reef', 151);
+    }
   }
 
   function cell(x: number, y: number, r: number, t: number, core = false) {
@@ -142,6 +158,10 @@ export function drawDefeat(c: CanvasRenderingContext2D, scene: DefeatScene, p: S
       halo(207, 72, 131, '#ff7729');
       dot(207, 72, 32, '#ffad56');
       dot(205, 70, 29, '#ffedb3');
+      for (let i = 0; i < 16; i++) {
+        const y = 69 + 2 * i;
+        box(153 + 58 * hash(i, seed), y, 18 + hash(i, 3) * 47, 1, '#c7534678');
+      }
       c.restore();
     }
     c.fillStyle = 'rgba(2, 8, 28,' + .76 * dark + ')';
@@ -222,6 +242,14 @@ export function drawDefeat(c: CanvasRenderingContext2D, scene: DefeatScene, p: S
           box(vine + sin(j) * 4, 146 - j, 2, 1, '#8eb87b');
         }
       }
+    }
+    // Broken masonry along the banks, with a clear channel under the bridge.
+    for (let i = 0; i < 125; i++) {
+      const x = hash(i, seed) * 400;
+      if (abs(x - 200) < 38) continue;
+      const h = 1 + round(hash(i, 15) * (ruins ? 7 : 3));
+      box(x, 150 - h, 2 * h, h, '#0f1026');
+      box(x, 150 - h, h, 1, ruins ? '#577766' : '#744661');
     }
     // Fracture the reflected skyline into narrow ripples.
     reflection.drawImage(c.canvas, 0, -90);

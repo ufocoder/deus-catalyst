@@ -99,6 +99,12 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
     fade.addColorStop(0.24, 'black');
     fade.addColorStop(0.86, 'black');
     fade.addColorStop(1, 'transparent');
+    const twilight = p.final && scarcity ? c.createRadialGradient(158, 66, 12, 158, 66, 165) : undefined;
+    if (twilight) {
+      twilight.addColorStop(0, sea ? '#68dfec66' : '#ff884c77');
+      twilight.addColorStop(.52, '#60255c19');
+      twilight.addColorStop(1, '#070a27aa');
+    }
     const meeting = p.meetingScene;
     const visitor = meeting && meeting !== 'barter'
       ? neighbours(world, state.biology, m.guide).find(other => other.id === meeting) : undefined;
@@ -136,6 +142,10 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       habitat(c, sea, clouds, t);
       drawBiome(c, plan, groupScale);
       if (path) communityLandscape(c, t, path, level);
+      if (twilight) {
+        c.fillStyle = twilight;
+        c.fillRect(0, 0, 240, 168);
+      }
       workshop(c, 120, 151, t, craft, m.sense, plan.medium);
       paint(creature, state, t, true);
       const hunger = scarcity ? drawScarcity(c, env, t) : 0;

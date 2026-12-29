@@ -1,3 +1,4 @@
+import { liquidLight } from './defeatTerrain.ts';
 import { cellPalette, membrane } from './cellBody.ts';
 import { bell, contour, gate, mix, motionBrush, step, union, type Point } from './cellMotion.ts';
 import { light } from './hazardLight.ts';
@@ -95,10 +96,21 @@ export function drawDivision(c: CanvasRenderingContext2D, chemistry: readonly nu
 export function solitaryCells(c: CanvasRenderingContext2D, chemistry: readonly number[]) {
   const { width, height } = c.canvas;
   const { box } = pixelBrush(c);
+  function backdrop(water: CanvasRenderingContext2D) {
+    pixelBrush(water).box(0, 0, width, height, '#041329');
+    light(water, width * .4, height * .38, width * .44, '#146086', .48);
+    liquidLight(water, 63);
+  }
+  const bg = c.canvas.ownerDocument?.createElement('canvas');
+  if (bg) {
+    bg.width = width;
+    bg.height = height;
+    backdrop(bg.getContext('2d')!);
+  }
   return (time: number) => {
     const t = time % 12;
-    box(0, 0, width, height, '#041329');
-    light(c, width * .4, height * .38, width * .44, '#146086', .48);
+    if (bg) c.drawImage(bg, 0, 0);
+    else backdrop(c);
     for (let i = 0; i < 145; i++) {
       const x = (hash(i, 63) * width + time * (2 + i % 4)) % width;
       const y = hash(i, 29) * height + 3 * sin(i + time * .6);
