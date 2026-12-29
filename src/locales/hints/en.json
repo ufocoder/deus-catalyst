@@ -170,5 +170,8 @@
     "lastOrder": "What if you trusted machines with everything?",
     "arks": "Can a biological civilization grow living sails to reach the stars?",
     "starborn": "On the biological path, could your own bodies become a home in space?"
+  },
+  "ways": {
+    "eco": "Start with feeding grounds and leave space for food to regrow."
   }
 }

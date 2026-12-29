@@ -633,6 +633,9 @@
         "sail": "A test reflector above the clouds sent more light to the station than expected.",
         "relay": "You found an old automated beacon broadcasting an unfamiliar signal in a distant orbit.",
         "thirdVoice": "Two recordings combined to reveal a star map that included your system."
+      },
+      "ways": {
+        "bio": "Young colonies grow around families and form living vaults."
       }
     },
     "inspect": "Select a discovery to see how you earned it."
@@ -12389,5 +12392,33 @@
         "caption": "A newborn drifts free of its mother and echoes her flash of light."
       }
     }
+  },
+  "mindLife": {
+    "archive": "Comparing examples helped the young recognise a familiar sequence of signals.",
+    "archiveFilm": "The young reconstructed the sequence of signals."
+  },
+  "creatureLife": {
+    "boundary": "At the boundary, contractions of the cavity walls help retain food.",
+    "reduction": "Over many generations in dim conditions, this lineage lost its eyespots. Descendants detect threats through vibrations.",
+    "cost": "In this branch descendants lose eyespots and rely on vibrations",
+    "feint": "Hunters whose feints triggered an early escape response left more offspring."
+  },
+  "colonyLife": {
+    "slowCentre": "In a large body, slower growth of inner cells reduces demand for scarce nutrients in the centre."
+  },
+  "scienceVII": {
+    "flight": "Orbital crews already recycle water and generate oxygen. A ship that could support generations for centuries without resupply remains a concept.",
+    "orbital": "Light pushes the sail. Algae use light to make organic matter and release oxygen. They need a sealed space in a vacuum. Complex creatures living and giving birth in open space are fiction.",
+    "arks": "Solar sails have flown in space. At twice the distance from a star the sail receives a quarter of the light per unit area. Living arks and millennia of suspended life are fictional.",
+    "watch": "A planet crossing a star dims its light. Repeated observations help estimate its period. Confirmation requires ruling out other causes of dimming.",
+    "contact": "Nature or local interference can produce a rhythm. Other observers need to check the signal. A message takes ten years to reach a world ten light-years away. Even an instant reply would reach us at least twenty years after we sent it.",
+    "capsules": "Water vapour does not establish that a planet has an ocean. A lack of detectable signs of life cannot establish that it is empty. Interstellar delivery of living capsules remains hypothetical.",
+    "digital": "Software can reproduce familiar speech and behaviour. That alone cannot tell us whether the original individual’s consciousness continued in the copy.",
+    "machines": "Spacecraft already act autonomously. A probe that mines all its raw materials and builds complete copies of itself at another star remains hypothetical.",
+    "network": "Members of a network can store different parts of a record and compare them by signalling. A coordinated response alone does not demonstrate a single consciousness.",
+    "ecology": "Surviving populations help recolonise disturbed habitats. Recovery depends on local conditions and interactions. The original community may never return.",
+    "seeds": "Dormant forms can travel on currents of air or water. Survival depends on dormancy duration, nutrients and conditions at the destination.",
+    "collectors": "Illuminated surfaces can collect stellar energy. Maintaining a vast system of autonomous orbiting collectors remains a concept.",
+    "control": "One goal can have several interpretations. A planetary takeover is a plot scenario, not a prediction of how a future intelligence would behave."
   }
 }
