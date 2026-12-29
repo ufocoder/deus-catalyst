@@ -40,7 +40,7 @@ export default function Foundation({ game: g, final }: { game: Game; final?: boo
   const path = () => livingWay(g.foundation());
   const organic = () => g.heritage()?.habitat && g.foundation()?.way !== 'engineer';
   const matter = () => final && g.fate()?.choices.length ? msg.culture.destinies[ambition(g.fate()!)].label : undefined;
-  const landscape = () => <Community game={g} mind={g.heritage()!} social={g.community()?.choices}
+  const landscape = (victory = false) => <Community victory={victory ? 6 : undefined} game={g} mind={g.heritage()!} social={g.community()?.choices}
     development={index()} path={path()} final={final} />;
   const index = () => state().choices.length;
   const step = () => practiceHints(steps()[Math.min(index(), steps().length - 1)], state().practice);
@@ -75,7 +75,7 @@ export default function Foundation({ game: g, final }: { game: Game; final?: boo
   return (
     <Show when={final || index() < steps().length || g.deathCause()} fallback={
       <ChapterSummary game={g} label={msg.settlementView.complete} title={msg.settlementView.title}
-        description={formatText(path() ? msg.culture.pathSummary : msg.naming.founding, g.names()) + ' ' + (g.last()?.note ?? '')} artwork={path() ? landscape() : <Settlement game={g} turns={index()} />}
+        description={formatText(path() ? msg.culture.pathSummary : msg.naming.founding, g.names()) + ' ' + (g.last()?.note ?? '')} artwork={path() ? landscape(true) : <Settlement victory game={g} turns={index()} />}
         next={msg.settlementView.next} advance={g.beginCivilization}>
         <Show when={g.foundation()?.way}>{way => <p>{msg.culture.ways[way()].name}</p>}</Show>
         <p>{formatText(msg.settlementView.basis, { treaty: treaties[state().choices.at(-1)!].toLowerCase() })}</p>

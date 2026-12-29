@@ -13,6 +13,7 @@ export type SpecimenState = {
   phase: number;
   intellect: number;
   solitary?: boolean;
+  victory?: boolean;
   portrait?: boolean;
   stellar?: boolean;
   smallPortrait?: boolean; // Keep features legible when epilogues sample a small sprite.

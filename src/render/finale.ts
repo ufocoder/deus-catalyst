@@ -1,3 +1,4 @@
+import { victoryLight } from './victory.ts';
 import { horizonDust } from './defeatTerrain.ts';
 import { msg } from '../locales/index.ts';
 import { isAlternate, type Alternate } from '../game/alternateEndings';
@@ -141,7 +142,7 @@ export function finale(
             abandoned ? '#934852' : water ? '#1b9d9c' : '#ad546b',
           );
       }
-      if (j === h - 1 && !abandoned) {
+      if (j === (scene === 'teaching' ? Math.ceil(h) : h) - 1 && !abandoned) {
         halo(u, y - j, 9, '#52ede781');
         dot(u, y - j, 2, water ? blue : gold);
         box(u, y - j - 1, 1, 1, light);
@@ -172,6 +173,7 @@ export function finale(
     floor(317, 116, 94);
     halo(200, 148, 42, '#ff644389');
   } else if (scene !== 'village') floor(200, 122, 163);
+  if (scene === 'teaching') victoryLight(c, scene, env, seed);
   if (!air)
     for (let i = 0; i < 36; i++) {
       const x = 38 + rand(i) * 320;

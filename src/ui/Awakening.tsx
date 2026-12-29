@@ -56,7 +56,7 @@ export default function Awakening({ game: g }: { game: Game }) {
       fallback={
         <ChapterSummary game={g} label={msg.awakening.completed} title={msg.awakening.firstGroup}
           description={<>{msg.awakening.summary} {relations(mind())}</>}
-          artwork={<Community game={g} mind={mind()} />}
+          artwork={<Community victory={4} game={g} mind={mind()} />}
           next={msg.awakening.next} advance={() => g.beginCommunity(mind())}>
           <p>{identity(mind()).join(' · ') || paths[path][0]}</p>
           <Show when={skill()}><p>{skill()}</p></Show>

@@ -1,3 +1,4 @@
+import { victoryGlow } from '../render/victory';
 import { sceneMedium } from '../game/settlements';
 import type { Future } from '../game/heritage';
 import { finaleCast, heritagePainter } from '../render/heritage';
@@ -45,7 +46,7 @@ export function finaleReel({ game, scene, legacy, destiny, future, stage }: Fina
     shots[0].stillTime = 5.5;
     shots[0].smooth = true;
   }
-  function painter(context: CanvasRenderingContext2D, shot?: Shot) {
+  function basePainter(context: CanvasRenderingContext2D, shot?: Shot) {
     if (sunset?.complete && sunset.naturalWidth && shot === shots[0])
       return renderPixels(context, sunsetLaunch(sunset, game.planet())(finaleCast(game)));
     if (shot?.perform) {
@@ -56,6 +57,10 @@ export function finaleReel({ game, scene, legacy, destiny, future, stage }: Fina
     if (destiny && !future && !shot?.paint) return natureFinale(context, game, destiny);
     return finale(context, scene, game.planet(), game.decisions(), game.biology(), game.stats(),
       !game.survived(), stage, shot);
+  }
+  function painter(context: CanvasRenderingContext2D, shot?: Shot) {
+    const draw = basePainter(context, shot);
+    return game.screen() === 'flight' ? victoryGlow(context, draw) : draw;
   }
   return { shots, painter, ascent };
 }

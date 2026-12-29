@@ -1,3 +1,4 @@
+import { victoryLight } from './victory.ts';
 import { msg } from '../locales/index.ts';
 import { drawBiome } from '../render/biomes';
 import { settlementPlan } from '../game/settlements';
@@ -97,6 +98,7 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
   const size = Math.min(width, height);
   c.clearRect(0, 0, width, height);
   if (!isolated && p.kind === 'cell') {
+    if (p.victory) victoryLight(c, 'cell', 'water', p.home.terrainSeed);
     // Extend the water to the viewport edges while keeping the action in the central square.
     light(c, width / 2 - size * 0.14, height / 2 - size * 0.26, size * 0.52, '#146086', 0.41);
     const particles = 110 * width * height / (size * size);
@@ -166,6 +168,7 @@ export function paint(c: CanvasRenderingContext2D, p: SpecimenState, t: number, 
   backdrop(layer, env, p.home.kind === 'icy', t);
   const plan = settlementPlan(p.home, p.biology, env);
   drawBiome(layer, plan);
+  if (p.victory) victoryLight(layer, 'growth', env, p.home.terrainSeed);
   if (plan.snowy) {
     layer.fillStyle = '#d5faffaa';
     for (let i = 0; i < 68; i++) {

@@ -1,3 +1,4 @@
+import { victoryLight } from '../render/victory.ts';
 import { workshop } from '../render/workshop';
 import { msg } from '../locales/index.ts';
 import { createEffect, onCleanup } from 'solid-js';
@@ -11,7 +12,7 @@ import { scenery } from '../render/scenery';
 import { pixelBrush } from '../render/specimen';
 
 // Keep the same landscape, building materials and styles as the first village.
-export default function Settlement(props: { game: Game; turns: number; danger?: string }) {
+export default function Settlement(props: { game: Game; turns: number; victory?: boolean; danger?: string }) {
   const home = props.game.origin();
   const plan = settlementPlan(home, props.game.biology());
   let canvas!: HTMLCanvasElement;
@@ -31,6 +32,7 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
     c.fillStyle = sky;
     c.fillRect(0, 0, 260, 180);
     biome(c, plan);
+    if (props.victory) victoryLight(c, 'city', plan.medium === 'ice' ? 'water' : plan.medium, home.terrainSeed);
     if (!sea) {
       halo(168, 53, 47, '#ff964db0');
       oval(168, 53, 13, 13, '#ffe4a0');
@@ -66,6 +68,7 @@ export default function Settlement(props: { game: Game; turns: number; danger?: 
     const route = foundation?.choices[4];
     const traffic = 1 + Math.floor((foundation?.scores[2] ?? 0) / 30);
     for (const [i, [x, y, r]] of [...districts.entries()].sort((a,b) => a[1][1] - b[1][1])) {
+      if (props.victory) halo(x, y - 6, r * 2, '#ffb85088');
       ledge(x, y, r + 4);
       build(x, y, r, i === 0 && market !== undefined && market < 3 ? market : districtStyle(style, plan.style, i));
       if (!i && power === 0 && !government) {

@@ -1,3 +1,4 @@
+import { outcrop, victoryLight } from '../render/victory.ts';
 import { trackSteps } from '../render/steps';
 import { workshop } from '../render/workshop';
 import { signalOf } from '../game/culture';
@@ -48,11 +49,13 @@ function creatureBuffer() {
 }
 
 export default function Community(p: { game: Game; mind: Mind; scarcity?: boolean; predator?: boolean; social?: number[];
+  victory?: 4 | 5 | 6;
   meetingScene?: Question['meetingScene'];
   call?: { rhythm: string; answered: boolean; family: boolean };
   development?: number; path?: LivingWay; final?: boolean; }) {
   let canvas!: HTMLCanvasElement;
   createEffect(() => {
+    const victory = p.victory;
     const world = p.game.origin(),
       m = p.mind,
       stage = m.choices.length;
@@ -141,6 +144,7 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
       }
       habitat(c, sea, clouds, t);
       drawBiome(c, plan, groupScale);
+      if (victory) victoryLight(c, victory, env, world.terrainSeed);
       if (path) communityLandscape(c, t, path, level);
       if (twilight) {
         c.fillStyle = twilight;
@@ -197,7 +201,8 @@ export default function Community(p: { game: Game; mind: Mind; scarcity?: boolea
         const y = grounded
           ? floor - (edge.bottom - 90) * scale
           : cy + Math.sin(t + i) * (clouds ? 4 : 2);
-        if (grounded) foothold(c, env, x, floor, Math.round(size * 0.34));
+        if (victory && env === 'land') outcrop(c, x, floor, Math.round(size * .34));
+        else if (grounded) foothold(c, env, x, floor, Math.round(size * 0.34));
         c.save();
         c.translate(Math.round(x * groupScale) / groupScale, Math.round(y * groupScale) / groupScale);
         if (x > 120) c.scale(-1, 1);

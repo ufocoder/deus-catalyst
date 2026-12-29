@@ -63,7 +63,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
   return (
     <Show when={!complete() || g.deathCause()} fallback={
       <ChapterSummary game={g} label={msg.communityView.complete} title={msg.communityView.title}
-        description={g.last()?.note} artwork={<Community game={g} mind={mind} social={choices()} />}
+        description={g.last()?.note} artwork={<Community victory={5} game={g} mind={mind} social={choices()} />}
         next={msg.communityView.next} advance={g.beginFoundation}>
         <p>{characteristics.join(' · ')}</p>
         <p>{ways[pact().way]} · {homes[pact().home]}</p>

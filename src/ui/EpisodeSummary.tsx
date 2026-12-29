@@ -74,7 +74,7 @@ export default function EpisodeSummary({ game }: { game: Game }) {
     return (
       <ChapterSummary pulse game={game} label={msg.episodeSummary.origins.complete} title={msg.episodeSummary.origins.title}
         description={msg.episodeSummary.origins.description}
-        artwork={<Specimen home={origin()} kind="cell" title={msg.episodeSummary.origins.art} chemistry={decisions()}
+        artwork={<Specimen victory home={origin()} kind="cell" title={msg.episodeSummary.origins.art} chemistry={decisions()}
           biology={biology()} stage={0} phase={0} intellect={0} />}
         next={msg.episodeSummary.origins.next} advance={game.beginEpisodeTwo}>
         {effects.length > 0 && <For each={effects}>{([amount, description]) =>
@@ -93,7 +93,7 @@ export default function EpisodeSummary({ game }: { game: Game }) {
     return (
       <ChapterSummary game={game} label={msg.episodeSummary.cells.complete} title={msg.episodeSummary.cells.title}
         description={msg.episodeSummary.cells.description}
-        artwork={<Specimen home={origin()} kind="creature" title={form} chemistry={decisions()}
+        artwork={<Specimen victory home={origin()} kind="creature" title={form} chemistry={decisions()}
           biology={biology()} moment="growth" stage={1} phase={0} intellect={stats().intellect} />}
         next={msg.episodeSummary.cells.next} advance={game.beginCreatures}>
         <p>{game.names().species} · {form}</p>
