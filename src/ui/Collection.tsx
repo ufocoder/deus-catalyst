@@ -34,7 +34,6 @@ export default function Collection(p: {
   const reasons: Record<Group, Record<string, string>> = copy.reasons;
   const has = (group: Group, id: string) => p.items.has(group + '.' + id);
   const missing = () => p.catalogue[tab()].filter(([id]) => !has(tab(), id));
-  const count = () => p.catalogue[tab()].length - missing().length;
   const goalGroup = () => available().find(group => p.goal?.startsWith(group + '.'));
   function suggest() {
     const pool = missing().map(([id]) => tab() + '.' + id);
@@ -61,8 +60,7 @@ export default function Collection(p: {
       <Show when={!p.testing}><button aria-pressed={archive()} onClick={() => showArchive(!archive())}>{msg.living.archive}</button></Show>
     </div>
     <Show when={!archive()} fallback={<WorldArchive/>}>
-    <div class="collection-progress">
-      <progress aria-label={copy.progress} max={p.catalogue[tab()].length} value={count()} />
+    <div class="collection-suggestion">
       <Show when={missing().length} fallback={<strong>{copy.complete}</strong>}>
         <button type="button" onClick={suggest}>
           {missing().length > 1 && (goalGroup() === tab() || (selected() && !p.items.has(selected()!))) ? copy.another : copy.suggest}

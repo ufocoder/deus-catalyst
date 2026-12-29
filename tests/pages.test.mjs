@@ -108,6 +108,7 @@ test('GitHub Pages build serves a static Russian cover and a separate game dicti
     [['en-US'], 'en'], [['zh-Hans-CN'], 'zh'], [['fr', 'ru-RU'], 'ru'], [['de-DE'], 'en'],
   ]) {
     const links = [];
+    const nav = { append: link => links.push(link), setAttribute(name, value) { this[name] = value; } };
     const description = {};
     const alternates = [{}, {}];
     const document = {
@@ -118,7 +119,7 @@ test('GitHub Pages build serves a static Russian cover and a separate game dicti
         return {};
       },
       createElement: () => ({ children: [], append(child) { this.children.push(child); } }),
-      querySelector: () => ({ append: link => links.push(link) }),
+      querySelector: selector => selector === 'nav' ? nav : null,
       querySelectorAll(selector) {
         if (selector.includes('og:locale:alternate')) return alternates;
         return selector.includes('name="description"') ? [description] : [];
@@ -133,6 +134,8 @@ test('GitHub Pages build serves a static Russian cover and a separate game dicti
     assert.equal(description.content, meta[expected].description);
     assert.deepEqual(alternates.map(tag => tag.content).sort(), Object.keys(meta)
       .filter(code => code !== expected).map(code => meta[code].numberLocale.replace('-', '_')).sort());
+    assert.doesNotMatch(root, /id="prompt"/);
+    assert.equal(nav['aria-label'], { ru: 'Выбери язык', en: 'Choose your language', zh: '选择语言' }[expected]);
     assert.equal(links.length, 3);
     assert.deepEqual(links.map(link => link.lang).sort(), ['en', 'ru', 'zh']);
     assert.equal(links[1].lang, expected);
