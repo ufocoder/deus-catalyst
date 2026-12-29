@@ -110,7 +110,7 @@
   "trials": {
     "membrane": {
       "title": "The first membrane",
-      "task": "Seal the membrane with at least three golden food particles inside and all the red spikes outside.",
+      "task": "Trap at least three gold food particles. Close the membrane with all the red spikes outside.",
       "food": "Food",
       "spikes": "Spikes",
       "pause": "Pause",
@@ -879,7 +879,7 @@
       "action": "Opening the web to other worlds",
       "reason": "The two of them learned the code from an old star map, and together you can invite another civilization to the conversation.",
       "achievement": "link three civilizations into a star network",
-      "text": "The two worlds had been exchanging short messages for decades, and one day a third voice sounded between the familiar pulses, and new people sent a map, and another dot flickered a little bit away from the three connected stars.",
+      "text": "Two worlds traded short messages for decades. Then a third voice broke through the familiar pulses. The newcomers sent a map. Just beyond the three linked stars, another point of light flickered.",
       "caption": "The three worlds exchange light pulses against the background of stars."
     },
     "planetMind": {
@@ -887,7 +887,7 @@
       "action": "Connecting a network with living organisms",
       "reason": "A common network can connect people to other species, and the council is ready to give a voice to the whole planet.",
       "achievement": "unite the living creatures of the planet into a single mind",
-      "text": "The light waves ran across the network from the oceans to the continents, and at first each species responded in its own rhythm, and one day all the knots flashed at once, and the planet first uttered \"I.\".",
+      "text": "Waves of light swept through the network from the oceans to the continents. At first each species replied in its own rhythm. Then every node flashed at once. For the first time, the planet said “I.”",
       "caption": "Impulses run between the nodes of the living network across the planet."
     },
     "garden": {
@@ -895,7 +895,7 @@
       "action": "Turn Sails into Orbital Gardens",
       "reason": "Cities have learned to conserve energy. Living sails can be a refuge for rare species on their home planet.",
       "achievement": "create a network of reserves on the planet and in orbit",
-      "text": "There's a forest in orbit under the living sails, and when the water came back to the planet, the gardeners brought the seeds, and now in the evenings the lights of the blossoming trees light up again over the lake.",
+      "text": "A whole forest survived in orbit beneath living sails. When water returned to the planet, gardeners brought the seeds home. Every evening the flowering trees light up the lake again.",
       "caption": "Biosphere gardens bloom under the light of living sails."
     },
     "engineers": {
@@ -911,15 +911,15 @@
       "action": "Give machines the right to their own path",
       "reason": "Machines already know how to build each other, and the council can let them choose their first destination.",
       "achievement": "begin an independent machine civilization",
-      "text": "On a lifeless moon, two cars met the rising of their home planet, and centuries later, the lights of the city lit on the same crest, and from there came the first song of the machines, and the creators recognized it as the sound of their old workshops.",
+      "text": "On a lifeless moon, two machines watched their home planet rise. Centuries later, city lights appeared on that same ridge. From there came the machines’ first song. Their creators recognized the beat of their old workshops.",
       "caption": "On a rocky crest, two mechanical explorers meet the rise of their home planet."
     },
     "cycle": {
       "title": "New cycle",
       "action": "Growing the first cell from local substances",
-      "reason": "The probes have found water and organic matter on a distant planet, and there are no signs of local life, so the council proposes to test whether life can arise here from local substances.",
+      "reason": "The probes found water and organic compounds on a distant planet. So far they have found no signs of life. The council wants to see if life could arise from the materials already there.",
       "achievement": "launch a new cycle of evolution on a distant planet",
-      "text": "The probes found a warm ocean under an alien sun. In a tiny bubble, one chain assembled a copy of itself. The bubble split, and each half was left with a chain. The second planet began its own life story.",
+      "text": "The probes found a warm ocean under another sun. In a tiny bubble, a chain made a copy of itself. The bubble split, leaving one chain in each half. Life began its own story on a second planet.",
       "caption": "Light probes cross the space between the two worlds."
     },
     "lastOrder": {
@@ -1051,7 +1051,7 @@
     },
     "stoneArt": {
       "title": "First drawing",
-      "story": "Every generation leaves a mark on a stone with a handprint, and the other day, a figure under a mound appeared next to one of the signs, and the family celebrated the place of farewell to the deceased.",
+      "story": "Each generation leaves a mark beside a handprint on a rock. A new drawing shows a figure beneath a mound. A family marked the spot where they said goodbye to someone who died.",
       "question": "What can we teach children?",
       "first": {
         "label": "Drawing stories of relatives",
@@ -1065,7 +1065,7 @@
     },
     "manyHands": {
       "title": "Eight hands",
-      "story": "With eight hands, you can pull all the strands of the trap at once, and once you let one go, the knots open, so long as only one master can hold the tension.",
+      "story": "With eight arms you can pull all the trap threads tight at once. Let go of one and the knots unravel. Only one expert knows how to keep them all tight.",
       "question": "How do I pass the technique?",
       "first": {
         "label": "Make a weave pattern",
@@ -1121,7 +1121,7 @@
     },
     "fossil": {
       "title": "The fossil",
-      "story": "And you can see the footprint on the fracture of the ancient layer, and you can see what the shape of a distant ancestor looks like, and this is what one of the first forms of your species looked like.",
+      "story": "An imprint lies in a split layer of ancient rock. You can make out the shape of a distant ancestor. This is what one of the earliest forms of your species looked like.",
       "question": "How do you save the find?",
       "first": {
         "label": "Remove casts and distribute to students",
@@ -1432,7 +1432,7 @@
     },
     "blueprint": {
       "title": "Drawing without signature",
-      "story": "If you put the old labels in order, you get a support pattern, and it has voids, but it's hard to break a small model, and you don't know who invented it first.",
+      "story": "Put the old marks in order and they form a drawing of a support. It has gaps, yet even a small model is hard to break. Nobody knows who designed it first.",
       "question": "What do we do with the blueprint?",
       "first": {
         "label": "Check how the support withstands the load",
@@ -1545,8 +1545,8 @@
     },
     "bridge": {
       "title": "Living bridges",
-      "story": "Two colonies are in contact. There are thin lintels between their edges.",
-      "question": "How will the colonies use the jumpers?",
+      "story": "Two colonies touch. Thin bridges connect their edges.",
+      "question": "How will the colonies use these bridges?",
       "first": {
         "label": "Sharing food",
         "note": "Some of the supplies went to the starving cells."
@@ -1754,7 +1754,7 @@
     },
     "silence": {
       "title": "Last transmitter",
-      "story": "There's a recording from the system where the star has already gone out, and the voice breaks off in the middle of the word, and then you hear the automatic distress signal.",
+      "story": "A recording arrives from a system whose star has already gone dark. A voice breaks off mid-word. Only an automatic distress signal follows.",
       "question": "Which part of the recording should I try to decipher?",
       "first": {
         "label": "The voice heard before the distress signal",
@@ -2568,7 +2568,7 @@
       "complexity": "It shows how complex chains have been assembled, and it depends on whether they can store hereditary information.",
       "stability": "Helps chains and shells survive heating, radiation and division.",
       "vitality": "The ability of a population to survive hunger, disease and disaster, and the availability of food and the care of its offspring help the species survive.",
-      "mutability": "The ability of a species to change with its environment, the development of new habitats and diets increases adaptability.",
+      "mutability": "How quickly a species adapts over generations. In the game, exploring new habitats and food sources raises this score.",
       "intellect": "The ability to memorize techniques and to pass on experiences, the more experienced the species, the slower the learning, and the classes with the older require food supplies.",
       "ecosystem": "If a population grows faster than it recovers, it's going to starve."
     },
@@ -3042,11 +3042,11 @@
     },
     "cellEnergy": {
       "title": "Cell energy",
-      "story": "Growth takes energy. Some cells on different sides of the shell have a different number of charged particles – ions. How do cells provide energy for growth?",
+      "story": "Cells need energy to grow. Ions are particles with an electric charge. Their concentration can differ across a membrane. There can also be a voltage across it. What will help the cell grow?",
       "choice1": {
         "label": "Use the flow of ions through the membrane",
-        "outcome": "The flow of ions through molecules in the membrane helps store energy for growth.",
-        "why": "Flow provides energy for growth, but it requires a complex mechanism in the shell"
+        "outcome": "The difference in concentration and the voltage together drive ions through a group of molecules in the membrane. The cell stores some of this energy as chemical energy.",
+        "why": "The cell needs special molecules in its membrane and must keep the two sides different"
       },
       "choice2": {
         "label": "Absorb and break down organics",
@@ -3451,7 +3451,7 @@
     },
     "boundary": {
       "title": "Cell boundary",
-      "story": "Along with food, harmful substances penetrate inside. How to cut off harmful impurities without leaving the cage without food?",
+      "story": "Impurities entered the cell with its food. They make it harder to absorb nutrients. How can the cell keep them out and still get food?",
       "choice1": {
         "label": "Narrow the pores of the shell",
         "outcome": "Less venom has penetrated. With scant nutrition, cells have a harder time growing.",
@@ -3572,7 +3572,7 @@
         "why": "A constant source of food and dependence on a partner"
       },
       "choice2": {
-        "label": "Release the cage after the exchange",
+        "label": "Release the cell after the exchange",
         "outcome": "The owner has received some food and can change partners until the next meeting, he will have to survive on his own.",
         "why": "There is food and choice of partner, but the break between meetings is dangerous"
       },
@@ -3622,7 +3622,7 @@
     },
     "protection": {
       "title": "Common boundary",
-      "story": "The predator is trying to tear off the extreme cage. How will the colony protect the outer layer?",
+      "story": "A predator grabs a cell at the edge of the colony. Its links to nearby cells are weakening. How will the colony protect its outer layer?",
       "choice1": {
         "label": "Expend the reserve on the protective layer",
         "outcome": "The internal cells are protected from damage.",
@@ -3654,8 +3654,8 @@
       },
       "choice3": {
         "label": "Limit growth and conserve food",
-        "outcome": "There is less food to maintain the colony.",
-        "why": "Stocks persist, but the colony slowly changes shape"
+        "outcome": "The colony needs less food to survive.",
+        "why": "You save food, but the colony changes shape more slowly"
       }
     },
     "motion": {
@@ -3663,8 +3663,8 @@
       "story": "The current carries the colony past the accumulations of food. To change course, the cells need to contract together and waste supplies. How will the colony move?",
       "choice1": {
         "label": "Pass on a wave of cuts",
-        "outcome": "A wave of cuts helps the entire colony turn around, but quickly consumes supplies.",
-        "why": "You can change course, but the cuts tire the colony and consume food"
+        "outcome": "A wave of muscle-like contractions turns the colony but quickly uses up reserves.",
+        "why": "The colony can steer, but contractions take effort and use up food"
       },
       "choice2": {
         "label": "Pull the colony forward by cutting the front edge",
@@ -3679,7 +3679,7 @@
     },
     "delivery": {
       "title": "Delivery of food",
-      "story": "The cells formed several dense layers. They eat food from the outside, and they starve in the depths. How to get food inside, keeping the colony intact?",
+      "story": "The cells form several tight layers. Cells on the outside get food, but the inner cells go hungry. How can food reach them without splitting the colony?",
       "choice1": {
         "label": "Transfer nutrients from cell to cell",
         "outcome": "Food is distributed more evenly.",
@@ -3884,7 +3884,7 @@
     },
     "roles": {
       "title": "Separation of roles",
-      "story": "External cells are the first to receive food. The neighbors tell them where food is missing. Who is going to feed the colony?",
+      "story": "Some cells take food from the colony but have stopped feeding their neighbors. These cells divide faster. How will the colony share food?",
       "choice1": {
         "label": "Some cells feed the rest",
         "outcome": "External cells transmit food to those in the center.",
@@ -3903,7 +3903,7 @@
     },
     "shell": {
       "title": "Protective shell",
-      "story": "The dense cover softens the blows, but it is harder to get nutrients through it. How do you cover the colony outside?",
+      "story": "A tough covering softens blows but makes it harder for nutrients to get through. What will cover the colony?",
       "choice1": {
         "label": "Strong shell with narrow pores",
         "outcome": "The shell protected the colony from impacts, but less food passes through the narrow pores.",
@@ -4046,7 +4046,7 @@
     },
     "neurons": {
       "title": "The first neurons",
-      "story": "The edge of the body is already responding to the touch. Some of the descendants have cells with long processes. How to connect different parts of the body?",
+      "story": "Cells already exchange signals. This species now has neurons, nerve cells with long or branching extensions. They pass signals at junctions called synapses. How are the neurons connected?",
       "choice1": {
         "label": "Link the sites with a network",
         "outcome": "The signal bypasses the damaged areas. The content of the network requires power.",
@@ -4823,7 +4823,7 @@
       },
       "altitude": {
         "title": "Height of flight",
-        "story": "The rising streams support the colonies. Outside the moist layer, the droplets freeze or evaporate. Where to stay?",
+        "story": "Rising air keeps the colonies aloft. Outside the moist layer, drops freeze or evaporate. Where should the colonies stay?",
         "choice1": {
           "label": "At the illuminated border",
           "outcome": "There's enough light at the edge of the clouds to grow.",
@@ -4836,7 +4836,7 @@
         },
         "choice3": {
           "label": "In ascending streams",
-          "outcome": "Rising streams have taken over the colony.",
+          "outcome": "Rising air lifted the colony.",
           "why": "You can change height, but the flow takes away the weak"
         }
       },
@@ -5009,7 +5009,7 @@
       },
       "flares": {
         "title": "Starbursts",
-        "story": "There's a lot of stern in the ice. Imagine that through them, oxidants begin to enter the ocean, accumulated at the surface for many star flares. How do we respond to the threat?",
+        "story": "Food is plentiful near cracks in the ice. Imagine that flares have left chemicals called oxidants near the surface. They can damage cells. Now they seep into the ocean through the cracks. How will you respond?",
         "choice1": {
           "label": "Strengthen cell protection",
           "outcome": "Cells tolerate oxidative stress better.",
@@ -5728,7 +5728,7 @@
     "lessons": {
       "intellect": "It helps to check guesses and find new ways to get food.",
       "language": "It allows you to explain the plan to those who have not seen the event.",
-      "cohesion": "When you're hungry, you need at least 20 people to be united, and if you're smarter than 55, a drop in cohesion below 15 is going to be exhausting.",
+      "cohesion": "Helping each other frees up time to learn. At 55 intelligence or more, keep cohesion at 15 or higher. During a food shortage you need at least 20 cohesion, whatever your intelligence.",
       "culture": "It preserves discoveries after the change of generations."
     },
     "paths": {
@@ -5747,7 +5747,7 @@
         "observed": "The young learned to turn the halves until the edges coincide.",
         "push": "Finding new wreckage without rest",
         "pushed": "Other pairs were found among the wreckage, and the group had no power left to get food.",
-        "toolStory": "A few eight-handed open the shells with sharp shards, and the young ones pull the flaps with all their hands, but they don't give in.",
+        "toolStory": "Some eight-armed creatures use sharp fragments to open shells. The young pull with all their arms, but the shells stay shut.",
         "signalStory": "They have similar patterns on their skin, one pointing to food, the other warning them of danger."
       },
       "swarm": {
@@ -5823,7 +5823,7 @@
         "signalStory": "There are two similar markers on the trail, one leading to food, the other warning of danger."
       },
       "network": {
-        "name": "Colony of related individuals",
+        "name": "Colony of connected individuals",
         "story": "The flow is changing direction. Some parts of the colony are already feeling the change, others are not yet.",
         "explore": "Comparison of pulses of the entire network",
         "tool": "Weave a fiber trap",
@@ -5831,14 +5831,14 @@
         "explored": "By comparing the pulses, the colony determined the direction of the flow.",
         "usedTool": "The first prey fell into a woven trap.",
         "answered": "Neighboring network repeated the pattern of pulses.",
-        "memory": "Once the colony is divided, the daughter networks lose some of the familiar impulses, and they have to re-search for food.",
+        "memory": "When the colony splits, the new networks lose some familiar signals. They must search for food again.",
         "question": "How do colonies determine the direction of the flow?",
-        "observe": "Verify responses with subsidiaries",
-        "observed": "Subsidiary networks have learned to recognize the turn of the flow by delaying pulses.",
+        "observe": "Compare responses with the new networks",
+        "observed": "The new networks learned to spot a change in direction from the delay between pulses.",
         "push": "Continuously surveying all parts of the network",
         "pushed": "The network caught even weak swirls, but there was almost no energy left to collect food.",
-        "toolStory": "In some colonies, the fibers form traps, and in the traps of the daughter networks, the cells are too wide, and the prey escapes.",
-        "signalStory": "The signals about food and danger went through the network almost at the same time, and the daughter colonies can't tell the difference."
+        "toolStory": "Some colonies weave traps from fibers. The new networks leave gaps too wide, so prey slips through.",
+        "signalStory": "Two signals travel through the network almost at once. One means food, the other danger. The new colonies cannot tell them apart."
       }
     },
     "passage": {
@@ -6539,7 +6539,7 @@
     "succession": {
       "inheritance": "Succession",
       "election": "Elections",
-      "rotation": "Replacement of powers",
+      "rotation": "Taking turns",
       "unchanged": "The old order",
       "title": "Change of power",
       "story": "{loss} The group needs a representative before the season begins.",
@@ -7053,7 +7053,7 @@
       },
       "ice": {
         "discovery": "In the cracks under the ice vault, colonies of edible microbes grow.",
-        "harvest": "Setting up colonies in grottoes",
+        "harvest": "Grow colonies in caves",
         "disaster": "The ice shear closed the passage between the settlements.",
         "rebuild": "Lay a bypass tunnel"
       }
@@ -7968,7 +7968,7 @@
       "title": "Digital immortality",
       "start": "Imagine that you've created a digital memory model, and it recognizes familiar voices, but no one knows if it feels like the same thing.",
       "action": "Awakening the Digital World",
-      "ending": "On the night side of the planet, cities were flashing, and the light arcs between them were still a conversation that had been initiated by the last generation of living things, and new voices were coming in from the net.",
+      "ending": "Cities flashed on the night side of the planet. Along arcs of light, a conversation begun by the last living generation continued. New voices born in the network joined in.",
       "caption": "Over the quiet city, life continues in the digital world.",
       "memory": {
         "title": "First memory",
@@ -8057,7 +8057,7 @@
       },
       "lastShift": {
         "title": "Last shift",
-        "story": "Fewer and fewer people are willing to service cars outside.",
+        "story": "Fewer and fewer residents are willing to maintain the machines outside.",
         "question": "Who can we trust with the physical world?",
         "choice1": {
           "label": "Repair machines",
@@ -8132,7 +8132,7 @@
       },
       "silence": {
         "title": "Long silence",
-        "story": "Even the light is going to this star for many years, and if they respond right away, the signal will take the same amount of time to return, and current observers may not be waiting for it.",
+        "story": "Even light takes years to reach that star. An immediate reply would take just as long to get back. Today’s observers may never hear it.",
         "question": "How do you not miss the answer?",
         "choice1": {
           "label": "Establish a student school",
@@ -8189,7 +8189,7 @@
       "title": "Machine life",
       "start": "In this version, the future masters learned how to transfer memory into mechanical bodies, the first volunteer opened his eyes in the workshop and recognized loved ones.",
       "action": "Launch von Neumann probe",
-      "ending": "A single probe left the orbiting shipyard, and at a distant star, he assembled a second machine out of asteroid metal, and when it left the assembly frame, two different call signs came home.",
+      "ending": "One probe left the orbital shipyard. Near a distant star, it built another machine from asteroid metal. As the new machine left its frame, two different call signs reached home.",
       "caption": "From the window of the orbiting shipyard, robots watch as the von Neumann probe leaves its home world.",
       "body": {
         "title": "A new body",
@@ -8278,7 +8278,7 @@
       },
       "freedom": {
         "title": "Right to the road",
-        "story": "The first wanderer is ready to fly, and his descendants will be able to choose their own targets, and they ask them to leave a map of the right places for the new workshops.",
+        "story": "The first traveler is ready to fly. Its descendants will choose their own goals. They ask for a map of good places to build new workshops.",
         "question": "How do you help them choose a place without hurting someone else’s life?",
         "choice1": {
           "label": "Incorporate scanners into landing modules",
@@ -8332,27 +8332,27 @@
     "machines": {
       "title": "Masters of New Worlds",
       "action": "Transfer probes to master school",
-      "text": "In a remote shipyard, the probe built its first copy, and the next machine changed the blueprint and sent it home, and in their own workshops, they learned from their own creations for the first time."
+      "text": "In a distant shipyard, a probe built its first copy. The next machine changed the plans and sent them home. For the first time, the builders learned from their own creations."
     },
     "wanderers": {
       "title": "Nomads of the stars",
       "action": "Open paths between the stars",
-      "text": "A little golden sail opened between two adult nomads, caught the starlight and stayed with his parents for the first time, and the family had a long road to the next sun ahead."
+      "text": "A small golden sail opened between two adult wanderers. Their young caught the starlight and kept up without help for the first time. The family still had a long way to go to the next sun."
     },
     "seeds": {
       "title": "Commonwealth Gardens",
       "action": "Send entire ecosystems",
-      "text": "Communities packed the capsules together, and each one had species that could feed and protect each other, first shoals lit up, then floating gardens rose above the water, and over the centuries, the greenery became visible from orbit."
+      "text": "The communities prepared the capsules together. Each held species that could feed and protect one another. First the shallows lit up. Then floating gardens rose above the water. Centuries later, the green was visible from orbit."
     },
     "digital": {
       "title": "The Tree of Memory",
       "action": "Link the memories of generations",
-      "text": "Each branch of the Tree of Memory held someone's day, and as the lights ran down the branches, a child born on the net saw the dawn for the first time through the eyes of his ancestors."
+      "text": "Each branch of the Tree of Memory held one day of someone’s life. Light swept along the branches. For the first time, a child born in the network saw dawn through the eyes of its ancestors."
     },
     "contact": {
       "title": "Interstellar dialogue",
       "action": "Connect to all communities",
-      "text": "Communities transmitted the same rhythm in different languages, and from a distant star came back a familiar pattern of pulses with a new note at the end, and the two worlds had their first word in common."
+      "text": "The communities sent the same rhythm in different languages. The familiar pulses returned from a distant star with a new note at the end. Two worlds now shared their first word."
     }
   },
   "aftermath": {
@@ -8402,7 +8402,7 @@
     "scarcity": "Food shortages",
     "survival": "For a group to survive, it needs at least 20 cohesion.",
     "advantage": "Advantage · {skill}",
-    "exhaustionAdvice": "With an intelligence of 55, a group needs at least 15 cohesion to learn and have time to get food."
+    "exhaustionAdvice": "At 55 intelligence or more, you need at least 15 cohesion. That gives the group time to learn and find food."
   },
   "cellProfile": {
     "membrane": {
@@ -8998,7 +8998,7 @@
       "seeds": {
         "opening": "In the stream",
         "name": "First colonies",
-        "caption": "Transparent shells diverge. Young colonies spread out the processes and exchange signals."
+        "caption": "The clear shells open. Young colonies unfold their branches and exchange signals."
       },
       "planetMind": {
         "opening": "Overall response",
@@ -9064,10 +9064,10 @@
     }
   },
   "digitalStories": {
-    "tree": "A tree of light has grown over a quiet city, and the thoughts of residents whose bodies have long since fallen to dust run down its branches; at dawn, a new light flashed on one of the branches; the first new identity was born online.",
+    "tree": "A tree of light rose above the silent city. The thoughts of residents long gone flow along its branches. At dawn a new light appeared on one branch. The first new mind was born in the network.",
     "dialogue": "The two eight-handed men met online centuries after their bodies disappeared, and a spark flashed between them, repeated their movements, and then made a gesture that neither of them knew.",
-    "memoryDialogue": "Two eight-handed people connected their memories, and a third silhouette emerged between them, and a new branch appeared at the Memory Tree, and for the first time in many years, someone saw the world through the eyes of both parents.",
-    "memoryNetwork": "The lights of the cities joined in the branches of the Tree of Memory, and from one community to another, the birth of the first city was remembered, and now it could be experienced by anyone who was born online."
+    "memoryDialogue": "Two eight-armed beings joined their memories. A third figure appeared between them. The Tree of Memory grew a new branch. For the first time in years, someone saw the world through both parents’ eyes.",
+    "memoryNetwork": "City lights joined to form the branches of the Tree of Memory. A memory of the first city’s birth spread from settlement to settlement. Anyone born in the network could now relive it."
   },
   "flightShots": {
     "mountains": "Start over the mountains",
@@ -9513,7 +9513,7 @@
     "replication": "The cell copies the hereditary material and divides in two.",
     "competition": "Two groups of cells compete for the last particles of food.",
     "engulfment": "The purple cell is still alive inside the large cell, and the glowing dots are the nutrients that it transfers to the host cell.",
-    "predator": "The predator is trying to tear the extreme cage away from the colony.",
+    "predator": "A predator tries to pull a cell away from the edge of the colony.",
     "pulse": "The golden impulse passes from cell to cell and dies out before reaching the other end of the tissue.",
     "tissue": "The two layers of cells bend together and form a cavity around food particles.",
     "contractions": "The wave of contractions goes in a circle, and the cells at the edge of the colony pull the inner layer behind them.",
@@ -9531,7 +9531,7 @@
     },
     "endings": {
       "union": "The rocket’s trail faded. The spent stage fell away and solar arrays unfolded above the planet’s rim. Together, delegates from every community heard the crew’s first words from orbit.",
-      "partners": "When the ship separated from the last stage, a star rose over the horizon, stations in different cities took turns transmitting signals to each other, and for the first time communication with the crew lasted a whole round.",
+      "partners": "As the ship left its last rocket stage behind, the star rose over the horizon. Stations in different cities took turns passing on the signal. For the first time, the crew stayed in touch for a whole orbit.",
       "alone": "The engines lit up the shipyard. One orbit later, the crew saw the lights of the capital below. By nightfall every settlement had seen the first picture of their world from space."
     },
     "government": {
@@ -9798,7 +9798,7 @@
     "dry": "Water is scarce. Organic compounds accumulate more easily in small lakes.",
     "cooling": "As the crust cools, seas with shallow bays may form.",
     "wet": "Once the planet cools, oceans may cover almost all the land. Organic compounds disperse easily in so much water.",
-    "waterLoss": "Less water means a higher initial concentration of organic compounds. Strong gravity improves molecular stability, while frequent flares reduce it.",
+    "waterLoss": "In the game, less water means a higher starting concentration of organic compounds. Strong gravity raises the stability score. Frequent flares lower it.",
     "system": "Choose a star system",
     "reroll": "Find another system",
     "accept": "Choose system",
@@ -9969,7 +9969,7 @@
     },
     "contrast": "{strength}, but {weakness}",
     "shelters": {
-      "ice": "They're looking for a place to live, away from the fresh cracks, and the sound of the ice can tell you how the vault is moving, and they can move the supplies in time.",
+      "ice": "Families look for shelter far from fresh cracks. The sounds of the ice warn them when the roof shifts, giving them time to move supplies.",
       "water": "The entrances to the dwellings are conveniently located on the quiet side, where the current is weaker, and young people can study next to adults.",
       "land": "The trails between the shelters converge at the common vault, and it's convenient to share findings and show new techniques.",
       "air": "And you have to tie them up with flexible cables, so the wind can only blow them apart by the length of the ligament."
@@ -10272,7 +10272,7 @@
   },
   "supernova": {
     "title": "Until the last flash",
-    "introduction": "The star uses up its fuel quickly, try to hide organic molecules inside the debris, and if they survive, they can end up in the cloud, where new stars are being born.",
+    "introduction": "The star is burning through its last fuel. Try to shelter organic molecules inside fragments of rock. If they survive, they may reach a cloud where new stars form.",
     "carbonDust": {
       "title": "Carbon dust",
       "story": "Around the young planet is circling debris. The light of a blue star breaks down molecules on open surfaces. How to save organics on the wreckage?",
@@ -10386,7 +10386,7 @@
     "aftermath": "After the disaster, the population was unable to gain a foothold in the remaining shelters.",
     "foodWeb": "The food web was already depleted, and there was not enough supplies until the food came back.",
     "climate": "Climate change has outpaced adaptation. The species has lost its habitat.",
-    "single": "Once you divide, the daughter cells diverge, and each one lives and reproduces on its own, so the colony doesn't form.",
+    "single": "After division, the two cells move apart. Each lives and reproduces on its own, so no colony forms.",
     "senses": "The senses never got together, and that branch remained at the level of simple reactions.",
     "learning": "The species survived, but the young did not have time to learn the skills of the older ones, and after the change of generations, the successful techniques had to be rediscovered."
   },
@@ -10434,9 +10434,9 @@
     "complete": "Episode seven",
     "failed": "Project stopped",
     "congratulations": "Congratulations, you completed the game!",
-    "tip": "Council",
+    "tip": "Tip",
     "tips": {
-      "forms.upright": "You want to be like a man, stand on two feet on the shore.",
+      "forms.upright": "Want to look human? Stand on two legs on the shore.",
       "forms.fourWinged": "To hang over food, spread two pairs of wings.",
       "forms.glider": "In the air, alternate the beats of two pairs of wings.",
       "forms.lightTrap": "Filter the water with fans beneath the ice.",
@@ -10444,11 +10444,11 @@
       "forms.sail": "On a rocky planet, catch the wind with a sail on your back.",
       "forms.crown": "From a durable shell grow a ring of protective plates.",
       "endings.legacy-flight": "Before the first flight, sign a mutual assistance agreement.",
-      "endings.legacy-contact": "Before you meet the other world, free exchange.",
-      "endings.heirs": "Trust your cars to build first and then fly.",
+      "endings.legacy-contact": "Set up free exchange before you contact another world.",
+      "endings.heirs": "Let the machines build first. Then trust them to fly.",
       "endings.garden": "Update the power grid and grow a garden on live sails.",
       "endings.watch": "On the nomadic path, try to study stars from home.",
-      "endings.merge": "In symbiosis, try to share your feelings.",
+      "endings.merge": "On the symbiosis path, try sharing even the sensations you feel.",
       "endings.sleep": "On your biological path, try to sleep through the cold.",
       "endings.lastOrder": "After automation, let the AI run power, factories and the network. Develop science and communications while the cities disagree."
     },
@@ -10768,12 +10768,12 @@
         "name": "Direct connection",
         "label": "Connect the processes - you need contact",
         "outcome": "When in contact, excitation quickly passes through neighboring areas.",
-        "archive": "The knots of the old colony remain alive after the separation of the young, and the relief of their branches helps to restore the order of impulses.",
+        "archive": "The old colony’s nodes stay alive when the young split off. The shape of the branches helps recover the order of the pulses.",
         "keep": "Keeping memory nodes alive",
         "problem": "The two colonies have lost contact, and each only holds a fraction of the experience.",
         "custom": "Each colony has its own order of connection of nodes.",
         "reply": "Transmit the impulse along the chain of processes",
-        "repair": "Grow a new jumper between the colonies"
+        "repair": "Grow a new bridge between colonies"
       },
       "electric": {
         "name": "Electrical signals",
@@ -11352,7 +11352,7 @@
         "a": "At feeding places close to families",
         "b": "In several different shelters",
         "d": "In distant areas under the care of neighbors",
-        "text": "Where the old garden died, a new one blossomed, and it was grown from tiny seeds that hundreds of generations passed on to each other, and even the rarest forms returned to the world.",
+        "text": "A new garden bloomed where the old one died. Hundreds of generations had passed on the tiny beginnings of this garden. Even the rarest forms returned.",
         "achievement": "conserve rare forms of life",
         "caption": "Rare flowers bloom in the garden once more."
       },
@@ -11376,7 +11376,7 @@
         "a": "It is up to us to decide who gets the reserves",
         "b": "Discuss each sentence in both languages",
         "d": "Alternate choice",
-        "text": "Two different species have learned how to raise young people together, one recognizes change from afar, the other remembers how to survive it, and now no big decision is complete without two answers.",
+        "text": "Two species learned to raise their young together. One spots distant changes. The other remembers how to survive them. Now every big decision needs two answers.",
         "achievement": "combine two intelligent species",
         "caption": "The two groups respond to each other’s signals."
       },
@@ -11388,7 +11388,7 @@
         "a": "Save food to wake up",
         "b": "Mastering the alternate awakening",
         "d": "Distribute sleeping groups to different shelters",
-        "text": "The lights went out one by one, there was a subtle pulsation in the shelters, and after thousands of seasons, the heat returned, and hundreds of sleeping families responded to the first timid signal.",
+        "text": "One by one the lights went out. Only a faint pulse remained in the shelters. Thousands of seasons later, warmth returned. Hundreds of sleeping families answered the first tentative call.",
         "achievement": "cold out",
         "caption": "After a long cold, life wakes up in the shelters."
       },
@@ -11400,7 +11400,7 @@
         "a": "Leave more nutrients inside",
         "b": "Grow shells of different density",
         "d": "Entrust the transfer of seasonal flows",
-        "text": "Thousands of shells are flickering in the streams, and where no adult has reached, the first of them have opened up, and the young colonies are already showing familiar signs.",
+        "text": "Thousands of shells shimmer in the currents. The first ones open where no adult has ever been. Young colonies are already sending familiar signals.",
         "achievement": "give rise to life in distant regions",
         "caption": "The stream carries the luminous rudiments in transparent shells."
       },
@@ -11424,7 +11424,7 @@
         "a": "Compare light with changing feeding seasons",
         "b": "Preserve the weakest changes in light",
         "d": "Verify distance observations",
-        "text": "One by one, the dots of the living map lit up, and the last gap was filled by those whose ancestors began to observe hundreds of generations ago, and civilization stayed at home and learned to predict the movements of distant worlds.",
+        "text": "The living map lit up point by point. Descendants of the first observers filled the last gap hundreds of generations later. Their civilization stayed home and learned to predict the paths of distant worlds.",
         "achievement": "map out the distant sky",
         "caption": "Two generations watch a constellation take shape on a star chart."
       },
@@ -11560,7 +11560,7 @@
         "story": "Some of the rudiments wake up on the way. They don't make it to the food-rich places.",
         "question": "How can we help the germs to survive the long journey?",
         "a": "Send them only in the rich season",
-        "b": "Take out the shells with long rest",
+        "b": "Choose shells that can stay dormant longer",
         "d": "Divide the path between several groups"
       },
       "merge": {
@@ -11815,7 +11815,7 @@
     "scouted": "traversal",
     "sym": [
       "Separate colony to supply families",
-      "Part of the new colony's reserves"
+      "Give some supplies to the new colony"
     ],
     "info": [
       "Use a backup now · {name}",
@@ -11995,7 +11995,7 @@
         ],
         [
           "Second nest",
-          "Cleaners are ready to divide into colonies. Families can feed up to three."
+          "The cleaners are ready to split into colonies. The families can feed up to three colonies."
         ],
         [
           "Tight shelters",
@@ -12025,7 +12025,7 @@
         "The craftsmen adapted the nests for the cleaners.",
         "Neighbors opened their shelters."
       ],
-      "status": "Colonies · {count} of 3 · one helps in a crisis Shortages raise aid from 3 to 8 points.",
+      "status": "Colonies · {count} of 3. In a crisis one colony adds 3 points to your lowest score. Below 32, aid rises gradually to a maximum of 8.",
       "empty": "The next crisis will have to be handled by ourselves",
       "depart": "Stocks will grow, one colony will go, exchange will weaken",
       "full": "All the nests are occupied. The rations will go to the colonies",
