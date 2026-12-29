@@ -1,0 +1,651 @@
+{
+  "ui": {
+    "title": "Science glossary",
+    "search": "Search terms",
+    "empty": "No results. Try another word.",
+    "ok": "Got it",
+    "all": "All terms",
+    "more": "Learn more",
+    "concept": "Scientific concept",
+    "hypothesis": "Scientific hypothesis",
+    "fiction": "Fictional premise",
+    "why": "Why does it matter?",
+    "purpose": "The membrane lets some substances through more easily than others. This allows the cell to take in supplies and keep large molecules inside.",
+    "back": "Back to list"
+  },
+  "entries": {
+    "molecule": {
+      "chapter": 1,
+      "name": "Molecule",
+      "aliases": [
+        "molecules"
+      ],
+      "brief": "Two or more atoms bonded together with no overall electric charge.",
+      "more": "A water molecule has two hydrogen atoms and one oxygen atom."
+    },
+    "organic": {
+      "chapter": 1,
+      "name": "Organic compounds",
+      "aliases": [
+        "organic matter",
+        "organic molecules"
+      ],
+      "brief": "A large group of carbon compounds including sugars and fats.",
+      "more": "Some can form without living organisms."
+    },
+    "rna": {
+      "chapter": 1,
+      "name": "RNA",
+      "aliases": [
+        "ribonucleic acid"
+      ],
+      "brief": "RNA stands for ribonucleic acid. One type carries instructions from DNA to where the cell makes proteins.",
+      "more": "RNA molecules that speed up reactions are called ribozymes."
+    },
+    "dna": {
+      "chapter": 1,
+      "name": "DNA",
+      "aliases": [
+        "deoxyribonucleic acid"
+      ],
+      "brief": "DNA stands for deoxyribonucleic acid. Cells store genetic information in this molecule.",
+      "more": "The order of DNA units matters, like the order of letters in a word. It can determine which protein a cell makes."
+    },
+    "lipid": {
+      "chapter": 1,
+      "name": "Lipids",
+      "aliases": [
+        "lipid"
+      ],
+      "brief": "A group of substances that includes fats. Some lipids form the structure of cell membranes.",
+      "more": "Some lipids form thin layers on their own in water."
+    },
+    "peptide": {
+      "chapter": 1,
+      "name": "Peptide",
+      "aliases": [
+        "peptides"
+      ],
+      "brief": "A short chain of amino acids, the same building blocks found in proteins.",
+      "more": "Some peptides carry signals between cells."
+    },
+    "membrane": {
+      "chapter": 1,
+      "name": "Membrane",
+      "aliases": [
+        "membranes",
+        "cell membrane",
+        "cell membranes"
+      ],
+      "brief": "A thin layer separating a cell from its surroundings.",
+      "more": "Many membranes have two layers of lipids. Proteins help move substances across them."
+    },
+    "proto": {
+      "chapter": 1,
+      "name": "Protocell",
+      "aliases": [
+        "protocells"
+      ],
+      "brief": "A possible early step toward living cells. A simple membrane may have held molecules together inside.",
+      "more": "Scientists study how molecules could collect in tiny bubbles. The exact origin of cells is unknown."
+    },
+    "catalyst": {
+      "chapter": 1,
+      "name": "Catalyst",
+      "aliases": [
+        "catalysts",
+        "catalysis"
+      ],
+      "brief": "A substance that speeds up a chemical reaction without being used up in the process.",
+      "more": "This is called catalysis. For example, enzymes in saliva help break down starch in bread."
+    },
+    "rnaWorld": {
+      "chapter": 1,
+      "name": "RNA world",
+      "aliases": [],
+      "brief": "Early life may have used RNA both to store information and to speed up reactions.",
+      "more": "RNA can perform these roles today. How early copying systems arose is still unknown."
+    },
+    "cell": {
+      "chapter": 2,
+      "name": "Cell",
+      "aliases": [
+        "cells"
+      ],
+      "brief": "The smallest unit of life.",
+      "more": "A bacterium is one cell. A human body contains trillions."
+    },
+    "metabolism": {
+      "chapter": 2,
+      "name": "Metabolism",
+      "aliases": [],
+      "brief": "All the chemical reactions that keep an organism alive.",
+      "more": "Some release energy from food. Others build new cell parts."
+    },
+    "mutation": {
+      "chapter": 2,
+      "name": "Mutation",
+      "aliases": [
+        "mutations"
+      ],
+      "brief": "A change in genetic material, such as a change to one “letter” of DNA.",
+      "more": "A mutation may be helpful, harmful or have little effect. A change in one of your skin cells cannot pass to your children."
+    },
+    "selection": {
+      "chapter": 2,
+      "name": "Natural selection",
+      "aliases": [],
+      "brief": "Some inherited traits help organisms leave more offspring. These traits can become more common over generations.",
+      "more": "Birds may miss dark moths on dark bark. If the moths pass their color on to their young, dark moths may become more common."
+    },
+    "symbiosis": {
+      "chapter": 2,
+      "name": "Symbiosis",
+      "aliases": [],
+      "brief": "A close, lasting relationship between organisms of different species.",
+      "more": "Both may benefit. Sometimes one benefits while the other is unaffected or harmed."
+    },
+    "endo": {
+      "chapter": 2,
+      "name": "Endosymbiosis",
+      "aliases": [],
+      "brief": "A close relationship in which one species lives inside another.",
+      "more": "Mitochondria help cells get energy. They evolved from bacteria that lived inside other cells."
+    },
+    "colony": {
+      "chapter": 2,
+      "name": "Colony",
+      "aliases": [
+        "colonies"
+      ],
+      "brief": "A group of cells or organisms of the same species living together.",
+      "more": "Cells may stay together after division and take on different tasks."
+    },
+    "tissue": {
+      "chapter": 2,
+      "name": "Tissue",
+      "aliases": [
+        "tissues"
+      ],
+      "brief": "Cells and the material between them working together.",
+      "more": "Muscle tissue contracts to produce movement."
+    },
+    "photo": {
+      "chapter": 2,
+      "name": "Photosynthesis",
+      "aliases": [],
+      "brief": "Plants, algae and some bacteria use light energy to make organic compounds.",
+      "more": "Plants use light to make sugars from carbon dioxide and water, releasing oxygen. Some bacteria photosynthesize without releasing oxygen."
+    },
+    "cilia": {
+      "chapter": 2,
+      "name": "Cilia",
+      "aliases": [
+        "cilium"
+      ],
+      "brief": "Tiny projections on the surface of a cell.",
+      "more": "Moving cilia can propel a cell or sweep food toward it."
+    },
+    "evolution": {
+      "chapter": 3,
+      "name": "Evolution",
+      "aliases": [],
+      "brief": "Changes in inherited traits in a group of the same species over generations.",
+      "more": "For example, thick fur may become more common in a population. Evolution has no preset goal."
+    },
+    "adaptation": {
+      "chapter": 3,
+      "name": "Adaptation",
+      "aliases": [
+        "adaptations"
+      ],
+      "brief": "An inherited trait that helps organisms survive or reproduce in a particular environment.",
+      "more": "Thick fur can help in the cold but trap too much heat in warm weather."
+    },
+    "ecosystem": {
+      "chapter": 3,
+      "name": "Ecosystem",
+      "aliases": [
+        "ecosystems"
+      ],
+      "brief": "Living things, their surroundings and their interactions.",
+      "more": "In a pond, algae, fish and water temperature all matter."
+    },
+    "niche": {
+      "chapter": 3,
+      "name": "Ecological niche",
+      "aliases": [
+        "niche",
+        "niches"
+      ],
+      "brief": "The conditions and resources a species needs and its role in nature.",
+      "more": "Two species share a reef. One hunts while the other scrapes off algae."
+    },
+    "neuron": {
+      "chapter": 3,
+      "name": "Neuron",
+      "aliases": [
+        "neurons",
+        "nerve cells"
+      ],
+      "brief": "A nerve cell that receives, processes and sends signals.",
+      "more": "Chains of neurons can connect sense organs to muscles."
+    },
+    "nerve": {
+      "chapter": 3,
+      "name": "Nervous system",
+      "aliases": [
+        "nerve net",
+        "nerve nets"
+      ],
+      "brief": "A network of cells that processes signals and coordinates the body.",
+      "more": "Jellyfish have nerve nets even without a brain."
+    },
+    "predator": {
+      "chapter": 3,
+      "name": "Predator",
+      "aliases": [
+        "predators"
+      ],
+      "brief": "An organism that captures and eats others.",
+      "more": "A fish may hunt small animals and become prey itself."
+    },
+    "symmetry": {
+      "chapter": 3,
+      "name": "Body symmetry",
+      "aliases": [
+        "symmetry"
+      ],
+      "brief": "A regular arrangement of similar body parts.",
+      "more": "A butterfly has matching sides. A jellyfish has parts arranged around a center."
+    },
+    "population": {
+      "chapter": 3,
+      "name": "Population",
+      "aliases": [
+        "populations"
+      ],
+      "brief": "Members of one species living in the same area at the same time.",
+      "more": "Fish of one species in separate lakes can form different populations."
+    },
+    "extinction": {
+      "chapter": 3,
+      "name": "Extinction",
+      "aliases": [
+        "mass extinction"
+      ],
+      "brief": "A species goes extinct when its last member dies.",
+      "more": "A mass extinction wipes out many species in a short time compared with Earth’s history. Even that can take thousands of years."
+    },
+    "memory": {
+      "chapter": 4,
+      "name": "Memory",
+      "aliases": [
+        "memories"
+      ],
+      "brief": "The ability to retain and use past information.",
+      "more": "A familiar smell can help an animal recall a feeding place."
+    },
+    "learning": {
+      "chapter": 4,
+      "name": "Learning",
+      "aliases": [],
+      "brief": "A lasting change in knowledge or behavior that comes from experience.",
+      "more": "An animal may learn to avoid a place after meeting a predator."
+    },
+    "imitation": {
+      "chapter": 4,
+      "name": "Imitation",
+      "aliases": [
+        "imitate",
+        "imitating"
+      ],
+      "brief": "Copying another individual's actions.",
+      "more": "A young animal can copy an adult's way of getting food."
+    },
+    "communication": {
+      "chapter": 4,
+      "name": "Communication",
+      "aliases": [
+        "communicate"
+      ],
+      "brief": "Sharing information through signals.",
+      "more": "Sounds, postures and smells can warn others of danger."
+    },
+    "signal": {
+      "chapter": 4,
+      "name": "Signal",
+      "aliases": [
+        "signals"
+      ],
+      "brief": "A sound, flash or other change that carries information.",
+      "more": "For example, flashes of light help fireflies find mates in the dark."
+    },
+    "cooperation": {
+      "chapter": 4,
+      "name": "Cooperation",
+      "aliases": [
+        "cooperate",
+        "mutual aid"
+      ],
+      "brief": "Working together in ways that benefit participants.",
+      "more": "Some hunters can drive prey toward others."
+    },
+    "self": {
+      "chapter": 4,
+      "name": "Self-awareness",
+      "aliases": [
+        "self-recognition"
+      ],
+      "brief": "The ability to recognize oneself as a distinct individual.",
+      "more": "An animal that uses a mirror to find a mark on its body may recognize itself. One test cannot reveal every aspect of self-awareness."
+    },
+    "empathy": {
+      "chapter": 4,
+      "name": "Empathy",
+      "aliases": [],
+      "brief": "Understanding or sharing another's feelings.",
+      "more": "Helping another animal alone does not prove that the helper shares its feelings."
+    },
+    "tool": {
+      "chapter": 4,
+      "name": "Tool",
+      "aliases": [
+        "tools"
+      ],
+      "brief": "An object used to carry out a task.",
+      "more": "A stick can help reach food in a narrow crack."
+    },
+    "social": {
+      "chapter": 4,
+      "name": "Social learning",
+      "aliases": [],
+      "brief": "Gaining knowledge or skills from others.",
+      "more": "Seeing where others find food can be enough, even without copying their movements."
+    },
+    "culture": {
+      "chapter": 5,
+      "name": "Culture",
+      "aliases": [],
+      "brief": "Knowledge and behavior learned from others in a group.",
+      "more": "Neighboring groups of one species may gather the same food in different ways."
+    },
+    "tradition": {
+      "chapter": 5,
+      "name": "Tradition",
+      "aliases": [
+        "traditions",
+        "custom",
+        "customs"
+      ],
+      "brief": "A practice passed on to later generations.",
+      "more": "Traditions can change as conditions or knowledge change."
+    },
+    "hierarchy": {
+      "chapter": 5,
+      "name": "Hierarchy",
+      "aliases": [
+        "hierarchies"
+      ],
+      "brief": "A system of different ranks within a group.",
+      "more": "For example, a higher-ranking animal may get to eat first."
+    },
+    "labor": {
+      "chapter": 5,
+      "name": "Division of labor",
+      "aliases": [
+        "division of labour"
+      ],
+      "brief": "Group members take on different tasks.",
+      "more": "Some gather food while others look after the young."
+    },
+    "norm": {
+      "chapter": 5,
+      "name": "Social norm",
+      "aliases": [
+        "social norms",
+        "rules",
+        "rule"
+      ],
+      "brief": "A rule of behavior that group members are expected to follow.",
+      "more": "People may wait their turn at a well even if the rule is never written down."
+    },
+    "conflict": {
+      "chapter": 5,
+      "name": "Conflict",
+      "aliases": [
+        "conflicts",
+        "dispute",
+        "disputes"
+      ],
+      "brief": "A clash of interests or goals.",
+      "more": "Two families claiming one plot may agree to share it."
+    },
+    "pact": {
+      "chapter": 5,
+      "name": "Pact",
+      "aliases": [
+        "treaty",
+        "agreement",
+        "agreements"
+      ],
+      "brief": "A commitment between parties about what each will do.",
+      "more": "Settlements could agree to take turns storing food."
+    },
+    "community": {
+      "chapter": 5,
+      "name": "Community",
+      "aliases": [
+        "communities"
+      ],
+      "brief": "A group connected by shared life or activities.",
+      "more": "A community may share work and decide how to use land."
+    },
+    "exchange": {
+      "chapter": 5,
+      "name": "Exchange",
+      "aliases": [
+        "exchanges"
+      ],
+      "brief": "Giving and receiving something in return.",
+      "more": "Communities can exchange supplies, tools and knowledge."
+    },
+    "council": {
+      "chapter": 5,
+      "name": "Council",
+      "aliases": [
+        "councils"
+      ],
+      "brief": "A group that discusses shared concerns, gives advice or makes decisions.",
+      "more": "Representatives of several settlements may sit on a council."
+    },
+    "civilization": {
+      "chapter": 6,
+      "name": "Civilization",
+      "aliases": [
+        "civilizations",
+        "civilisation"
+      ],
+      "brief": "A term often used for a large society whose members share a history, culture and ways of organizing life.",
+      "more": "The game uses this term for a stage when settlements cooperate. Real societies develop in many different ways."
+    },
+    "farming": {
+      "chapter": 6,
+      "name": "Farming",
+      "aliases": [
+        "agriculture",
+        "cultivation"
+      ],
+      "brief": "Growing plants for food or other materials is a form of farming.",
+      "more": "Harvests depend on soil, water, weather and care."
+    },
+    "migration": {
+      "chapter": 6,
+      "name": "Migration",
+      "aliases": [
+        "migrations"
+      ],
+      "brief": "Movement of people or animals between places where they live.",
+      "more": "Some migrations are seasonal. Others lead to settlement in a new area."
+    },
+    "domestication": {
+      "chapter": 6,
+      "name": "Domestication",
+      "aliases": [
+        "domesticate"
+      ],
+      "brief": "Over many generations, living and breeding under human influence changes inherited traits in animals or plants.",
+      "more": "A person can tame one wolf. The domestication of dogs involved changes across many generations of animals."
+    },
+    "infrastructure": {
+      "chapter": 6,
+      "name": "Infrastructure",
+      "aliases": [
+        "roads"
+      ],
+      "brief": "Structures and networks that keep a society running.",
+      "more": "Roads connect settlements and water pipes supply homes."
+    },
+    "resources": {
+      "chapter": 6,
+      "name": "Resources",
+      "aliases": [
+        "resource"
+      ],
+      "brief": "Things that can be used to live or work.",
+      "more": "Water, food and materials may run out if used faster than they are replaced."
+    },
+    "settlement": {
+      "chapter": 6,
+      "name": "Settlement",
+      "aliases": [
+        "settlements"
+      ],
+      "brief": "A place where a group of people lives.",
+      "more": "Some settlements are permanent. Others are used seasonally."
+    },
+    "trade": {
+      "chapter": 6,
+      "name": "Trade",
+      "aliases": [
+        "trading"
+      ],
+      "brief": "Exchanging goods or services between people or groups.",
+      "more": "Grain can be traded for tools without using money."
+    },
+    "energy": {
+      "chapter": 6,
+      "name": "Energy",
+      "aliases": [],
+      "brief": "A measure of the capacity to do work, such as lifting a load or speeding up a cart.",
+      "more": "Energy is measured in joules. It can change form. A solar panel turns some light energy into electrical energy."
+    },
+    "archive": {
+      "chapter": 6,
+      "name": "Archive",
+      "aliases": [
+        "archives"
+      ],
+      "brief": "A collection of records kept for future use.",
+      "more": "Copies in different places help protect knowledge from loss."
+    },
+    "orbit": {
+      "chapter": 7,
+      "name": "Orbit",
+      "aliases": [
+        "orbits",
+        "orbital"
+      ],
+      "brief": "The path of an object moving around another under gravity.",
+      "more": "A satellite in a circular orbit falls toward the planet while moving sideways fast enough to keep missing it."
+    },
+    "gravity": {
+      "chapter": 7,
+      "name": "Gravity",
+      "aliases": [
+        "gravitation"
+      ],
+      "brief": "The attraction between objects with mass.",
+      "more": "Gravity keeps the Moon in orbit around Earth."
+    },
+    "exoplanet": {
+      "chapter": 7,
+      "name": "Exoplanet",
+      "aliases": [
+        "exoplanets"
+      ],
+      "brief": "A planet beyond our solar system.",
+      "more": "Many are found by looking for changes in their stars’ light."
+    },
+    "transit": {
+      "chapter": 7,
+      "name": "Transit",
+      "aliases": [
+        "transits",
+        "transit method"
+      ],
+      "brief": "A planet passes in front of a star and blocks some of its light from our view.",
+      "more": "If we see the same planet cross the star every 12 days, it takes 12 days to complete one orbit."
+    },
+    "lightyear": {
+      "chapter": 7,
+      "name": "Light-year",
+      "aliases": [
+        "light year",
+        "light years",
+        "light-years"
+      ],
+      "brief": "The distance light travels through a vacuum in one year.",
+      "more": "About 9.46 trillion kilometers. Light from a star ten light-years away takes ten years to reach us."
+    },
+    "radio": {
+      "chapter": 7,
+      "name": "Radio waves",
+      "aliases": [
+        "radio wave",
+        "radio signal",
+        "radio signals"
+      ],
+      "brief": "Waves of the same kind as visible light but with much longer wavelengths. We use them to communicate.",
+      "more": "Radio signals travel at light speed in a vacuum. A signal would take two years to reach a probe two light-years away and a reply would take two more."
+    },
+    "sail": {
+      "chapter": 7,
+      "name": "Solar sail",
+      "aliases": [
+        "solar sails",
+        "light sail",
+        "light sails"
+      ],
+      "brief": "A large, lightweight sheet that uses the pressure of sunlight to move a spacecraft.",
+      "more": "As sunlight reflects off the sail, it gives the sail a tiny push. Over time this can change the spacecraft’s speed considerably."
+    },
+    "biosphere": {
+      "chapter": 7,
+      "name": "Biosphere",
+      "aliases": [],
+      "brief": "All regions of a planet where life exists, together with the organisms there.",
+      "more": "Earth hosts life in oceans, on land, in the air and far underground."
+    },
+    "probe": {
+      "chapter": 7,
+      "name": "Space probe",
+      "aliases": [
+        "probe",
+        "probes"
+      ],
+      "brief": "A craft sent to study a distant object or environment.",
+      "more": "An uncrewed probe can measure temperature and send back images."
+    },
+    "mindUpload": {
+      "chapter": 7,
+      "name": "Mind uploading",
+      "aliases": [
+        "digital heirs",
+        "digital successors"
+      ],
+      "brief": "The game imagines that a person could live on as a digital copy.",
+      "more": "If a copy had all your memories, would it still be you? We do not know whether consciousness can be transferred to a computer."
+    }
+  }
+}
