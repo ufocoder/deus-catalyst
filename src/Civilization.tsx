@@ -113,13 +113,13 @@ export default function Civilization({ game }: { game: Game }) {
   const critical = (j: number) => society().levels[j] < goals()[j] &&
     decisive(forecasts(), o => !!o.failure, o => o.risks.includes(j));
   const timedOut = () => game.planet().remaining <= duration;
-  const { risk, Warning, grouped } = createStrategicWarning(game.showForecasts, () => !step() || comparison().length || timedOut()
+  const { risk, Warning } = createStrategicWarning(() => !step() || comparison().length || timedOut()
     ? undefined : strategicRisk(domains, forecasts().map((o, i) => ({
       lost: !!o.failure, early: !o.next.failure, risks: o.risks, deltas: deltas(i),
     })), game.showForecasts));
   function warning(i: number) {
+    if (!game.showForecasts) return;
     if (timedOut()) return defeatWarning(game.showForecasts, [], msg.decisions.timeout);
-    if (grouped(i)) return;
     const forecast = forecasts()[i];
     const risks = forecast?.failure ? forecast.risks : !step() && !reserves() ? missing() : [];
     if (forecast?.failure || risks.length) return defeatWarning(game.showForecasts, risks.map(j => domains[j]));

@@ -82,7 +82,7 @@ window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
                 const dx=Math.max(document.documentElement.scrollWidth-innerWidth, shell.scrollWidth-shell.clientWidth);
                 if(dy>0||dx>0)issues.push([key,side,dy,dx,reason,[...root.querySelectorAll('.game-panels,.world-panel,.viewport,.story-panel,.control-panel,.choices,.stats-row,.decision-bar')].map(e=>e.offsetHeight)]);
                 if(panels?.querySelector('.control-panel')?.offsetHeight){
-                  if(panels.querySelector('.strategic-warning button') || (difficulty==='hard' && panels.querySelector('.choice-effects')))
+                  if(panels.querySelector('.strategic-warning button') || (difficulty==='hard' && panels.querySelector('.choice-effects, .choice-risk, .choice.hazardous')))
                     issues.push([key,side,'unexpected forecast control']);
                   if(panels.querySelector(".goal-hint")) issues.push([key,side,"unexpected goal hint"]);
                   for(const choice of panels.querySelectorAll('.choice.hazardous')){

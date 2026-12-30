@@ -46,7 +46,7 @@ export default function Decisions(props: { game: Game }) {
   }
   const urgentWait = () => props.game.showForecasts &&
     ((episode() === 2 && current().era) || path().slice(-2).filter(i => i === -1).length === 2);
-  const { risk, Warning, grouped } = createStrategicWarning(props.game.showForecasts, () => !props.game.isNova() ?
+  const { risk, Warning } = createStrategicWarning(() => !props.game.isNova() ?
     strategicRisk(labels(), current().choices.map((_, i) => {
       const next = props.game.forecasts()[i];
       const timeout = !next || next.elapsed >= props.game.planet().remaining;
@@ -55,7 +55,7 @@ export default function Decisions(props: { game: Game }) {
         deltas: props.game.choiceDeltas(i) };
     }), props.game.showForecasts) : undefined);
   function warning(i: number) {
-    if (grouped(i)) return;
+    if (!props.game.showForecasts) return;
     const nova = props.game.novaWarnings()[i];
     const next = props.game.forecasts()[i];
     const risks = nova ?? next?.critical ?? [];

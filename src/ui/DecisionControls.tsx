@@ -40,11 +40,11 @@ export default function DecisionControls(props: {
   function deltas(i: number) {
     return props.scores.map((v, j) => timedOut(i) ? 0 : props.options[i].next.scores[j] - v);
   }
-  const { risk, Warning, grouped } = createStrategicWarning(g.showForecasts, () => strategicRisk(props.labels,
+  const { risk, Warning } = createStrategicWarning(() => strategicRisk(props.labels,
     props.options.slice(0, props.step.options.length).map((o, i) => ({
       lost: !!o.failure || timedOut(i), early: o.early && !timedOut(i), risks: o.risks, deltas: deltas(i),
     })), g.showForecasts));
-  const warned = (i: number) => timedOut(i) || (!!props.options[i].failure && !grouped(i));
+  const warned = (i: number) => g.showForecasts && (timedOut(i) || !!props.options[i].failure);
   function explanation(i: number) {
     if (props.options[i].warning) return props.options[i].warning;
     const option = props.step.options[i];
