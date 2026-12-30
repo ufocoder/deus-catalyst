@@ -1236,11 +1236,79 @@ html:has(.game-menu[open]) { overflow:hidden; }
 }
 html:has(.cinema) { overflow:hidden; }
 .cinema:not(.extinction) { cursor:pointer; touch-action:manipulation; }
-.cinema .habitat-film {
-  width: 100vw;
-  height: 100dvh;
+/* Reserve caption space from the first frame so the picture never jumps. */
+.cinema.narrated {
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: env(safe-area-inset-top);
+  overflow: hidden;
+}
+.cinema.narrated .origin-film,
+.cinema.narrated .habitat-film {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   image-rendering: pixelated;
+}
+.cinema.narrated > .landscape.specimen,
+.cinema.narrated > .landscape.planet {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.cinema.narrated :is(.planet, .specimen) canvas { object-fit: contain; }
+.cinema.narrated.organic .specimen { background: none; }
+.moment-copy {
+  position: relative;
+  width: 100%;
+  padding: clamp(6px, 2dvh, 24px) 4vw max(5dvh, env(safe-area-inset-bottom));
+  text-align: center;
+  font: 400 clamp(15px, min(4.5vw, 2.8dvh), 26px)/1.36 system-ui, sans-serif;
+  color: #bacbdc;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.moment-copy strong, .moment-copy span {
+  display: block;
+  max-width: 46ch;
+  margin-inline: auto;
+  animation: caption-in .48s .95s both;
+}
+.moment-copy strong {
+  color: #f1f9ff;
+  font-size: clamp(22px, min(8vw, 5.4dvh), 52px);
+  line-height: 1.12;
+  margin-bottom: .35em;
+  animation-delay: .45s;
+}
+.cinema:is(.organic, .colony, .planet) .moment-copy :is(strong, span) {
+  animation-duration: .25s;
+  animation-delay: .15s;
+}
+.cinema:is(.ocean, .birth) .moment-copy strong { animation-delay: 2.2s; }
+.cinema:is(.ocean, .birth) .moment-copy span { animation-delay: 2.85s; }
+.rain-note {
+  position: absolute;
+  inset-inline: 4vw;
+  animation: rainfall-note 2.2s both;
+}
+@keyframes rainfall-note {
+  0%, 100% { opacity: 0; }
+  16%, 73% { opacity: 1; }
+}
+@keyframes caption-in { from { opacity: 0; } to { opacity: 1; } }
+@media (orientation: portrait) {
+  .cinema.narrated .origin-film,
+.cinema.narrated .habitat-film { object-position: center 78%; }
+  .moment-copy { padding-bottom: max(14dvh, env(safe-area-inset-bottom)); }
+}
+@media (max-height: 450px) {
+  .moment-copy { padding-block: 4px max(6px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moment-copy strong, .moment-copy span { animation: none; }
+  .rain-note { display: none; }
 }
 .cinema .change-layer { grid-area:1 / 1; animation:moment 3s both; }
 .cinema .change-layer .landscape { animation:none; }
@@ -1439,24 +1507,6 @@ body:has(.final-log[open]) { overflow: hidden; }
     gap: 12px;
     font-size: 11px;
   }
-}
-.cinema.organic {
-  align-content: center;
-}
-.cinema.organic .specimen {
-  height: min(98vw, 82dvh);
-  width: auto;
-  background: none;
-
-}
-.molecule-caption {
-  color: #bfeaf4;
-  text-align: center;
-  font:
-    500 clamp(15px, 2vw, 20px) / 1.4 system-ui,
-    sans-serif;
-  padding: 0 12px;
-  animation: notice 3s both;
 }
 .wordmark {
   white-space: nowrap;
@@ -3689,18 +3739,6 @@ ol.evolution-trail {
   .decision-bar .mobile-details:not(:empty) { margin-bottom:12px; }
   .game-panels:not(.deciding) .decision-bar button { min-height:50px; }
 }
-
-.escape-caption {
-  position: absolute;
-  bottom: max(5dvh, env(safe-area-inset-bottom));
-  width: min(94vw, 48rem);
-  font: 500 clamp(14px, 2.3vw, 21px)/1.4 system-ui, sans-serif;
-  text-align: center;
-  color: #e1f7ff;
-  text-shadow: 0 1px 5px #000, 0 2px 8px #000;
-  animation: escape-reveal 6.5s both;
-}
-@keyframes escape-reveal { 0%, 48%, 100% { opacity:0 } 60%, 94% { opacity:1 } }
 
 .ending-more {
   grid-column: 1 / -1;

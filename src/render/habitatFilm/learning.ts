@@ -1,28 +1,11 @@
-import { msg } from '../../locales/index.ts';
 import { signalOf, type Signal } from '../../game/culture.ts';
-import type { Film, MindFilm } from '../../game/films.ts';
+import type { MindFilm } from '../../game/films.ts';
 import { foragingMethod, type Mind } from '../../game/mind.ts';
 import type { SpecimenState } from '../specimen';
 import { filmCreature } from './filmCreature';
 import { filmStage } from './stage';
 
 const { sin, cos, PI } = Math;
-const copy = msg.mindLife;
-
-export function learningCaption(scene: Film, m: Mind) {
-  const cue = signalOf(m);
-  const channel = cue && msg.culture.signals[cue].name;
-  switch (scene) {
-    case 'alarm-call': return [channel, copy.alarmNote].filter(Boolean).join(' · ');
-    case 'foraging': {
-      const key = foragingMethod(m.path, m.habitat!);
-      const species = key === 'mesh' || key === 'pod' || key === 'cocoon' ? msg.habitat[key] : msg.mind.paths[key];
-      return m.choices[5] === 1 ? copy.foodNote : species.usedTool;
-    }
-    case 'signs': return [copy.past, copy.order, copy.place][m.choices[13]];
-    case 'passing-on': return [copy.specialistFilm, copy.archiveFilm, copy.practiceFilm][m.choices[18]];
-  }
-}
 
 export function learningFilm(output: CanvasRenderingContext2D, specimen: SpecimenState, scene: MindFilm, mind: Mind) {
   const p = { ...specimen, kind: 'creature' as const, stage: 10, phase: 4 };

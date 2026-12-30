@@ -89,7 +89,7 @@ export default function EndingFilm(props: {
   const clips: Clip[] = [
     ...memories(game, props.short),
     ...endingShots.map(shot => ({
-      label: props.title, caption: props.passenger && shot === reel.shots.at(-1)
+      label: shot.name || props.title, caption: props.passenger && shot === reel.shots.at(-1)
         ? formatText(msg.pioneers.traveller, game.names()) : shot.caption, duration: props.short && shot !== reel.ascent ? 4 : shot.duration, stillTime: shot.stillTime,
       start: (c: CanvasRenderingContext2D) => {
         const draw = reel.painter(c, shot);

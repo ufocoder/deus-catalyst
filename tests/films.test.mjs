@@ -125,3 +125,44 @@ test('У каждой колонии есть клетки и связи для 
   assert.ok(halo.nodes.every(([x, y]) => Math.hypot(x, y) > 15));
   assert.equal(halo.edges.length, halo.nodes.length);
 });
+
+test('Все 23 ролика дают заголовок и две реплики при каждом варианте выбора', async () => {
+  const { filmCaption } = await import('../src/game/filmCaptions.ts');
+  for (const scene of Object.keys(filmSeconds)) {
+    const outcomes = new Set();
+    for (const answer of [0, 1, 2]) {
+      const choices = Array(25).fill(answer);
+      const mind = { choices, path: 'water', habitat: 'water' };
+      const { title, first, second } = filmCaption(scene, choices, choices, mind, 'bio');
+      for (const line of [title, first, second]) {
+        assert.ok(line?.trim(), scene);
+        assert.doesNotMatch(line, /undefined|\{\w+\}/);
+      }
+      outcomes.add(first + second);
+    }
+    if (['gathering', 'sharing', 'succession', 'settling', 'harvest', 'crossing', 'beacons',
+      'escape', 'alarm-call', 'signs', 'passing-on', 'first-practice', 'pact'].includes(scene)) {
+      assert.equal(outcomes.size, 3, scene);
+    }
+  }
+});
+
+test('Тексты ключевых сцен и всех развилок заполнены на трёх языках', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const check = (actual, expected, path) => {
+    if (typeof expected === 'string') {
+      assert.ok(actual?.trim(), path);
+      return;
+    }
+    assert.deepEqual(Object.keys(actual).sort(), Object.keys(expected).sort(), path);
+    for (const key of Object.keys(expected)) check(actual[key], expected[key], path + '.' + key);
+  };
+  for (const lang of ['ru', 'en', 'zh']) {
+    const locale = JSON.parse(await readFile(new URL('../src/locales/' + lang + '.json', import.meta.url), 'utf8'));
+    check(locale.filmText, msg.filmText, lang);
+    for (const key of Object.keys(locale.paint)) assert.ok(locale.filmText[key]?.second, key);
+    for (const story of Object.values(locale.filmText)) {
+      if (story.outcomes) assert.equal(story.outcomes.length, 3);
+    }
+  }
+});

@@ -1,10 +1,9 @@
 import type { Way } from '../game/civilizations';
 import { practiceFilm } from '../render/habitatFilm/practice';
 import type { Mind } from '../game/mind';
-import { learningFilm, learningCaption } from '../render/habitatFilm/learning';
+import { learningFilm } from '../render/habitatFilm/learning';
 import { discoveryFilm } from '../render/habitatFilm/discovery';
 import { escapeFilm } from '../render/habitatFilm/escape';
-import { escapeCaption } from '../game/creatureLife';
 import { msg } from '../locales/index.ts';
 import { feedingExample } from '../game/feedingLesson';
 import { onCleanup, onMount } from 'solid-js';
@@ -81,30 +80,16 @@ export default function HabitatFilm(props: {
     request = requestAnimationFrame(tick);
     onCleanup(() => cancelAnimationFrame(request));
   });
-  const share = msg.community.huntingRights;
-  const answer = props.choices?.at(-1) ?? 0;
-  const treaty = msg.culture.chapters.treaty;
-  const caption = scene === 'insertion' || scene === 'transit' || scene === 'radio-scan'
-    ? msg.habitatFilm[scene]
-    : scene === 'first-practice' && props.way && props.way !== 'engineer'
-    ? msg.practices[props.way].outcomes[answer]
-    : scene === 'pact' ? [treaty.x, treaty.y, treaty.z][answer]
-    : scene === 'sharing' ? [share.choice1, share.choice2, share.choice3][props.choices![2]].outcome
-    : scene === 'escape' ? escapeCaption(props.specimen.biology).join(' · ')
-    : props.mind && learningCaption(scene, props.mind);
   return (
-    <>
     <canvas
       ref={canvas}
       class="habitat-film"
       width={W}
       height={H}
       role="img"
-      aria-label={caption ?? (scene === 'imitation'
+      aria-label={scene === 'imitation'
         ? `${feedingExample(props.specimen.home, props.specimen.biology)} ${msg.habitatFilm.imitation}`
-        : msg.habitatFilm[scene])}
+        : msg.habitatFilm[scene]}
     />
-    {caption && <div class="escape-caption">{caption}</div>}
-    </>
   );
 }

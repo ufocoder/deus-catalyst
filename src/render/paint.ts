@@ -1,4 +1,5 @@
 import { victoryLight } from './victory.ts';
+import type { FilmCaption } from '../game/filmCaptions.ts';
 import { msg } from '../locales/index.ts';
 import { drawBiome } from '../render/biomes';
 import { settlementPlan } from '../game/settlements';
@@ -31,59 +32,64 @@ import { drawCreature, familyGround, showsFamily } from './creature';
 type Encounter = {
   draw: typeof drawAttack | 'impulse' | 'rhythm' | 'normal';
   caption: string;
+  story: FilmCaption;
   seconds: number;
   still: number;
   fade?: boolean;
 };
+function encounterText(key: keyof typeof msg.paint) {
+  return { caption: msg.paint[key], story: msg.filmText[key] };
+}
+
 const encounters: Record<number, Encounter> = {
   [divisionTurn]: {
     draw: drawDivision,
     seconds: 10,
-    caption: msg.paint.replication,
+    ...encounterText('replication'),
     still: 6.7,
     fade: true,
   },
   [competitionTurn]: {
     draw: drawCompetition,
     seconds: 12,
-    caption: msg.paint.competition,
+    ...encounterText('competition'),
     still: 6.1,
   },
   [partnerTurn]: {
     draw: drawPartner,
     seconds: 12,
-    caption: msg.paint.engulfment,
+    ...encounterText('engulfment'),
     still: 9.2,
   },
   [attackTurn]: {
     draw: drawAttack,
     seconds: 10,
-    caption: msg.paint.predator,
+    ...encounterText('predator'),
     still: 5.85,
   },
   [impulseTurn]: {
     draw: 'impulse',
     seconds: impulseSeconds,
-    caption: msg.paint.pulse,
+    ...encounterText('pulse'),
     still: 2.46,
   },
   [cavityTurn]: {
     draw: drawCavity,
     seconds: 10,
-    caption: msg.paint.tissue,
+    ...encounterText('tissue'),
     still: 5.35,
     fade: true,
   },
   [heartbeatTurn]: {
     draw: 'rhythm',
     seconds: rhythmSeconds,
-    caption: msg.paint.contractions,
+    ...encounterText('contractions'),
     still: 0.36,
   },
 };
 const hazards: Record<'impurities' | 'tear', Encounter> = {
-  impurities: { draw: 'normal', seconds: 5, still: 2.8, caption: msg.paint.impurities },
-  tear: { draw: 'normal', seconds: 7, still: 2.8, caption: msg.paint.separation },
+  impurities: { draw: 'normal', seconds: 5, still: 2.8, ...encounterText('impurities') },
+  tear: { draw: 'normal', seconds: 7, still: 2.8, ...encounterText('separation') },
 };
 
 export function cellEncounter(p: SpecimenState) {
