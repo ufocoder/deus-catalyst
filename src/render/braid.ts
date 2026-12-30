@@ -11,6 +11,8 @@ export function drawBraid(c: CanvasRenderingContext2D, p: SpecimenState, look: A
   const nerve = p.stage >= 3 && p.biology[11] >= 0;
   const senses = nerve && p.biology[12] >= 0;
   const land = env === 'land';
+  // Slow the travelling wave so thin strands remain legible on small group members.
+  t *= .72;
   const span = 41 + 13 * maturity;
   const axis = (x: number) => (land ? 3 : 8) * sin(.079 * x + 1.65 * t);
   const phase = (x: number, strand: number) => .098 * x + strand * tau / 3 + t * 1.35;

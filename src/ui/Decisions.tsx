@@ -9,7 +9,6 @@ import { strategicRisk, turnWarning } from '../game/warnings';
 import { turnContext } from '../game/choiceContext';
 import { specializationHint } from '../game/formTraits';
 import { choiceEffect } from '../game/turn';
-import GoalHint from './GoalHint';
 import StatMeter from './StatMeter';
 import type { Game } from '../game/createGame';
 import { createMemo, Show, For } from 'solid-js';
@@ -117,12 +116,6 @@ function WorldStats(props: { game: Game; strategic: boolean }) {
     return decisive(props.game.forecasts(), next => !!next.reason || next.elapsed >= props.game.planet().remaining,
       next => next.critical.includes(id));
   };
-  const remaining = createMemo(() => {
-    const upcoming = props.game.activeSteps().slice(props.game.stepIndex());
-    const nextChapter = upcoming.findIndex(step => step.chapter !== upcoming[0].chapter);
-    return nextChapter < 0 ? upcoming.length : nextChapter;
-  });
-  const membrane = () => props.game.episode() === 1 && props.game.stepIndex() >= 15 && props.game.stepIndex() <= 17;
   const previousStats = createMemo(() => props.game.episode() === 2 && props.game.stepIndex() > 0
     ? biologyStatsAt(props.game.activeSteps(), props.game.stepIndex() - 1)
     : activeStats());
@@ -148,12 +141,6 @@ function WorldStats(props: { game: Game; strategic: boolean }) {
           />
         )}
       </For>
-      <Show when={props.game.showForecasts && !props.strategic && !props.game.isNova() &&
-        (membrane() || remaining() > 0 && remaining() <= 4) &&
-        !activeStats().some(({ id }) => critical(id))}>
-        <GoalHint labels={activeStats().map(s => s.short)} values={activeStats().map(s => stats()[s.id])}
-          targets={activeStats().map(s => targets()[s.id])} remaining={remaining()} />
-      </Show>
       <Show when={!props.strategic && activeStats().some(({ id }) => critical(id))}>
         <p class="stat-warning" role="status">{msg.statMeter.warning}</p>
       </Show>

@@ -6,7 +6,7 @@ import { filmArt, layer } from './landscape';
 import { imitationFilm } from './imitation';
 import { filmStage } from './stage';
 
-const { sin, abs, PI, round } = Math;
+const { sin, abs, PI } = Math;
 
 export function evolutionFilm(output: CanvasRenderingContext2D, p: SpecimenState, scene: CreatureFilm) {
   if (scene === 'imitation') return imitationFilm(output, p);
@@ -89,7 +89,7 @@ export function evolutionFilm(output: CanvasRenderingContext2D, p: SpecimenState
     const edge = nerve ? silhouette(sprite) : undefined;
     if (edge) impulse(t, edge.x, edge.y);
     glow(x, y, 108 * scale, light + '52');
-    c.drawImage(sprite.canvas, round(x - 90 * scale), round(y - 90 * scale), 180 * scale, 180 * scale);
+    c.drawImage(sprite.canvas, x - 90 * scale, y - 90 * scale, 180 * scale, 180 * scale);
     if (edge) {
       const u = x + (edge.x - 90) * scale,
         v = y + (edge.y - 90) * scale;

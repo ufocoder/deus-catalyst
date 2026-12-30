@@ -6,7 +6,6 @@ import { decisive } from '../game/recovery';
 import ChoiceEffects from './ChoiceEffects';
 import { defeatWarning, strategicRisk } from '../game/warnings';
 import { turnContext } from '../game/choiceContext';
-import GoalHint from './GoalHint';
 import StatMeter from './StatMeter';
 
 type Forecast = {
@@ -23,7 +22,6 @@ type Forecast = {
 
 export default function DecisionControls(props: {
   game: Game;
-  remaining: number;
   episode: 4 | 5 | 6;
   options: Forecast[];
   step: { why?: string[]; options: [string, number[], ...unknown[]][] };
@@ -102,9 +100,6 @@ export default function DecisionControls(props: {
             description={props.descriptions[i()]} change={g.last()?.deltas?.[i()]}
             onToggle={() => setHint(hint() === i() ? undefined : i())} onClose={() => setHint(undefined)} />
         }</For>
-        <Show when={g.showForecasts && !risk() && props.remaining > 0 && props.remaining <= 4 && !props.labels.some((_, j) => critical(j))}>
-          <GoalHint labels={props.labels} values={props.scores} targets={props.labels.map(() => props.target)} remaining={props.remaining} />
-        </Show>
         <Show when={!risk() && props.labels.some((_, j) => critical(j))}>
           <p class="stat-warning" role="status">{msg.statMeter.warning}</p>
         </Show>

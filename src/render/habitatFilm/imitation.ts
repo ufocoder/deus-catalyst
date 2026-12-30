@@ -157,7 +157,7 @@ export function imitationFilm(output: CanvasRenderingContext2D, p: SpecimenState
 
   function show(x: number, y: number, scale: number, sign: number, angle = 0) {
     c.save();
-    c.translate(round(x), round(y));
+    c.translate(x, y);
     c.scale(facing * sign * scale, scale);
     c.rotate(angle);
     c.drawImage(sprite.canvas, -90, -90);

@@ -30,7 +30,7 @@ window.forms=Object.keys(examples);
 window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
   const [slot,code]=examples[form];
   const route={form,home:{...system,...system.candidates.find(c=>c.slot===slot)},path:formPath(code)};
-  const issues=[],counts={},anchors={},art={},warnings={},risks={},hints={};
+  const issues=[],counts={},anchors={},art={},warnings={},risks={};
   for(let episode=1;episode<=7;episode++){
     if(episodeFilter && !episodeFilter.split(',').includes(String(episode)))continue;
     const paths=episode<6?[{}]:episode===6?ways.map(way=>({way})):targets;
@@ -84,14 +84,7 @@ window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
                 if(panels?.querySelector('.control-panel')?.offsetHeight){
                   if(panels.querySelector('.strategic-warning button') || (difficulty==='hard' && panels.querySelector('.choice-effects')))
                     issues.push([key,side,'unexpected forecast control']);
-                  const hint=panels.querySelector('.goal-hint');
-                  if(hint){
-                    hints[episode]=(hints[episode]??0)+1;
-                    if(difficulty==='hard' || panels.querySelector('.strategic-warning,.stat-warning'))
-                      issues.push([key,side,'unexpected goal hint']);
-                    if(!hint.offsetHeight || hint.textContent.includes('{') || hint.scrollWidth>hint.clientWidth+1)
-                      issues.push([key,side,'invalid goal hint']);
-                  }
+                  if(panels.querySelector(".goal-hint")) issues.push([key,side,"unexpected goal hint"]);
                   for(const choice of panels.querySelectorAll('.choice.hazardous')){
                     const icon=choice.querySelector('.choice-risk');
                     if(!icon?.offsetWidth || !icon.getAttribute('aria-label')) issues.push([key,side,'missing risk marker']);
@@ -159,5 +152,5 @@ window.scan=(form,difficulty,episodeFilter,eventFilter)=>{
     }
   }
   const shifts=Object.entries(anchors).map(([k,a])=>[k,...a.map(list=>list.length?Math.max(...list)-Math.min(...list):0)]).filter(row=>row.slice(1).some(n=>n>1));
-  return {counts,issues,shifts,art,warnings,risks,hints};
+  return {counts,issues,shifts,art,warnings,risks};
 };

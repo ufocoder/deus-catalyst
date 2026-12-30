@@ -311,6 +311,8 @@ export function finale(
       c.save();
       c.translate(round(x), round(center));
       if (flip) c.scale(-1, 1);
+      c.imageSmoothingEnabled = true;
+      c.imageSmoothingQuality = 'medium';
       c.drawImage(sprite, -size / 2, -size / 2, size, size);
       c.restore();
     }

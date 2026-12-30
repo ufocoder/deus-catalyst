@@ -161,7 +161,7 @@ export function learningFilm(output: CanvasRenderingContext2D, specimen: Specime
     } else if (scene === 'alarm-call') {
       const danger = smooth(0, 3, t) - smooth(3.2, 6.2, t);
       const retreat = smooth(2.2, 4.35, t);
-      const x = 102 + retreat * 92, u = 204 + retreat * 96;
+      const x = 102 + retreat * 92, u = 204 + retreat * 79;
       const shadow = -35 + danger * 96;
       for (let i = 0; i < 112; i++) {
         const h = Math.sqrt(i / 111) * (1 - i / 112) * 56;
@@ -170,9 +170,9 @@ export function learningFilm(output: CanvasRenderingContext2D, specimen: Specime
       oval(shadow - 14, row - 6, 3, 2, '#ff8967');
       member(t, x, .72, false, -.23 * sin(PI * retreat), land ? 0 : 31 * retreat);
       member(t, u, .54, false, 0, land ? 0 : 23 * retreat);
-      member(t, u + 50, .42, false);
+      member(t, u + 72, .42, false);
       send(key, x, u, row, (t - .85) / 1.65, gold);
-      send(key, u, u + 50, row, (t - 1.67) / 1.35, gold);
+      send(key, u, u + 72, row, (t - 1.67) / 1.35, gold);
     } else if (scene === 'signs') {
       const pass = mind.choices[13] !== 2;
       const move = smooth(3.1, 6.2, t);

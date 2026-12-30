@@ -5,7 +5,7 @@ import { settlementArt } from '../settlement';
 import type { SpecimenState } from '../specimen';
 import { filmArt, layer, H, W } from './landscape';
 
-const { sin, round } = Math;
+const { sin } = Math;
 
 // Render the same terrain as the observation tab, with overscan for camera motion.
 export function filmStage(output: CanvasRenderingContext2D, p: SpecimenState) {
@@ -73,10 +73,11 @@ export function filmStage(output: CanvasRenderingContext2D, p: SpecimenState) {
   }
 
   function start(t: number, push = 0) {
-    c.imageSmoothingEnabled = false;
+    // Filter fractional sprite transforms before the final pixelated display.
+    c.imageSmoothingEnabled = true;
     const pan = smooth(0, 6.5, t);
-    output.imageSmoothingEnabled = false;
-    output.drawImage(back.canvas, -round(6 + 17 * pan), -6);
+    output.imageSmoothingEnabled = true;
+    output.drawImage(back.canvas, -6 - 17 * pan, -6);
     if (sea) {
       for (let i = 0; i < 8; i++) {
         const x = 70 * i + 23 * sin(t * 0.5 + i);
@@ -92,9 +93,9 @@ export function filmStage(output: CanvasRenderingContext2D, p: SpecimenState) {
   }
   function finish(t: number) {
     c.restore();
-    output.drawImage(c.canvas, -round(200 * zoom), -round(125 * zoom), W + round(W * zoom), H + round(H * zoom));
+    output.drawImage(c.canvas, -200 * zoom, -125 * zoom, W * (1 + zoom), H * (1 + zoom));
     const pan = smooth(0, 6.5, t);
-    output.drawImage(edge.canvas, -round(6 + 46 * pan), 0);
+    output.drawImage(edge.canvas, -6 - 46 * pan, 0);
     for (let i = 0; i < 80; i++) {
       const x = ((rand(i + 13) * 480 + 480 - t * (3 + 9 * rand(i))) % 480) - 40;
       const y = H - ((rand(i) * H + t * (2 + 9 * rand(i + 11))) % H);

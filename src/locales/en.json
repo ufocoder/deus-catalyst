@@ -10590,8 +10590,6 @@
   },
   "statMeter": {
     "shortfall": "Need {count} more",
-    "turnsLeft": "Turns left {count}",
-    "lastChoice": "Last choice",
     "surplus": "Surplus {count}",
     "target": "Target · {target}",
     "critical": "Critical turn",

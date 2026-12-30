@@ -25,15 +25,33 @@ export function blade(c: CanvasRenderingContext2D, look: Appearance, x: number, 
 }
 
 export function drawRibbon(c: CanvasRenderingContext2D, look: Appearance, t: number, age: number,
-  maturity: number, nerve: boolean, senses: boolean, sense: number, progress: number) {
+  maturity: number, nerve: boolean, senses: boolean, sense: number, progress: number, arms = false) {
   const { box, dot, oval } = pixelBrush(c);
   const { colors: [shade, base, skin, light, tip], pigment } = look;
   const span = round(43 + 15 * age);
   const axis = (x: number) => round((8 + 8 * age) * sin(4.5 * x / span + t * 2));
   const fin = maturity * progress;
+  // Four pairs trail from the moving belly. The nearer tips curl back toward the head.
+  if (arms) for (const far of [true, false]) {
+    for (let i = 0; i < 4; i++) {
+      const root = round(span * (-.27 + .29 * i)) + (far ? -5 : 0);
+      const phase = t * 1.65 + i * .85 + (far ? 1.8 : 0);
+      const length = fin * ((far ? 36 : 50) + 4 * sin(phase) + i * 2);
+      for (let pass = 0; pass < 3; pass++) for (let j = 0; j <= 48; j++) {
+        const u = j / 48;
+        const curl = Math.max(0, (u - .73) / .27) ** 2;
+        const x = root + length * (u * (.21 * i - .58) + .11 * u * sin(phase - u * 4) + .14 * curl);
+        const y = axis(root) + 4 + length * (u - .18 * curl);
+        const r = round(fin * (4 - 3 * u));
+        if (!pass) dot(x, y, r + 1, shade);
+        else if (pass === 1) dot(x, y, r, far ? base : skin);
+        else if (!far) dot(x + r * .5, y, 0, u > .88 ? tip : light);
+      }
+    }
+  }
   for (const side of [-1, 1]) {
     blade(c, look, -span + 4, axis(-span), -5 - 17 * fin, side * (4 + 17 * fin) + 4 * sin(t * 2), 2 + 5 * fin, side * 3);
-    for (const pos of [-.42, .48]) {
+    if (!arms || side < 0) for (const pos of [-.42, .48]) {
       const x = round(pos * span);
       const sweep = sin(t * 2 + pos * 3);
       blade(c, look, x, axis(x), -fin * (23 + sweep * 5), side * (9 + fin * (24 + 6 * sweep)),

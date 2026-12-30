@@ -188,7 +188,7 @@ export function journeyRenderer(c: Context, specimen: SpecimenState) {
   const actor = { ...specimen, kind: 'creature', solitary: true } as const;
   const { dot } = pixelBrush(c);
   function paint(t: number, walking = false) {
-    c.imageSmoothingEnabled = false;
+    c.imageSmoothingEnabled = true;
     c.fillStyle = '#09132c';
     c.fillRect(0, 0, 480, 320);
     c.save();

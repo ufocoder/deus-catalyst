@@ -291,13 +291,13 @@ export function firstFlight(c: CanvasRenderingContext2D, specimen: SpecimenState
       travel = max(0, t - 1.85),
       cam = travel * 108 * smooth(0, 1.8, travel),
       tilt = 36 * dive - 49 * rise + 7 * smooth(6.7, 9, t);
-    c.drawImage(airSky, -r(cam * 0.013), -r(tilt * 0.18));
+    c.drawImage(airSky, -cam * 0.013, -tilt * 0.18);
     if (tilt < 0) box(0, 0, W, r(-tilt * 0.18), '#100d3d');
 
-    c.drawImage(distant, -r(cam * 0.062), -r(tilt * 0.27));
-    c.drawImage(mtn, -r(cam * 0.31), -r(tilt * 0.69));
-    alpha(0.65, () => c.drawImage(clouds, -r(32 + cam * 0.43 + 4 * sin(t)), -r(tilt * 0.9)));
-    c.drawImage(near, -r(cam * 0.75), -r(tilt));
+    c.drawImage(distant, -cam * 0.062, -tilt * 0.27);
+    c.drawImage(mtn, -cam * 0.31, -tilt * 0.69);
+    alpha(0.65, () => c.drawImage(clouds, -32 - cam * 0.43 - 4 * sin(t), -tilt * 0.9));
+    c.drawImage(near, -cam * 0.75, -tilt);
     const open = smooth(2.52, 3.62, t),
       bank = -0.07 - 0.31 * open + 0.17 * sin(t * 2.35) * open;
     const dip = smooth(1.13, 1.79, t) * (1 - leap);
@@ -305,7 +305,7 @@ export function firstFlight(c: CanvasRenderingContext2D, specimen: SpecimenState
       y = 100 + dip * 4 - 12 * leap + 78 * dive - 84 * rise + 7 * sin(t * 2) * rise;
     const yaw = -0.16 - 0.74 * open - 0.21 * sin(t * 2) * open;
     let size = 1.16 + 0.2 * dive - 0.21 * rise - 0.48 * smooth(7.1, 10, t);
-    c.drawImage(crag, -r(cam), -r(tilt));
+    c.drawImage(crag, -cam, -tilt);
     for (let j = 0; j < 68; j++) {
       let a = (t * 0.49 + rand(j)) % 1,
         u = 100 + rand(j + 600) * 225 - 55 * a + 26 * sin(a * 5 + j * 0.35) - cam * 0.73;
@@ -366,7 +366,7 @@ export function firstFlight(c: CanvasRenderingContext2D, specimen: SpecimenState
         y = rand(i) * 260 - tilt;
       alpha(0.24 + 0.23 * sin(i + t * 2), () => line(x, y, x + 1 + 3 * open, y - 0.4, '#ffe7c0'));
     }
-    c.drawImage(foreground, r(594 - 1.35 * cam), r(170 - tilt * 0.3));
+    c.drawImage(foreground, 594 - 1.35 * cam, 170 - tilt * 0.3);
     vignette(t);
   }
 

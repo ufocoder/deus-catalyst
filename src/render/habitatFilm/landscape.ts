@@ -32,7 +32,7 @@ export function filmArt(c: CanvasRenderingContext2D) {
     c = parent;
     depth--;
     c.save();
-    c.imageSmoothingEnabled = false;
+    c.imageSmoothingEnabled = true;
     c.translate(r(x), r(y));
     c.scale(facing, 1);
     c.rotate(angle);

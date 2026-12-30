@@ -100,7 +100,7 @@ function valley(id: Destiny, medium: Medium): PixelScene {
         });
       } else if (frost) {
         const dawn = .5 - .5 * cos(phase);
-        glow(200, 97, 157, warm, 1.12 * dawn, 58);
+        glow(200, 67, 144, warm, .42 * dawn, 37);
         for (let i = 0; i < 80; i++) {
           const x = hash(i, 2) * 400 + seconds * 2 % 400;
           const y = (hash(i, 8) * 180 + seconds * (3 + i % 4)) % 180;
@@ -153,7 +153,7 @@ function valley(id: Destiny, medium: Medium): PixelScene {
 
 export function natureFinale(c: CanvasRenderingContext2D, g: Game, id: Destiny) {
   const home = g.planet(), chemistry = g.decisions(), stats = g.stats(), life = g.surface();
-  const { dot, oval } = pixelBrush(c);
+  const { dot } = pixelBrush(c);
   if (id === 'planetMind') {
     const radius = planetRadius(home, 400, 180, true);
     return (t: number) => {
@@ -177,10 +177,11 @@ export function natureFinale(c: CanvasRenderingContext2D, g: Game, id: Destiny) 
   const ctx = sprite.getContext('2d')!;
   const state: SpecimenState = { home, chemistry, biology: g.biology(), kind: 'creature',
     title: '', solitary: true, stage: 10, phase: 4, intellect: stats.intellect };
-  c.imageSmoothingEnabled = false;
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'medium';
   function actor(x: number, y: number, size: number, flip = false) {
     c.save();
-    c.translate(round(x), round(y));
+    c.translate(x, y);
     if (flip) c.scale(-1, 1);
     c.drawImage(sprite, -size / 2, -size / 2, size, size);
     c.restore();
@@ -193,12 +194,19 @@ export function natureFinale(c: CanvasRenderingContext2D, g: Game, id: Destiny) 
       actor(158, 118, 80);
       actor(207, 126, 48, true);
     } else if (id === 'sleep') {
-      for (const x of [151, 200, 249]) {
-        const y = x === 200 ? 114 : 123;
-        const size = x === 200 ? 88 : 62;
-        actor(x, y - dawn * 5, size);
-        oval(x, y, size * .32, size * .35, '#96cfff' + (dawn < .5 ? '66' : '33'));
-        light(c, x, y, 15, '#ffa96b', dawn * (.54 + .17 * sin(t * 3 + x)));
+      for (const x of [109, 200, 291]) {
+        const y = x === 200 ? 107 : 119;
+        const size = x === 200 ? 112 : 80;
+        const center = y - dawn * 5;
+        const pulse = dawn * (.65 + .35 * sin(t * 3 - Math.abs(x - 200) / 39));
+        const shadow = c.createRadialGradient(x, center, 0, x, center, size * .64);
+        shadow.addColorStop(0, '#04122cee');
+        shadow.addColorStop(1, '#04122c00');
+        c.fillStyle = shadow;
+        c.fillRect(x - size, center - size, size * 2, size * 2);
+        light(c, x, center, size * .53, '#52deff', pulse * .32);
+        actor(x, center, size);
+        light(c, x, center, 9, '#ffa96b', pulse * .46);
       }
     } else {
       const separation = id === 'merge' ? 56 - 31 * dawn : 54;

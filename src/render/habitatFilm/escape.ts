@@ -4,7 +4,7 @@ import type { SpecimenState } from '../specimen';
 import { layer } from './landscape';
 import { filmStage } from './stage';
 
-const { sin, cos, PI, round } = Math;
+const { sin, cos, PI } = Math;
 
 export function escapeFilm(output: CanvasRenderingContext2D, p: SpecimenState) {
   const { c, start, finish, smooth, glow, oval, line, alpha, rand, pixel } = filmStage(output, p);
@@ -59,7 +59,7 @@ export function escapeFilm(output: CanvasRenderingContext2D, p: SpecimenState) {
     drawCreature(animal, actor, t + f.dodge * 1.7);
     glow(f.x, f.y, 52, '#76fef260');
     c.save();
-    c.translate(round(f.x), round(f.y));
+    c.translate(f.x, f.y);
     c.rotate(f.angle);
     c.drawImage(animal.canvas, -46, -46, 92, 92);
     c.restore();

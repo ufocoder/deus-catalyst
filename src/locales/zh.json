@@ -10590,8 +10590,6 @@
   },
   "statMeter": {
     "shortfall": "还差 {count}",
-    "turnsLeft": "剩余 {count} 回合",
-    "lastChoice": "上次选择",
     "surplus": "超出目标 {count}",
     "target": "目标 · {target}",
     "critical": "关键回合",

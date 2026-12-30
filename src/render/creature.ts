@@ -109,7 +109,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
     part.translate(spriteRadius, spriteRadius);
     draw(part, point && { x: spriteRadius + point.x, y: spriteRadius + point.y });
     part.restore();
-    c.imageSmoothingEnabled = false;
+    c.imageSmoothingEnabled = true;
     c.drawImage(part.canvas, -spriteRadius, -spriteRadius);
   }
 
@@ -159,7 +159,8 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       return;
     }
     const octopod = form === msg.forms.octopus;
-    if (mode && !(octopod && mode === 'arms')) {
+    const ribbonArms = mode === 'arms' && form === msg.forms.ribbon && env === 'water';
+    if (mode && !ribbonArms && !(octopod && mode === 'arms')) {
       // The four pairs already extend beyond the abdomen at the bud stage.
       const stride = mode === 'spider' ? .48 + .52 * organGrowth : organGrowth;
       drawLocomotion(c, mode, t, look, heavy, rays, stride, p.walking, form === msg.forms.braid);
@@ -455,7 +456,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       return;
     }
     if (ribbon && recede > .98) {
-      drawRibbon(c, look, t, age, maturity, nerve, senses, b[12], finish);
+      drawRibbon(c, look, t, age, maturity, nerve, senses, b[12], finish, mode === 'arms');
       return;
     }
     layer(1.05, shadow, 2);
@@ -571,7 +572,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
         }
       }
     }
-    if (ribbon && finish > 0) drawRibbon(c, look, t, age, maturity, nerve, senses, b[12], finish);
+    if (ribbon && finish > 0) drawRibbon(c, look, t, age, maturity, nerve, senses, b[12], finish, mode === 'arms');
     if (adult && radial && form !== msg.forms.jellyfish) {
       const nodes = 3 + Math.floor(p.intellect / 15);
       for (let i = 0; i < nodes; i++) {
@@ -664,7 +665,7 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
       } else drawOrganBuds(c, look, name, t, advance, pigments);
     };
     const radius = round(spriteRadius * (.96 + .04 * ease((growth - .49) / .19)));
-    c.imageSmoothingEnabled = false;
+    c.imageSmoothingEnabled = true;
     if (growth < .31 && newPlan) {
       buds();
     } else if (growth < .31) {
@@ -709,14 +710,14 @@ export function drawCreature(output: CanvasRenderingContext2D, p: SpecimenState,
   });
   c.restore();
 
-  // Snap the origin in physical pixels so drifting doesn't change which
-  // columns the nearest-neighbour sampler picks on each successive frame.
+  // Keep feet on the pixel grid while swimmers and flyers drift continuously.
   function place(x: number, y: number, scale: number, mirror = false, anchor = spriteRadius) {
     output.save();
-    output.imageSmoothingEnabled = false;
+    output.imageSmoothingEnabled = true;
+    output.imageSmoothingQuality = 'medium';
     output.translate(x, y);
     const m = output.getTransform();
-    output.setTransform(m.a, m.b, m.c, m.d, round(m.e), round(m.f));
+    if (land) output.setTransform(m.a, m.b, m.c, m.d, round(m.e), round(m.f));
     output.scale(mirror ? -scale : scale, scale);
     output.drawImage(c.canvas, -spriteRadius, -anchor);
     output.restore();

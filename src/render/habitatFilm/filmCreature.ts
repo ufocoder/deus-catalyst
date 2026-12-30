@@ -26,8 +26,9 @@ export function filmCreature(ctx: CanvasRenderingContext2D, specimen: SpecimenSt
       cached = !walking;
     }
     ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    ctx.translate(Math.round(x), Math.round(y));
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'medium';
+    ctx.translate(x, grounded ? Math.round(y) : y);
     ctx.rotate(angle);
     ctx.scale(mirror ? -scale : scale, scale);
     const anchor = grounded ? edge.bottom : 90;

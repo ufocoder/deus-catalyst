@@ -169,8 +169,9 @@ function specimen(g: Game, body: readonly number[]) {
       bottom = land ? silhouette(ctx).bottom + 1 : 135;
     }
     c.save();
-    c.imageSmoothingEnabled = false;
-    c.translate(round(x), round(y));
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'medium';
+    c.translate(x, land ? round(y) : y);
     c.scale(((mirror ? -1 : 1) * size) / 180, size / 180);
     c.drawImage(ctx.canvas, -90, -bottom);
     c.restore();
@@ -402,7 +403,8 @@ export function heritagePainter(c: CanvasRenderingContext2D, g: Game, id: StoryA
     const adjacent = neighbours(home, body, g.neighbours().guide);
     other = adjacent.find((n) => n.id === g.past()?.other) ?? adjacent[0];
   }
-  const draw = renderPixels(c, meeting(id, sceneMedium(home, body)));
+  const medium = sceneMedium(home, body);
+  const draw = renderPixels(c, meeting(id, medium));
   const player = specimen(g, body);
   const guest = other ? specimen(g, other.path) : player;
   return (t: number) => {
@@ -412,7 +414,9 @@ export function heritagePainter(c: CanvasRenderingContext2D, g: Game, id: StoryA
       for (const s of [-1, 1])
         for (let i = 0; i < 3; i++) {
           const departing = id === 'split' || (s === 1 && i === 2);
-          player(c, t, 200 + s * (20 + 26 * i + (departing ? 60 * walk : 0)), 145, 48 + i * 6, s < 0);
+          const distance = 25 + 42 * i + (departing ? 42 * walk : 0);
+          const height = medium === 'land' ? 145 : [121, 145, 109][i];
+          player(c, t, 200 + s * distance, height, 48 + i * 6, s < 0);
         }
     } else if (id === 'windHomes') player(c, t, 152 + 45 * sin(t * 0.8), 135, 68);
     else if (id === 'dawn') guest(c, t, 300 - 38 * walk, 143, 109, true);

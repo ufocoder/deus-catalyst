@@ -157,7 +157,7 @@ export function firstShore(c: CanvasRenderingContext2D, specimen: SpecimenState)
   function tide(t: number) {
     c.drawImage(sunset, 0, 0);
     let run = smooth(1, 8.65, t),
-      cam = r(134 * run),
+      cam = 134 * run,
       X = 94 + 316 * run,
       x = X - cam;
     let sea = 119 + 85 * smooth(1, 6, t) + 6 * sin(3 * t) + 6 * sin(1.65 * t),

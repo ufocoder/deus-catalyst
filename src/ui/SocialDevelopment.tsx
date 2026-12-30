@@ -109,7 +109,7 @@ export default function SocialDevelopment({ game: g }: { game: Game }) {
             <p class="stage-copy"><ScienceText text={step().story} /></p>
             <Show when={protection()}>{help => <p class="world-risk">{help()}</p>}</Show>
           </StoryPanel>
-          <DecisionControls game={g} remaining={g.meetings().length - index()} episode={5} step={step()} options={options()} scores={state().scores} labels={traits}
+          <DecisionControls game={g} episode={5} step={step()} options={options()} scores={state().scores} labels={traits}
             descriptions={descriptions} icons={icons} target={socialGoal} apply={g.applyCommunity} />
         </GamePanels>
       </section>

@@ -133,7 +133,7 @@ export default function Awakening({ game: g }: { game: Game }) {
           <StoryPanel title={step().title} legacy={step().legacy?.note} prompts={steps()} question={step().question}>
             <p class="stage-copy"><ScienceText text={step().story} /></p>
           </StoryPanel>
-          <DecisionControls game={g} remaining={steps().length - index()} episode={4} step={step()} options={options()} scores={mind().scores} labels={faculties}
+          <DecisionControls game={g} episode={4} step={step()} options={options()} scores={mind().scores} labels={faculties}
             descriptions={lessons} icons={icons} target={target} apply={applyChoice} />
         </GamePanels>
       </section>

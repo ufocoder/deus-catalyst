@@ -117,7 +117,7 @@ export default function Foundation({ game: g, final }: { game: Game; final?: boo
             <p class="stage-copy"><ScienceText text={step().story} /></p>
             <Show when={practiceStatus(state().practice)}>{text => <p class="practice-status">{text()}</p>}</Show>
           </StoryPanel>
-          <DecisionControls game={g} remaining={steps().length - index()} episode={6} step={step()} options={options()} scores={state().scores} labels={resources}
+          <DecisionControls game={g} episode={6} step={step()} options={options()} scores={state().scores} labels={resources}
             descriptions={descriptions} icons={icons} target={foundationGoal} apply={final ? g.applyFate : g.applySettlement} />
         </GamePanels>
       </section>

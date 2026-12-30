@@ -10590,8 +10590,6 @@
   },
   "statMeter": {
     "shortfall": "Не хватает {count}",
-    "turnsLeft": "Ходов осталось — {count}",
-    "lastChoice": "Последний выбор",
     "surplus": "Запас {count}",
     "target": "Цель — {target}",
     "critical": "Решающий ход",
