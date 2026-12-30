@@ -6,7 +6,6 @@ import { resources } from '../game/foundation';
 import { domains } from '../society';
 import { endingScience } from '../game/endingScience';
 import { ambition } from '../game/civilizations';
-import { discoveries, readCollection, replayTip } from '../game/collection';
 import { identity } from '../game/culture';
 import { closingMemory, futureEpilogue } from '../game/tradition';
 import Community from './Community';
@@ -27,6 +26,7 @@ import type { Game } from '../game/createGame';
 import Chronicle from './Chronicle';
 import Finale, { finaleReel } from './Finale';
 import EndingFilm from './EndingFilm';
+import ReplayEpisode from './ReplayEpisode';
 import ResultIcon from './ResultIcon';
 import { createSignal, For, Show } from 'solid-js';
 import { SummaryLayout } from './EpisodeSummary';
@@ -90,6 +90,9 @@ export default function VoyageResult(props: { game: Game }) {
         </div>
       </dl>
       <Show when={screen() === "flight" && aftermath(history())}>{text => <p>{text()}</p>}</Show>
+      <Show when={screen() === 'flight'}>
+        <p><strong>{msg.scienceVII.title}</strong> · {endingScience(route, destiny, alternate, future)}</p>
+      </Show>
       <ResultNote game={g} />
     </>
   );
@@ -128,7 +131,6 @@ export default function VoyageResult(props: { game: Game }) {
 
   const future = g.future();
   const alternate = g.alternate();
-  const tip = replayTip(discoveries(g), readCollection());
   const variant = future ? msg.futures[future] : destiny ? msg.culture.destinies[destiny] : alternate ? msg.alternate[alternate] : legacyEnding(g.foundation(), g.horizon());
   const route = g.horizon();
   // The journal also contains the species' origins. Lead with the actual ending here.
@@ -161,18 +163,6 @@ export default function VoyageResult(props: { game: Game }) {
         </> : [formatText(destiny ? msg.culture.endingIntro : msg.naming[route], g.names()),
           closingMemory(history(), !!fate), description()].filter(Boolean).join(' ')}
         artwork={<Finale {...ending} onReady={(canvas) => (artwork = canvas)} />}>
-        <details class="ending-science">
-          <summary>{msg.scienceVII.title}</summary>
-          <p>{endingScience(route, destiny, alternate, future)}</p>
-        </details>
-        <div class="voyage-time replay-tip"><span>{msg.voyageResult.tip}</span> · {tip}</div>
-        <button class="voyage-summary" onClick={() => { setPremiere(false); setWatching(true); }}>
-          <ResultIcon name="replay" />{msg.cinema.replay}
-        </button>
-        <button class="voyage-summary" aria-haspopup="dialog" onClick={() => { setOpened(true); statistics.showModal(); }}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path d="M1 8h3v7H1zM6 1h3v14H6zM11 5h3v10h-3z" />
-          </svg>{msg.voyageResult.show}</button>
         <dialog
           ref={statistics} onClose={() => setOpened(false)}
           class="final-log voyage-dialog"
@@ -188,7 +178,7 @@ export default function VoyageResult(props: { game: Game }) {
               <Show when={shortFilm()}><EndingFilm short game={g} reel={reel} title={title} finish={() => setShortFilm(false)} /></Show></Show>
           </div>
         </dialog>
-        <ResultActions game={g} hideNote>
+        <ResultActions game={g} hideNote share={
           <ShareResult
             ending={variant?.title} future={future} destiny={destiny} alternate={alternate}
             horizon={g.horizon()}
@@ -202,6 +192,20 @@ export default function VoyageResult(props: { game: Game }) {
               intellect: g.stats().intellect,
             }}
           />
+        }>
+          <details class="ending-more">
+            <summary>{msg.voyageResult.more}</summary>
+            <div class="result-actions">
+              <button class="voyage-summary" aria-haspopup="dialog" onClick={() => { setOpened(true); statistics.showModal(); }}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path d="M1 8h3v7H1zM6 1h3v14H6zM11 5h3v10h-3z" />
+                </svg>{msg.voyageResult.show}</button>
+              <button class="voyage-summary" onClick={() => { setPremiere(false); setWatching(true); }}>
+                <ResultIcon name="play" />{msg.cinema.replay}
+              </button>
+              <ReplayEpisode game={g} />
+            </div>
+          </details>
         </ResultActions>
       </SummaryLayout>
     </Show>

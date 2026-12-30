@@ -1,4 +1,5 @@
 const paths = {
+  play: 'M6 4v16l13-8Z',
   replay: 'M3 4v6h6M3 10a9 9 0 1 1 1 7',
   next: 'M3 12h18m-7-7 7 7-7 7',
   back: 'M21 12H3m7-7-7 7 7 7',

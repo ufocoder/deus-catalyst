@@ -10813,6 +10813,7 @@
     "duration": "From cell to civilization in {elapsed}"
   },
   "voyageResult": {
+    "more": "More",
     "playerSpecies": "Your species",
     "statistics": "Game statistics",
     "home": "Homeworld",

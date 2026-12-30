@@ -20,7 +20,7 @@ export function ResultNote(props: { game: Game }) {
   );
 }
 
-export default function ResultActions(props: { game: Game; hideNote?: boolean; children?: JSX.Element }) {
+export default function ResultActions(props: { game: Game; hideNote?: boolean; share?: JSX.Element; children?: JSX.Element }) {
   const nova = () => props.game.screen() === 'nova';
   const won = () => props.game.screen() === 'flight';
   const retryIsPrimary = () => !nova() && !won();
@@ -49,15 +49,18 @@ export default function ResultActions(props: { game: Game; hideNote?: boolean; c
     }>
       <Show when={!props.hideNote}><ResultNote game={props.game} /></Show>
       <div class="result-actions">
-        <ReplayEpisode
-          game={props.game}
-          primary={retryIsPrimary()}
-          label={nova() ? msg.resultActions.retryMission : retryIsPrimary() ? msg.resultActions.retryEpisode : undefined}
-        />
+        <Show when={!won()}>
+          <ReplayEpisode
+            game={props.game}
+            primary={retryIsPrimary()}
+            label={nova() ? msg.resultActions.retryMission : msg.resultActions.retryEpisode}
+          />
+        </Show>
         <Show when={canChangePlanet(props.game)}>
           <button type="button" class="reroll" onClick={props.game.changePlanet}>{msg.resultActions.changePlanet} <ResultIcon name="planet" />
           </button>
         </Show>
+        {props.share}
         <button
           ref={newGame}
           type="button"

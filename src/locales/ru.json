@@ -10813,6 +10813,7 @@
     "duration": "От клетки до цивилизации за {elapsed}"
   },
   "voyageResult": {
+    "more": "Ещё",
     "playerSpecies": "Твой вид",
     "statistics": "Статистика игры",
     "home": "Родной мир",
